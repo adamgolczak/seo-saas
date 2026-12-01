@@ -63,10 +63,12 @@ Needs: `SCHEMA.md` reviewed (D14). Uses Resend (D1), Drizzle (D2), Better Auth (
 - [ ] Polar sandbox: one product at 100 zł/month (check PLN support in docs), checkout
 - [ ] Polar webhooks: verified signature, idempotent, update subscription status
 - [ ] Access gate: features need an active subscription
+- [ ] Admin "complimentary until <date>" switch on accounts (D21), counts as active, costs still logged
 - [ ] Cost logging helper used by every external call (`api_calls`)
 
 **You test:** create an account, pay in the Polar sandbox, see status turn
-active; cancel in sandbox, see it update; replay a webhook, nothing duplicates.
+active; cancel in sandbox, see it update; replay a webhook, nothing duplicates;
+mark a second account complimentary and see it get access without paying.
 
 ## 2. WordPress plugin and connect flow
 
@@ -90,7 +92,8 @@ it in WordPress and in Google's Rich Results Test.
 
 ## 3. Onboarding
 
-Needs: Anthropic docs check (Haiku 5.5).
+Decided: D19. Needs: Anthropic docs check (Haiku 5.5); your OK on the
+prompt edits for the guidelines field (shown as a diff before saving).
 
 - [ ] Crawl homepage, service, about, contact pages and posts (up to ~15)
 - [ ] `site-brief-builder` job (Haiku), cost logged
@@ -99,6 +102,7 @@ Needs: Anthropic docs check (Haiku 5.5).
 - [ ] Deterministic merge after every AI run: customer values always win
 - [ ] Regenerate one field (`field:<path>`)
 - [ ] Authors screen: expertise, style notes, default author
+- [ ] Optional site-wide guidelines field ("what we want / don't want"), customer-only (D19)
 - [ ] Tests: brief merging (customer values always win)
 
 **You test:** onboard 2 or 3 of your client sites, check the brief is
@@ -107,7 +111,8 @@ accurate, edit fields, regenerate, confirm your edits survive.
 ## 4. Keyword planning
 
 Decided: D6 (Haiku, Sonnet fallback), D9 (Tue + Thu 9:00, editable), D11
-(`data_market` sent by app). Needs: DataForSEO docs check.
+(`data_market` sent by app), D17, D20. Needs: DataForSEO docs check; your OK
+on the planner prompt edits (manual mode, guidelines) shown as a diff first.
 
 - [ ] Map `brief.search` to DataForSEO location and language codes
 - [ ] DataForSEO jobs: keyword ideas, related keywords, search volume,
@@ -116,19 +121,27 @@ Decided: D6 (Haiku, Sonnet fallback), D9 (Tue + Thu 9:00, editable), D11
 - [ ] `checkPlan` gate (fail: one retry with failures appended, then flag)
 - [ ] Keyword bank with dedup on `queryKey`
 - [ ] Content calendar: reorder, skip, swap; kept ~4 weeks ahead
+- [ ] Add your own title (optional keyword, notes, date) → planner `manual`
+      mode keeps the title word for word, `checkPlan` runs, clash warning (D17)
+- [ ] Topic approval: AI topics stay "proposed" until approved on preset
+      sites (church, health, legal); optional setting for others (D20)
 - [ ] Tests: plan gate integration, scheduling
 
 **You test:** run planning on a real site, check the keywords make sense for
-the business and location, reorder and skip calendar items.
+the business and location, reorder and skip calendar items, add your own
+title and check it stays unchanged, approve a proposed topic on a church site.
 
 ## 5. Article pipeline
 
 Decided: D7 (new skills, reviewed by user first), D8 (8 per month, pooled),
-D10 (basic indexing check). Needs: Anthropic (incl. Batch API) and Pixabay
-docs check.
+D10 (basic indexing check), D18, D19. Needs: Anthropic (incl. Batch API)
+and Pixabay docs check.
 
 - [ ] SERP research and page fetching
 - [ ] Source summaries (Haiku) into the research pack
+- [ ] Your own sources per article (D18): URLs or pasted text, up to 10;
+      "my sources + research" by default, "only my sources" option
+- [ ] Per-article notes passed to the writer in `job.notes` (D19)
 - [ ] `content-writer` (Sonnet), via Batch API for scheduled articles
 - [ ] `lintArticle` gate: one retry with failures appended, then `needs_review`
 - [ ] Fact-check pass (Haiku); red flags block publishing
@@ -143,7 +156,8 @@ docs check.
 
 **You test:** generate articles for a test site, read them for Polish
 quality, request a revision, let one auto-publish, check the post, image and
-schema in WordPress.
+schema in WordPress; write one article from your own sources only and check
+it cites nothing else.
 
 ## 6. Presets
 
@@ -192,3 +206,9 @@ All decided 2026-12-01.
 | D13 | Auth library | Better Auth (Drizzle adapter) |
 | D14 | Database schema | Agent writes `SCHEMA.md` (tables, key columns, reasons); user reviews it before M1 migrations |
 | D15 | Plugin protocol | Plugin pulls via signed (HMAC) requests + data-free wake-up nudge (`wp-cron.php` hit, signed ping where allowed); alert when a site stops checking in |
+| D16 | Own sources, own titles, guidelines: paid or included? | Included in the base plan. Higher plans later are about volume (articles, revisions, sites, reports) |
+| D17 | Own planned titles | Customer gives title (+ optional keyword, notes, date). New `manual` mode in `keyword-planner` builds the job and keeps the title word for word; `checkPlan` runs; warn on clashes. Prompt edit shown to user first |
+| D18 | Own sources per article | URLs or pasted text, up to 10. Default "my sources + research", option "only my sources". No writer prompt change needed |
+| D19 | "What we want / don't want" | Optional site-wide `guidelines` in the brief (customer-only, never AI-filled; planner and writer must follow it) + optional notes per article (`job.notes`). Prompt edits shown to user first |
+| D20 | Approving topics before writing | AI topics stay "proposed" until approved on sites with an approval preset (church, health, legal); optional setting for everyone else. Customer-added titles count as approved |
+| D21 | Free accounts (test church) | Admin "complimentary until <date>" switch, no Polar; same features and limits; costs still logged |

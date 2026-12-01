@@ -98,6 +98,26 @@ Authors: the AI is the ghostwriter, and a real person is credited as author. The
 
 Author expertise: an authors screen where each author gets a field of expertise (and optionally a writing style). The AI picks the best-matching author for each article automatically, and can match that author's style.
 
+## Customer control (version one, included in the base plan)
+
+For customers who want more say, without breaking "pay and forget" for
+everyone else. All optional, all in the 100 zł plan (decided 2026-12-01):
+
+- Own titles: the customer adds a title to the calendar (optional main
+  keyword, notes, date). The AI builds the rest of the plan around it and
+  keeps the title unchanged. Warn if it clashes with a planned or published article.
+- Own sources: per article, URLs or pasted text (up to 10). Default: the
+  customer's sources first, research fills the gaps. Option: "only my
+  sources", with no outside research.
+- Guidelines: an optional free-text "what we want / don't want" field for the
+  whole site, filled only by the customer, which every plan and article
+  follows. Plus optional notes on each article.
+- Topic approval: on sites that require article approval (church, health,
+  legal), AI-suggested topics also wait for approval before they are written.
+  Other customers can turn this on in settings.
+- Free accounts: an admin switch marks an account as complimentary (e.g. a
+  test client), bypassing Polar, with costs still tracked.
+
 ## Operations
 
 - Content calendar: customers see upcoming article topics and dates, and can swap or skip them.
