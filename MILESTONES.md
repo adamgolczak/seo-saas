@@ -81,6 +81,8 @@ mode), D15 (pull + wake-up nudge).
 - [ ] Plugin polling via WP-Cron, plus app wake-up (`wp-cron.php` hit, signed ping)
 - [ ] Site sync: users, posts, categories, tags
 - [ ] Publish a test post: author, category, tags, featured image (WebP), Yoast/Rank Math meta, JSON-LD
+- [ ] Update and unpublish existing posts from the app
+- [ ] Plugin reports posts changed in WordPress (modified date + content) (D23)
 - [ ] Disconnect / reconnect
 - [ ] Tests: request signing (valid, tampered body, old timestamp, replayed nonce)
 - [ ] Suggest a Fable 5.2 review: connect flow, HMAC signing, nonce replay
@@ -125,6 +127,9 @@ on the planner prompt edits (manual mode, guidelines) shown as a diff first.
       mode keeps the title word for word, `checkPlan` runs, clash warning (D17)
 - [ ] Topic approval: AI topics stay "proposed" until approved on preset
       sites (church, health, legal); optional setting for others (D20)
+- [ ] Replanning: any item not yet being written can be edited, swapped,
+      moved or skipped. Monthly planning only fills free slots and never
+      changes items the customer added or edited (D24)
 - [ ] Tests: plan gate integration, scheduling
 
 **You test:** run planning on a real site, check the keywords make sense for
@@ -147,7 +152,15 @@ and Pixabay docs check.
 - [ ] Fact-check pass (Haiku); red flags block publishing
 - [ ] Pixabay image: download, convert to WebP, descriptive file name and alt text
 - [ ] JSON-LD built from the article's `faq` (Article, FAQPage, Person)
-- [ ] Review queue: approve, request revision (quota), edit
+- [ ] Review queue: approve, request revision (quota)
+- [ ] Article editor (D22): title, body (visual editor over Markdown), SEO
+      title, meta description, slug, excerpt, category, tags, author,
+      featured image (other Pixabay pick or upload), FAQ. Works before and
+      after publishing; saves a new version; doesn't use revision quota
+- [ ] Editor checks: `lintArticle` on every save shown as warnings; only
+      broken verse placeholders block publishing
+- [ ] Edits made in WordPress are imported as the latest version before the
+      app editor opens; never overwrite them silently (D23)
 - [ ] Auto-publish after the approval window; manual-only sites never auto-publish
 - [ ] Sitemap / indexing check after publishing
 - [ ] Tests: lint gate integration
@@ -157,7 +170,8 @@ and Pixabay docs check.
 **You test:** generate articles for a test site, read them for Polish
 quality, request a revision, let one auto-publish, check the post, image and
 schema in WordPress; write one article from your own sources only and check
-it cites nothing else.
+it cites nothing else; edit a published article in the app and see it update
+in WordPress; edit it in WordPress, reopen in the app and see that version.
 
 ## 6. Presets
 
@@ -212,3 +226,6 @@ All decided 2026-12-01.
 | D19 | "What we want / don't want" | Optional site-wide `guidelines` in the brief (customer-only, never AI-filled; planner and writer must follow it) + optional notes per article (`job.notes`). Prompt edits shown to user first |
 | D20 | Approving topics before writing | AI topics stay "proposed" until approved on sites with an approval preset (church, health, legal); optional setting for everyone else. Customer-added titles count as approved |
 | D21 | Free accounts (test church) | Admin "complimentary until <date>" switch, no Polar; same features and limits; costs still logged |
+| D22 | Checks on customer edits in the article editor | `lintArticle` runs on every save; results are warnings, customer can still publish. Only broken verse placeholders block. AI output stays fully gated |
+| D23 | Edits after publishing / edits in WordPress | Plugin reports posts changed in WordPress; app imports them as the newest version ("edited in WordPress") before editing again. No silent overwrites |
+| D24 | Replanning future titles | Items not yet being written (about 4 to 5 days before the publish date) can be edited, swapped, moved or skipped. Monthly planning fills free slots only and never touches customer-added or customer-edited items. After writing starts: editor or revision |

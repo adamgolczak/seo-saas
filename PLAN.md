@@ -115,6 +115,13 @@ everyone else. All optional, all in the 100 zł plan (decided 2026-12-01):
 - Topic approval: on sites that require article approval (church, health,
   legal), AI-suggested topics also wait for approval before they are written.
   Other customers can turn this on in settings.
+- Article editor: a full edit form in the app (title, body, SEO fields,
+  slug, category, tags, author, featured image, FAQ), before and after
+  publishing, so customers never need to log in to WordPress. Their own edits
+  don't use up revisions. Edits made in WordPress anyway are imported back,
+  never overwritten.
+- Replanning: any future article not yet being written can be retitled,
+  swapped, moved or skipped. Planning never overwrites what the customer set.
 - Free accounts: an admin switch marks an account as complimentary (e.g. a
   test client), bypassing Polar, with costs still tracked.
 

@@ -40,6 +40,18 @@ the vehicle.
   suggest the Fable 5.2 review listed there.
 - Git: commit messages are one vague line (e.g. "Update app"), no body, and
   never a co-author or any Claude/AI attribution.
+- Save credits: tell me when to run `/clear` or `/compact`, with the exact
+  command to type.
+  - `/clear` at the end of each milestone, once `MILESTONES.md` is updated
+    and committed, and when switching to an unrelated task. Everything the
+    next session needs must be in the repo files first (ticked boxes,
+    decisions, notes on unfinished work), so say what you saved.
+  - `/compact` in the middle of a milestone when the conversation has grown
+    long (many file reads, long logs or test output) but work continues.
+    Suggest what to keep, e.g. `/compact keep the M2 task list and the
+    failing signing test`.
+  - Don't suggest either in the middle of a change that isn't saved or
+    committed yet.
 - Before using any external API (Anthropic, DataForSEO, Polar, Pixabay,
   WordPress, Google Search Console), read its current official docs. Never
   write request shapes, model names or prices from memory.
@@ -50,7 +62,9 @@ the vehicle.
 - Write tests for: lint and plan gate integration, brief merging (customer values
   always win), scheduling, plugin request signing, verse placeholder filling.
 - Never let AI output reach a customer site without passing `lintArticle`
-  and, for church-preset sites, manual approval.
+  and, for church-preset sites, manual approval. Text the customer typed
+  themselves in the article editor is checked too, but only as warnings;
+  just broken verse placeholders block it (D22 in `MILESTONES.md`).
 - When something in the plan is undecided (see "Open decisions"), propose
   2 options with a recommendation and ask.
 
