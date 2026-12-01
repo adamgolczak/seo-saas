@@ -23,6 +23,8 @@ the vehicle.
 
 - Next.js (JavaScript, App Router), Postgres, pg-boss for jobs (separate
   worker process, not inside API routes), one VPS, cron only to kick jobs.
+- Next.js 16: read the matching guide in `node_modules/next/dist/docs/` before
+  writing Next.js code; APIs differ from older versions.
 - Payments: Polar.sh (merchant of record), one plan at 100 zł/month to start.
 - Keyword and SERP data: DataForSEO (pay-as-you-go).
 - AI: Anthropic API. Sonnet for the content writer, Haiku for the brief
