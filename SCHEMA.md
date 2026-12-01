@@ -78,7 +78,7 @@ or a subscription with status `active` or `trialing`, or `canceled` but
 of the period). Otherwise the customer's sites go to keep mode (D5).
 
 ### `customer_members`
-Links logins to a customer. **Open question Q1** (see end).
+Links logins to a customer (D26).
 
 - `customer_id`, `user_id text → auth_users`, `role`: `owner` | `member`
 - `UNIQUE(customer_id, user_id)`; partial unique: one `owner` per customer
@@ -556,7 +556,7 @@ Prices come from the providers' docs, entered by hand; never hard-coded.
 | D21 missing items | `wp_posts` (pages), `wp_terms`, `media`, `article_checks`, `indexing_checks`, `plugin_releases`, `keep_mode`, `complimentary_until`, `polar_orders`, Bible tables, `keywords.data_*`, `plans`, schedule columns |
 | D22 dashboard indexes | `api_calls` indexes |
 
-## Open questions (answer before migrations)
+## Decided questions (D26 to D28 in `MILESTONES.md`, chose A for all three)
 
 - **Q1. One login or several per customer?**
   A: `customer_members` table, one owner in v1, invitations later

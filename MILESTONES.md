@@ -86,8 +86,7 @@ Needs: `SCHEMA.md` reviewed (D14). Uses Resend (D1), Drizzle (D2), Better Auth (
 
 - [x] `SCHEMA.md` written (tables, key columns, reasons). Cover every item
       in `SCHEMA_REVIEW_NOTES.md` (early review of the outline)
-- [ ] Answer Q1 to Q3 at the end of `SCHEMA.md` (users per customer,
-      subscription level, login method)
+- [x] Answer Q1 to Q3 at the end of `SCHEMA.md` (D26 to D28)
 - [ ] Fresh-session review of `SCHEMA.md` (Opus 5.5), then your review.
       Steps: `/clear`, paste: "Review `SCHEMA.md` against `PLAN.md` and
       the Decisions table in `MILESTONES.md`. Look for: tables or columns a
@@ -280,3 +279,6 @@ All decided 2026-12-01.
 | D23 | Edits after publishing / edits in WordPress | Plugin reports posts changed in WordPress; app imports them as the newest version ("edited in WordPress") before editing again. No silent overwrites |
 | D24 | Replanning future titles | Items not yet being written (about 4 to 5 days before the publish date) can be edited, swapped, moved or skipped. Monthly planning fills free slots only and never touches customer-added or customer-edited items. After writing starts: editor or revision |
 | D25 | CSS framework | Tailwind CSS 4 (decided 2026-12-01, set up in M0) |
+| D26 | Logins per customer | `customer_members` table (owner / member); one owner in v1, invitations later (decided 2026-12-02) |
+| D27 | Subscription level | Per customer; plan limits sites (`plans.max_sites`, Starter = 1) (decided 2026-12-02) |
+| D28 | Login method | Email + password with email verification and password reset (Better Auth). Magic link possibly later as a second option (decided 2026-12-02) |
