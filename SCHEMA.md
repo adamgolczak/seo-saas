@@ -1,531 +1,613 @@
 # Database schema
 
-Proposal for milestone 1 (D14). Covers every milestone so the hard-to-change
-parts are right from the start; tables for later milestones are created in
-M1 too (cheap now, a migration with data later).
+Design for milestone 1 (D14), revised after the fresh-session review in
+`SCHEMA_REVIEW.md`. Covers every milestone so the hard-to-change parts are
+right from the start; tables for later milestones are created in M1 too
+(cheap now, a migration with data later).
 
-Numbers in brackets like **[A1]** point to items in `SCHEMA_REVIEW_NOTES.md`.
+References: **[A1]** etc. = `SCHEMA_REVIEW_NOTES.md`; **(R1)** etc. =
+`SCHEMA_REVIEW.md`; D-numbers = Decisions table in `MILESTONES.md`.
 
 ## Conventions
 
 - Postgres 18. Our tables live in schema `public`; pg-boss keeps its own
   schema (`pgboss`). Drizzle owns migrations (`drizzle-kit generate`, SQL
   files committed).
-- Primary keys: `uuid DEFAULT uuidv7()` (built into Postgres 18; time-ordered,
-  so indexes stay compact). Better Auth tables keep Better Auth's default
-  `text` IDs, so every foreign key to a user is `text` **[B7]**.
-- Times: `timestamptz`, stored in UTC. Site-local times (publishing hour) are
-  computed with the site's `timezone` and stored as `timestamptz`.
-- Status columns: `text` with a `CHECK (status IN (...))`, never Postgres
-  enums (adding a value to an enum is awkward in migrations) **[C18]**.
-- Money we are paid (Polar): `integer` minor units (grosze/cents) plus
-  `currency` (`char(3)`, lowercase as Polar sends it).
-- Money we spend (API costs): `numeric(20,10)` in USD. One Haiku token is
-  about $0.0000001, so cents or micro-dollars would round to zero.
-- Raw provider data is kept in `jsonb` next to the columns we query, so
-  nothing is lost if we later need a field we didn't extract.
-- Deletes: nothing that carries costs, payments or published content is ever
-  deleted by cascade. Foreign keys to `customers`, `sites` and `articles`
-  from those tables are `ON DELETE RESTRICT`. Customers are anonymised, not
-  deleted **[C17]**.
+- Primary keys: `uuid DEFAULT uuidv7()` (built into Postgres 18,
+  time-ordered). Better Auth tables keep Better Auth's default `text` IDs, so
+  every foreign key to a user is `text` **[B7]**.
+- Foreign keys to `auth_users` are `ON DELETE SET NULL` (who did something is
+  history, not ownership), except `customer_members` (`CASCADE`) (R25).
+- Times: `timestamptz` in UTC. Site-local times are computed with the
+  site's `timezone` and stored as `timestamptz`.
+- Status columns: `text` + `CHECK (status IN (...))`, never Postgres enums
+  **[C18]**.
+- Money we are paid (Polar): `integer` minor units + `currency` (`char(3)`,
+  lowercase as Polar sends it).
+- Money we spend (API costs): `numeric(20,10)` USD (one Haiku token is about
+  $0.0000001).
+- Raw provider data is kept in `jsonb` next to the columns we query.
+- Deletes: nothing carrying costs, payments or published content is deleted
+  by cascade; foreign keys to `customers`, `sites`, `articles` from those
+  tables are `ON DELETE RESTRICT`. Customers are anonymised **[C17]**.
 - "AI writes, app decides": anything that controls safety (approval,
-  presets) is an app-owned column, never read back from AI JSON **[B8]**.
-- Timed work (write start, approval window, publish time) is a status plus a
-  due-time column with an index; workers pick due rows with
-  `UPDATE ... WHERE status = 'x' AND due_at <= now() ... RETURNING`, so two
-  workers can't both act on one row **[C18]**.
+  presets, publish gate) is an app-owned column, never read back from AI
+  JSON **[B8]**.
+- Tenant scoping: `customer_id` is stored on tables queried per customer
+  (sites, calendar items, articles, cost ledger, billing, incidents, email
+  log). Site-owned tables are scoped through `site_id`. Where a child row
+  repeats its parent's `site_id`, a composite foreign key keeps them equal,
+  e.g. `(calendar_item_id, site_id) → calendar_items(id, site_id)` (parents
+  get `UNIQUE(id, site_id)`) (R24).
+- Timed work is a status + due-time column + index; workers claim rows with
+  a conditional `UPDATE ... WHERE status = 'x' AND due_at <= now() ...
+  RETURNING` **[C18]**.
+- New version numbers: the function that creates a version first locks the
+  parent row (`SELECT ... FOR UPDATE` on the article or site), then uses
+  `max + 1` (R21).
+- Result handlers are idempotent: every row created from an AI result has a
+  partial `UNIQUE(api_call_id)` or `UNIQUE(article_run_id)`, so processing a
+  result twice creates nothing new (R20).
+- Every external call is logged **before** it is made (see `api_calls`)
+  (R17).
 
 ---
 
 ## 1. Auth (Better Auth, M1)
 
-Better Auth creates and owns these tables (generated with its CLI, then
-committed as a Drizzle migration). We rename them with `modelName` because
-`user` is a reserved word in Postgres and to keep them apart from our tables
-**[B7]**.
+Better Auth creates and owns these tables (generated with its CLI, committed
+as a Drizzle migration). Renamed with `modelName`: `user` is reserved in
+Postgres, and it keeps them apart from our tables **[B7]**.
 
 | Table | Better Auth model | Notes |
 | --- | --- | --- |
 | `auth_users` | `user` | `id text`, `name`, `email` (unique), `email_verified`, `image`, timestamps. Admin plugin adds `role` (`'admin'` for Adam, else `'user'`), `banned`, `ban_reason`, `ban_expires` |
-| `auth_sessions` | `session` | Admin plugin adds `impersonated_by` (support: "see what the customer sees") |
-| `auth_accounts` | `account` | Login methods (password hash lives here). Not our billing "account" |
-| `auth_verifications` | `verification` | Email verification, password reset and magic-link tokens |
+| `auth_sessions` | `session` | Admin plugin adds `impersonated_by` (support: see what the customer sees) |
+| `auth_accounts` | `account` | Login methods; the password hash lives here (D28) |
+| `auth_verifications` | `verification` | Email verification and password reset tokens |
 
-Admin = `auth_users.role = 'admin'`, set by a one-off script for Adam, never
-from the UI.
+Admin = `auth_users.role = 'admin'`, set by a one-off script, never from the
+UI.
 
 ## 2. Customers and billing (M1)
 
 ### `customers`
-The paying business. Every customer-owned table has `customer_id` **[B7]**.
-
-- `id`, `name` (business name for invoices and the UI)
-- `plan_code` → `plans.code`, default `'starter'`
-- `polar_customer_id text UNIQUE NULL`: set from the first webhook. Our
-  `customers.id` is sent to Polar as the customer's `external_id`, so
-  webhooks map back without trusting email addresses
-- `complimentary_until timestamptz NULL`, `complimentary_note text`,
-  `complimentary_set_by text → auth_users` (D21). Counts as active while in
-  the future; costs are still logged
-- `locale text DEFAULT 'pl'` (emails, UI; English later)
+- `id`, `name`
+- `plan_override_code → plans NULL`: only for complimentary accounts; paying
+  customers get their plan from the subscription (R18)
+- `polar_customer_id text UNIQUE NULL`. Our `customers.id` is sent to Polar
+  as the customer's `external_id`, so webhooks map back without trusting
+  email addresses
+- `complimentary_until timestamptz NULL`, `complimentary_note`,
+  `complimentary_set_by text → auth_users` (D21)
+- `locale text DEFAULT 'pl'`
 - `status`: `active` | `anonymised`; `anonymised_at` **[C17]**
 - `created_at`, `updated_at`
 
-**Access rule** (one SQL view `customer_access`, used by the access gate and
-by workers before any paid call): access if `complimentary_until > now()`
-or a subscription with status `active` or `trialing`, or `canceled` but
-`cancel_at_period_end` with `current_period_end > now()` (paid until the end
-of the period). Otherwise the customer's sites go to keep mode (D5).
+### `customer_access` (SQL view)
+One place that decides access; used by the access gate, by workers before
+any paid call, and by the publish and outbox workers before anything is
+pushed (R16). Columns: `customer_id`, `has_access`, `reason`, `plan_code`,
+`access_until`.
 
-### `customer_members`
-Links logins to a customer (D26).
+Access if any of:
+- `complimentary_until > now()` (plan = `plan_override_code`, default
+  `starter`)
+- a subscription with status `active`, `trialing` or `past_due` (D32: service
+  continues while Polar retries a payment; the UI shows a "please update your
+  card" banner)
+- a `canceled` subscription with `current_period_end > now()` (paid until the
+  end of the period)
 
-- `customer_id`, `user_id text → auth_users`, `role`: `owner` | `member`
-- `UNIQUE(customer_id, user_id)`; partial unique: one `owner` per customer
-- V1 UI: one owner per customer, no invitations yet.
+No access = keep mode (D5): no new writing or publishing, the plugin keeps
+outputting stored structured data. Keep mode is computed from this view,
+never stored, so it can't disagree with billing (R16).
+
+### `customer_members` (D26, D34)
+- `customer_id`, `user_id text → auth_users ON DELETE CASCADE`, `role`:
+  `owner` | `member`, `created_at`
+- `UNIQUE(customer_id, user_id)`; partial unique one `owner` per customer
+- `UNIQUE(user_id)`: a login belongs to one customer in v1 (D34), so a
+  session always knows which customer it acts for. Admins see all customers
+  through the admin role, not membership.
 
 ### `plans`
-Plan limits as data, not code (D16) **[D21]**.
-
+Plan limits as data (D16) **[D21]**.
 - `code text PK` (`'starter'`), `name`, `active`
 - `articles_per_month` (8), `revisions_per_site_month` (8, D8), `max_sites` (1)
-- `polar_product_id text UNIQUE`, `price_amount` (10000), `currency` (`pln`)
+
+### `plan_products` (R18)
+- `polar_product_id text PK`, `plan_code → plans`, `note`
+- Several Polar products (old and new prices) can map to one plan, so a price
+  change never leaves existing subscribers without a plan.
 
 ### `subscriptions`
-Mirror of Polar subscriptions, one row per Polar subscription.
-
-- `id`, `customer_id → customers RESTRICT`, `plan_code`
+Mirror of Polar subscriptions.
+- `id`, `customer_id → customers RESTRICT`
 - `polar_subscription_id text UNIQUE`, `polar_customer_id`, `polar_product_id`
+  (plan via `plan_products`)
 - `status`: Polar's values (`incomplete`, `incomplete_expired`, `trialing`,
-  `active`, `past_due`, `canceled`, `unpaid`; list re-checked against the API
+  `active`, `past_due`, `canceled`, `unpaid`; re-checked against the API
   docs when building)
 - `amount`, `currency`, `current_period_start`, `current_period_end`,
-  `cancel_at_period_end`, `canceled_at`, `started_at`, `ends_at`, `ended_at`
-- `polar_modified_at timestamptz`: **out-of-order guard [A6]**. An event only
-  updates the row if its `modified_at` is newer:
-  `UPDATE ... WHERE polar_modified_at IS NULL OR polar_modified_at <= $new`
-- `raw jsonb` (latest object), `created_at`, `updated_at`
-- Index `(customer_id, status)`
+  `cancel_at_period_end`, `canceled_at`, `started_at`, `ends_at`, `ended_at`,
+  `past_due_at`
+- `polar_modified_at`: out-of-order guard **[A6]**; an event only updates
+  the row if `polar_modified_at IS NULL OR polar_modified_at <= $new`
+- `raw jsonb`, `created_at`, `updated_at`; index `(customer_id, status)`
+- Duplicate guard (R27): checkout is only offered when the customer has no
+  subscription with access; if a webhook still brings a second live
+  subscription, an `incidents` row `duplicate_subscription` alerts Adam.
 
 ### `polar_orders`
-Each payment, for margin per customer (revenue minus `api_calls`) **[D21]**.
-
+Each payment, for margin per customer **[D21]**.
 - `polar_order_id text UNIQUE`, `customer_id`, `subscription_id NULL`
 - `status`, `billing_reason`, `currency`, `subtotal_amount`,
   `discount_amount`, `net_amount`, `tax_amount`, `total_amount`,
-  `refunded_amount`, `platform_fee_amount NULL` (if Polar exposes it on the
-  order; otherwise filled in M7 from Polar's transactions data)
+  `refunded_amount`, `platform_fee_amount NULL` (from Polar if exposed;
+  otherwise filled in M7)
 - `paid_at`, `polar_modified_at`, `raw jsonb`
 
-### `polar_webhook_events`
-Idempotency and audit for webhooks **[A6]**.
-
-- `id`, `webhook_id text UNIQUE` (Standard Webhooks `webhook-id` header;
-  Polar's docs say dedupe on this, never on `data.id`)
-- `event_type`, `object_id` (the `data.id`), `payload jsonb`
+### `polar_webhook_events` [A6]
+- `id`, `webhook_id text UNIQUE` (Standard Webhooks `webhook-id`; Polar's
+  docs: dedupe on this, never on `data.id`)
+- `customer_id NULL`, `event_type`, `object_id`, `payload jsonb`
 - `received_at`, `processed_at`, `failed_at`, `attempts`, `last_error`
 
-Flow: the route verifies the signature, `INSERT ... ON CONFLICT (webhook_id)
-DO NOTHING`, enqueues a pg-boss job (singleton key = `webhook_id`), returns
-202. The job applies the event with the `polar_modified_at` guard. A replayed
-webhook hits the unique key and changes nothing.
+Flow (R13): verify the signature; in **one transaction** insert the event
+(`ON CONFLICT (webhook_id) DO NOTHING`) and create the pg-boss job (pg-boss
+supports creating jobs inside an existing transaction, with a Drizzle
+adapter); return 202. On conflict with `processed_at IS NULL`, enqueue again
+(singleton key = `webhook_id`). A sweeper re-enqueues unprocessed rows older
+than 10 minutes. The job applies the event with the `polar_modified_at`
+guard.
+
+### `fx_rates` (R27)
+- `rate_date date`, `base char(3)`, `quote char(3)`, `rate numeric(18,8)`,
+  `source`; `PRIMARY KEY (rate_date, base, quote)`
+- Margin per customer = PLN revenue vs USD costs. Source chosen in M7 (docs
+  checked then).
 
 ## 3. Sites and the WordPress connection (M2)
 
 ### `sites`
-- `id`, `customer_id → customers RESTRICT`
-- `url`, `host text` (normalised, lower case, no `www.`), partial unique
-  `(host) WHERE status <> 'archived'`: one live site per domain across all
-  customers
+- `id`, `customer_id → customers RESTRICT`, `UNIQUE(id, customer_id)`
+- `url` (entered by the customer), `home_url_key text NULL`: normalised home
+  URL from the plugin at connect time (lower-case host without `www.`, plus
+  path, no trailing slash), so `firma.pl` and `firma.pl/blog` are different
+  sites (R14)
+- Partial unique `(home_url_key) WHERE connection_status = 'connected' AND
+  archived_at IS NULL`. Adding a site claims nothing; only a successful
+  plugin connect (proof of control) does. If another non-archived row has
+  the same key, the connect archives it (its data stays with its customer).
 - `name`, `language` (`pl`)
-- `status`: `onboarding` | `active` | `paused` | `keep_mode` | `archived`
-  (`keep_mode` = D5 after cancellation)
+- `status`: `onboarding` | `active` | `paused` | `archived` (keep mode is
+  computed from `customer_access`, R16)
 - `connection_status`: `pending` | `connected` | `stale` | `disconnected`
 - `last_checkin_at`, `plugin_version`, `wp_version`, `php_version`,
   `seo_plugin` (`yoast` | `rank_math` | `none`)
-- `active_brief_version_id → brief_versions NULL`: the brief jobs read
-  **[C14]**
-- **Presets, app-owned [B8]:** `industry_code`, and booleans
+- `active_brief_version_id → brief_versions NULL` **[C14]**
+- **Presets, app-owned [B8]:** `industry_code`, booleans
   `preset_force_manual_approval`, `preset_verse_placeholders`,
   `preset_doctrinal_check`, `preset_no_medical_advice`,
   `preset_no_individual_advice`, `preset_allergen_caution`,
-  `preset_local_seo`, plus `bible_translation_code → bible_translations NULL`.
-  AI detection can only switch a flag **on**; only an admin action can switch
-  it off (enforced in the one function that writes them, every change logged
-  in `audit_log`). When a skill is called, these columns are rendered into
-  `brief.industry.preset_flags`, overriding whatever the AI wrote, so
-  `lintArticle` and the writer see the app's values.
+  `preset_local_seo`, and `bible_translation_code → bible_translations NULL`.
+  AI detection can only switch a flag on; only an admin switches it off (one
+  function writes them; every change goes to `audit_log`). When a skill is
+  called, these columns are rendered into `brief.industry.preset_flags`,
+  overriding the AI's values, so `lintArticle` and the writer see the app's
+  values.
 - **Approval:** `approval_mode` (`auto_after_days` | `always_manual`),
-  `auto_after_days smallint DEFAULT 3`, `topic_approval_required boolean`
-  (D20). Effective values are computed: manual if `approval_mode =
-  'always_manual'` or `preset_force_manual_approval`; topic approval if the
-  setting or a preset requires it.
-- **Schedule (D9):** `publish_days smallint[] DEFAULT '{2,4}'` (ISO weekday,
-  Tue + Thu), `publish_time time DEFAULT '09:00'`, `timezone text DEFAULT
+  `auto_after_days smallint DEFAULT 3 CHECK (auto_after_days BETWEEN 1 AND 7)`,
+  `topic_approval_required boolean` (D20). Effective manual approval =
+  `always_manual` OR `preset_force_manual_approval`; effective topic approval
+  = the setting OR any approval preset.
+- **Schedule (D9):** `publish_days smallint[] DEFAULT '{2,4}'` with `CHECK
+  (cardinality(publish_days) >= 1 AND publish_days <@ '{1,2,3,4,5,6,7}')`
+  (R27), `publish_time time DEFAULT '09:00'`, `timezone text DEFAULT
   'Europe/Warsaw'`
 - `guidelines text NULL`, `guidelines_updated_at`, `guidelines_updated_by`
-  (D19, customer-only, never AI-filled; rendered into the brief JSON for the
-  skills) **[B9]**
+  (D19, customer-only) **[B9]**
 - `planner_settings jsonb` (`max_new_items`, `min_volume`, `max_kd`;
   defaults 4, 20, 35)
 - `created_at`, `updated_at`, `archived_at`
+- `max_sites` is enforced in the create-site function after locking the
+  customer row, so two quick creations can't both pass (R27).
 
 ### `site_credentials`
 - `id`, `site_id → sites`, `secret_version int`, `secret_ciphertext bytea`
-  (HMAC secret encrypted with AES-256-GCM, key from env
-  `SITE_SECRET_KEY`; HMAC needs the plain secret, so it can't be hashed)
-- `created_at`, `revoked_at`
-- Partial unique `(site_id) WHERE revoked_at IS NULL`: one live secret per
-  site. Reconnect (D5) creates a new version and revokes the old one.
+  (AES-256-GCM), `enc_key_id text` (which app key encrypted it, so
+  `SITE_SECRET_KEY` can be rotated) (R27)
+- `created_at`, `revoked_at`; partial unique `(site_id) WHERE revoked_at IS
+  NULL`. Reconnect (D5) creates a new version and revokes the old one.
 
 ### `connect_codes` [C16]
-- `id`, `code_hash bytea UNIQUE` (SHA-256 of the one-time code; the code
-  itself is never stored), `customer_id`, `site_id`, `created_by text →
-  auth_users`, `site_url`
-- `expires_at` (created + 10 min), `used_at NULL`
-- Exchange: `UPDATE ... SET used_at = now() WHERE code_hash = $1 AND used_at
-  IS NULL AND expires_at > now() RETURNING ...` (single use, race-free)
+- `id`, `code_hash bytea UNIQUE` (SHA-256; the code is never stored),
+  `customer_id`, `site_id`, `created_by text → auth_users`, `site_url`
+- `expires_at` (created + 10 min), `used_at NULL`, `plugin_install_id NULL`
+  (random ID the plugin generates once and sends with the exchange)
+- Exchange: `UPDATE ... SET used_at = now(), plugin_install_id = $2 WHERE
+  code_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING ...`.
+  If the response is lost, the same plugin may retry before `expires_at` with
+  the same `plugin_install_id` and gets the same credentials; anyone else
+  gets an error (R27).
 
 ### `request_nonces` [C16]
-- `site_id`, `nonce text`, `direction` (`plugin_to_app` | `app_to_plugin`),
-  `received_at`
-- `PRIMARY KEY (site_id, nonce)`; a pg-boss cron job deletes rows older than
-  the timestamp window (plus margin)
+- `site_id`, `nonce`, `direction` (`plugin_to_app` | `app_to_plugin`),
+  `received_at`; `PRIMARY KEY (site_id, nonce)`; pruned by a cron job after
+  the timestamp window plus margin.
 
 ### Synced WordPress data
-Only the fields we use; no email addresses of WordPress users **[C17]**.
-
-- `wp_users`: `site_id`, `wp_user_id bigint`, `display_name`, `roles
-  text[]`, `bio`, `profile_url`, `removed_at`; `UNIQUE(site_id, wp_user_id)`
-- `wp_terms`: `site_id`, `taxonomy` (`category` | `post_tag`),
-  `wp_term_id`, `name`, `slug`, `parent_wp_term_id`, `post_count`;
+Only fields we use; no email addresses **[C17]**.
+- `wp_users`: `site_id`, `wp_user_id bigint`, `display_name`, `roles text[]`,
+  `bio`, `profile_url`, `removed_at`; `UNIQUE(site_id, wp_user_id)`
+- `wp_terms`: `site_id`, `taxonomy` (`category` | `post_tag`), `wp_term_id`,
+  `name`, `slug`, `parent_wp_term_id`, `post_count`, `removed_at`;
   `UNIQUE(site_id, taxonomy, wp_term_id)`
-- `wp_posts`: posts **and pages** **[D21]**: `site_id`, `wp_post_id`,
+- `wp_posts` (posts and pages) **[D21]**: `site_id`, `wp_post_id`,
   `post_type` (`post` | `page`), `wp_status`, `title`, `permalink`, `slug`,
-  `modified_gmt`, `content_hash`, `article_id → articles NULL` (if it's ours),
-  `last_synced_at`; `UNIQUE(site_id, wp_post_id)`. Feeds the planner's
-  `site_pages`, the writer's `internal_link_targets`,
+  `modified_gmt`, `content_hash`, `last_synced_at`; `UNIQUE(site_id,
+  wp_post_id)`. Which posts are ours: join `articles` on `(site_id,
+  wp_post_id)`; the link is stored only on `articles` (R24). Feeds the
+  planner's `site_pages`, `internal_link_targets`,
   `topics.already_covered` and the duplicate check.
 
 ### `site_authors` [B9]
-App-owned author settings (customer edits win; the brief's `authors` array
-is rendered from this table).
-
-- `id`, `site_id`, `wp_user_id` (→ `wp_users` on `(site_id, wp_user_id)`)
+App-owned; the brief's `authors` array is rendered from it.
+- `id`, `site_id`, `wp_user_id` (→ `wp_users (site_id, wp_user_id)`)
 - `name`, `role_text`, `expertise text[]`, `style_notes`
-- `expertise_source`, `style_source`: `ai` | `customer` (AI suggestions
-  only fill fields still at `ai`)
-- `is_default boolean`; partial unique `(site_id) WHERE is_default`
-- `active boolean`; `UNIQUE(site_id, wp_user_id)`
+- `expertise_source`, `style_source`: `ai` | `customer` (AI only fills
+  fields still at `ai`)
+- `is_default`; partial unique `(site_id) WHERE is_default`
+- `active`; `UNIQUE(site_id, wp_user_id)`
 
 ### `plugin_releases` (D3) [D21]
 - `version text PK`, `zip_path`, `sha256`, `min_wp`, `min_php`,
-  `changelog`, `released_at`, `is_current boolean` (partial unique: one current)
+  `changelog`, `released_at`, `is_current` (partial unique: one current)
 
 ## 4. Site brief (M3)
 
 ### `brief_runs`
 One AI run of `site-brief-builder`.
-
-- `id`, `site_id`, `request` (`full` | `field:<path>`), `status`
-  (`queued` | `crawling` | `running` | `done` | `failed`)
-- `input jsonb` (crawled pages, `wp_users`, existing brief, answers: exactly
-  what was sent), `output jsonb` (raw AI JSON), `model`, `error`
-- `created_at`, `finished_at`
+- `id`, `site_id`, `request` (`full` | `field:<path>`), `status` (`queued` |
+  `crawling` | `running` | `done` | `failed`)
+- `input jsonb` (exactly what was sent), `output jsonb` (raw), `model`,
+  `api_call_id`, `error`, `created_at`, `finished_at`
 
 ### `brief_versions` [C13, C14]
-- `id`, `site_id`, `version_no int`, `UNIQUE(site_id, version_no)`
+- `id`, `site_id`, `version_no`, `UNIQUE(site_id, version_no)`
 - `origin`: `ai_full` | `ai_field` | `customer_edit`
-- `brief_run_id NULL`, `base_version_id NULL` (optimistic locking: a save
-  based on an older version is refused, the customer reloads)
-- `content jsonb`: the **merged** brief (AI output with
-  `brief_customer_fields` applied last)
+- `brief_run_id NULL` (partial unique), `parent_version_id NULL`
+- `content jsonb`: the merged brief (AI output, then `brief_customer_fields`
+  applied last)
 - `status`: `draft` | `approved` | `superseded`
-- `created_by text NULL`, `created_at`, `approved_at`, `approved_by`
-- Approving a version sets `sites.active_brief_version_id`. Drafts never
-  affect running jobs.
+- `created_by`, `created_at`, `approved_at`, `approved_by`
+- Approving sets `sites.active_brief_version_id`; drafts never affect jobs.
 
 ### `brief_customer_fields` [B9]
 What the customer typed, in a record the AI never writes.
-
-- `site_id`, `json_path text` (e.g. `tone.address_form`), `value jsonb`,
-  `set_by text`, `set_at`
-- `UNIQUE(site_id, json_path)`; clearing a field deletes the row (the
-  history stays in `brief_versions` and `audit_log`)
-- The merge function (pure JS, tested) applies these last on every merge and
-  writes them with `source: "customer"`, whatever the AI returned.
+- `site_id`, `json_path`, `value jsonb`, `set_by`, `set_at`;
+  `UNIQUE(site_id, json_path)`
+- `json_path` may only name a whole field object (F) from a fixed allow-list
+  in code (e.g. `tone.address_form`, `services.items`); never a path inside an
+  array. Arrays are replaced as a whole (R5).
+- Customer saves are per field: the save writes these rows and re-merges
+  them onto the latest version, so a background AI run finishing first never
+  rejects what the customer typed (R22). Two customers editing the same field
+  at once: last save wins (field-level, shown in `audit_log`).
 
 ## 5. Keyword planning and calendar (M4)
 
 ### `plan_runs` [A5]
-- `id`, `site_id`, `mode` (`seeds` | `plan` | `manual`), `seed text NULL`,
+- `id`, `site_id`, `mode` (`seeds` | `plan` | `manual`), `seed NULL`,
   `calendar_item_id NULL` (manual mode)
-- `brief_version_id`, `data_market jsonb` (`{country, language}` sent to
-  the planner, D11), `dfs_location_code`, `dfs_language_code`
-- `input jsonb` (the full input JSON, including keyword data)
+- `brief_version_id`, `data_market jsonb` (D11), `dfs_location_code`,
+  `dfs_language_code`, `input jsonb`
 - `status`: `queued` | `fetching_data` | `planning` | `ok` | `wrong_market`
   | `failed_check` | `failed`
 - `accepted_attempt_id NULL`, `created_at`, `finished_at`
 
 ### `plan_attempts`
 - `id`, `plan_run_id`, `attempt_no`, `UNIQUE(plan_run_id, attempt_no)`
-- `model` (D6: log which model passed), `output jsonb`, `check_ok`,
-  `check_failures jsonb`, `check_warnings jsonb`, `api_call_id`, `created_at`
+- `model` (D6), `output jsonb`, `check_ok`, `check_failures jsonb`,
+  `check_warnings jsonb`, `api_call_id` (partial unique), `created_at`
 
 ### `seeds`
-- `site_id`, `seed`, `query_key`, `last_researched_at`, `last_plan_run_id`
-- `UNIQUE(site_id, query_key)`. Feeds `seeds_researched`.
+- `site_id`, `seed`, `query_key`, `query_key_version`, `last_researched_at`,
+  `last_plan_run_id`; `UNIQUE(site_id, query_key)`
 
 ### `keyword_clusters`
-- `id`, `site_id`, `name`, `pillar_keyword`, `pillar_query_key`
-- `UNIQUE(site_id, pillar_query_key)`
+- `id`, `site_id`, `name`, `pillar_keyword`, `pillar_query_key`;
+  `UNIQUE(site_id, pillar_query_key)`
 
 ### `keywords` (keyword bank)
-- `id`, `site_id`, `cluster_id NULL`, `keyword`, `query_key` (from
-  `checkPlan`'s exported `queryKey()`), `variants text[]`
-- `UNIQUE(site_id, query_key)`: the dedup rule
-- `data_country`, `data_language` (D11), `search_volume int NULL`,
-  `ai_search_volume int NULL`, `keyword_difficulty smallint NULL`,
-  `cpc numeric(10,2) NULL`, `competition`, `dfs_intent` (NULL stays NULL,
-  shown as "brak danych", never 0)
-- `intent`, `role`, `priority smallint`, `covered_by_url`, `skip_reason`
+- `id`, `site_id`, `cluster_id NULL`, `keyword`, `query_key`,
+  `query_key_version smallint` (bumped if `queryKey()` changes; stored keys
+  are then recomputed in a migration) (R27), `variants text[]`
+- `UNIQUE(site_id, query_key)`
+- `data_country`, `data_language` (D11), `search_volume NULL`,
+  `ai_search_volume NULL`, `keyword_difficulty NULL`, `cpc numeric(10,2)
+  NULL`, `competition`, `dfs_intent` (NULL stays NULL, shown as "brak danych")
+- `intent`, `role`, `priority`, `covered_by_url`, `skip_reason`
 - `first_plan_run_id`, `last_plan_run_id`, `data_fetched_at`
 
-### `calendar_items` [A3, C18]
-One planned article slot.
-
-- `id`, `site_id`, `customer_id`
+### `calendar_items` [A3]
+One planned slot. Owns **planning** states only; everything after writing
+starts belongs to the article (R4).
+- `id` (also sent to the writer as `job.id`), `site_id`, `customer_id`,
+  `UNIQUE(id, site_id)`
 - `origin`: `planner` | `customer` (D17)
-- `job_key text` = planner `id` (or generated slug for customer titles);
-  `UNIQUE(site_id, job_key)`
-- `plan_run_id NULL`, `planner_job jsonb NULL` (frozen as the planner
-  returned it), `job jsonb` (the job the writer will get; equals
-  `planner_job` until the customer edits it)
+- `planner_item_id NULL` (the planner's `id`, kept for reference, not unique;
+  the app's `id` is the key, so a reused planner id can't collide) (R15)
+- `plan_run_id NULL`, `planner_job jsonb NULL` (frozen as returned), `job
+  jsonb` (what the writer will get)
 - `primary_keyword`, `primary_query_key`, `cluster_id NULL`
-- `customer_title text NULL` (kept word for word, D17),
-  `customer_keyword text NULL`, `notes text NULL` (D19)
-- `customer_edited_at NULL`: set on any customer change. Monthly planning
-  never modifies items where `origin = 'customer'` or this is set (D24)
+- `customer_title NULL` (word for word, D17), `customer_keyword NULL`,
+  `notes NULL` (D19)
+- `customer_edited_at NULL`: monthly planning never modifies items with
+  `origin = 'customer'` or this set (D24)
 - `source_mode`: `mixed` | `only_mine` (D18)
 - `topic_approval`: `not_required` | `pending` | `approved` | `rejected`,
   `topic_approved_by`, `topic_approved_at` (D20; customer titles start
-  `approved`)
-- `status`: `proposed` | `scheduled` | `writing` | `in_review` | `published`
-  | `skipped` | `failed`
-- `scheduled_publish_at timestamptz`, `write_start_at timestamptz`
-  (publish time minus the lead time, about 4 to 5 days, D24). Once writing
-  starts (`status = 'writing'`) the item is locked; changes go through the
-  editor or a revision.
-- Partial unique `(site_id, scheduled_publish_at) WHERE status NOT IN
-  ('skipped','failed')`: no double-booked slot
-- Partial unique `(site_id, primary_query_key) WHERE origin = 'planner' AND
-  status NOT IN ('skipped','failed')`: the planner can't cannibalise itself.
-  Customer titles that clash only get a warning (D17), so they're excluded.
+  `approved`). "Proposed" in the UI = `pending`.
+- `status`: `scheduled` | `skipped` | `handed_off` (an article exists; the
+  UI shows the article's status from then on)
+- `scheduled_publish_at`, `write_start_at`
+- **Lead time (D33):** `write_start_at = scheduled_publish_at −
+  auto_after_days − 1 day` (the day covers the Batch API's up-to-24h
+  turnaround); on manual-approval sites `auto_after_days` is read as the
+  default 3. The customer always gets the full approval window.
+- **Topic not approved at `write_start_at` (D30):** the worker swaps it with
+  the next approved, scheduled item of the same site further ahead (the two
+  items exchange `scheduled_publish_at` and `write_start_at`) and writes that
+  one. If none exists, the slot stays empty and the customer gets a reminder.
+- Exclusion constraint, deferrable (so a swap works in one transaction)
+  (R19): `EXCLUDE USING btree (site_id WITH =, scheduled_publish_at WITH =)
+  WHERE (status <> 'skipped') DEFERRABLE INITIALLY DEFERRED`
+- Same for anti-cannibalisation among planner items: `EXCLUDE ... (site_id
+  WITH =, primary_query_key WITH =) WHERE (origin = 'planner' AND status <>
+  'skipped') DEFERRABLE`. Customer titles that clash only get a warning (D17).
 - Indexes `(status, write_start_at)`, `(site_id, scheduled_publish_at)`
 
 ### `customer_sources` (D18) [A2]
-- `id`, `calendar_item_id`, `position smallint` (1..10, `CHECK`),
-  `UNIQUE(calendar_item_id, position)` (so at most 10)
+- `id`, `calendar_item_id`, `position smallint CHECK (position BETWEEN 1 AND
+  10)`, `UNIQUE(calendar_item_id, position)`
 - `kind` (`url` | `text`), `url`, `text`, `title`, `created_at`
 
 ## 6. Articles (M5)
 
 ### `articles` [A1, A2]
-Stable identity of one article; content lives in versions.
-
-- `id`, `site_id`, `customer_id`, `calendar_item_id UNIQUE`
-- **Frozen inputs** (so lint and fact check can re-run on every editor save
-  and revisions reuse research): `brief_version_id`, `job jsonb`,
-  `research_pack_id`, `internal_link_targets jsonb`
-- `current_version_id`, `approved_version_id`, `published_version_id` (all
-  → `article_versions`, NULL until set)
+- `id`, `site_id`, `customer_id`, `calendar_item_id UNIQUE`, composite FK
+  `(calendar_item_id, site_id)`; `UNIQUE(id, site_id)`
+- **Frozen inputs** (lint and fact check re-run on every save; revisions
+  reuse research): `brief_version_id`, `job jsonb`, `research_pack_id`,
+  `internal_link_targets jsonb`
+- `current_version_id`, `approved_version_id`, `published_version_id`
+- `pending_ai_version_id NULL`: an AI result that arrived after a newer
+  customer or WordPress edit; shown to the customer to apply or discard,
+  never made current silently (R10)
 - `status`: `researching` | `writing` | `needs_review` | `in_review` |
-  `approved` | `publishing` | `published` | `unpublished` |
+  `revising` | `approved` | `publishing` | `published` | `unpublished` |
   `rejected_duplicate` | `failed`
-- `requires_manual_approval boolean` (site preset OR writer output OR site
-  setting; computed when the article enters review, never lowered later)
-- `approval_due_at NULL` (auto-publish time; NULL when manual) and
-  `publish_at` (from the calendar item)
-- WordPress side: `wp_post_id bigint NULL`, `wp_permalink`, `wp_slug`,
-  `wp_modified_gmt` and `wp_content_hash` (baseline from the last ack, to tell
-  our pushes from edits made in WordPress, D23), `wp_changed_at NULL`
-  (a WordPress edit is waiting to be imported)
-- Partial unique `(site_id, wp_post_id) WHERE wp_post_id IS NOT NULL`
-  **[C12]**
+- `requires_manual_approval boolean` (writer output or site settings at
+  review time, never lowered). At publish time the worker also checks the
+  site's **current** effective manual flag, so a preset switched on later
+  still stops auto-publishing (R8).
+- `approval_due_at NULL`: auto-publish time. Cleared when a revision starts
+  (status `revising`) and set again when it finishes. The auto-publish
+  `UPDATE` also requires no `queued`/`running` revision request and
+  `customer_access.has_access` (R9, R16).
+- `publish_at` (from the calendar item). **Late manual approval (D31):** if
+  the customer approves after `publish_at`, the article publishes right away.
+- WordPress: `wp_post_id NULL`, `wp_permalink`, `wp_slug`,
+  `wp_modified_gmt` and `wp_content_hash` (from the latest ack; the baseline
+  for detecting WordPress edits, D23), `wp_changed_at NULL`
+- Partial unique `(site_id, wp_post_id) WHERE wp_post_id IS NOT NULL` **[C12]**
 - Indexes `(status, approval_due_at)`, `(status, publish_at)`
+
+### `article_runs` (R3)
+The exact input and output of every AI call in the pipeline.
+- `id`, `article_id`, `kind`: `summary` | `write` | `lint_retry` |
+  `revision` | `fact_check`
+- `base_version_id NULL` (the version a revision, retry or fact check
+  started from), `revision_request_id NULL`
+- `input jsonb` (exactly what was sent, including the rendered brief),
+  `output jsonb` (raw), `model`, `api_call_id`, `status` (`queued` |
+  `running` | `done` | `failed`), `error`, `created_at`, `finished_at`
+- Expired Batch requests are resubmitted from `input`.
 
 ### `article_versions` [A1, B10, B11, C13]
 - `id`, `article_id`, `version_no`, `UNIQUE(article_id, version_no)`
 - `origin`: `ai_draft` | `ai_lint_retry` | `ai_revision` | `customer_edit` |
   `wordpress_import`
-- `parent_version_id NULL` (what it was made from), `base_version_id NULL`
-  (optimistic lock for editor saves), `created_by text NULL`, `model NULL`,
-  `api_call_id NULL`, `revision_request_id NULL`
-- Fields the editor and plugin use: `title`, `slug`, `meta_title`,
-  `meta_description`, `excerpt`, `category`, `tags text[]`,
+- `parent_version_id NULL`, `base_version_id NULL` (editor saves: refused if
+  not equal to `articles.current_version_id`), `created_by NULL`,
+  `article_run_id NULL` (partial unique), `revision_request_id NULL`
+- Moving `articles.current_version_id` is always a compare-and-set:
+  `UPDATE articles SET current_version_id = $new WHERE id = $a AND
+  current_version_id = $base`. If it fails for an AI result, the version goes
+  to `pending_ai_version_id` instead (R10).
+- Fields: `title`, `slug`, `meta_title`, `meta_description`, `excerpt`,
   `author_wp_user_id`, `faq jsonb`, `featured_media_id → media NULL`
-- **Body:** `body_markdown` (editable, keeps `{{verse:…}}` placeholders,
-  what lint and the editor use) and `body_html_source NULL` (only for
-  `wordpress_import`: the HTML exactly as WordPress had it). Import converts
-  HTML to Markdown for the editor. Verses and the credit line are rendered
-  with markers (`data-verse="John.3.16"` and a marked credit paragraph), so
-  import turns them back into placeholders and drops the credit line instead
-  of duplicating it **[B10, B11]**.
-- `rendered_html NULL`: HTML with verses and credit line filled in, set when
-  the version is pushed (deterministic, from `body_markdown`)
-- AI extras: `writer_output jsonb` (the full JSON as returned),
-  `self_review jsonb`, `tk_flags jsonb`, `verse_refs text[]`, `word_count`
+- Terms by WordPress ID (R6): `category_wp_term_id NULL`, `tag_wp_term_ids
+  bigint[]`, plus `new_category_name NULL`, `new_tag_names text[]` for terms
+  to create on push (the ack returns their IDs)
+- **Body (D29, R2):** `body_format`: `markdown` | `html`
+  - `markdown`: `body_markdown` (editable, keeps `{{verse:…}}`
+    placeholders; what lint and the editor use)
+  - `html`: `body_html` exactly as WordPress had it. Used when a WordPress
+    edit can't round-trip through Markdown (blocks, galleries, shortcodes,
+    embeds): the import converts HTML → Markdown → HTML and keeps Markdown
+    only if nothing is lost. For `html` versions the app editor locks the
+    body ("edit the text in WordPress") and still edits title, SEO fields,
+    slug, category, tags, author, image and FAQ. Pushes send the HTML
+    unchanged.
+  - Verses and the credit line are rendered with markers (`data-verse="…"`,
+    a marked credit paragraph), so an import turns them back into
+    placeholders and drops the credit line instead of duplicating it **[B10]**
+- `rendered_html NULL`, `rendered_hash NULL`: set when pushed
+- AI extras: `writer_output jsonb`, `self_review jsonb`, `tk_flags jsonb`,
+  `verse_refs text[]`, `word_count`
+- **Publish gate (R7):** `gate_status`: `pending` | `passed` | `blocked`,
+  `gate_updated_at`. Starts `pending`. AI versions pass only with a passing
+  `lint` row **and** a passing `fact_check` row; customer and WordPress
+  versions pass unless verse placeholders are broken (D22). Publishing
+  requires `passed`; a missing check means `pending`, never a pass.
 - `created_at`
 
 ### `article_checks` [A2]
-Lint and fact-check results per version.
-
 - `id`, `article_version_id`, `kind` (`lint` | `fact_check`)
-- `ok boolean`, `blocking boolean` (AI versions: lint failures and fact-check
-  red flags block; customer edits: only broken verse placeholders block, D22)
-- `failures jsonb`, `warnings jsonb`, `api_call_id NULL`, `created_at`
+- `ok`, `blocking`, `failures jsonb`, `warnings jsonb`, `article_run_id NULL`
+  (partial unique with `kind`), `created_at`
 
 ### `research_packs`
-- `id`, `article_id`, `source_mode`, `serp_notes text`, `sources jsonb`
-  (`[{id, url, title, summary, key_facts}]`, exactly what the writer got),
-  `serp_raw jsonb`, `created_at`. Revisions reuse the article's pack.
+- `id`, `article_id`, `source_mode`, `serp_notes`, `sources jsonb` (exactly
+  what the writer got), `serp_raw jsonb`, `created_at`
 
 ### `revision_requests` and `revision_quota` (D8) [C15]
-- `revision_requests`: `id`, `article_id`, `site_id`, `requested_by`,
-  `request_text`, `status` (`queued` | `running` | `done` | `failed` |
-  `cancelled`), `period_month date` (first day of the month in the site's
-  time zone), `result_version_id NULL`, `created_at`, `finished_at`.
-  Partial unique `(article_id) WHERE status IN ('queued','running')`: one
-  revision in progress per article.
-- `revision_quota`: `site_id`, `period_month`, `used int`, `allowed int`,
-  `PRIMARY KEY (site_id, period_month)`, `CHECK (used <= allowed)`. The
-  request insert and `used = used + 1` happen in one transaction, so two
-  clicks can't exceed the quota. A failed revision gives the unit back.
+- `revision_requests`: `id`, `article_id`, `site_id` (composite FK),
+  `requested_by`, `request_text`, `base_version_id` (R10), `status`
+  (`queued` | `running` | `done` | `failed` | `cancelled`), `period_month
+  date` (site time zone), `result_version_id NULL`, `created_at`,
+  `finished_at`. Partial unique `(article_id) WHERE status IN
+  ('queued','running')`.
+- `revision_quota`: `site_id`, `period_month`, `used`, `allowed`, `PRIMARY
+  KEY (site_id, period_month)`, `CHECK (used <= allowed)`. Request insert and
+  `used = used + 1` in one transaction; a failed revision gives the unit back.
 
 ### `media` [D21]
 - `id`, `site_id`, `article_id NULL`, `source` (`pixabay` | `upload`)
 - `pixabay_id`, `pixabay_page_url`, `source_url`, `original_mime`
-- `storage_path` (WebP on disk), `file_name` (descriptive), `alt_text`,
-  `width`, `height`, `bytes`, `sha256`
-- `wp_media_id NULL`, `wp_url NULL`, partial unique `(site_id, wp_media_id)`
+- `storage_path` (WebP), `file_name`, `alt_text`, `width`, `height`,
+  `bytes`, `sha256`
+- `wp_media_id NULL`, `wp_url NULL`; partial unique `(site_id, wp_media_id)`
 
 ### `indexing_checks` (D10) [D21]
-- `id`, `article_id`, `url` (the real permalink from WordPress), `checked_at`
-- `http_status`, `has_noindex`, `canonical_url`, `canonical_ok`,
-  `in_sitemap`, `sitemap_url`, `ok`, `details jsonb`
+- `id`, `article_id`, `url` (real permalink), `checked_at`, `http_status`,
+  `has_noindex`, `canonical_url`, `canonical_ok`, `in_sitemap`,
+  `sitemap_url`, `ok`, `details jsonb`
 
 ## 7. Plugin commands (outbox) and WordPress edits (M2, M5) [C12]
 
 ### `outbox_commands`
-What the plugin pulls.
-
 - `id uuid` = command ID the plugin acks (idempotent ack)
-- `site_id`, `seq bigint GENERATED ALWAYS AS IDENTITY` (ordering; the plugin
-  gets a site's pending commands by `seq`)
-- `article_id NULL`, `kind` (`upsert_post` | `unpublish_post` |
-  `upload_media` | `sync_request` | ...), `payload jsonb`
-- `expected_wp_modified_gmt NULL`: the plugin refuses an update if the post
-  changed in WordPress since our last ack, and reports the change instead
-  (D23)
+- `site_id`, `seq bigint GENERATED ALWAYS AS IDENTITY`
+- `article_id NULL`, `article_version_id NULL` (R1): the exact version
+  pushed. On ack, `published_version_id` = this value; never "the current
+  version".
+- `kind`: `upsert_post` | `unpublish_post` | `upload_media` |
+  `sync_request` | ...; `payload jsonb` (includes `rendered_hash`)
 - `status`: `pending` | `leased` | `acked` | `failed` | `superseded`
-- `lease_expires_at`, `lease_count`, `acked_at`, `ack_result jsonb` (post ID,
-  modified time, content hash, permalink), `error`, `created_at`
-- Partial unique `(article_id, kind) WHERE status = 'pending'`: a newer
-  update replaces a still-pending one (the old row becomes `superseded`), so
-  the plugin never applies stale content.
+- Collapsing (R12): partial unique `(article_id) WHERE status = 'pending'
+  AND article_id IS NOT NULL`. A new post command for an article marks any
+  pending one `superseded` in the same transaction, whatever its kind, so
+  only the newest desired state (publish or unpublish) is sent.
+- Leases (R12): expired leases stay `leased`. The plugin's pull picks
+  `status = 'pending' OR (status = 'leased' AND lease_expires_at < now())`,
+  by `seq`, and marks a re-picked command `superseded` if a newer one for
+  the same article exists.
+- `expected_wp_modified_gmt NULL`, `expected_content_hash NULL`: filled
+  **when the plugin leases the command**, from the article's latest ack, not
+  at enqueue (R11). The plugin refuses an update if the post changed in
+  WordPress since then, and reports the change instead (D23).
+- `lease_expires_at`, `lease_count`, `acked_at`, `ack_result jsonb` (post
+  ID, modified time, content hash, permalink, created term IDs), `error`,
+  `created_at`
 - The plugin stores our `article_id` in post meta and looks posts up by it,
-  so a lost ack can never create a second post.
+  so a lost ack never creates a second post.
 - Index `(site_id, status, seq)`
 
 ### `wp_change_reports` (D23)
 - `id`, `site_id`, `wp_post_id`, `article_id NULL`, `modified_gmt`,
-  `content_hash`, `payload jsonb` (title, HTML, meta as WordPress has them)
-- `received_at`, `processed_at`, `result_version_id NULL`
-- `UNIQUE(site_id, wp_post_id, modified_gmt)` (the plugin may report twice)
+  `content_hash`, `payload jsonb`
+- `received_at`, `processed_at`, `result_version_id NULL`, `ignored_reason
+  NULL`
+- `UNIQUE(site_id, wp_post_id, modified_gmt, content_hash)` (R26)
+- Echo filter (R26): a report whose `content_hash` matches the
+  `rendered_hash` of an in-flight or acked command for that article is our
+  own push, recorded with `ignored_reason = 'own_push'`.
 
-## 8. Cost ledger (M1 helper, used by everything) [A4, C20, D22]
+## 8. Cost ledger [A4, C20, D22]
 
 ### `api_calls`
-One row per attempt of every external call, including failures and retries.
-Attribution is stored on the row, never derived from pg-boss (it deletes old
-jobs).
+One row per attempt of every external call. Attribution is stored on the
+row, never derived from pg-boss.
 
-- `id`, `occurred_at`, `priced_at`
+- **Written before the call (R17):** the row is inserted with `outcome =
+  'pending'`, then updated with the result. A sweeper marks pending rows
+  older than 1 hour as `unknown` for reconciliation with the consoles.
+- `id`, `occurred_at`, `finished_at`, `priced_at`
 - `provider` (`anthropic` | `dataforseo` | `pixabay` | `resend` | `polar` |
-  `wordpress` | `other`), `operation` (e.g. `messages`,
-  `keywords_for_keywords`, `serp_organic`)
+  `wordpress` | `other`), `operation`
 - `purpose`: `brief` | `seeds` | `keyword_data` | `plan` | `serp` |
   `page_fetch` | `summary` | `write` | `lint_retry` | `revision` |
   `fact_check` | `image` | `email` | `billing` | `other`
-- `cost_scope`: `customer` | `shared` | `internal`;
-  `CHECK ((cost_scope = 'customer') = (customer_id IS NOT NULL))`
+- `cost_scope`: `customer` | `shared` | `internal`; `CHECK ((cost_scope =
+  'customer') = (customer_id IS NOT NULL))`
 - `customer_id NULL`, `site_id NULL`, `article_id NULL`, `plan_run_id NULL`,
-  `brief_run_id NULL`, `calendar_item_id NULL` (all `ON DELETE RESTRICT`)
-- `attempt_no`, `outcome` (`ok` | `error` | `timeout` | `pending`),
-  `http_status`, `error`, `latency_ms`, `pgboss_job_id text` (info only)
+  `brief_run_id NULL`, `calendar_item_id NULL` (all `RESTRICT`)
+- `attempt_no`, `outcome` (`pending` | `ok` | `error` | `timeout` |
+  `expired` | `canceled` | `unknown`), `http_status`, `error`, `latency_ms`,
+  `pgboss_job_id` (info only)
 - `model_requested`, `model_served`
-- `units jsonb` (per class: `input_tokens`, `output_tokens`,
-  `cache_creation_input_tokens`, `cache_read_input_tokens`, `tasks`, ...),
-  `unit_prices jsonb` (the prices applied, from `price_book`), `usage_raw jsonb`
+- `units jsonb`, `unit_prices jsonb` (from `price_book`), `usage_raw jsonb`
 - `cost_usd numeric(20,10)`, `provider_reported_cost numeric(20,10) NULL`
-  (DataForSEO returns its own cost; stored as returned)
-- `provider_request_id` (reconciliation with the consoles, M7)
+- `provider_request_id`
 - `provider_batch_id → provider_batches NULL`, `batch_custom_id NULL`;
-  `UNIQUE(provider_batch_id, batch_custom_id)`. Batch rows start `pending`
-  with no cost and are priced when the result arrives.
+  `UNIQUE(provider_batch_id, batch_custom_id)`. Batch rows are priced when
+  the result arrives.
 - Indexes `(customer_id, occurred_at)`, `(site_id, occurred_at)`,
-  `(provider, occurred_at)`, `(provider_request_id)`
+  `(provider, occurred_at)`, `(provider_request_id)`, partial `(outcome)
+  WHERE outcome IN ('pending','unknown')`
 
-Free calls (Pixabay, WordPress) are logged with `cost_usd = 0` so the
-dashboard shows volume too.
+Free calls (Pixabay, WordPress) are logged with `cost_usd = 0`.
 
 ### `provider_batches`
 - `id`, `provider`, `provider_batch_id text UNIQUE`, `status`,
   `request_count`, `created_at`, `ended_at`, `raw jsonb`
 
 ### `price_book`
-Prices come from the providers' docs, entered by hand; never hard-coded.
-
-- `provider`, `item` (model ID or endpoint), `unit` (`input_token`,
-  `output_token`, `batch_input_token`, `task`, ...), `usd_per_unit
-  numeric(20,12)`, `valid_from`, `source_url`
-- `PRIMARY KEY (provider, item, unit, valid_from)`
+Prices entered by hand from the providers' docs; never hard-coded.
+- `provider`, `item`, `unit`, `usd_per_unit numeric(20,12)`, `valid_from`,
+  `source_url`; `PRIMARY KEY (provider, item, unit, valid_from)`
 
 ## 9. Operations (M7) [C19]
 
-- `incidents`: `id`, `customer_id`, `site_id NULL`, `kind`
-  (`site_offline` | `publish_failed` | `webhook_failed` | ...), `status`
-  (`open` | `resolved`), `opened_at`, `resolved_at`, `last_alerted_at`,
-  `details jsonb`. Partial unique `(site_id, kind) WHERE status = 'open'`:
-  retries can't open a second incident or send a second alert.
-- `email_log`: `id`, `customer_id`, `user_id NULL`, `kind`, `period_key`
-  (e.g. `2027-01` or the incident ID), `provider_message_id`, `status`,
-  `sent_at`. `UNIQUE(customer_id, kind, period_key)`. No email addresses
-  stored here.
+- `incidents`: `id`, `customer_id NULL`, `site_id NULL`, `kind`
+  (`site_offline` | `publish_failed` | `webhook_failed` |
+  `duplicate_subscription` | ...), `status` (`open` | `resolved`),
+  `opened_at`, `resolved_at`, `last_alerted_at`, `details jsonb`. Unique
+  index `NULLS NOT DISTINCT (customer_id, site_id, kind) WHERE status =
+  'open'` (R23).
+- `email_log`: `id`, `customer_id`, `user_id NULL`, `kind`, `period_key`,
+  `status` (`pending` | `sent` | `failed`), `provider_message_id`,
+  `created_at`, `sent_at`. `UNIQUE NULLS NOT DISTINCT (customer_id, user_id,
+  kind, period_key)` (R23). Inserted as `pending` before sending; its `id` is
+  passed to Resend as an idempotency key if Resend's docs support one
+  (checked when building). No email addresses stored.
 - `audit_log`: `id`, `at`, `actor_kind` (`user` | `admin` | `system` |
-  `ai`), `actor_user_id NULL`, `customer_id NULL`, `site_id NULL`, `action`,
-  `data jsonb`. Preset changes, complimentary switch, approvals, brief edits.
+  `ai`), `actor_user_id NULL`, `customer_id NULL`, `site_id NULL`,
+  `action`, `data jsonb`
 
 ## 10. Bible text (M6) [D21]
 
 - `bible_translations`: `code text PK` (`UBG`), `name`, `language`,
   `licence`, `credit_line`, `source_url`, `source_sha256`, `loaded_at`
 - `bible_books`: `translation_code`, `osis_code`, `position`, `name_pl`,
-  `abbrev_pl`, `abbrev_source` (`ubg` | `standard`), `checked_at` (D12: you
-  check the 66 rows); `PRIMARY KEY (translation_code, osis_code)`
+  `abbrev_pl`, `abbrev_source` (`ubg` | `standard`), `checked_at` (D12);
+  `PRIMARY KEY (translation_code, osis_code)`
 - `bible_verses`: `translation_code`, `osis_book`, `chapter`, `verse`,
-  `text` (unchanged from the download); `PRIMARY KEY (translation_code,
-  osis_book, chapter, verse)`
+  `text` (unchanged); `PRIMARY KEY (translation_code, osis_book, chapter,
+  verse)`
 
 ---
 
 ## Deletion and GDPR [C17]
 
-- Account deletion request: anonymise. `customers.name` → "Usunięty klient",
-  `auth_users` email and name scrubbed (or the user deleted; sessions and
-  accounts cascade), `wp_users` bios cleared, site URLs kept only where
-  needed for invoices. `api_calls`, `polar_orders` and published versions stay
-  (accounting).
+- Deletion request: anonymise. `customers.name` → "Usunięty klient",
+  `auth_users` deleted (sessions, accounts and memberships cascade; other
+  references become NULL), `wp_users` bios cleared. `api_calls`,
+  `polar_orders` and published versions stay (accounting).
 - Never cascade from `customers`, `sites` or `articles` into versions,
   orders or the cost ledger.
 
@@ -534,40 +616,39 @@ Prices come from the providers' docs, entered by hand; never hard-coded.
 | Note | Where |
 | --- | --- |
 | A1 versions | `articles`, `article_versions` |
-| A2 frozen lint inputs | `articles` frozen inputs, `research_packs`, `customer_sources`, `article_checks` |
+| A2 frozen lint inputs | `articles` frozen inputs, `article_runs`, `research_packs`, `customer_sources`, `article_checks` |
 | A3 calendar provenance | `calendar_items` |
-| A4 cost ledger | `api_calls`, `provider_batches`, `price_book` |
+| A4 cost ledger | `api_calls` (logged before the call), `provider_batches`, `price_book` |
 | A5 planner runs | `plan_runs`, `plan_attempts`, `seeds` |
-| A6 Polar webhooks | `polar_webhook_events`, `subscriptions.polar_modified_at` |
-| B7 naming, users | `customers`, `customer_members`, `auth_*` renamed, text user IDs |
-| B8 safety gates | preset and approval columns on `sites` |
-| B9 customer values win | `brief_customer_fields`, `site_authors`, `sites.guidelines` |
+| A6 Polar webhooks | `polar_webhook_events` (insert + enqueue in one transaction, sweeper), `subscriptions.polar_modified_at` |
+| B7 naming, users | `customers`, `customer_members`, `auth_*`, tenant scoping convention |
+| B8 safety gates | preset and approval columns on `sites`, `gate_status`, publish-time checks |
+| B9 customer values win | `brief_customer_fields` (whole fields only), `site_authors`, `sites.guidelines` |
 | B10 verse placeholders | `body_markdown` vs `rendered_html`, render markers |
-| B11 HTML imports | `body_html_source`, conversion on import |
-| C12 outbox | `outbox_commands`, `articles.wp_*` baseline, partial unique on post ID |
-| C13 optimistic locking | `base_version_id`, `UNIQUE(..., version_no)` |
+| B11 HTML imports | `body_format`, `body_html`, round-trip check (D29) |
+| C12 outbox | `outbox_commands` (version ID, collapse across kinds, lease-time expected values) |
+| C13 optimistic locking | `base_version_id`, compare-and-set, `UNIQUE(..., version_no)` |
 | C14 active brief | `sites.active_brief_version_id` |
-| C15 revision quota | `revision_quota` with `CHECK`, partial unique on requests |
-| C16 connect codes, nonces | `connect_codes`, `request_nonces` |
-| C17 GDPR | section above, `RESTRICT` foreign keys |
-| C18 timed transitions | due-time columns, indexes, `CHECK` statuses |
-| C19 duplicate alerts | `incidents`, `email_log` partial / unique keys |
+| C15 revision quota | `revision_quota` + `CHECK`, partial unique on requests |
+| C16 connect codes, nonces | `connect_codes` (+ install ID retry), `request_nonces` |
+| C17 GDPR | section above, FK delete rules |
+| C18 timed transitions | due-time columns, D30, D31, D33, indexes, `CHECK` statuses |
+| C19 duplicate alerts | `incidents` (`NULLS NOT DISTINCT`), `email_log` |
 | C20 shared calls | `api_calls.cost_scope` + `CHECK` |
-| D21 missing items | `wp_posts` (pages), `wp_terms`, `media`, `article_checks`, `indexing_checks`, `plugin_releases`, `keep_mode`, `complimentary_until`, `polar_orders`, Bible tables, `keywords.data_*`, `plans`, schedule columns |
+| D21 missing items | `wp_posts`, `wp_terms`, `media`, `article_checks`, `indexing_checks`, `plugin_releases`, computed keep mode, `complimentary_until`, `polar_orders`, `fx_rates`, Bible tables, `keywords.data_*`, `plans`, `plan_products`, schedule columns |
 | D22 dashboard indexes | `api_calls` indexes |
 
-## Decided questions (D26 to D28 in `MILESTONES.md`, chose A for all three)
+## Review findings (`SCHEMA_REVIEW.md`) and where they are fixed
 
-- **Q1. One login or several per customer?**
-  A: `customer_members` table, one owner in v1, invitations later
-  (recommended: a business owner can add their marketer without a schema
-  change). B: `customers.user_id`, strictly one login.
-- **Q2. Subscription per customer or per site?**
-  A: per customer, with `plans.max_sites = 1` for Starter (recommended:
-  matches Polar's one-subscription-per-customer model; multi-site plans later
-  only change limits). B: one subscription per site.
-- **Q3. Login method.**
-  A: email + password, email verification and password reset (recommended:
-  works even when an email arrives late; Better Auth supports it built in).
-  B: magic link only (no passwords, but every login depends on email
-  delivery). Magic link can be added to A later as a second option.
+All 27 accepted (2026-12-02). R1, R11, R12: `outbox_commands`. R2: D29,
+`body_format`. R3: `article_runs`. R4: `calendar_items.status`. R5, R22:
+`brief_customer_fields`. R6: term IDs on versions. R7: `gate_status`. R8, R9:
+`articles` publish-time checks. R10: compare-and-set,
+`pending_ai_version_id`. R13: webhook flow. R14: `home_url_key`. R15:
+`planner_item_id`. R16: D30, D31, D33, computed keep mode. R17: `api_calls`
+before the call. R18: `plan_products`. R19: deferrable exclusion
+constraints. R20, R21: conventions. R23: `incidents`, `email_log`. R24:
+tenant scoping convention, single post link. R25: FK delete rules. R26:
+`wp_change_reports`. R27: `fx_rates`, `enc_key_id`, `query_key_version`,
+`publish_days` CHECK, D32, `max_sites` lock, duplicate subscription guard,
+connect retry, D34.

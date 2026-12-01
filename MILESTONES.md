@@ -87,15 +87,8 @@ Needs: `SCHEMA.md` reviewed (D14). Uses Resend (D1), Drizzle (D2), Better Auth (
 - [x] `SCHEMA.md` written (tables, key columns, reasons). Cover every item
       in `SCHEMA_REVIEW_NOTES.md` (early review of the outline)
 - [x] Answer Q1 to Q3 at the end of `SCHEMA.md` (D26 to D28)
-- [ ] Fresh-session review of `SCHEMA.md` (Opus 5.5), then your review.
-      Steps: `/clear`, paste: "Review `SCHEMA.md` against `PLAN.md` and
-      the Decisions table in `MILESTONES.md`. Look for: tables or columns a
-      decision needs but the schema lacks, missing constraints or indexes,
-      idempotency (Polar webhooks, outbox), versioning of briefs and articles
-      (customer edits win, WordPress edits imported), per-customer cost
-      tracking. List problems only, ranked by how expensive they'd be to fix
-      later. Also check every item in `SCHEMA_REVIEW_NOTES.md` is covered.
-      Don't change files." Then `/clear` again before the migrations
+- [x] Fresh-session review of `SCHEMA.md` (Opus 5.5 sub-agent, findings in
+      `SCHEMA_REVIEW.md`, all 27 accepted and fixed in `SCHEMA.md`; D29 to D34)
 - [ ] Migrations for the full schema (accounts, users, subscriptions, sites,
       briefs, keyword bank, jobs, articles, outbox, `api_calls` cost ledger, verses)
 - [ ] Auth: sign up, log in, log out, password reset or magic link
@@ -107,6 +100,9 @@ Needs: `SCHEMA.md` reviewed (D14). Uses Resend (D1), Drizzle (D2), Better Auth (
 - [ ] Cost logging helper used by every external call (`api_calls`)
 
 Notes (M1):
+
+- Drizzle can't express the deferrable `EXCLUDE` constraints on
+  `calendar_items`; add them as hand-written SQL in a migration.
 
 - Docs checked 2026-12-02: Polar supports PLN (set the organization's default
   payment currency to PLN; a price in the default currency is required).
@@ -282,3 +278,9 @@ All decided 2026-12-01.
 | D26 | Logins per customer | `customer_members` table (owner / member); one owner in v1, invitations later (decided 2026-12-02) |
 | D27 | Subscription level | Per customer; plan limits sites (`plans.max_sites`, Starter = 1) (decided 2026-12-02) |
 | D28 | Login method | Email + password with email verification and password reset (Better Auth). Magic link possibly later as a second option (decided 2026-12-02) |
+| D29 | WordPress edits the Markdown editor can't hold (blocks, galleries, shortcodes) | Keep the WordPress HTML untouched; app editor locks the body ("edit the text in WordPress") but still edits title, SEO fields, slug, category, tags, author, image, FAQ. Clean imports stay editable Markdown (decided 2026-12-02) |
+| D30 | Topic still unapproved when writing should start | Swap in the next approved topic further ahead; if none, leave the slot empty and remind the customer. Never write an unapproved topic (decided 2026-12-02) |
+| D31 | Manual approval given after the planned date | Publish right after approval (decided 2026-12-02) |
+| D32 | Failed payment (Polar `past_due`) | Service continues while Polar retries, with an "update your card" banner; access ends when Polar cancels (decided 2026-12-02) |
+| D33 | Writing lead time vs approval window | Writing starts at publish date minus `auto_after_days` minus 1 day (Batch API); `auto_after_days` 1 to 7; manual sites use 3. Agent's call, 2026-12-02 |
+| D34 | Customers per login | One customer per login in v1 (`UNIQUE(user_id)` on members); admins see all via the admin role. Agent's call, 2026-12-02 |
