@@ -83,7 +83,8 @@ Notes (M0, tooling choices made by the agent; change if you disagree):
 
 Needs: `SCHEMA.md` reviewed (D14). Uses Resend (D1), Drizzle (D2), Better Auth (D13).
 
-- [ ] `SCHEMA.md` written (tables, key columns, reasons)
+- [ ] `SCHEMA.md` written (tables, key columns, reasons). Cover every item
+      in `SCHEMA_REVIEW_NOTES.md` (early review of the outline)
 - [ ] Fable 5.2 review of `SCHEMA.md`, then your review. Steps: `/clear`,
       `/model` → Fable 5.2, paste: "Review `SCHEMA.md` against `PLAN.md` and
       the Decisions table in `MILESTONES.md`. Look for: tables or columns a
