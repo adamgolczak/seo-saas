@@ -49,6 +49,7 @@ start of milestones 3 and 5 (rule in `CLAUDE.md`). As of the last check:
 - [x] Env handling: validated config module (`src/lib/config.js`, zod), `.env.example`
 - [x] i18n layer with Polish messages (no hard-coded UI text): next-intl, `messages/pl.json`
 - [x] ESLint, Prettier, test runner (Vitest)
+- [x] Tailwind CSS 4 (D25)
 - [x] Skills loader: reads `SKILL.md` + `references/*.md` from disk, no paraphrasing
 - [x] `lintArticle` and `checkPlan` imported from `skills/`, with a smoke test each
 
@@ -67,7 +68,8 @@ Notes (M0, tooling choices made by the agent; change if you disagree):
 - Queues live in `src/jobs/queues.js` with retry policy per queue; the worker
   creates them at start. Test queue: `system-ping`.
 - Logger: one JSON line per event (`src/lib/logger.js`), no dependency.
-- No CSS framework yet. Decide before M1 UI (see open question in M0 summary).
+- Tailwind CSS 4 (D25): `postcss.config.mjs`, tokens in `@theme` in
+  `src/app/globals.css`, Prettier sorts classes (`prettier-plugin-tailwindcss`).
 - `agentRules: false` in `next.config.mjs`: otherwise `next dev` writes its
   own block into `AGENTS.md` on every start.
 - `npm install` warns that `@parcel/watcher` and `@swc/core` install scripts
@@ -251,3 +253,4 @@ All decided 2026-12-01.
 | D22 | Checks on customer edits in the article editor | `lintArticle` runs on every save; results are warnings, customer can still publish. Only broken verse placeholders block. AI output stays fully gated |
 | D23 | Edits after publishing / edits in WordPress | Plugin reports posts changed in WordPress; app imports them as the newest version ("edited in WordPress") before editing again. No silent overwrites |
 | D24 | Replanning future titles | Items not yet being written (about 4 to 5 days before the publish date) can be edited, swapped, moved or skipped. Monthly planning fills free slots only and never touches customer-added or customer-edited items. After writing starts: editor or revision |
+| D25 | CSS framework | Tailwind CSS 4 (decided 2026-12-01, set up in M0) |
