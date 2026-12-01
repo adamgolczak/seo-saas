@@ -7,16 +7,28 @@ for the go-ahead. Tick boxes as work lands; record decisions in the
 
 Status: `todo` · `in progress` · `waiting for test` · `done`
 
-| # | Milestone | Status | Claude API models needed |
-| --- | --- | --- | --- |
-| 0 | Setup | todo | none |
-| 1 | Data model, accounts, Polar billing | todo | none |
-| 2 | WordPress plugin and connect flow | todo | none |
-| 3 | Onboarding (site brief) | todo | Haiku 5.5 |
-| 4 | Keyword planning and calendar | todo | Haiku 5.5 or Sonnet 5.5 (decision D6) |
-| 5 | Article pipeline | todo | Sonnet 5.5 (writer), Haiku 5.5 (summaries, fact check), Batch API |
-| 6 | Presets (verses, church) | todo | none new |
-| 7 | Operations | todo | none new |
+| # | Milestone | Status | Build effort | Claude API models the app needs |
+| --- | --- | --- | --- | --- |
+| 0 | Setup | todo | high | none |
+| 1 | Data model, accounts, Polar billing | todo | high | none |
+| 2 | WordPress plugin and connect flow | todo | xhigh | none |
+| 3 | Onboarding (site brief) | todo | high | Haiku 5.5 |
+| 4 | Keyword planning and calendar | todo | high | Haiku 5.5 or Sonnet 5.5 (decision D6) |
+| 5 | Article pipeline | todo | xhigh | Sonnet 5.5 (writer), Haiku 5.5 (summaries, fact check), Batch API |
+| 6 | Presets (verses, church) | todo | high | none new |
+| 7 | Operations | todo | high | none new |
+
+## Coding agent: model and effort
+
+- Build on Claude Opus 5.5. Fable 5.2 costs about twice as much and gains
+  little here: most open questions are product decisions, and the stack is
+  standard.
+- Set effort with `/effort` before each milestone, as in the table above.
+  Use medium for small fixes, copy changes and renames.
+- At the end of milestones 2 and 5, the agent suggests a review of that
+  milestone's design and code with Fable 5.2 (or `/code-review`). These are
+  where bugs cost the most: security in the plugin protocol, and AI output
+  reaching customer sites in the article pipeline.
 
 Model IDs and prices must be re-checked in the official Anthropic docs at the
 start of milestones 3 and 5 (rule in `CLAUDE.md`). As of the last check:
@@ -69,6 +81,8 @@ Needs: D3 (distribution), D4 (schema output with Yoast/Rank Math), D5
 - [ ] Publish a test post: author, category, tags, featured image (WebP), Yoast/Rank Math meta, JSON-LD
 - [ ] Disconnect / reconnect
 - [ ] Tests: request signing (valid, tampered body, old timestamp, replayed nonce)
+- [ ] Suggest a Fable 5.2 review: connect flow, HMAC signing, nonce replay
+      protection, polling, handling of sites that stop checking in
 
 **You test:** install the zip on a test WordPress (with Yoast, then Rank
 Math), connect, see synced data in the app, publish the test post and check
@@ -123,6 +137,8 @@ Needs: D7 (new prompts for summaries and fact check), D8 (revisions), D10
 - [ ] Auto-publish after the approval window; manual-only sites never auto-publish
 - [ ] Sitemap / indexing check after publishing
 - [ ] Tests: lint gate integration
+- [ ] Suggest a Fable 5.2 review: article state machine (approval window,
+      lint retry, Batch API delays, revisions, auto-publish)
 
 **You test:** generate articles for a test site, read them for Polish
 quality, request a revision, let one auto-publish, check the post, image and

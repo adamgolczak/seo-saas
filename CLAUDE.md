@@ -35,6 +35,11 @@ the vehicle.
 
 - Work one milestone at a time (see `KICKOFF_PROMPT.md`). At the end of each,
   stop, summarise what you built and what I need to test, and wait.
+- Track progress and decisions in `MILESTONES.md`. At the start of each
+  milestone, tell me which effort to set; at the end of milestones 2 and 5,
+  suggest the Fable 5.2 review listed there.
+- Git: commit messages are one vague line (e.g. "Update app"), no body, and
+  never a co-author or any Claude/AI attribution.
 - Before using any external API (Anthropic, DataForSEO, Polar, Pixabay,
   WordPress, Google Search Console), read its current official docs. Never
   write request shapes, model names or prices from memory.
