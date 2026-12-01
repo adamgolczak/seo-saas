@@ -1,0 +1,7 @@
+# Runtime AI prompts and gate scripts: loaded verbatim, never reformatted.
+skills/
+# Hand-written docs
+*.md
+package-lock.json
+.next/
+coverage/

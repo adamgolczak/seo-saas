@@ -1,0 +1,25 @@
+{
+  "status": "ok",
+  "title": "Przegląd pieca gazowego: jak często i co obejmuje?",
+  "meta_title": "Przegląd pieca gazowego: jak często i co obejmuje?",
+  "meta_description": "Sprawdź, jak często robić przegląd pieca gazowego, co obejmuje taka kontrola, kto może ją wykonać i dlaczego warto pamiętać o niej co roku.",
+  "slug": "przeglad-pieca-gazowego",
+  "excerpt": "Jak często robić przegląd pieca gazowego i co obejmuje taka kontrola.",
+  "body_markdown": "**W skrócie:**\n\n- Przegląd pieca gazowego robi się raz w roku.\n- Wykonuje go serwisant z uprawnieniami gazowymi.\n- Bez przeglądu możesz stracić gwarancję producenta.\n\nPrzegląd pieca gazowego to coroczna kontrola, która chroni zdrowie domowników i obniża rachunki za ogrzewanie.\n\n## Jak często robić przegląd pieca gazowego?\n\nProducenci zalecają przegląd raz w roku, najlepiej przed sezonem grzewczym.\n\n## Co obejmuje przegląd pieca gazowego?\n\nSerwisant sprawdza szczelność instalacji, palnik, wymiennik i odprowadzenie spalin.\n\n## Kto może wykonać przegląd?\n\nTylko osoba z aktualnymi uprawnieniami gazowymi.\n\n## Ile kosztuje serwis\n\nCena zależy od modelu urządzenia i regionu.\n\n## Podsumowanie\n\nRegularny przegląd to bezpieczeństwo i niższe koszty.",
+  "faq": [
+    {
+      "question": "Jak często robić przegląd pieca gazowego?",
+      "answer": "Raz w roku, przed sezonem grzewczym."
+    },
+    {
+      "question": "Co obejmuje przegląd pieca gazowego?",
+      "answer": "Szczelność instalacji, palnik, wymiennik i odprowadzenie spalin."
+    },
+    {
+      "question": "Kto może wykonać przegląd?",
+      "answer": "Serwisant z aktualnymi uprawnieniami gazowymi."
+    }
+  ],
+  "requires_manual_approval": false,
+  "verse_refs": []
+}

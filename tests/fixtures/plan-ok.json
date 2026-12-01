@@ -1,0 +1,83 @@
+{
+  "plan": {
+    "status": "ok",
+    "seed": "piec gazowy",
+    "data_market": { "country": "PL", "language": "pl" },
+    "summary": {
+      "fetched": 2,
+      "dropped_filtered": 0,
+      "dropped_duplicates": 0,
+      "new_in_bank": 2,
+      "queued": 1,
+      "note": "Test."
+    },
+    "clusters": [
+      {
+        "name": "serwis pieca gazowego",
+        "pillar_keyword": "serwis pieca gazowego",
+        "attach_to_existing": null,
+        "keywords": [
+          {
+            "keyword": "przegląd pieca gazowego",
+            "variants": ["przeglad pieca gazowego"],
+            "intent": "informational",
+            "role": "primary",
+            "priority": 1,
+            "search_volume": 590,
+            "ai_search_volume": null,
+            "keyword_difficulty": 18,
+            "cpc": 1.2,
+            "covered_by": null,
+            "skip_reason": null
+          }
+        ]
+      }
+    ],
+    "money_page_opportunities": [
+      {
+        "keyword": "serwis pieca gazowego poznań cena",
+        "search_volume": 40,
+        "money_page": "https://hydro.pl/serwis-piecow",
+        "note": "fraza zakupowa"
+      }
+    ],
+    "new_items": [
+      {
+        "id": "przeglad-pieca-gazowego",
+        "primary_keyword": "przegląd pieca gazowego",
+        "intent": "informational",
+        "cluster": "serwis pieca gazowego",
+        "is_pillar": true,
+        "search_volume": 590,
+        "keyword_difficulty": 18,
+        "secondary_keywords": ["przegląd pieca gazowego cena", "jak często przegląd pieca"],
+        "fan_out_cluster": [
+          "czy przegląd pieca jest obowiązkowy",
+          "co obejmuje przegląd pieca",
+          "przegląd pieca a gwarancja",
+          "kto może robić przegląd pieca"
+        ],
+        "paa_questions": ["Jak często trzeba robić przegląd pieca gazowego?"],
+        "suggested_title": "Przegląd pieca gazowego: jak często i co obejmuje?",
+        "suggested_slug": "przeglad-pieca-gazowego",
+        "target_word_count": 1500,
+        "notes": "Linkować do strony serwisu pieców."
+      }
+    ]
+  },
+  "input": {
+    "keyword_data": [
+      {
+        "keyword": "przegląd pieca gazowego",
+        "search_volume": 590,
+        "ai_search_volume": null,
+        "keyword_difficulty": 18,
+        "cpc": 1.2
+      },
+      { "keyword": "serwis pieca gazowego poznań cena", "search_volume": 40 }
+    ],
+    "paa_questions": ["Jak często trzeba robić przegląd pieca gazowego?"],
+    "queue": [],
+    "settings": { "max_new_items": 4 }
+  }
+}

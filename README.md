@@ -32,3 +32,19 @@ them to the customer's WordPress site through a small plugin.
 
 Open this folder in Claude Code (or another coding agent) and paste the
 contents of `KICKOFF_PROMPT.md` as your first message.
+
+## Local development
+
+Needs Node 26 (`nvm use`) and the Docker CLI with Colima
+(`brew install colima docker docker-compose`). Docker and Postgres start
+automatically with the commands below.
+
+```
+cp .env.example .env
+npm install
+npm run dev       # app on http://localhost:3100 (starts Colima + Postgres if needed)
+npm run worker    # pg-boss worker, separate process
+npm test          # Vitest
+npm run lint      # ESLint
+npm run db:down   # stop Postgres
+```

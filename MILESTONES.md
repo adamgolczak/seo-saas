@@ -9,7 +9,7 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
 
 | # | Milestone | Status | Build effort | Claude API models the app needs |
 | --- | --- | --- | --- | --- |
-| 0 | Setup | todo | high | none |
+| 0 | Setup | waiting for test | high | none |
 | 1 | Data model, accounts, Polar billing | todo | high | none |
 | 2 | WordPress plugin and connect flow | todo | xhigh | none |
 | 3 | Onboarding (site brief) | todo | high | Haiku 5.5 |
@@ -39,18 +39,40 @@ start of milestones 3 and 5 (rule in `CLAUDE.md`). As of the last check:
 
 ## 0. Setup
 
-- [ ] `git init`, `.gitignore`
-- [ ] Next.js app (JavaScript, App Router)
-- [ ] Postgres in Docker Compose for local dev
-- [ ] pg-boss worker as its own process (`npm run worker`), not inside API routes
-- [ ] Env handling: validated config module, `.env.example`
-- [ ] i18n layer with Polish messages (no hard-coded UI text)
-- [ ] ESLint, Prettier, test runner
-- [ ] Skills loader: reads `SKILL.md` + `references/*.md` from disk, no paraphrasing
-- [ ] `lintArticle` and `checkPlan` imported from `skills/`, with a smoke test each
+- [x] `git init`, `.gitignore`
+- [x] Next.js app (JavaScript, App Router): Next 16.4, React 19.3, `src/` layout
+- [x] Postgres in Docker Compose for local dev (`postgres:18-alpine`, port 5432)
+- [x] `npm run dev` / `npm run worker` start Docker (Colima, CLI only, no
+      Docker Desktop) and Postgres automatically if they aren't running
+      (`scripts/ensure-db.mjs`; skip with `SKIP_ENSURE_DB=1`)
+- [x] pg-boss worker as its own process (`npm run worker`), not inside API routes
+- [x] Env handling: validated config module (`src/lib/config.js`, zod), `.env.example`
+- [x] i18n layer with Polish messages (no hard-coded UI text): next-intl, `messages/pl.json`
+- [x] ESLint, Prettier, test runner (Vitest)
+- [x] Skills loader: reads `SKILL.md` + `references/*.md` from disk, no paraphrasing
+- [x] `lintArticle` and `checkPlan` imported from `skills/`, with a smoke test each
 
 **You test:** `docker compose up`, `npm run dev` shows a Polish placeholder
 page, `npm run worker` starts and logs a test job, `npm test` passes.
+
+Notes (M0, tooling choices made by the agent; change if you disagree):
+
+- Node 26 LTS (`.nvmrc`, installed with nvm). Node 23 is end-of-life and
+  current Vitest/ESLint don't support it. Run `nvm use` in the project folder.
+- Dev server on port **3100** (`APP_URL=http://localhost:3100`), because 3000
+  is used by another local project.
+- Skills loader wraps each reference in `<file path="references/x.md">…</file>`
+  after `SKILL.md`, because `SKILL.md` refers to them by path. Content unchanged
+  (test compares byte for byte).
+- Queues live in `src/jobs/queues.js` with retry policy per queue; the worker
+  creates them at start. Test queue: `system-ping`.
+- Logger: one JSON line per event (`src/lib/logger.js`), no dependency.
+- No CSS framework yet. Decide before M1 UI (see open question in M0 summary).
+- `agentRules: false` in `next.config.mjs`: otherwise `next dev` writes its
+  own block into `AGENTS.md` on every start.
+- `npm install` warns that `@parcel/watcher` and `@swc/core` install scripts
+  didn't run. They belong to next-intl's optional message extractor, which we
+  don't use; build and tests work without them.
 
 ## 1. Data model, accounts, Polar billing
 
