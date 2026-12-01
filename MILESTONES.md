@@ -20,18 +20,19 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
 
 ## Coding agent: model and effort
 
-- Build on Claude Opus 5.5. Fable 5.2 costs about twice as much and gains
-  little here: most open questions are product decisions, and the stack is
-  standard.
+- Build and review on Claude Opus 5.5. Fable 5.2 is not used: it needs
+  usage credits, which this account doesn't have.
 - Set effort with `/effort` before each milestone, as in the table above.
   Use medium for small fixes, copy changes and renames.
 - At the end of milestones 2 and 5, the agent suggests a review of that
-  milestone's design and code with Fable 5.2 (or `/code-review`). These are
+  milestone's design and code in a fresh Opus 5.5 session after `/clear`
+  (or `/code-review`). These are
   where bugs cost the most: security in the plugin protocol, and AI output
   reaching customer sites in the article pipeline.
 - In milestone 1, after `SCHEMA.md` is written and before migrations, the
-  agent suggests a Fable 5.2 review of `SCHEMA.md` alone (one short document,
-  so cheap; the schema is the hardest thing to change later).
+  agent suggests a review of `SCHEMA.md` alone in a fresh Opus 5.5 session
+  (one short document, so cheap; the schema is the hardest thing to change
+  later).
 
 Model IDs and prices must be re-checked in the official Anthropic docs at the
 start of milestones 3 and 5 (rule in `CLAUDE.md`). As of the last check:
@@ -85,14 +86,15 @@ Needs: `SCHEMA.md` reviewed (D14). Uses Resend (D1), Drizzle (D2), Better Auth (
 
 - [ ] `SCHEMA.md` written (tables, key columns, reasons). Cover every item
       in `SCHEMA_REVIEW_NOTES.md` (early review of the outline)
-- [ ] Fable 5.2 review of `SCHEMA.md`, then your review. Steps: `/clear`,
-      `/model` → Fable 5.2, paste: "Review `SCHEMA.md` against `PLAN.md` and
+- [ ] Fresh-session review of `SCHEMA.md` (Opus 5.5), then your review.
+      Steps: `/clear`, paste: "Review `SCHEMA.md` against `PLAN.md` and
       the Decisions table in `MILESTONES.md`. Look for: tables or columns a
       decision needs but the schema lacks, missing constraints or indexes,
       idempotency (Polar webhooks, outbox), versioning of briefs and articles
       (customer edits win, WordPress edits imported), per-customer cost
       tracking. List problems only, ranked by how expensive they'd be to fix
-      later. Don't change files." Then `/model` → Opus 5.5 for migrations
+      later. Also check every item in `SCHEMA_REVIEW_NOTES.md` is covered.
+      Don't change files." Then `/clear` again before the migrations
 - [ ] Migrations for the full schema (accounts, users, subscriptions, sites,
       briefs, keyword bank, jobs, articles, outbox, `api_calls` cost ledger, verses)
 - [ ] Auth: sign up, log in, log out, password reset or magic link
@@ -122,7 +124,7 @@ mode), D15 (pull + wake-up nudge).
 - [ ] Plugin reports posts changed in WordPress (modified date + content) (D23)
 - [ ] Disconnect / reconnect
 - [ ] Tests: request signing (valid, tampered body, old timestamp, replayed nonce)
-- [ ] Suggest a Fable 5.2 review: connect flow, HMAC signing, nonce replay
+- [ ] Suggest a fresh-session review (`/clear`, Opus 5.5): connect flow, HMAC signing, nonce replay
       protection, polling, handling of sites that stop checking in
 
 **You test:** install the zip on a test WordPress (with Yoast, then Rank
@@ -201,7 +203,7 @@ and Pixabay docs check.
 - [ ] Auto-publish after the approval window; manual-only sites never auto-publish
 - [ ] Sitemap / indexing check after publishing
 - [ ] Tests: lint gate integration
-- [ ] Suggest a Fable 5.2 review: article state machine (approval window,
+- [ ] Suggest a fresh-session review (`/clear`, Opus 5.5): article state machine (approval window,
       lint retry, Batch API delays, revisions, auto-publish)
 
 **You test:** generate articles for a test site, read them for Polish

@@ -39,7 +39,7 @@ the vehicle.
   stop, summarise what you built and what I need to test, and wait.
 - Track progress and decisions in `MILESTONES.md`. At the start of each
   milestone, tell me which effort to set; at the end of milestones 2 and 5,
-  suggest the Fable 5.2 review listed there.
+  suggest the fresh-session review listed there (Opus 5.5; no Fable).
 - Git: commit messages are one vague line (e.g. "Update app"), no body, and
   never a co-author or any Claude/AI attribution.
 - Save credits: tell me when to run `/clear` or `/compact`, with the exact
