@@ -9,8 +9,8 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
 
 | # | Milestone | Status | Build effort | Claude API models the app needs |
 | --- | --- | --- | --- | --- |
-| 0 | Setup | waiting for test | high | none |
-| 1 | Data model, accounts, Polar billing | todo | high | none |
+| 0 | Setup | done | high | none |
+| 1 | Data model, accounts, Polar billing | in progress | high | none |
 | 2 | WordPress plugin and connect flow | todo | xhigh | none |
 | 3 | Onboarding (site brief) | todo | high | Haiku 5.5 |
 | 4 | Keyword planning and calendar | todo | high | Haiku 5.5 or Sonnet 5.5 (decision D6) |
@@ -84,8 +84,10 @@ Notes (M0, tooling choices made by the agent; change if you disagree):
 
 Needs: `SCHEMA.md` reviewed (D14). Uses Resend (D1), Drizzle (D2), Better Auth (D13).
 
-- [ ] `SCHEMA.md` written (tables, key columns, reasons). Cover every item
+- [x] `SCHEMA.md` written (tables, key columns, reasons). Cover every item
       in `SCHEMA_REVIEW_NOTES.md` (early review of the outline)
+- [ ] Answer Q1 to Q3 at the end of `SCHEMA.md` (users per customer,
+      subscription level, login method)
 - [ ] Fresh-session review of `SCHEMA.md` (Opus 5.5), then your review.
       Steps: `/clear`, paste: "Review `SCHEMA.md` against `PLAN.md` and
       the Decisions table in `MILESTONES.md`. Look for: tables or columns a
@@ -104,6 +106,15 @@ Needs: `SCHEMA.md` reviewed (D14). Uses Resend (D1), Drizzle (D2), Better Auth (
 - [ ] Access gate: features need an active subscription
 - [ ] Admin "complimentary until <date>" switch on accounts (D21), counts as active, costs still logged
 - [ ] Cost logging helper used by every external call (`api_calls`)
+
+Notes (M1):
+
+- Docs checked 2026-12-02: Polar supports PLN (set the organization's default
+  payment currency to PLN; a price in the default currency is required).
+  Polar webhooks follow Standard Webhooks; dedupe on the `webhook-id` header,
+  never on `data.id`. Better Auth uses text IDs by default; the admin plugin
+  adds `role`, `banned`, `ban_reason`, `ban_expires` to users and
+  `impersonated_by` to sessions.
 
 **You test:** create an account, pay in the Polar sandbox, see status turn
 active; cancel in sandbox, see it update; replay a webhook, nothing duplicates;
