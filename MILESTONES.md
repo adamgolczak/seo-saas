@@ -29,6 +29,9 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
   milestone's design and code with Fable 5.2 (or `/code-review`). These are
   where bugs cost the most: security in the plugin protocol, and AI output
   reaching customer sites in the article pipeline.
+- In milestone 1, after `SCHEMA.md` is written and before migrations, the
+  agent suggests a Fable 5.2 review of `SCHEMA.md` alone (one short document,
+  so cheap; the schema is the hardest thing to change later).
 
 Model IDs and prices must be re-checked in the official Anthropic docs at the
 start of milestones 3 and 5 (rule in `CLAUDE.md`). As of the last check:
@@ -80,6 +83,15 @@ Notes (M0, tooling choices made by the agent; change if you disagree):
 
 Needs: `SCHEMA.md` reviewed (D14). Uses Resend (D1), Drizzle (D2), Better Auth (D13).
 
+- [ ] `SCHEMA.md` written (tables, key columns, reasons)
+- [ ] Fable 5.2 review of `SCHEMA.md`, then your review. Steps: `/clear`,
+      `/model` → Fable 5.2, paste: "Review `SCHEMA.md` against `PLAN.md` and
+      the Decisions table in `MILESTONES.md`. Look for: tables or columns a
+      decision needs but the schema lacks, missing constraints or indexes,
+      idempotency (Polar webhooks, outbox), versioning of briefs and articles
+      (customer edits win, WordPress edits imported), per-customer cost
+      tracking. List problems only, ranked by how expensive they'd be to fix
+      later. Don't change files." Then `/model` → Opus 5.5 for migrations
 - [ ] Migrations for the full schema (accounts, users, subscriptions, sites,
       briefs, keyword bank, jobs, articles, outbox, `api_calls` cost ledger, verses)
 - [ ] Auth: sign up, log in, log out, password reset or magic link
