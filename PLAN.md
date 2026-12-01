@@ -1,0 +1,165 @@
+# SEO Article SaaS – Product Plan
+
+Planning notes for a subscription tool that researches keywords and writes, then publishes, SEO articles to WordPress sites. Status: planning stage, before development.
+
+## Concept and market
+
+- Done-for-you SEO for small businesses, with articles as the delivery method (SEO is the main focus, not the articles themselves): "pay and forget", with an optional monthly review.
+- Launch market: Poland, in Polish. Build it multilingual from day one so English and nearby markets (e.g. Czech) can come later.
+- Target customer: small business owners (not SEO specialists), starting with Adam's existing web clients.
+- Competitors exist (e.g. Lemify, Textoo.pl, SEO Writing, Autoblogging.ai). Edge: done-for-you service, Polish quality, and an existing client base.
+- Senuto is a pro analytics suite for agencies and in-house teams, not a direct competitor.
+
+## Pricing
+
+- Entry plan: about 100 zł a month.
+- Two articles a week (about 8–9 a month), with 5–10 included revisions.
+- Revisions are done by the AI at the customer's request. Extra revisions are paid (usage-based billing through Polar).
+- Higher plans later: more articles, more revisions, multiple sites, reports and add-ons.
+- Rough cost per customer: about $1 a month (around 4 zł) for AI and keyword data, plus Polar fees (about 7% on 100 zł).
+
+## Tech stack
+
+- App: Next.js (JavaScript).
+- Database: Postgres.
+- Job queue: pg-boss, inside Postgres, with retries.
+- Hosting: a VPS with cron jobs. Move to AWS only if scale requires it.
+- Payments: Polar.sh (merchant of record, so it handles tax). New accounts are on the Starter plan: 5% + 50¢ per transaction. Polish B2B clients get an EU reverse-charge invoice.
+- Keyword and SERP data: DataForSEO (pay-as-you-go). Senuto was rejected as too pricey for now: its plan plus API add-on comes to roughly 230 zł a month or more.
+- AI writing: Claude Sonnet recommended for Polish quality. Claude Haiku is the budget backup at about 10 times cheaper per token, though Sonnet is still only a few cents per article. Use the Batch API (50% off) for scheduled articles. Test both models on the same article before deciding.
+- Images: Pixabay (images can be downloaded and re-hosted in the WordPress media library). Unsplash requires hotlinking and attribution. Pexels has paused new API keys. AI-generated images are a possible later add-on, for illustrations only.
+- WordPress: a custom PHP plugin, kept thin, with the logic living in the app.
+
+## Why a plugin rather than the REST API alone
+
+- Easier setup: a single "connect" click, with no application passwords.
+- Fewer breakages from hosts or security plugins that block the REST API.
+- Can set Yoast and Rank Math SEO fields directly.
+- Narrower permissions than an application password.
+- Sends site context (existing posts and categories) to the app.
+- Builds stickiness and makes future add-ons possible.
+
+User experience split: in WordPress, the user only installs the plugin, clicks "connect" (authorisation), and sees a small stats widget on the dashboard. Everything else happens in the web app: onboarding, content calendar, reviewing and editing articles, settings, reports and billing.
+
+## SEO features
+
+The product's main value is SEO results. Articles are only the vehicle.
+
+Version one:
+
+1. Topic clusters: plan pillar pages plus supporting articles that link to each other, and prevent keyword cannibalisation (two articles competing for one phrase).
+2. Search intent: match each keyword to the right format (guide, comparison, local service page).
+3. Schema markup: the plugin adds Article, FAQ, author (Person) and LocalBusiness structured data automatically.
+4. E-E-A-T: author bio pages, cited sources, and optional real input from the customer (photos, examples, quotes).
+5. Indexing and technical health: confirm new posts are in the sitemap and get indexed, and flag slow or broken sites.
+
+Also in version one:
+
+- Categories and tags: the plugin reads existing categories and tags. The AI assigns each article a category matching its topic cluster, plus a few relevant tags. It only creates new categories when needed, and avoids tag bloat (many thin tag archive pages).
+- Links to money pages: every article links to the customer's relevant service, product or contact pages, not just other articles.
+- Meta generation: the AI writes the SEO title, meta description and a clean Polish slug (no diacritics) for each article.
+- Image SEO: compress images to WebP, descriptive file names and alt text.
+
+Later:
+
+1. Rank tracking: keyword positions via DataForSEO SERP data, shown alongside Search Console reports.
+2. Content refresh: update older articles that are losing rankings.
+3. Local SEO: location pages and Google Business Profile tie-ins.
+4. AI search visibility (GEO): structure articles so ChatGPT and Google AI Overviews cite them. Competitors already sell this.
+5. Backlinks: off-page SEO is out of scope for now. Decide later whether to offer it.
+
+## Article pipeline
+
+1. Onboarding: the customer describes their business, location and audience. The plugin sends existing posts.
+2. Keyword research: DataForSEO, Polish keywords, decent volume and low difficulty.
+3. Topic planning: group keywords into article ideas and skip topics already covered.
+4. Research: DataForSEO SERP API for the top-ranking pages. Fetch and summarise them (Haiku) into a research brief.
+5. Outline and writing: Sonnet writes in the customer's tone.
+6. Quality checks (see below).
+7. Review queue: waits a few days for approval or revisions, then publishes automatically.
+
+Later: pgvector embeddings for automatic internal linking between articles. Claude web search is an optional extra for fresh facts.
+
+## AI onboarding
+
+Once the plugin connects, the app reads the homepage, service pages and existing posts. Haiku then drafts a business profile. The customer reviews it, edits anything that's wrong, and approves. Target: about two minutes to set up.
+
+What the profile needs (AI pre-fills, customer confirms):
+
+1. Business basics: name, what they sell, main services or products.
+2. Location: city or region served, or all of Poland (key for local keywords).
+3. Target audience: who their customers are.
+4. Tone of voice: formal or friendly, and formal or informal address in Polish.
+5. Topics to avoid: competitors, sensitive subjects, services they don't offer.
+6. Goal for articles: calls, bookings or shop sales, plus a link to their contact or product page.
+7. Approval preference: auto-publish after a few days, or always wait for approval.
+
+Authors: the AI is the ghostwriter, and a real person is credited as author. The plugin fetches the site's WordPress users. The customer creates author accounts if needed, then picks a default author during onboarding or assigns authors by topic. A named, real author builds trust and supports Google's emphasis on visible expertise.
+
+Author expertise: an authors screen where each author gets a field of expertise (and optionally a writing style). The AI picks the best-matching author for each article automatically, and can match that author's style.
+
+## Operations
+
+- Content calendar: customers see upcoming article topics and dates, and can swap or skip them.
+- Connection monitoring: alert the customer (and Adam) if the plugin disconnects or publishing fails.
+- Admin dashboard for Adam: AI and data costs per customer, failed jobs, and churn signals.
+- Cancellation: published articles stay on the customer's site. Decide what happens to the plugin and schema afterwards.
+- Multilingual sites: support WPML or Polylang later, for customers publishing in several languages.
+
+## Quality checks (decided)
+
+- Duplicate check against existing posts.
+- Basic SEO rules: keyword in the title and headings, length, meta description, alt text, working links.
+- Fact check: a cheap second pass with Haiku. Include it.
+- Banned phrases: a default list of AI clichés, plus customer additions such as competitors.
+- Polish grammar: LanguageTool, self-hosted on the VPS.
+- Strictness: block publishing on serious failures (duplicates, factual red flags). Only flag minor issues, and publish anyway.
+
+Hidden industry presets: plans stay universal, with no church-specific plans. When onboarding detects a sensitive industry, such as a church, extra checks switch on automatically:
+
+- An industry meta prompt (e.g. stay in line with the church's statement of faith).
+- Verse checking against an in-house, lightweight Bible verse API: public-domain texts stored in Postgres. Every quoted reference is looked up and compared word for word, never quoted from the AI's memory.
+- Approval always required before publishing.
+- Candidate texts: Uwspółcześniona Biblia Gdańska (UBG, © 2018 Fundacja Wrota Nadziei, CC BY-ND 4.0, free download from eBible.org), Biblia Gdańska (1632, public domain), World English Bible (public domain), King James Version (public domain except in the UK). Biblia Warszawska is copyrighted (Towarzystwo Biblijne w Polsce), so it's excluded unless licensed. Verify all terms before launch.
+- Optional later: niche landing pages (e.g. churches) with the same universal plans.
+
+Decision: the main text is the Uwspółcześniona Biblia Gdańska (UBG). It is downloaded once from eBible.org (SQL or USFM) and stored in our own Postgres, then served through our own lightweight verse API, fully hidden, with no UI or add-on. No third-party Bible API, so no per-request costs to absorb in plan prices. Licence: CC BY-ND 4.0, © 2018 Fundacja Wrota Nadziei. The text must stay unchanged (words and punctuation), and every article that quotes it gets a credit line, added automatically by the app: "Cytaty biblijne: Uwspółcześniona Biblia Gdańska, © 2018 Fundacja Wrota Nadziei (wrotanadziei.org), licencja CC BY-ND 4.0, źródło: eBible.org."
+
+Bible translation decisions:
+
+- Polish (launch market): UBG as the main text. EIB (Zaremba, "Stare i Nowe Przymierze") and Biblia Warszawska are copyrighted (all rights reserved), so they're out. The "bring your own licence" idea for churches was dropped.
+- English (later): free options are the Berean Standard Bible (dedicated to the public domain), the World English Bible (public domain), and the ASV 1901 (public domain, but old-fashioned). The KJV is public domain except in the UK. Concern: evangelical clients may dislike niche or archaic translations.
+- To verify: NIV and ESV quotation policies (believed to allow up to about 500 verses with credit, without permission). If so, short quotes in articles may be fine. Storing the full text for verse checking would still need a licence.
+
+## Search Console reporting
+
+- The customer connects Google once. The app reads clicks, impressions and queries through the free Search Console API.
+- Simple monthly report in Polish.
+- Feed the data back into planning, for example by targeting phrases that rank on page two.
+
+## Version one (MVP)
+
+1. Accounts and billing (Polar, one plan at 100 zł).
+2. WordPress plugin: connect and publish.
+3. Onboarding.
+4. Article pipeline: DataForSEO keywords and SERP research, Sonnet writing, Pixabay images, twice a week.
+5. Basic quality checks: duplicates, SEO rules, fact check.
+6. Simple review screen with included revisions.
+
+Also in version one: the SEO features listed above under "Version one" (topic clusters, search intent, schema, E-E-A-T, indexing and technical health).
+
+## Later (don't forget)
+
+- Paid extra revisions: wait to see whether customers use up the included ones.
+- Search Console reports: new articles take a couple of months to rank.
+- pgvector internal linking: more useful once there are more articles.
+- LanguageTool: add if real Polish errors show up.
+- Extra plans and add-ons (SEO audits, image optimisation, traffic reports in the dashboard, AI images).
+
+Mobile app (later): approve or request changes from a push notification. Step one: make the Next.js app an installable PWA with push notifications. Step two, if needed: a native app with React Native and Expo, staying in JavaScript.
+
+## To-do: GDPR and legal
+
+- Privacy policy, terms of service, and a data processing agreement for clients.
+- List sub-processors: Polar, Anthropic, DataForSEO, Pixabay if relevant, and the VPS host.
+- Have a Polish lawyer review before launch.

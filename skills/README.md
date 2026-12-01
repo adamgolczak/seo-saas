@@ -1,0 +1,78 @@
+# SEO article skills
+
+Three skills, run in this order by the pipeline:
+
+1. `site-brief-builder/`: onboarding. Turns the crawled site, WordPress users and
+   customer answers into one JSON brief (each field marked by its source) plus up
+   to 7 questions for the review screen.
+2. `keyword-planner/`: proposes seeds, then turns DataForSEO data for one seed into
+   clusters and article jobs, deduplicated against everything researched, queued
+   or published. `scripts/check-plan.mjs` validates the output.
+3. `content-writer/`: writes one article (or a revision) from the brief, a job and
+   a research pack, returning JSON for the review queue and the WordPress plugin.
+   `scripts/lint-article.mjs` is the hard quality gate.
+
+## How the app uses them
+
+Each skill runs as one Claude API call: system prompt = `SKILL.md` plus its
+`references/*.md`; user message = the input JSON described in `SKILL.md`; parse
+the JSON reply (strip stray code fences first).
+
+Suggested models: Haiku for the brief builder, keyword planner and source
+summaries; Sonnet for the content writer. Scheduled work can use the Batch API.
+
+```
+onboarding:  crawl site + plugin sync -> site-brief-builder -> customer review screen
+monthly:     keyword-planner (seeds) -> DataForSEO calls per seed -> keyword-planner (plan)
+             -> checkPlan() -> content calendar (customer can reorder or skip)
+per article: DataForSEO SERP -> fetch + summarise top pages (Haiku)
+             -> content-writer (Sonnet) -> lintArticle()
+             -> ok: fill {{verse:...}} placeholders, add Bible credit line if any,
+                    fetch Pixabay image, build JSON-LD from faq, review queue
+             -> fail: one retry with failures appended, then needs_review
+```
+
+DataForSEO data the planner expects (verify exact endpoints and fields in the
+current docs): Labs keyword ideas and related keywords, Google Ads search
+volume, bulk keyword difficulty, search intent, AI keyword data (AI search
+volume), and SERP organic results with People Also Ask. Always pass the
+location and language from `brief.search`.
+
+## Verse placeholders (church preset)
+
+The writer never types Bible text. It writes `{{verse:John.3.16}}` (quote) or
+`{{ref:John.3.16}}` (reference only) with OSIS book codes. The app replaces them
+with the exact text from its own verse API and a Polish reference, e.g.
+„...” (J 3,16 UBG). The linter fails any plain-text reference like "Flp 4,13".
+
+Verse source: Uwspółcześniona Biblia Gdańska from eBible.org
+(https://ebible.org/find/show.php?id=polubg), downloadable as SQL or USFM.
+Licence: CC BY-ND 4.0: reuse is allowed with the copyright and source
+information included and without changing any words or punctuation. So every
+article that quotes verses ends with a small credit line added by the app:
+
+> Cytaty biblijne: Uwspółcześniona Biblia Gdańska, © 2018 Fundacja Wrota Nadziei
+> (wrotanadziei.org), licencja CC BY-ND 4.0, źródło: eBible.org.
+
+## Credits
+
+Adapted from NicoSKOOL (Nicolas Gorrono / AI Ranking), MIT licence:
+- https://github.com/NicoSKOOL/the-four-systems (context-bootstrapper,
+  keyword-researcher, content-writer, scripts/lint-post.py)
+- https://github.com/NicoSKOOL/site-brief-builder
+- https://github.com/NicoSKOOL/keyword-fanout-map
+- https://github.com/NicoSKOOL/seo-content-writer
+
+See `NOTICE-the-four-systems-LICENSE` and `NOTICE-ai-ranking-LICENSE`.
+
+## For later features (read for ideas)
+
+MIT, adaptable: `internal-link-architect` (links from existing posts to new
+ones, with the exact sentence; the plugin could insert them), `datawise-schema-skill`
+(schema per page type), `onpage-optimizer`, `content-revival` (refresh slipping
+posts), `ai-citation-finder` and `ai-visibility-checker` (GEO), `jev-cannibalization`
+(uses a paid external model), `backlink-finder`.
+
+No licence, so ideas only, don't copy code: `seo-os-ai-ranking`,
+`blog-revival-agent`, `astro-seo-website-builder`, `99-website`,
+`scroll-site-builder`, `dataforseo-codex-plugin`.

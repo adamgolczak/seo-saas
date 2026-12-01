@@ -1,0 +1,46 @@
+# Industry presets
+
+Presets switch on extra safety silently. Plans stay universal, nothing is shown
+to the customer except the questions a preset needs answered.
+
+| `industry.code` | Detect when | `preset_flags` | `preset_inputs` to ask for |
+| --- | --- | --- | --- |
+| `general` | default | `{}` | none |
+| `trades` | plumbers, electricians, builders, repair | `{"local_seo": true}` | service area |
+| `food` | bakeries, restaurants, cafes | `{"local_seo": true, "allergen_caution": true}` | none |
+| `health` | clinics, dentists, physio, pharmacies | `{"force_manual_approval": true, "no_medical_advice": true}` | none |
+| `legal_finance` | lawyers, accountants, advisers | `{"force_manual_approval": true, "no_individual_advice": true}` | none |
+| `church` | churches, congregations, ministries, Christian communities | see below | `statement_of_faith`, `bible_translation` |
+
+## church
+
+Detect from words like zbór, kościół, parafia, wspólnota, nabożeństwo,
+pastor, kazanie, ewangeliczny, baptystyczny, zielonoświątkowy, chrześcijański.
+
+```json
+"preset_flags": {
+  "verse_placeholders": true,
+  "force_manual_approval": true,
+  "bible_translation": "UBG",
+  "doctrinal_check": true
+}
+```
+
+- `bible_translation`: always `UBG` (Uwspółcześniona Biblia Gdańska). The app
+  holds the full text from eBible.org under CC BY-ND 4.0, which allows reuse
+  only with the copyright credit and with the words and punctuation unchanged.
+  The app adds the credit line, so never write it yourself. If the site
+  clearly uses another translation (for example Biblia Warszawska or EIB),
+  still set `UBG` and add a note in `conflicts`. Do not ask the customer to
+  choose; licensing is handled by the app, not the customer.
+- `statement_of_faith`: copy it verbatim if the site has a "W co wierzymy"
+  page. Otherwise ask for it in `questions` (neutral wording, e.g. "Czy macie
+  wyznanie wiary, którego powinny trzymać się artykuły?").
+- Authors: pastors, elders and ministry leaders, with expertise such as
+  "teologia", "rodzina", "młodzież", "wydarzenia zboru".
+
+## health and legal_finance
+
+The writer must never give individual diagnoses, dosages or legal or financial
+advice. Articles explain and point readers to the business for personal help.
+Ask nothing extra; these flags only change writer behaviour.
