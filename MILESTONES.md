@@ -54,7 +54,7 @@ page, `npm run worker` starts and logs a test job, `npm test` passes.
 
 ## 1. Data model, accounts, Polar billing
 
-Needs: D1 (email), D2 (DB library), D13 (auth library), D14 (schema approved).
+Needs: `SCHEMA.md` reviewed (D14). Uses Resend (D1), Drizzle (D2), Better Auth (D13).
 
 - [ ] Migrations for the full schema (accounts, users, subscriptions, sites,
       briefs, keyword bank, jobs, articles, outbox, `api_calls` cost ledger, verses)
@@ -70,8 +70,8 @@ active; cancel in sandbox, see it update; replay a webhook, nothing duplicates.
 
 ## 2. WordPress plugin and connect flow
 
-Needs: D3 (distribution), D4 (schema output with Yoast/Rank Math), D5
-(cancellation), D15 (protocol approved).
+Decided: D3 (self-hosted zip), D4 (merge into Yoast/Rank Math), D5 (keep
+mode), D15 (pull + wake-up nudge).
 
 - [ ] Thin PHP plugin: settings page with "Połącz" button, dashboard widget
 - [ ] Connect flow: redirect to app, one-time code (10 min), server-to-server exchange for site ID + secret
@@ -106,8 +106,8 @@ accurate, edit fields, regenerate, confirm your edits survive.
 
 ## 4. Keyword planning
 
-Needs: D6 (planner model), D9 (cadence), D11 (`data_market` input),
-DataForSEO docs check.
+Decided: D6 (Haiku, Sonnet fallback), D9 (Tue + Thu 9:00, editable), D11
+(`data_market` sent by app). Needs: DataForSEO docs check.
 
 - [ ] Map `brief.search` to DataForSEO location and language codes
 - [ ] DataForSEO jobs: keyword ideas, related keywords, search volume,
@@ -123,8 +123,9 @@ the business and location, reorder and skip calendar items.
 
 ## 5. Article pipeline
 
-Needs: D7 (new prompts for summaries and fact check), D8 (revisions), D10
-(indexing check), Anthropic (incl. Batch API), Pixabay docs check.
+Decided: D7 (new skills, reviewed by user first), D8 (8 per month, pooled),
+D10 (basic indexing check). Needs: Anthropic (incl. Batch API) and Pixabay
+docs check.
 
 - [ ] SERP research and page fetching
 - [ ] Source summaries (Haiku) into the research pack
@@ -146,7 +147,7 @@ schema in WordPress.
 
 ## 6. Presets
 
-Needs: D12 (book abbreviation table), your OK before downloading UBG.
+Decided: D12 (table from UBG data, user checks). Needs: your OK before downloading UBG.
 
 - [ ] Download UBG from eBible.org (after confirmation), load into Postgres unchanged
 - [ ] Internal verse API: OSIS reference → exact text + Polish reference
@@ -172,20 +173,22 @@ numbers against the Anthropic and DataForSEO consoles, receive the monthly email
 
 ## Decisions
 
-| ID | Question | Recommendation | Decision |
-| --- | --- | --- | --- |
-| D1 | Email service | Resend or Postmark | open |
-| D2 | DB access library | Drizzle | open |
-| D3 | Plugin distribution | Self-hosted zip, updates from the app; WordPress.org later | open |
-| D4 | Schema with Yoast / Rank Math | Add our schema into their graph; output our own only without them | open |
-| D5 | After cancellation | Schema in post meta, plugin keeps outputting it in a free "keep" mode | open |
-| D6 | Keyword planner model | Haiku, Sonnet fallback if `checkPlan` fails | open |
-| D7 | Prompts for source summaries and fact check | New skills in `skills/`, reviewed by you; red flag = unsupported claim or number contradicting its source | open |
-| D8 | Included revisions | Number, per month or per article | open |
-| D9 | Publishing days and time | Fixed or per customer | open |
-| D10 | Indexing check | Sitemap + URL check in M5; Search Console later | open |
-| D11 | `data_market` in planner input | App adds it; prompt unchanged | open |
-| D12 | OSIS → Polish book abbreviations | From eBible data, rest by hand | open |
-| D13 | Auth library | Better Auth | open |
-| D14 | Database schema | As proposed in the kickoff reply | open |
-| D15 | Plugin protocol | Poll + wake-up nudge, HMAC signing | open |
+All decided 2026-12-01.
+
+| ID | Question | Decision |
+| --- | --- | --- |
+| D1 | Email service | Resend (check EU data hosting for GDPR before building) |
+| D2 | DB access library | Drizzle |
+| D3 | Plugin distribution | Self-hosted zip, updates served by the app; WordPress.org later if useful |
+| D4 | Schema with Yoast / Rank Math | Merge our pieces (FAQ, LocalBusiness, author details) into their graph via their hooks; full standalone output only when neither is active |
+| D5 | After cancellation | Free "keep" mode: no new posts, plugin keeps outputting stored structured data, one-click reconnect |
+| D6 | Keyword planner model | Haiku 5.5 first, one retry on Sonnet 5.5 if `checkPlan` fails; log which model passed |
+| D7 | Prompts for source summaries and fact check | Agent writes `skills/source-summarizer/` and `skills/fact-checker/` in the kit format; user reviews before M5. Red flag (blocks publishing) = claim or statistic with no supporting source, or a number contradicting its source; style issues only flagged |
+| D8 | Included revisions | 8 per site per month, pooled across articles, no rollover |
+| D9 | Publishing days and time | Default Tue + Thu 9:00 Europe/Warsaw, customer can change days and hour |
+| D10 | Indexing check | M5: page loads, no noindex, correct canonical, listed in sitemap. Search Console connection is a separate step after M7 |
+| D11 | `data_market` in planner input | App sends `{country, language}` of the DataForSEO request; prompt file unchanged |
+| D12 | OSIS → Polish book abbreviations | Built from UBG book names in the eBible download, gaps filled with standard Polish abbreviations; user checks the 66 rows. Still ask before downloading UBG |
+| D13 | Auth library | Better Auth (Drizzle adapter) |
+| D14 | Database schema | Agent writes `SCHEMA.md` (tables, key columns, reasons); user reviews it before M1 migrations |
+| D15 | Plugin protocol | Plugin pulls via signed (HMAC) requests + data-free wake-up nudge (`wp-cron.php` hit, signed ping where allowed); alert when a site stops checking in |
