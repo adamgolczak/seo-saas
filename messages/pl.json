@@ -6,6 +6,133 @@
   "Home": {
     "heading": "Artykuły SEO dla Twojej firmy",
     "lead": "Badamy słowa kluczowe, piszemy dwa artykuły tygodniowo i publikujemy je na Twojej stronie WordPress.",
-    "status": "Wersja robocza: aplikacja jest w budowie."
+    "status": "Wersja robocza: aplikacja jest w budowie.",
+    "signup": "Załóż konto",
+    "login": "Zaloguj się"
+  },
+  "Common": {
+    "loading": "Ładowanie…",
+    "save": "Zapisz",
+    "logout": "Wyloguj się",
+    "panel": "Panel",
+    "admin": "Administracja"
+  },
+  "Auth": {
+    "email": "Adres e-mail",
+    "password": "Hasło",
+    "newPassword": "Nowe hasło",
+    "name": "Imię i nazwisko lub nazwa firmy",
+    "passwordHint": "Co najmniej {min} znaków.",
+    "login": {
+      "title": "Logowanie",
+      "submit": "Zaloguj się",
+      "forgot": "Nie pamiętasz hasła?",
+      "noAccount": "Nie masz konta?",
+      "signupLink": "Załóż konto"
+    },
+    "signup": {
+      "title": "Załóż konto",
+      "submit": "Załóż konto",
+      "haveAccount": "Masz już konto?",
+      "loginLink": "Zaloguj się"
+    },
+    "checkEmail": {
+      "title": "Sprawdź skrzynkę",
+      "body": "Wysłaliśmy link do potwierdzenia adresu e-mail. Kliknij go, aby dokończyć zakładanie konta. Link jest ważny przez godzinę."
+    },
+    "forgot": {
+      "title": "Reset hasła",
+      "lead": "Podaj adres e-mail konta. Wyślemy link do ustawienia nowego hasła.",
+      "submit": "Wyślij link",
+      "sent": "Jeśli konto z tym adresem istnieje, wysłaliśmy link do ustawienia nowego hasła. Link jest ważny przez godzinę.",
+      "back": "Wróć do logowania"
+    },
+    "reset": {
+      "title": "Ustaw nowe hasło",
+      "submit": "Zapisz nowe hasło",
+      "done": "Hasło zostało zmienione. Możesz się zalogować.",
+      "invalidLink": "Link jest nieprawidłowy lub wygasł. Poproś o nowy.",
+      "requestNew": "Wyślij nowy link"
+    },
+    "verified": {
+      "title": "Adres potwierdzony",
+      "body": "Dziękujemy, Twój adres e-mail jest potwierdzony."
+    },
+    "errors": {
+      "INVALID_EMAIL_OR_PASSWORD": "Nieprawidłowy e-mail lub hasło.",
+      "EMAIL_NOT_VERIFIED": "Najpierw potwierdź adres e-mail. Wysłaliśmy nowy link.",
+      "USER_ALREADY_EXISTS": "Konto z tym adresem już istnieje. Zaloguj się lub zresetuj hasło.",
+      "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "Konto z tym adresem już istnieje. Zaloguj się lub zresetuj hasło.",
+      "PASSWORD_TOO_SHORT": "Hasło jest za krótkie.",
+      "PASSWORD_TOO_LONG": "Hasło jest za długie.",
+      "INVALID_EMAIL": "Nieprawidłowy adres e-mail.",
+      "INVALID_TOKEN": "Link jest nieprawidłowy lub wygasł.",
+      "TOKEN_EXPIRED": "Link wygasł. Poproś o nowy.",
+      "TOO_MANY_REQUESTS": "Za dużo prób. Spróbuj ponownie za chwilę.",
+      "BANNED_USER": "To konto jest zablokowane. Skontaktuj się z nami.",
+      "generic": "Coś poszło nie tak. Spróbuj ponownie."
+    }
+  },
+  "Dashboard": {
+    "title": "Panel",
+    "hello": "Dzień dobry, {name}",
+    "access": {
+      "complimentary": "Dostęp bezpłatny do {date}.",
+      "subscription_active": "Subskrypcja aktywna.",
+      "subscription_trialing": "Okres próbny aktywny.",
+      "subscription_past_due": "Subskrypcja aktywna.",
+      "subscription_canceled": "Subskrypcja anulowana, dostęp do {date}.",
+      "none": "Brak aktywnej subskrypcji. Artykuły nie są pisane ani publikowane."
+    },
+    "pastDueBanner": "Płatność się nie powiodła. Zaktualizuj kartę, aby nie stracić dostępu.",
+    "billingLink": "Płatności i subskrypcja",
+    "nextSteps": "Kolejne kroki (podłączenie strony WordPress) pojawią się tutaj wkrótce."
+  },
+  "Billing": {
+    "title": "Płatności",
+    "plan": "Plan Starter: 8 artykułów miesięcznie, 1 strona.",
+    "price": "100 zł miesięcznie",
+    "subscribe": "Wykup subskrypcję",
+    "manage": "Zarządzaj subskrypcją i fakturami",
+    "hasAccess": "Masz aktywny dostęp.",
+    "complimentary": "Masz bezpłatny dostęp do {date}. Nie musisz nic płacić.",
+    "success": "Dziękujemy! Płatność jest przetwarzana. Status zaktualizuje się za chwilę.",
+    "unavailable": "Płatności są chwilowo niedostępne. Spróbuj później.",
+    "back": "Wróć do panelu"
+  },
+  "Admin": {
+    "title": "Klienci",
+    "customer": "Klient",
+    "owner": "Login",
+    "access": "Dostęp",
+    "plan": "Plan",
+    "until": "Do",
+    "complimentary": "Bezpłatny dostęp",
+    "complimentaryUntil": "Bezpłatny do",
+    "note": "Notatka",
+    "set": "Ustaw",
+    "clear": "Wyłącz",
+    "yes": "tak",
+    "no": "nie",
+    "pastDue": "zaległa płatność",
+    "saved": "Zapisano.",
+    "invalidDate": "Podaj datę w przyszłości.",
+    "empty": "Brak klientów."
+  },
+  "Emails": {
+    "VerifyEmail": {
+      "subject": "Potwierdź adres e-mail",
+      "greeting": "Dzień dobry, {name}!",
+      "body": "Kliknij przycisk poniżej, aby potwierdzić adres e-mail i dokończyć zakładanie konta. Link jest ważny przez godzinę.",
+      "button": "Potwierdź adres e-mail",
+      "footer": "Jeśli to nie Ty zakładałeś konto, zignoruj tę wiadomość."
+    },
+    "ResetPassword": {
+      "subject": "Ustaw nowe hasło",
+      "greeting": "Dzień dobry, {name}!",
+      "body": "Otrzymaliśmy prośbę o zmianę hasła. Kliknij przycisk poniżej, aby ustawić nowe hasło. Link jest ważny przez godzinę.",
+      "button": "Ustaw nowe hasło",
+      "footer": "Jeśli to nie Ty prosiłeś o zmianę hasła, zignoruj tę wiadomość. Hasło pozostanie bez zmian."
+    }
   }
 }

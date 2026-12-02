@@ -1,9 +1,12 @@
 // Background worker: its own process (`npm run worker`), never inside API routes.
 import { getConfig } from "../lib/config.js";
 import { logger } from "../lib/logger.js";
+import { closeDb } from "../db/index.js";
 import { createBoss } from "../jobs/boss.js";
 import { QUEUES, ensureQueues } from "../jobs/queues.js";
 import { systemPing } from "../jobs/handlers/system-ping.js";
+import { emailSend } from "../jobs/handlers/email-send.js";
+import { maintenance } from "../jobs/handlers/maintenance.js";
 
 const log = logger.child({ proc: "worker" });
 
@@ -14,6 +17,9 @@ async function main() {
   await ensureQueues(boss);
 
   await boss.work(QUEUES.SYSTEM_PING, systemPing(log));
+  await boss.work(QUEUES.EMAIL_SEND, emailSend(log.child({ queue: QUEUES.EMAIL_SEND })));
+  await boss.work(QUEUES.MAINTENANCE, maintenance(log.child({ queue: QUEUES.MAINTENANCE })));
+  await boss.schedule(QUEUES.MAINTENANCE, "*/10 * * * *");
 
   const jobId = await boss.send(QUEUES.SYSTEM_PING, { sentAt: new Date().toISOString() });
   log.info("worker started", { testJobId: jobId });
@@ -24,6 +30,7 @@ async function main() {
     stopping = true;
     log.info("worker stopping", { signal });
     await boss.stop({ graceful: true, timeout: 30_000 });
+    await closeDb();
     log.info("worker stopped");
     process.exit(0);
   };

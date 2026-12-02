@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { TextLink } from "@/components/ui.js";
 
 export default async function Home() {
   const t = await getTranslations("Home");
@@ -7,6 +8,10 @@ export default async function Home() {
       <h1 className="text-3xl font-semibold">{t("heading")}</h1>
       <p>{t("lead")}</p>
       <p className="text-muted">{t("status")}</p>
+      <p className="flex gap-4">
+        <TextLink href="/signup">{t("signup")}</TextLink>
+        <TextLink href="/login">{t("login")}</TextLink>
+      </p>
     </main>
   );
 }

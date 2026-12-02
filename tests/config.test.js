@@ -4,6 +4,7 @@ import { parseConfig } from "@/lib/config.js";
 const valid = {
   APP_URL: "http://localhost:3100/",
   DATABASE_URL: "postgres://seo:seo@localhost:5432/seo",
+  BETTER_AUTH_SECRET: "x".repeat(32),
 };
 
 describe("parseConfig", () => {
@@ -18,5 +19,18 @@ describe("parseConfig", () => {
 
   it("names every invalid or missing variable", () => {
     expect(() => parseConfig({ DATABASE_URL: "mysql://x" })).toThrow(/APP_URL[\s\S]*DATABASE_URL/);
+  });
+});
+
+describe("parseConfig in production", () => {
+  it("requires email and Polar settings", () => {
+    expect(() => parseConfig({ ...valid, NODE_ENV: "production" })).toThrow(
+      /RESEND_API_KEY[\s\S]*EMAIL_FROM[\s\S]*POLAR_ACCESS_TOKEN[\s\S]*POLAR_WEBHOOK_SECRET[\s\S]*POLAR_PRODUCT_ID/,
+    );
+  });
+  it("rejects a short auth secret", () => {
+    expect(() => parseConfig({ ...valid, BETTER_AUTH_SECRET: "short" })).toThrow(
+      /BETTER_AUTH_SECRET/,
+    );
   });
 });

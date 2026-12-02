@@ -94,13 +94,16 @@ Needs: `SCHEMA.md` reviewed (D14). Uses Resend (D1), Drizzle (D2), Better Auth (
       Drizzle schema in `src/db/schema/`, SQL in `drizzle/` (0000 generated,
       0001 hand-written: deferrable EXCLUDEs, open-incident index,
       `customer_access` view, starter plan). DB tests in `tests/db/`
-- [ ] Auth: sign up, log in, log out, password reset or magic link
-- [ ] Admin role for Adam
+- [x] Auth: sign up, log in, log out, password reset (Better Auth, email
+      verification required; emails via the `email-send` job, written to the
+      worker log when `RESEND_API_KEY` is empty)
+- [x] Admin role for Adam (`npm run make-admin -- <email>`)
 - [ ] Polar sandbox: one product at 100 zł/month (check PLN support in docs), checkout
 - [ ] Polar webhooks: verified signature, idempotent, update subscription status
 - [ ] Access gate: features need an active subscription
-- [ ] Admin "complimentary until <date>" switch on accounts (D21), counts as active, costs still logged
-- [ ] Cost logging helper used by every external call (`api_calls`)
+- [x] Admin "complimentary until <date>" switch on accounts (D21), counts as active, costs still logged (`/admin`)
+- [x] Cost logging helper used by every external call (`api_calls`): `withApiCall()` in
+      `src/lib/costs.js`; prices come from `price_book` (no row = unpriced, NULL)
 
 Notes (M1):
 

@@ -5,3 +5,4 @@ import { inject } from "vitest";
 process.env.DATABASE_URL = inject("testDatabaseUrl");
 process.env.APP_URL ??= "http://localhost:3100";
 process.env.NODE_ENV = "test";
+process.env.BETTER_AUTH_SECRET ??= "test-secret-test-secret-test-secret-1234";

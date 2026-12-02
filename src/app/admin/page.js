@@ -1,0 +1,73 @@
+import { Suspense } from "react";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { ComplimentaryForm } from "@/components/app/complimentary-form.js";
+import { listCustomersForAdmin } from "@/lib/customers.js";
+import { requireAdmin } from "@/lib/session.js";
+
+export default async function AdminPage() {
+  const t = await getTranslations("Common");
+  return (
+    <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8">
+      <Suspense fallback={<p className="text-muted">{t("loading")}</p>}>
+        <Customers />
+      </Suspense>
+    </main>
+  );
+}
+
+const ymdWarsaw = (d) =>
+  d ? new Date(d).toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" }) : null;
+
+async function Customers() {
+  await requireAdmin();
+  const t = await getTranslations("Admin");
+  const format = await getFormatter();
+  const rows = await listCustomersForAdmin();
+  return (
+    <>
+      <h1 className="text-2xl font-semibold">{t("title")}</h1>
+      {rows.length === 0 ? (
+        <p className="text-muted">{t("empty")}</p>
+      ) : (
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="border-b border-neutral-300 dark:border-neutral-700">
+              <th className="py-2 pr-4">{t("customer")}</th>
+              <th className="py-2 pr-4">{t("owner")}</th>
+              <th className="py-2 pr-4">{t("access")}</th>
+              <th className="py-2 pr-4">{t("until")}</th>
+              <th className="py-2">{t("complimentary")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr
+                key={r.id}
+                className="border-b border-neutral-200 align-top dark:border-neutral-800"
+              >
+                <td className="py-2 pr-4">{r.name}</td>
+                <td className="py-2 pr-4">{r.owner_email}</td>
+                <td className="py-2 pr-4">
+                  {r.has_access ? t("yes") : t("no")} ({r.reason}
+                  {r.past_due ? `, ${t("pastDue")}` : ""})
+                </td>
+                <td className="py-2 pr-4">
+                  {r.access_until
+                    ? format.dateTime(new Date(r.access_until), { dateStyle: "medium" })
+                    : ""}
+                </td>
+                <td className="py-2">
+                  <ComplimentaryForm
+                    customerId={r.id}
+                    until={ymdWarsaw(r.complimentary_until)}
+                    note={r.complimentary_note}
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
+}
