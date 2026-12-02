@@ -147,9 +147,8 @@ Polar setup (sandbox, for testing M1):
 5. Restart `npm run dev` and `npm run worker` (the worker maps the product to
    the Starter plan on start).
 
-Open question (M1): checkout and customer-portal links call Polar directly
-in the request (logged in `api_calls`), not through a pg-boss job, because
-the customer is waiting for a redirect. Everything else uses jobs.
+Checkout and customer-portal links call Polar directly in the request
+(logged in `api_calls`), not through a pg-boss job (D35).
 
 **You test:** create an account, pay in the Polar sandbox, see status turn
 active; cancel in sandbox, see it update; replay a webhook, nothing duplicates;
@@ -324,3 +323,4 @@ All decided 2026-12-01.
 | D32 | Failed payment (Polar `past_due`) | Service continues while Polar retries, with an "update your card" banner; access ends when Polar cancels (decided 2026-12-02) |
 | D33 | Writing lead time vs approval window | Writing starts at publish date minus `auto_after_days` minus 1 day (Batch API); `auto_after_days` 1 to 7; manual sites use 3. Agent's call, 2026-12-02 |
 | D34 | Customers per login | One customer per login in v1 (`UNIQUE(user_id)` on members); admins see all via the admin role. Agent's call, 2026-12-02 |
+| D35 | External calls while the customer waits | Exception to "every external call is a pg-boss job": Polar checkout and customer-portal links are created inline (the customer waits for a redirect), still logged in `api_calls`. Everything else stays a job (decided 2026-12-02) |
