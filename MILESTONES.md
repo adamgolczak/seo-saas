@@ -246,33 +246,44 @@ Notes (M2):
   build; the ack already sets `wp_*` fields and `published_version_id`.
 - For M7: alerts for `site_offline` and `publish_failed` incidents.
 
-M2 test steps (built 2026-12-02, waiting for your test):
+M2 test steps (built 2026-12-02, waiting for your test). Tick each box as
+it passes; write anything that fails under "Test findings" below, then set M2
+to `done` when all pass:
 
-1. Restart the app so it picks up the new code and env: `npm run dev` and
-   `npm run worker` (stop the worker you had running, it predates M2).
-2. `npm run wp:setup -- yoast` (WordPress at http://localhost:8080, login
-   admin / admin, Polish, two authors, sample posts, our plugin, Yoast).
-3. In the app, give your account access (`/admin` → "Bezpłatny do") and make
-   it admin (`npm run make-admin -- <email>`) for the test-post tools.
-4. WordPress → Ustawienia → Artykuły SEO → "Połącz" → confirm in the app →
-   back in WordPress it says "Połączono".
-5. App → Strony → the site: connected, versions, authors, categories, tags
-   and recent posts appear within a few seconds.
-6. "Opublikuj testowy wpis" → the post appears in WordPress with author,
-   category "Test wtyczki", two tags, a WebP image with alt text, Yoast title
-   and description, and FAQ in the JSON-LD (view source, or paste the page
-   HTML into https://search.google.com/test/rich-results → "Kod"; the tool
-   can't reach localhost).
-7. Edit the post's title in WordPress, then "Zaktualizuj testowy wpis": the
-   app shows `changed_in_wp` and WordPress keeps your title. Click it again:
-   now it updates. "Cofnij publikację" makes it a draft.
-8. `npm run wp:setup -- rankmath`, then "Opublikuj testowy wpis" again and
-   check the Rank Math title, description and FAQ. Optionally
-   `npm run wp:setup -- none` for the plugin's own output.
-9. Disconnect in the app ("Rozłącz stronę") → WordPress shows "Rozłączono w
-   aplikacji" after its next check (or "Sprawdź teraz"); connect again.
-10. Optional: install `storage/plugin/seo-articles-0.1.0.zip` on a real
-    staging site (needs the app reachable from it, so a VPS or a tunnel).
+- [ ] 1. Restart the app so it picks up the new code and env: `npm run dev` and
+      `npm run worker` (stop the worker you had running, it predates M2).
+- [ ] 2. `npm run wp:setup -- yoast` (WordPress at http://localhost:8080, login
+      admin / admin, Polish, two authors, sample posts, our plugin, Yoast).
+- [ ] 3. In the app, give your account access (`/admin` → "Bezpłatny do") and make
+      it admin (`npm run make-admin -- <email>`) for the test-post tools.
+- [ ] 4. WordPress → Ustawienia → Artykuły SEO → "Połącz" → confirm in the app →
+      back in WordPress it says "Połączono".
+- [ ] 5. App → Strony → the site: connected, versions, authors, categories, tags
+      and recent posts appear within a few seconds.
+- [ ] 6. "Opublikuj testowy wpis" → the post appears in WordPress with author,
+      category "Test wtyczki", two tags, a WebP image with alt text, Yoast title
+      and description, and FAQ in the JSON-LD (view source, or paste the page
+      HTML into https://search.google.com/test/rich-results → "Kod"; the tool
+      can't reach localhost).
+- [ ] 7. Edit the post's title in WordPress, then "Zaktualizuj testowy wpis": the
+      app shows `changed_in_wp` and WordPress keeps your title. Click it again:
+      now it updates. "Cofnij publikację" makes it a draft.
+- [ ] 8. `npm run wp:setup -- rankmath`, then "Opublikuj testowy wpis" again and
+      check the Rank Math title, description and FAQ. Optionally
+      `npm run wp:setup -- none` for the plugin's own output.
+- [ ] 9. Disconnect in the app ("Rozłącz stronę") → WordPress shows "Rozłączono w
+      aplikacji" after its next check (or "Sprawdź teraz"); connect again.
+- [ ] 10. Optional: install `storage/plugin/seo-articles-0.1.0.zip` on a real
+      staging site (needs the app reachable from it, so a VPS or a tunnel).
+
+Note: the agent's end-to-end run left a test login
+`e2e-m2@example.test` (admin, free access) with `localhost:8080` connected.
+Connecting the same WordPress from your account archives that site row
+automatically; delete the login if you like.
+
+Test findings (M2):
+
+- (none yet)
 
 ## 3. Onboarding
 
