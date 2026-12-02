@@ -11,7 +11,7 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
 | --- | --- | --- | --- | --- |
 | 0 | Setup | done | high | none |
 | 1 | Data model, accounts, Polar billing | waiting for test (Polar sandbox test postponed) | high | none |
-| 2 | WordPress plugin and connect flow | waiting for test | xhigh | none |
+| 2 | WordPress plugin and connect flow | done | xhigh | none |
 | 3 | Onboarding (site brief) | todo | high | Haiku 5.5 |
 | 4 | Keyword planning and calendar | todo | high | Haiku 5.5 or Sonnet 5.5 (decision D6) |
 | 5 | Article pipeline | todo | xhigh | Sonnet 5.5 (writer), Haiku 5.5 (summaries, fact check), Batch API |
@@ -245,33 +245,39 @@ Notes (M2):
   importing `wp_change_reports` as `wordpress_import` versions are still to
   build; the ack already sets `wp_*` fields and `published_version_id`.
 - For M7: alerts for `site_offline` and `publish_failed` incidents.
+- Testing from other devices on the LAN: set `APP_URL=http://<LAN IP>:3100`
+  and `WP_URL=http://<LAN IP>:8080` in `.env`, then `npm run wp:up` (the
+  test WordPress takes both from `.env`). `next.config.mjs` allows
+  `192.168.*.*` as dev origins. Changing `WP_URL` makes the app see a new
+  site (old row stays until archived) and Yoast needs
+  `npm run wp -- yoast index --reindex --skip-confirmation`.
 
 M2 test steps (built 2026-12-02, waiting for your test). Tick each box as
 it passes; write anything that fails under "Test findings" below, then set M2
 to `done` when all pass:
 
-- [ ] 1. Restart the app so it picks up the new code and env: `npm run dev` and
+- [x] 1. Restart the app so it picks up the new code and env: `npm run dev` and
       `npm run worker` (stop the worker you had running, it predates M2).
-- [ ] 2. `npm run wp:setup -- yoast` (WordPress at http://localhost:8080, login
+- [x] 2. `npm run wp:setup -- yoast` (WordPress at http://localhost:8080, login
       admin / admin, Polish, two authors, sample posts, our plugin, Yoast).
-- [ ] 3. In the app, give your account access (`/admin` → "Bezpłatny do") and make
+- [x] 3. In the app, give your account access (`/admin` → "Bezpłatny do") and make
       it admin (`npm run make-admin -- <email>`) for the test-post tools.
-- [ ] 4. WordPress → Ustawienia → Artykuły SEO → "Połącz" → confirm in the app →
+- [x] 4. WordPress → Ustawienia → Artykuły SEO → "Połącz" → confirm in the app →
       back in WordPress it says "Połączono".
-- [ ] 5. App → Strony → the site: connected, versions, authors, categories, tags
+- [x] 5. App → Strony → the site: connected, versions, authors, categories, tags
       and recent posts appear within a few seconds.
-- [ ] 6. "Opublikuj testowy wpis" → the post appears in WordPress with author,
+- [x] 6. "Opublikuj testowy wpis" → the post appears in WordPress with author,
       category "Test wtyczki", two tags, a WebP image with alt text, Yoast title
       and description, and FAQ in the JSON-LD (view source, or paste the page
       HTML into https://search.google.com/test/rich-results → "Kod"; the tool
       can't reach localhost).
-- [ ] 7. Edit the post's title in WordPress, then "Zaktualizuj testowy wpis": the
+- [x] 7. Edit the post's title in WordPress, then "Zaktualizuj testowy wpis": the
       app shows `changed_in_wp` and WordPress keeps your title. Click it again:
       now it updates. "Cofnij publikację" makes it a draft.
-- [ ] 8. `npm run wp:setup -- rankmath`, then "Opublikuj testowy wpis" again and
+- [x] 8. `npm run wp:setup -- rankmath`, then "Opublikuj testowy wpis" again and
       check the Rank Math title, description and FAQ. Optionally
       `npm run wp:setup -- none` for the plugin's own output.
-- [ ] 9. Disconnect in the app ("Rozłącz stronę") → WordPress shows "Rozłączono w
+- [x] 9. Disconnect in the app ("Rozłącz stronę") → WordPress shows "Rozłączono w
       aplikacji" after its next check (or "Sprawdź teraz"); connect again.
 - [ ] 10. Optional: install `storage/plugin/seo-articles-0.1.0.zip` on a real
       staging site (needs the app reachable from it, so a VPS or a tunnel).
@@ -283,7 +289,13 @@ automatically; delete the login if you like.
 
 Test findings (M2):
 
-- (none yet)
+- 2026-12-02: steps 1 to 9 passed (Yoast, then Rank Math; reconnect reused
+  the site row with key v2); step 10 (real staging site) not done yet, do it
+  once the app runs on the VPS, Adam testing over the LAN
+  (app http://192.168.1.237:3100, WordPress http://192.168.1.237:8080 via
+  `WP_URL` in `.env`). After changing the WordPress address, Yoast kept the
+  old localhost URLs in its schema until `npm run wp -- yoast index --reindex
+  --skip-confirmation` (Yoast's own cache, not our plugin).
 
 ## 3. Onboarding
 

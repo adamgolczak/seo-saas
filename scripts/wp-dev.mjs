@@ -8,6 +8,14 @@
 // Login: admin / admin (local only).
 import { execFileSync, spawnSync } from "node:child_process";
 
+try {
+  process.loadEnvFile(); // WP_URL, APP_URL (same values docker compose reads from .env)
+} catch {
+  // no .env
+}
+// Address of the test WordPress; set WP_URL in .env to open it from other devices.
+const WP_URL = (process.env.WP_URL || "http://localhost:8080").replace(/\/$/, "");
+
 const [cmd, ...rest] = process.argv.slice(2);
 const compose = (args, opts = {}) =>
   execFileSync("docker", ["compose", "--profile", "wp", ...args], { stdio: "inherit", ...opts });
@@ -42,7 +50,7 @@ async function up() {
   compose(["up", "-d", "--wait", "wp-db", "wordpress"]);
   await waitForWordPress();
   console.log(
-    "WordPress: http://localhost:8080 (admin: http://localhost:8080/wp-admin, admin / admin)",
+    `WordPress: ${WP_URL} (admin: ${WP_URL}/wp-admin, admin / admin)`,
   );
 }
 
@@ -63,7 +71,7 @@ async function setup(seo = "yoast") {
     wp([
       "core",
       "install",
-      "--url=http://localhost:8080",
+      `--url=${WP_URL}`,
       "--title=Firma Testowa",
       "--admin_user=admin",
       "--admin_password=admin",
@@ -137,7 +145,7 @@ async function setup(seo = "yoast") {
   console.log(`\nReady with SEO plugin: ${seo}.`);
   console.log("Next: start the app (npm run dev, npm run worker), log in to");
   console.log(
-    "http://localhost:8080/wp-admin (admin / admin) → Ustawienia → Artykuły SEO → Połącz.",
+    `${WP_URL}/wp-admin (admin / admin) → Ustawienia → Artykuły SEO → Połącz.`,
   );
 }
 

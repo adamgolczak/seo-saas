@@ -58,9 +58,9 @@ services:
       WORDPRESS_DB_PASSWORD: wordpress
       WORDPRESS_DB_NAME: wordpress
       WORDPRESS_CONFIG_EXTRA: |
-        define( 'WP_HOME', 'http://localhost:8080' );
-        define( 'WP_SITEURL', 'http://localhost:8080' );
-        define( 'SEOA_APP_URL', 'http://localhost:3100' );
+        define( 'WP_HOME', '${WP_URL:-http://localhost:8080}' );
+        define( 'WP_SITEURL', '${WP_URL:-http://localhost:8080}' );
+        define( 'SEOA_APP_URL', '${APP_URL:-http://localhost:3100}' );
         define( 'SEOA_API_URL', 'http://host.docker.internal:3100' );
     command:
       - bash
@@ -89,10 +89,10 @@ services:
       # WP-CLI runs in its own container where localhost has no web server:
       # its cron spawn would only leave a 60-second `doing_cron` lock behind.
       WORDPRESS_CONFIG_EXTRA: |
-        define( 'WP_HOME', 'http://localhost:8080' );
-        define( 'WP_SITEURL', 'http://localhost:8080' );
+        define( 'WP_HOME', '${WP_URL:-http://localhost:8080}' );
+        define( 'WP_SITEURL', '${WP_URL:-http://localhost:8080}' );
         define( 'DISABLE_WP_CRON', true );
-        define( 'SEOA_APP_URL', 'http://localhost:3100' );
+        define( 'SEOA_APP_URL', '${APP_URL:-http://localhost:3100}' );
         define( 'SEOA_API_URL', 'http://host.docker.internal:3100' );
     volumes:
       - wpdata:/var/www/html
