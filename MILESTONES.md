@@ -10,8 +10,8 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
 | # | Milestone | Status | Build effort | Claude API models the app needs |
 | --- | --- | --- | --- | --- |
 | 0 | Setup | done | high | none |
-| 1 | Data model, accounts, Polar billing | waiting for test | high | none |
-| 2 | WordPress plugin and connect flow | todo | xhigh | none |
+| 1 | Data model, accounts, Polar billing | waiting for test (Polar sandbox test postponed) | high | none |
+| 2 | WordPress plugin and connect flow | in progress | xhigh | none |
 | 3 | Onboarding (site brief) | todo | high | Haiku 5.5 |
 | 4 | Keyword planning and calendar | todo | high | Haiku 5.5 or Sonnet 5.5 (decision D6) |
 | 5 | Article pipeline | todo | xhigh | Sonnet 5.5 (writer), Haiku 5.5 (summaries, fact check), Batch API |
@@ -154,8 +154,10 @@ Checkout and customer-portal links call Polar directly in the request
 active; cancel in sandbox, see it update; replay a webhook, nothing duplicates;
 mark a second account complimentary and see it get access without paying.
 
-M1 test steps (built 2026-12-02, waiting for your test; after it passes,
-set M1 to `done` and start M2):
+M1 test steps (built 2026-12-02). On 2026-12-02 Adam postponed the Polar
+sandbox test (steps 1, 5 to 7) and started M2; do them before launch, then
+set M1 to `done`. Until then, use "Bezpłatny do <date>" (step 8) on your own
+account to get past the access gate in M2.
 
 1. Do "Polar setup" above (sandbox org in PLN, 100 zł/month product, access
    token, `polar webhook listen ...`, values in `.env`).
@@ -190,6 +192,8 @@ mode), D15 (pull + wake-up nudge).
 - [ ] Update and unpublish existing posts from the app
 - [ ] Plugin reports posts changed in WordPress (modified date + content) (D23)
 - [ ] Disconnect / reconnect
+- [ ] Plugin updates served by the app (D3): signed update check, `plugin_releases`, zip build script
+- [ ] Local test WordPress in Docker Compose (D37) with a WP-CLI script for Yoast / Rank Math
 - [ ] Tests: request signing (valid, tampered body, old timestamp, replayed nonce)
 - [ ] Suggest a fresh-session review (`/clear`, Opus 5.5): connect flow, HMAC signing, nonce replay
       protection, polling, handling of sites that stop checking in
@@ -346,3 +350,6 @@ All decided 2026-12-01.
 | D33 | Writing lead time vs approval window | Writing starts at publish date minus `auto_after_days` minus 1 day (Batch API); `auto_after_days` 1 to 7; manual sites use 3. Agent's call, 2026-12-02 |
 | D34 | Customers per login | One customer per login in v1 (`UNIQUE(user_id)` on members); admins see all via the admin role. Agent's call, 2026-12-02 |
 | D35 | External calls while the customer waits | Exception to "every external call is a pg-boss job": Polar checkout and customer-portal links are created inline (the customer waits for a redirect), still logged in `api_calls`. Everything else stays a job (decided 2026-12-02) |
+| D36 | Plugin name | Slug and text domain `seo-articles`, code prefix `seoa_`; display name "Artykuły SEO" until the brand is decided (display name can change in any update, slug can't) (decided 2026-12-02) |
+| D37 | Local test WordPress | WordPress + MariaDB in `docker-compose.yml` (dev only), WP-CLI script installs Yoast or Rank Math (decided 2026-12-02) |
+| D38 | Plugin minimum versions | PHP 7.4+, WordPress 6.2+ (decided 2026-12-02) |
