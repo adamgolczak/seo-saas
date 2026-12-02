@@ -97,6 +97,19 @@ describe("lease and ack", () => {
     expect(open).toEqual([expect.objectContaining({ kind: "publish_failed", status: "open" })]);
   });
 
+  it("a refusal because of a WordPress edit fails the command without an incident", async () => {
+    const { siteId } = await setup();
+    const a = await enqueue(siteId, "upsert_post", { ref: `test:${siteId}` });
+    await leaseCommands(siteId, { hasAccess: true });
+    const r = await ackCommand(siteId, {
+      command_id: a.id,
+      ok: false,
+      error: { code: "changed_in_wp", retryable: false },
+    });
+    expect(r).toEqual({ status: "failed" });
+    expect(await getDb().select().from(incidents)).toEqual([]);
+  });
+
   it("refuses acks for another site's command", async () => {
     const one = await setup();
     const two = await connectedSite({ url: "https://inna.pl", customer: undefined });
@@ -163,6 +176,30 @@ describe("D23 baselines and change reports", () => {
     await enqueue(siteId, "upsert_post", { ref });
     const [next] = await leaseCommands(siteId, { hasAccess: true });
     expect(next.expected.content_hash).toBe(HASH_B);
+  });
+
+  it("a command created before a WordPress edit arrived still expects the old state", async () => {
+    const { siteId } = await setup();
+    const ref = `test:${siteId}`;
+    const a = await enqueue(siteId, "upsert_post", { ref });
+    await leaseCommands(siteId, { hasAccess: true });
+    await ackCommand(siteId, {
+      command_id: a.id,
+      ok: true,
+      result: { wp_post_id: 5, modified_gmt: "2026-12-02 10:00:00", content_hash: HASH_A },
+    });
+    await enqueue(siteId, "upsert_post", { ref }); // written before the edit is known
+    await storeChangeReports(siteId, [
+      {
+        ref,
+        wp_post_id: 5,
+        modified_gmt: "2026-12-02 11:00:00",
+        content_hash: HASH_B,
+        status: "publish",
+      },
+    ]);
+    const [next] = await leaseCommands(siteId, { hasAccess: true });
+    expect(next.expected.content_hash).toBe(HASH_A); // the plugin will refuse and keep the edit
   });
 });
 

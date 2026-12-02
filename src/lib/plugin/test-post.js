@@ -67,7 +67,9 @@ async function lastTestPayload(db, siteId) {
 /** Build the upsert payload. `updated` changes title and body (update test). */
 export async function buildTestPostPayload(site, { updated = false } = {}, db = getDb()) {
   const author = await pickAuthor(db, site.id);
-  const previous = updated ? await lastTestPayload(db, site.id) : null;
+  // Reuse the image already sent (the plugin finds it by media ID), so
+  // repeated tests don't fill the media library.
+  const previous = await lastTestPayload(db, site.id);
   let mediaId = previous?.featured_image?.media_id;
   let image = previous?.featured_image ?? null;
   if (!mediaId) {

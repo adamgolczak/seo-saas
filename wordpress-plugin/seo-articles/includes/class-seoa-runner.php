@@ -48,10 +48,16 @@ final class SEOA_Runner {
 		}
 	}
 
+	/** Make sure a pull is due now (moves a later one-off pull forward). */
 	public static function schedule_now() {
-		if ( ! wp_next_scheduled( self::HOOK_NOW ) ) {
-			wp_schedule_single_event( time() - 1, self::HOOK_NOW );
+		$next = wp_next_scheduled( self::HOOK_NOW );
+		if ( $next && $next <= time() ) {
+			return;
 		}
+		if ( $next ) {
+			wp_unschedule_event( $next, self::HOOK_NOW );
+		}
+		wp_schedule_single_event( time() - 1, self::HOOK_NOW );
 	}
 
 	/** Atomic lock in the options table (add_option fails if the row exists). */

@@ -15,9 +15,12 @@ const wp = (args, { allowFail = false } = {}) => {
   const r = spawnSync(
     "docker",
     ["compose", "--profile", "wp", "run", "--rm", "--no-deps", "wp-cli", "wp", ...args],
-    { stdio: ["ignore", "pipe", "inherit"], encoding: "utf8" },
+    { stdio: ["ignore", "pipe", "pipe"], encoding: "utf8" },
   );
-  if (r.status !== 0 && !allowFail) throw new Error(`wp ${args.join(" ")} failed`);
+  // docker compose prints container lifecycle lines on stderr; show them only on failure.
+  if (r.status !== 0 && !allowFail) {
+    throw new Error(`wp ${args.join(" ")} failed:\n${r.stderr}\n${r.stdout}`);
+  }
   return { ok: r.status === 0, out: (r.stdout ?? "").trim() };
 };
 
@@ -124,6 +127,9 @@ async function setup(seo = "yoast") {
   for (const [name, slug] of Object.entries(others)) {
     if (name === seo) {
       wp(["plugin", "install", slug, "--activate"]);
+      // Rank Math prints nothing on the front end until its account step is
+      // skipped (what "Skip" in its setup wizard stores).
+      if (seo === "rankmath") wp(["option", "update", "rank_math_registration_skip", "1"]);
     } else if (wp(["plugin", "is-installed", slug], { allowFail: true }).ok) {
       wp(["plugin", "deactivate", slug], { allowFail: true });
     }

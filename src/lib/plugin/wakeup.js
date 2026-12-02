@@ -76,14 +76,19 @@ export function guardedRequest(url, { method = "GET", headers = {}, body, allowP
   if (net.isIP(literal) && !allowPrivate && isPrivateAddress(literal)) {
     return Promise.reject(new Error(`refused private address ${literal}`));
   }
+  // Node may ask for every address (`all: true`, Happy Eyeballs) or one;
+  // either way each resolved address is checked before connecting.
   const lookup = (hostname, options, cb) => {
-    dns.lookup(hostname, { ...options, all: false }, (err, address, family) => {
+    dns.lookup(hostname, options, (err, address, family) => {
       if (err) return cb(err);
-      if (!allowPrivate && isPrivateAddress(address)) {
+      const list = Array.isArray(address) ? address : [{ address, family }];
+      const bad = !allowPrivate && list.find((a) => isPrivateAddress(a.address));
+      if (bad) {
         return cb(
-          Object.assign(new Error(`refused private address ${address}`), { code: "EPRIVATE" }),
+          Object.assign(new Error(`refused private address ${bad.address}`), { code: "EPRIVATE" }),
         );
       }
+      if (Array.isArray(address)) return cb(null, address);
       cb(null, address, family);
     });
   };
@@ -94,6 +99,7 @@ export function guardedRequest(url, { method = "GET", headers = {}, body, allowP
         method,
         headers: { "user-agent": "seo-articles-app/1", ...headers },
         lookup,
+        agent: false, // a fresh socket each time: a reused one would skip the lookup check
         timeout: TIMEOUT_MS,
       },
       (res) => {

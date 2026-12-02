@@ -11,7 +11,7 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
 | --- | --- | --- | --- | --- |
 | 0 | Setup | done | high | none |
 | 1 | Data model, accounts, Polar billing | waiting for test (Polar sandbox test postponed) | high | none |
-| 2 | WordPress plugin and connect flow | in progress | xhigh | none |
+| 2 | WordPress plugin and connect flow | waiting for test | xhigh | none |
 | 3 | Onboarding (site brief) | todo | high | Haiku 5.5 |
 | 4 | Keyword planning and calendar | todo | high | Haiku 5.5 or Sonnet 5.5 (decision D6) |
 | 5 | Article pipeline | todo | xhigh | Sonnet 5.5 (writer), Haiku 5.5 (summaries, fact check), Batch API |
@@ -183,24 +183,96 @@ account to get past the access gate in M2.
 Decided: D3 (self-hosted zip), D4 (merge into Yoast/Rank Math), D5 (keep
 mode), D15 (pull + wake-up nudge).
 
-- [ ] Thin PHP plugin: settings page with "Połącz" button, dashboard widget
-- [ ] Connect flow: redirect to app, one-time code (10 min), server-to-server exchange for site ID + secret
-- [ ] HMAC-SHA256 request signing both ways, timestamp window, nonce replay protection
-- [ ] Plugin polling via WP-Cron, plus app wake-up (`wp-cron.php` hit, signed ping)
-- [ ] Site sync: users, posts, categories, tags
-- [ ] Publish a test post: author, category, tags, featured image (WebP), Yoast/Rank Math meta, JSON-LD
-- [ ] Update and unpublish existing posts from the app
-- [ ] Plugin reports posts changed in WordPress (modified date + content) (D23)
-- [ ] Disconnect / reconnect
-- [ ] Plugin updates served by the app (D3): signed update check, `plugin_releases`, zip build script
-- [ ] Local test WordPress in Docker Compose (D37) with a WP-CLI script for Yoast / Rank Math
-- [ ] Tests: request signing (valid, tampered body, old timestamp, replayed nonce)
-- [ ] Suggest a fresh-session review (`/clear`, Opus 5.5): connect flow, HMAC signing, nonce replay
+- [x] Thin PHP plugin: settings page with "Połącz" button, dashboard widget
+      (`wordpress-plugin/seo-articles/`, PHP 7.4+, Polish via `.po` → `.mo` + `.l10n.php`)
+- [x] Connect flow: redirect to app, one-time code (10 min), server-to-server exchange for site ID + secret
+      (plus PKCE, D39; `/app/connect`, `src/lib/plugin/connect.js`)
+- [x] HMAC-SHA256 request signing both ways, timestamp window, nonce replay protection
+      (answers signed too, D39; `docs/plugin-protocol.md`)
+- [x] Plugin polling via WP-Cron, plus app wake-up (`wp-cron.php` hit, signed ping)
+      (`wp-wakeup` job; SSRF guard; quiet sites nudged after 30 min, `stale` + incident after 6 h)
+- [x] Site sync: users, posts, categories, tags (on connect, daily, "Synchronizuj teraz")
+- [x] Publish a test post: author, category, tags, featured image (WebP), Yoast/Rank Math meta, JSON-LD
+      (admin-only tools on the site page, D40)
+- [x] Update and unpublish existing posts from the app
+- [x] Plugin reports posts changed in WordPress (modified date + content) (D23)
+      (pushes over a WordPress edit are refused with `changed_in_wp`, D41)
+- [x] Disconnect / reconnect (both sides; reconnect = new key version)
+- [x] Plugin updates served by the app (D3): public update check (`Update URI`), `plugin_releases`,
+      `npm run plugin:build`
+- [x] Local test WordPress in Docker Compose (D37) with a WP-CLI script for Yoast / Rank Math
+- [x] Tests: request signing (valid, tampered body, old timestamp, replayed nonce), plus PHP/JS
+      signature match, connect, outbox, sync, D23 baselines
+- [x] Suggest a fresh-session review (`/clear`, Opus 5.5): connect flow, HMAC signing, nonce replay
       protection, polling, handling of sites that stop checking in
 
 **You test:** install the zip on a test WordPress (with Yoast, then Rank
 Math), connect, see synced data in the app, publish the test post and check
 it in WordPress and in Google's Rich Results Test.
+
+Notes (M2):
+
+- Protocol: `docs/plugin-protocol.md`. Verified WordPress / Yoast / Rank Math
+  facts: `docs/wordpress-api-notes.md` (re-check on major versions).
+- New env: `SITE_SECRET_KEYS` (required in production; a dev key was added
+  to your `.env`), `STORAGE_DIR` (default `./storage`, git-ignored),
+  `ALLOW_PRIVATE_SITE_URLS` (default on outside production).
+- Migration 0003: `connect_codes.code_challenge`, `credential_id`;
+  `sites.wp_endpoints`, `last_wakeup_at`, `last_synced_at`.
+- New dependency: `sharp` (WebP). Plugin zip and translations are built in
+  Node (no `zip`, gettext or WP-CLI needed on the VPS).
+- Release a plugin version: bump `Version:` and `SEOA_VERSION` in
+  `seo-articles.php`, then `npm run plugin:build -- --changelog "..."`.
+  `APP_URL` at build time is baked into the zip, so build on the VPS (or with
+  the production `APP_URL`).
+- Test WordPress: Colima shares only the home folder, and this project is on
+  the external SSD, so the plugin is copied into the container
+  (`npm run wp:sync` after plugin changes), not bind-mounted. WP-CLI runs
+  with `DISABLE_WP_CRON` (its cron spawn can't reach the web server and left
+  a 60 s cron lock).
+- Rank Math prints nothing on the front end until its account step is
+  skipped or done; `wp:setup -- rankmath` sets `rank_math_registration_skip`.
+  Real customers have done this already.
+- End-to-end run on 2026-12-02 (WordPress 7.1.5, Yoast 28.9, Rank Math
+  1.0.283, no SEO plugin): connect, sync, publish, update, refusal after a
+  WordPress edit, update after the report, unpublish, app-side disconnect
+  (plugin saw the signed `key_revoked`), reconnect (key v2), update check,
+  dashboard widget. Bugs found and fixed on the way: GMT parsing of ack
+  times, DNS guard with Node's Happy Eyeballs lookup and socket reuse,
+  wake-up ping not moving a later pull forward, edit reports moving the
+  baseline for commands written before the edit.
+- For M5: article status changes on ack (`published` / `unpublished`) and
+  importing `wp_change_reports` as `wordpress_import` versions are still to
+  build; the ack already sets `wp_*` fields and `published_version_id`.
+- For M7: alerts for `site_offline` and `publish_failed` incidents.
+
+M2 test steps (built 2026-12-02, waiting for your test):
+
+1. Restart the app so it picks up the new code and env: `npm run dev` and
+   `npm run worker` (stop the worker you had running, it predates M2).
+2. `npm run wp:setup -- yoast` (WordPress at http://localhost:8080, login
+   admin / admin, Polish, two authors, sample posts, our plugin, Yoast).
+3. In the app, give your account access (`/admin` → "Bezpłatny do") and make
+   it admin (`npm run make-admin -- <email>`) for the test-post tools.
+4. WordPress → Ustawienia → Artykuły SEO → "Połącz" → confirm in the app →
+   back in WordPress it says "Połączono".
+5. App → Strony → the site: connected, versions, authors, categories, tags
+   and recent posts appear within a few seconds.
+6. "Opublikuj testowy wpis" → the post appears in WordPress with author,
+   category "Test wtyczki", two tags, a WebP image with alt text, Yoast title
+   and description, and FAQ in the JSON-LD (view source, or paste the page
+   HTML into https://search.google.com/test/rich-results → "Kod"; the tool
+   can't reach localhost).
+7. Edit the post's title in WordPress, then "Zaktualizuj testowy wpis": the
+   app shows `changed_in_wp` and WordPress keeps your title. Click it again:
+   now it updates. "Cofnij publikację" makes it a draft.
+8. `npm run wp:setup -- rankmath`, then "Opublikuj testowy wpis" again and
+   check the Rank Math title, description and FAQ. Optionally
+   `npm run wp:setup -- none` for the plugin's own output.
+9. Disconnect in the app ("Rozłącz stronę") → WordPress shows "Rozłączono w
+   aplikacji" after its next check (or "Sprawdź teraz"); connect again.
+10. Optional: install `storage/plugin/seo-articles-0.1.0.zip` on a real
+    staging site (needs the app reachable from it, so a VPS or a tunnel).
 
 ## 3. Onboarding
 
@@ -353,3 +425,7 @@ All decided 2026-12-01.
 | D36 | Plugin name | Slug and text domain `seo-articles`, code prefix `seoa_`; display name "Artykuły SEO" until the brand is decided (display name can change in any update, slug can't) (decided 2026-12-02) |
 | D37 | Local test WordPress | WordPress + MariaDB in `docker-compose.yml` (dev only), WP-CLI script installs Yoast or Rank Math (decided 2026-12-02) |
 | D38 | Plugin minimum versions | PHP 7.4+, WordPress 6.2+ (decided 2026-12-02) |
+| D39 | Connect and answer security | PKCE on the connect code (a leaked code is useless without the plugin's verifier); every app answer to a signed request is signed and bound to the request's nonce, so the plugin never acts on forged commands or `key_revoked`. Agent's call, 2026-12-02 |
+| D40 | Test post in M2 | Admin-only tools on the site page; one test post per site (ref `test:<site>`), reusing its image. Customers never see them. Agent's call, 2026-12-02 |
+| D41 | Push over a WordPress edit | Plugin refuses (`changed_in_wp`), reports the edit, keeps it. Command fails without an incident (expected, D23). Agent's call, 2026-12-02 |
+| D42 | Site health timings | Nudge quiet sites after 30 min; `stale` + `site_offline` incident after 6 h without check-in; daily full sync. Agent's call, 2026-12-02 |

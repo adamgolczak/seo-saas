@@ -163,3 +163,25 @@ describe("JSON-LD and names", () => {
     expect(safeNext(null)).toBe("/app");
   });
 });
+
+describe("guardedRequest", () => {
+  it("connects through the validating lookup and refuses private hosts when told to", async () => {
+    const http = await import("node:http");
+    const { guardedRequest } = await import("@/lib/plugin/wakeup.js");
+    const server = http.createServer((_req, res) => res.end("ok"));
+    await new Promise((r) => server.listen(0, "127.0.0.1", r));
+    const { port } = server.address();
+    try {
+      const ok = await guardedRequest(`http://localhost:${port}/`, { allowPrivate: true });
+      expect(ok).toEqual({ status: 200, body: "ok" });
+      await expect(
+        guardedRequest(`http://localhost:${port}/`, { allowPrivate: false }),
+      ).rejects.toThrow(/private/);
+      await expect(
+        guardedRequest(`http://127.0.0.1:${port}/`, { allowPrivate: false }),
+      ).rejects.toThrow(/private/);
+    } finally {
+      server.close();
+    }
+  });
+});

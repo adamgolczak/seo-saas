@@ -53,7 +53,8 @@ export function commandRef(cmd) {
 /**
  * Baseline for D23: the post as we last knew it in WordPress. Articles use
  * the article row (moved by acks and by imports of WordPress edits); other
- * refs (test posts) use the newest of the last ack and the last change report.
+ * refs (test posts) use the newest of the last ack and the last change report
+ * received before the command was created.
  */
 async function baselineFor(tx, cmd) {
   if (cmd.articleId) {
@@ -87,6 +88,10 @@ async function baselineFor(tx, cmd) {
         eq(wpChangeReports.siteId, cmd.siteId),
         sql`${wpChangeReports.payload}->>'ref' = ${ref}`,
         sql`${wpChangeReports.ignoredReason} IS DISTINCT FROM 'own_push'`,
+        // Only edits the app knew about when the command was created: a
+        // command written before an edit arrived must be refused, not
+        // overwrite it (D23).
+        sql`${wpChangeReports.receivedAt} < ${cmd.createdAt}`,
       ),
     )
     .orderBy(desc(wpChangeReports.receivedAt))
@@ -182,12 +187,12 @@ export async function leaseCommands(siteId, { hasAccess, limit = LEASE_BATCH } =
   });
 }
 
-async function failCommand(tx, cmd, error) {
+async function failCommand(tx, cmd, error, { incident = true } = {}) {
   await tx
     .update(outboxCommands)
     .set({ status: "failed", error: String(error).slice(0, 2000) })
     .where(eq(outboxCommands.id, cmd.id));
-  if (POST_KINDS.includes(cmd.kind)) {
+  if (incident && POST_KINDS.includes(cmd.kind)) {
     const [site] = await tx
       .select({ customerId: sites.customerId })
       .from(sites)
@@ -284,7 +289,9 @@ export async function ackCommand(siteId, rawAck, db = getDb()) {
           .where(eq(outboxCommands.id, cmd.id));
         return { status: "pending" };
       }
-      await failCommand(tx, cmd, message);
+      // A post edited in WordPress is expected (D23): the edit report is the
+      // follow-up, not an alert.
+      await failCommand(tx, cmd, message, { incident: code !== "changed_in_wp" });
       return { status: "failed" };
     }
 
