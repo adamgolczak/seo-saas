@@ -89,8 +89,11 @@ Needs: `SCHEMA.md` reviewed (D14). Uses Resend (D1), Drizzle (D2), Better Auth (
 - [x] Answer Q1 to Q3 at the end of `SCHEMA.md` (D26 to D28)
 - [x] Fresh-session review of `SCHEMA.md` (Opus 5.5 sub-agent, findings in
       `SCHEMA_REVIEW.md`, all 27 accepted and fixed in `SCHEMA.md`; D29 to D34)
-- [ ] Migrations for the full schema (accounts, users, subscriptions, sites,
-      briefs, keyword bank, jobs, articles, outbox, `api_calls` cost ledger, verses)
+- [x] Migrations for the full schema (accounts, users, subscriptions, sites,
+      briefs, keyword bank, jobs, articles, outbox, `api_calls` cost ledger, verses).
+      Drizzle schema in `src/db/schema/`, SQL in `drizzle/` (0000 generated,
+      0001 hand-written: deferrable EXCLUDEs, open-incident index,
+      `customer_access` view, starter plan). DB tests in `tests/db/`
 - [ ] Auth: sign up, log in, log out, password reset or magic link
 - [ ] Admin role for Adam
 - [ ] Polar sandbox: one product at 100 zł/month (check PLN support in docs), checkout
@@ -100,6 +103,14 @@ Needs: `SCHEMA.md` reviewed (D14). Uses Resend (D1), Drizzle (D2), Better Auth (
 - [ ] Cost logging helper used by every external call (`api_calls`)
 
 Notes (M1):
+
+- DB commands: `npm run db:generate` after a schema change (then add
+  hand-written SQL with `npx drizzle-kit generate --custom --name=...`),
+  `npm run db:migrate` to apply (also runs before `dev` and `worker`).
+  Tests create and migrate a fresh `seo_test` database on every run.
+- `npm audit` reports a moderate esbuild advisory through drizzle-kit
+  0.31.11 (dev-only, about esbuild's dev server, which we don't run). Recheck
+  when drizzle-kit 1.0 is stable.
 
 - Drizzle can't express the deferrable `EXCLUDE` constraints on
   `calendar_items`; add them as hand-written SQL in a migration.

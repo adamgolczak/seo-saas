@@ -8,5 +8,9 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.js"],
+    globalSetup: ["tests/setup/db-global.js"],
+    setupFiles: ["tests/setup/env.js"],
+    // DB tests share one test database.
+    fileParallelism: false,
   },
 });

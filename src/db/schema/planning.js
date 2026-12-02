@@ -1,0 +1,246 @@
+// Keyword planning and calendar (SCHEMA.md §5). The deferrable EXCLUDE
+// constraints on calendar_items are hand-written SQL in a custom migration.
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgTable,
+  smallint,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { createdAt, id, inCheck, tstz, updatedAt } from "./_helpers.js";
+import { authUsers } from "./auth.js";
+import { customers } from "./billing.js";
+import { sites } from "./sites.js";
+import { briefVersions } from "./brief.js";
+import { apiCalls } from "./costs.js";
+
+export const planRuns = pgTable(
+  "plan_runs",
+  {
+    id: id(),
+    siteId: uuid("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "restrict" }),
+    mode: text("mode").notNull(),
+    seed: text("seed"),
+    calendarItemId: uuid("calendar_item_id").references(() => calendarItems.id, {
+      onDelete: "restrict",
+    }),
+    briefVersionId: uuid("brief_version_id").references(() => briefVersions.id, {
+      onDelete: "restrict",
+    }),
+    dataMarket: jsonb("data_market"),
+    dfsLocationCode: integer("dfs_location_code"),
+    dfsLanguageCode: text("dfs_language_code"),
+    input: jsonb("input"),
+    status: text("status").notNull().default("queued"),
+    acceptedAttemptId: uuid("accepted_attempt_id").references(() => planAttempts.id, {
+      onDelete: "restrict",
+    }),
+    error: text("error"),
+    createdAt: createdAt(),
+    finishedAt: tstz("finished_at"),
+  },
+  (t) => [
+    index("plan_runs_site_idx").on(t.siteId, t.createdAt),
+    inCheck("plan_runs_mode_check", t.mode, ["seeds", "plan", "manual"]),
+    inCheck("plan_runs_status_check", t.status, [
+      "queued",
+      "fetching_data",
+      "planning",
+      "ok",
+      "wrong_market",
+      "failed_check",
+      "failed",
+    ]),
+  ],
+);
+
+export const planAttempts = pgTable(
+  "plan_attempts",
+  {
+    id: id(),
+    planRunId: uuid("plan_run_id")
+      .notNull()
+      .references(() => planRuns.id, { onDelete: "restrict" }),
+    attemptNo: smallint("attempt_no").notNull(),
+    model: text("model").notNull(),
+    output: jsonb("output"),
+    checkOk: boolean("check_ok"),
+    checkFailures: jsonb("check_failures"),
+    checkWarnings: jsonb("check_warnings"),
+    apiCallId: uuid("api_call_id").references(() => apiCalls.id, { onDelete: "restrict" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("plan_attempts_run_attempt_unique").on(t.planRunId, t.attemptNo),
+    uniqueIndex("plan_attempts_api_call_unique")
+      .on(t.apiCallId)
+      .where(sql`api_call_id IS NOT NULL`),
+  ],
+);
+
+export const seeds = pgTable(
+  "seeds",
+  {
+    id: id(),
+    siteId: uuid("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "restrict" }),
+    seed: text("seed").notNull(),
+    queryKey: text("query_key").notNull(),
+    queryKeyVersion: smallint("query_key_version").notNull().default(1),
+    lastResearchedAt: tstz("last_researched_at"),
+    lastPlanRunId: uuid("last_plan_run_id").references(() => planRuns.id, {
+      onDelete: "restrict",
+    }),
+    createdAt: createdAt(),
+  },
+  (t) => [unique("seeds_site_query_key_unique").on(t.siteId, t.queryKey)],
+);
+
+export const keywordClusters = pgTable(
+  "keyword_clusters",
+  {
+    id: id(),
+    siteId: uuid("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "restrict" }),
+    name: text("name").notNull(),
+    pillarKeyword: text("pillar_keyword"),
+    pillarQueryKey: text("pillar_query_key"),
+    createdAt: createdAt(),
+  },
+  (t) => [unique("keyword_clusters_site_pillar_unique").on(t.siteId, t.pillarQueryKey)],
+);
+
+export const keywords = pgTable(
+  "keywords",
+  {
+    id: id(),
+    siteId: uuid("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "restrict" }),
+    clusterId: uuid("cluster_id").references(() => keywordClusters.id, { onDelete: "set null" }),
+    keyword: text("keyword").notNull(),
+    queryKey: text("query_key").notNull(),
+    queryKeyVersion: smallint("query_key_version").notNull().default(1),
+    variants: text("variants")
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    dataCountry: text("data_country"),
+    dataLanguage: text("data_language"),
+    searchVolume: integer("search_volume"),
+    aiSearchVolume: integer("ai_search_volume"),
+    keywordDifficulty: smallint("keyword_difficulty"),
+    cpc: numeric("cpc", { precision: 10, scale: 2 }),
+    competition: text("competition"),
+    dfsIntent: text("dfs_intent"),
+    intent: text("intent"),
+    role: text("role"),
+    priority: smallint("priority"),
+    coveredByUrl: text("covered_by_url"),
+    skipReason: text("skip_reason"),
+    firstPlanRunId: uuid("first_plan_run_id").references(() => planRuns.id, {
+      onDelete: "restrict",
+    }),
+    lastPlanRunId: uuid("last_plan_run_id").references(() => planRuns.id, {
+      onDelete: "restrict",
+    }),
+    dataFetchedAt: tstz("data_fetched_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [unique("keywords_site_query_key_unique").on(t.siteId, t.queryKey)],
+);
+
+export const calendarItems = pgTable(
+  "calendar_items",
+  {
+    // Also sent to the writer as job.id.
+    id: id(),
+    siteId: uuid("site_id").notNull(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "restrict" }),
+    origin: text("origin").notNull(),
+    plannerItemId: text("planner_item_id"),
+    planRunId: uuid("plan_run_id").references(() => planRuns.id, { onDelete: "restrict" }),
+    plannerJob: jsonb("planner_job"),
+    job: jsonb("job"),
+    primaryKeyword: text("primary_keyword").notNull(),
+    primaryQueryKey: text("primary_query_key").notNull(),
+    clusterId: uuid("cluster_id").references(() => keywordClusters.id, { onDelete: "set null" }),
+    customerTitle: text("customer_title"),
+    customerKeyword: text("customer_keyword"),
+    notes: text("notes"),
+    customerEditedAt: tstz("customer_edited_at"),
+    sourceMode: text("source_mode").notNull().default("mixed"),
+    topicApproval: text("topic_approval").notNull().default("not_required"),
+    topicApprovedBy: text("topic_approved_by").references(() => authUsers.id, {
+      onDelete: "set null",
+    }),
+    topicApprovedAt: tstz("topic_approved_at"),
+    status: text("status").notNull().default("scheduled"),
+    scheduledPublishAt: tstz("scheduled_publish_at").notNull(),
+    writeStartAt: tstz("write_start_at").notNull(),
+    remindedAt: tstz("reminded_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("calendar_items_id_site_unique").on(t.id, t.siteId),
+    foreignKey({
+      name: "calendar_items_site_customer_fk",
+      columns: [t.siteId, t.customerId],
+      foreignColumns: [sites.id, sites.customerId],
+    }).onDelete("restrict"),
+    index("calendar_items_status_write_start_idx").on(t.status, t.writeStartAt),
+    index("calendar_items_site_publish_idx").on(t.siteId, t.scheduledPublishAt),
+    inCheck("calendar_items_origin_check", t.origin, ["planner", "customer"]),
+    inCheck("calendar_items_source_mode_check", t.sourceMode, ["mixed", "only_mine"]),
+    inCheck("calendar_items_topic_approval_check", t.topicApproval, [
+      "not_required",
+      "pending",
+      "approved",
+      "rejected",
+    ]),
+    inCheck("calendar_items_status_check", t.status, ["scheduled", "skipped", "handed_off"]),
+    check("calendar_items_write_before_publish", sql`${t.writeStartAt} < ${t.scheduledPublishAt}`),
+  ],
+);
+
+export const customerSources = pgTable(
+  "customer_sources",
+  {
+    id: id(),
+    calendarItemId: uuid("calendar_item_id")
+      .notNull()
+      .references(() => calendarItems.id, { onDelete: "restrict" }),
+    position: smallint("position").notNull(),
+    kind: text("kind").notNull(),
+    url: text("url"),
+    text: text("text"),
+    title: text("title"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("customer_sources_item_position_unique").on(t.calendarItemId, t.position),
+    check("customer_sources_position_check", sql`${t.position} BETWEEN 1 AND 10`),
+    inCheck("customer_sources_kind_check", t.kind, ["url", "text"]),
+    check(
+      "customer_sources_kind_value_check",
+      sql`(${t.kind} = 'url' AND ${t.url} IS NOT NULL) OR (${t.kind} = 'text' AND ${t.text} IS NOT NULL)`,
+    ),
+  ],
+);

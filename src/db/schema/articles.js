@@ -1,0 +1,403 @@
+// Articles (SCHEMA.md §6).
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  check,
+  date,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { createdAt, id, inCheck, tstz, updatedAt } from "./_helpers.js";
+import { authUsers } from "./auth.js";
+import { customers } from "./billing.js";
+import { sites } from "./sites.js";
+import { briefVersions } from "./brief.js";
+import { calendarItems } from "./planning.js";
+import { apiCalls } from "./costs.js";
+
+export const ARTICLE_STATUSES = [
+  "researching",
+  "writing",
+  "needs_review",
+  "in_review",
+  "revising",
+  "approved",
+  "publishing",
+  "published",
+  "unpublished",
+  "rejected_duplicate",
+  "failed",
+];
+
+export const articles = pgTable(
+  "articles",
+  {
+    id: id(),
+    siteId: uuid("site_id").notNull(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "restrict" }),
+    calendarItemId: uuid("calendar_item_id").notNull().unique(),
+    // Frozen inputs
+    briefVersionId: uuid("brief_version_id").references(() => briefVersions.id, {
+      onDelete: "restrict",
+    }),
+    job: jsonb("job").notNull(),
+    researchPackId: uuid("research_pack_id"),
+    internalLinkTargets: jsonb("internal_link_targets"),
+    // Versions (each must belong to this article: composite FKs below)
+    currentVersionId: uuid("current_version_id"),
+    approvedVersionId: uuid("approved_version_id"),
+    publishedVersionId: uuid("published_version_id"),
+    pendingAiVersionId: uuid("pending_ai_version_id"),
+    status: text("status").notNull().default("researching"),
+    requiresManualApproval: boolean("requires_manual_approval").notNull().default(false),
+    approvalDueAt: tstz("approval_due_at"),
+    publishAt: tstz("publish_at").notNull(),
+    // WordPress
+    wpPostId: bigint("wp_post_id", { mode: "number" }),
+    wpPermalink: text("wp_permalink"),
+    wpSlug: text("wp_slug"),
+    wpModifiedGmt: tstz("wp_modified_gmt"),
+    wpContentHash: text("wp_content_hash"),
+    wpChangedAt: tstz("wp_changed_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("articles_id_site_unique").on(t.id, t.siteId),
+    foreignKey({
+      name: "articles_calendar_item_fk",
+      columns: [t.calendarItemId, t.siteId],
+      foreignColumns: [calendarItems.id, calendarItems.siteId],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "articles_site_customer_fk",
+      columns: [t.siteId, t.customerId],
+      foreignColumns: [sites.id, sites.customerId],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "articles_research_pack_fk",
+      columns: [t.researchPackId, t.id],
+      foreignColumns: [researchPacks.id, researchPacks.articleId],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "articles_current_version_fk",
+      columns: [t.currentVersionId, t.id],
+      foreignColumns: [articleVersions.id, articleVersions.articleId],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "articles_approved_version_fk",
+      columns: [t.approvedVersionId, t.id],
+      foreignColumns: [articleVersions.id, articleVersions.articleId],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "articles_published_version_fk",
+      columns: [t.publishedVersionId, t.id],
+      foreignColumns: [articleVersions.id, articleVersions.articleId],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "articles_pending_ai_version_fk",
+      columns: [t.pendingAiVersionId, t.id],
+      foreignColumns: [articleVersions.id, articleVersions.articleId],
+    }).onDelete("restrict"),
+    uniqueIndex("articles_site_wp_post_unique")
+      .on(t.siteId, t.wpPostId)
+      .where(sql`wp_post_id IS NOT NULL`),
+    index("articles_status_approval_due_idx").on(t.status, t.approvalDueAt),
+    index("articles_status_publish_idx").on(t.status, t.publishAt),
+    index("articles_customer_idx").on(t.customerId, t.createdAt),
+    inCheck("articles_status_check", t.status, ARTICLE_STATUSES),
+  ],
+);
+
+export const articleRuns = pgTable(
+  "article_runs",
+  {
+    id: id(),
+    articleId: uuid("article_id")
+      .notNull()
+      .references(() => articles.id, { onDelete: "restrict" }),
+    kind: text("kind").notNull(),
+    baseVersionId: uuid("base_version_id").references(() => articleVersions.id, {
+      onDelete: "restrict",
+    }),
+    revisionRequestId: uuid("revision_request_id").references(() => revisionRequests.id, {
+      onDelete: "restrict",
+    }),
+    input: jsonb("input"),
+    output: jsonb("output"),
+    model: text("model"),
+    apiCallId: uuid("api_call_id").references(() => apiCalls.id, { onDelete: "restrict" }),
+    status: text("status").notNull().default("queued"),
+    error: text("error"),
+    createdAt: createdAt(),
+    finishedAt: tstz("finished_at"),
+  },
+  (t) => [
+    index("article_runs_article_idx").on(t.articleId, t.createdAt),
+    inCheck("article_runs_kind_check", t.kind, [
+      "summary",
+      "write",
+      "lint_retry",
+      "revision",
+      "fact_check",
+    ]),
+    inCheck("article_runs_status_check", t.status, ["queued", "running", "done", "failed"]),
+  ],
+);
+
+export const articleVersions = pgTable(
+  "article_versions",
+  {
+    id: id(),
+    articleId: uuid("article_id")
+      .notNull()
+      .references(() => articles.id, { onDelete: "restrict" }),
+    versionNo: integer("version_no").notNull(),
+    origin: text("origin").notNull(),
+    parentVersionId: uuid("parent_version_id").references(() => articleVersions.id, {
+      onDelete: "restrict",
+    }),
+    baseVersionId: uuid("base_version_id").references(() => articleVersions.id, {
+      onDelete: "restrict",
+    }),
+    createdBy: text("created_by").references(() => authUsers.id, { onDelete: "set null" }),
+    articleRunId: uuid("article_run_id").references(() => articleRuns.id, {
+      onDelete: "restrict",
+    }),
+    revisionRequestId: uuid("revision_request_id").references(() => revisionRequests.id, {
+      onDelete: "restrict",
+    }),
+    title: text("title").notNull(),
+    slug: text("slug"),
+    metaTitle: text("meta_title"),
+    metaDescription: text("meta_description"),
+    excerpt: text("excerpt"),
+    authorWpUserId: bigint("author_wp_user_id", { mode: "number" }),
+    faq: jsonb("faq"),
+    featuredMediaId: uuid("featured_media_id").references(() => media.id, {
+      onDelete: "restrict",
+    }),
+    categoryWpTermId: bigint("category_wp_term_id", { mode: "number" }),
+    tagWpTermIds: bigint("tag_wp_term_ids", { mode: "number" })
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    newCategoryName: text("new_category_name"),
+    newTagNames: text("new_tag_names")
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    // Body (D29)
+    bodyFormat: text("body_format").notNull().default("markdown"),
+    bodyMarkdown: text("body_markdown"),
+    bodyHtml: text("body_html"),
+    renderedHtml: text("rendered_html"),
+    renderedHash: text("rendered_hash"),
+    // AI extras
+    writerOutput: jsonb("writer_output"),
+    selfReview: jsonb("self_review"),
+    tkFlags: jsonb("tk_flags"),
+    verseRefs: text("verse_refs")
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    wordCount: integer("word_count"),
+    // Publish gate (R7)
+    gateStatus: text("gate_status").notNull().default("pending"),
+    gateUpdatedAt: tstz("gate_updated_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("article_versions_article_version_unique").on(t.articleId, t.versionNo),
+    unique("article_versions_id_article_unique").on(t.id, t.articleId),
+    uniqueIndex("article_versions_article_run_unique")
+      .on(t.articleRunId)
+      .where(sql`article_run_id IS NOT NULL`),
+    inCheck("article_versions_origin_check", t.origin, [
+      "ai_draft",
+      "ai_lint_retry",
+      "ai_revision",
+      "customer_edit",
+      "wordpress_import",
+    ]),
+    inCheck("article_versions_body_format_check", t.bodyFormat, ["markdown", "html"]),
+    check(
+      "article_versions_body_present",
+      sql`(${t.bodyFormat} = 'markdown' AND ${t.bodyMarkdown} IS NOT NULL) OR (${t.bodyFormat} = 'html' AND ${t.bodyHtml} IS NOT NULL)`,
+    ),
+    inCheck("article_versions_gate_status_check", t.gateStatus, ["pending", "passed", "blocked"]),
+  ],
+);
+
+export const articleChecks = pgTable(
+  "article_checks",
+  {
+    id: id(),
+    articleVersionId: uuid("article_version_id")
+      .notNull()
+      .references(() => articleVersions.id, { onDelete: "restrict" }),
+    kind: text("kind").notNull(),
+    ok: boolean("ok").notNull(),
+    blocking: boolean("blocking").notNull(),
+    failures: jsonb("failures")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    warnings: jsonb("warnings")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    articleRunId: uuid("article_run_id").references(() => articleRuns.id, {
+      onDelete: "restrict",
+    }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("article_checks_version_idx").on(t.articleVersionId, t.kind),
+    uniqueIndex("article_checks_run_kind_unique")
+      .on(t.articleRunId, t.kind)
+      .where(sql`article_run_id IS NOT NULL`),
+    inCheck("article_checks_kind_check", t.kind, ["lint", "fact_check"]),
+  ],
+);
+
+export const researchPacks = pgTable(
+  "research_packs",
+  {
+    id: id(),
+    articleId: uuid("article_id")
+      .notNull()
+      .references(() => articles.id, { onDelete: "restrict" }),
+    sourceMode: text("source_mode").notNull(),
+    serpNotes: text("serp_notes"),
+    sources: jsonb("sources").notNull(),
+    serpRaw: jsonb("serp_raw"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("research_packs_id_article_unique").on(t.id, t.articleId),
+    inCheck("research_packs_source_mode_check", t.sourceMode, ["mixed", "only_mine"]),
+  ],
+);
+
+export const revisionRequests = pgTable(
+  "revision_requests",
+  {
+    id: id(),
+    articleId: uuid("article_id").notNull(),
+    siteId: uuid("site_id").notNull(),
+    requestedBy: text("requested_by").references(() => authUsers.id, { onDelete: "set null" }),
+    requestText: text("request_text").notNull(),
+    baseVersionId: uuid("base_version_id")
+      .notNull()
+      .references(() => articleVersions.id, { onDelete: "restrict" }),
+    status: text("status").notNull().default("queued"),
+    periodMonth: date("period_month").notNull(),
+    resultVersionId: uuid("result_version_id").references(() => articleVersions.id, {
+      onDelete: "restrict",
+    }),
+    error: text("error"),
+    createdAt: createdAt(),
+    finishedAt: tstz("finished_at"),
+  },
+  (t) => [
+    foreignKey({
+      name: "revision_requests_article_site_fk",
+      columns: [t.articleId, t.siteId],
+      foreignColumns: [articles.id, articles.siteId],
+    }).onDelete("restrict"),
+    uniqueIndex("revision_requests_one_active")
+      .on(t.articleId)
+      .where(sql`status IN ('queued', 'running')`),
+    inCheck("revision_requests_status_check", t.status, [
+      "queued",
+      "running",
+      "done",
+      "failed",
+      "cancelled",
+    ]),
+    check(
+      "revision_requests_period_month_check",
+      sql`${t.periodMonth} = date_trunc('month', ${t.periodMonth})::date`,
+    ),
+  ],
+);
+
+export const revisionQuota = pgTable(
+  "revision_quota",
+  {
+    siteId: uuid("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "restrict" }),
+    periodMonth: date("period_month").notNull(),
+    used: smallint("used").notNull().default(0),
+    allowed: smallint("allowed").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.siteId, t.periodMonth] }),
+    check("revision_quota_used_check", sql`${t.used} >= 0 AND ${t.used} <= ${t.allowed}`),
+  ],
+);
+
+export const media = pgTable(
+  "media",
+  {
+    id: id(),
+    siteId: uuid("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "restrict" }),
+    articleId: uuid("article_id").references(() => articles.id, { onDelete: "restrict" }),
+    source: text("source").notNull(),
+    pixabayId: bigint("pixabay_id", { mode: "number" }),
+    pixabayPageUrl: text("pixabay_page_url"),
+    sourceUrl: text("source_url"),
+    originalMime: text("original_mime"),
+    storagePath: text("storage_path").notNull(),
+    fileName: text("file_name").notNull(),
+    altText: text("alt_text"),
+    width: integer("width"),
+    height: integer("height"),
+    bytes: integer("bytes"),
+    sha256: text("sha256"),
+    wpMediaId: bigint("wp_media_id", { mode: "number" }),
+    wpUrl: text("wp_url"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("media_site_wp_media_unique")
+      .on(t.siteId, t.wpMediaId)
+      .where(sql`wp_media_id IS NOT NULL`),
+    inCheck("media_source_check", t.source, ["pixabay", "upload"]),
+  ],
+);
+
+export const indexingChecks = pgTable(
+  "indexing_checks",
+  {
+    id: id(),
+    articleId: uuid("article_id")
+      .notNull()
+      .references(() => articles.id, { onDelete: "restrict" }),
+    url: text("url").notNull(),
+    checkedAt: tstz("checked_at").notNull().defaultNow(),
+    httpStatus: smallint("http_status"),
+    hasNoindex: boolean("has_noindex"),
+    canonicalUrl: text("canonical_url"),
+    canonicalOk: boolean("canonical_ok"),
+    inSitemap: boolean("in_sitemap"),
+    sitemapUrl: text("sitemap_url"),
+    ok: boolean("ok").notNull(),
+    details: jsonb("details"),
+  },
+  (t) => [index("indexing_checks_article_idx").on(t.articleId, t.checkedAt)],
+);
