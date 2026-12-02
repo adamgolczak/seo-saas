@@ -98,9 +98,15 @@ Needs: `SCHEMA.md` reviewed (D14). Uses Resend (D1), Drizzle (D2), Better Auth (
       verification required; emails via the `email-send` job, written to the
       worker log when `RESEND_API_KEY` is empty)
 - [x] Admin role for Adam (`npm run make-admin -- <email>`)
-- [ ] Polar sandbox: one product at 100 zł/month (check PLN support in docs), checkout
-- [ ] Polar webhooks: verified signature, idempotent, update subscription status
-- [ ] Access gate: features need an active subscription
+- [x] Polar sandbox: one product at 100 zł/month (check PLN support in docs), checkout
+      (code done: `/app/billing`, SDK API 2026-10; needs your sandbox product and
+      keys, see "Polar setup" below)
+- [x] Polar webhooks: verified signature, idempotent, update subscription status
+      (`/api/webhooks/polar` → `polar-webhook` job; out-of-order guard, revoke,
+      duplicate and unknown-product incidents; tests in `tests/db/polar-webhooks.test.js`)
+- [x] Access gate: features need an active subscription (`requireAccess()` in
+      `src/lib/session.js`, backed by the `customer_access` view; paid features
+      from M2 on call it)
 - [x] Admin "complimentary until <date>" switch on accounts (D21), counts as active, costs still logged (`/admin`)
 - [x] Cost logging helper used by every external call (`api_calls`): `withApiCall()` in
       `src/lib/costs.js`; prices come from `price_book` (no row = unpriced, NULL)
@@ -124,6 +130,26 @@ Notes (M1):
   never on `data.id`. Better Auth uses text IDs by default; the admin plugin
   adds `role`, `banned`, `ban_reason`, `ban_expires` to users and
   `impersonated_by` to sessions.
+
+Polar setup (sandbox, for testing M1):
+
+1. Create a sandbox organization at sandbox.polar.sh; set its default
+   payment currency to PLN.
+2. Create a product: recurring monthly, 100 zł. Copy its ID to
+   `POLAR_PRODUCT_ID` in `.env`.
+3. Create an organization access token (Settings > Developers) → `POLAR_ACCESS_TOKEN`.
+   Keep `POLAR_SERVER=sandbox`.
+4. Webhooks to your machine: install the Polar CLI (`curl -fsSL
+   https://polar.sh/install.sh | bash`), log in to the sandbox, run
+   `polar webhook listen http://localhost:3100/api/webhooks/polar` and put the
+   secret it prints in `POLAR_WEBHOOK_SECRET`. On the VPS, add a webhook
+   endpoint in Polar instead (same path) and use its secret.
+5. Restart `npm run dev` and `npm run worker` (the worker maps the product to
+   the Starter plan on start).
+
+Open question (M1): checkout and customer-portal links call Polar directly
+in the request (logged in `api_calls`), not through a pg-boss job, because
+the customer is waiting for a redirect. Everything else uses jobs.
 
 **You test:** create an account, pay in the Polar sandbox, see status turn
 active; cancel in sandbox, see it update; replay a webhook, nothing duplicates;
