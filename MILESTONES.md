@@ -11,7 +11,7 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
 | --- | --- | --- | --- | --- |
 | 0 | Setup | done | high | none |
 | 1 | Data model, accounts, Polar billing | waiting for test (Polar sandbox test postponed) | high | none |
-| 2 | WordPress plugin and connect flow | done | xhigh | none |
+| 2 | WordPress plugin and connect flow | in progress (review fixes, see `M2_REVIEW.md`; must be done before M3) | xhigh | none |
 | 3 | Onboarding (site brief) | todo | high | Haiku 5.5 |
 | 4 | Keyword planning and calendar | todo | high | Haiku 5.5 or Sonnet 5.5 (decision D6) |
 | 5 | Article pipeline | todo | xhigh | Sonnet 5.5 (writer), Haiku 5.5 (summaries, fact check), Batch API |
@@ -205,6 +205,29 @@ mode), D15 (pull + wake-up nudge).
       signature match, connect, outbox, sync, D23 baselines
 - [x] Suggest a fresh-session review (`/clear`, Opus 5.5): connect flow, HMAC signing, nonce replay
       protection, polling, handling of sites that stop checking in
+      (done 2026-12-02, findings in `M2_REVIEW.md`)
+
+Review fixes (`M2_REVIEW.md`, effort xhigh). **All must be done before M3
+starts.** Each item's fix and tests are spelled out in `M2_REVIEW.md`:
+
+- [ ] 1. Connect takeover: refuse a URL that another customer's site row
+      holds (`url_taken`, D43), Polish message in the app and the plugin,
+      `/admin` "Archive site" action, tests; update `SCHEMA.md` and
+      `docs/plugin-protocol.md`
+- [ ] 2. Staging copies: app answers `site_moved` when the pulling site's
+      `home_url` differs (no check-in, no lease); plugin stores its
+      `home_url` at connect and stops pulling with a notice when it changes
+- [ ] 3. Private-address check: `net.BlockList` (catches `[::ffff:7f00:1]`),
+      refuse IP-address site URLs in production, only call `admin-ajax.php` /
+      `wp-cron.php` paths
+- [ ] 4. Lost ack: plugin stores command ID + hash on the post and re-acks a
+      repeated command instead of refusing it as `changed_in_wp`
+- [ ] 5. Resolve open `site_offline` incidents on reconnect, disconnect and
+      archive
+- [ ] `npm test` passes; rebuild the plugin (`npm run wp:sync`), re-run M2
+      test steps 4, 7 and 9, plus: a second account trying to connect the
+      same WordPress gets the "other account" message
+- [ ] Set M2 to `done`
 
 **You test:** install the zip on a test WordPress (with Yoast, then Rank
 Math), connect, see synced data in the app, publish the test post and check
@@ -299,7 +322,8 @@ Test findings (M2):
 
 ## 3. Onboarding
 
-Decided: D19. Needs: Anthropic docs check (Haiku 5.5); your OK on the
+Decided: D19. Needs: **M2 review fixes done first** (`M2_REVIEW.md`, checklist
+under milestone 2); Anthropic docs check (Haiku 5.5); your OK on the
 prompt edits for the guidelines field (shown as a diff before saving).
 
 - [ ] Crawl homepage, service, about, contact pages and posts (up to ~15)
@@ -452,3 +476,4 @@ All decided 2026-12-01.
 | D40 | Test post in M2 | Admin-only tools on the site page; one test post per site (ref `test:<site>`), reusing its image. Customers never see them. Agent's call, 2026-12-02 |
 | D41 | Push over a WordPress edit | Plugin refuses (`changed_in_wp`), reports the edit, keeps it. Command fails without an incident (expected, D23). Agent's call, 2026-12-02 |
 | D42 | Site health timings | Nudge quiet sites after 30 min; `stale` + `site_offline` incident after 6 h without check-in; daily full sync. Agent's call, 2026-12-02 |
+| D43 | Connecting a URL that another customer's site holds | Refuse (`url_taken`) whatever that site's connection status; never archive another customer's site automatically. Adam checks who owns it and archives the old site in `/admin`. Same customer: unchanged. Replaces "proof of control wins" (R14), which any paying customer could abuse (`M2_REVIEW.md` #1) (decided 2026-12-02) |
