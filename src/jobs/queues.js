@@ -5,6 +5,7 @@ export const QUEUES = {
   SYSTEM_PING: "system-ping",
   EMAIL_SEND: "email-send",
   MAINTENANCE: "maintenance",
+  POLAR_WEBHOOK: "polar-webhook",
 };
 
 export const QUEUE_OPTIONS = {
@@ -12,6 +13,12 @@ export const QUEUE_OPTIONS = {
   // Resend idempotency keys last 24 h; retries stay well inside that.
   [QUEUES.EMAIL_SEND]: { retryLimit: 5, retryDelay: 10, retryBackoff: true, retryDelayMax: 600 },
   [QUEUES.MAINTENANCE]: { retryLimit: 1, retryDelay: 60 },
+  [QUEUES.POLAR_WEBHOOK]: {
+    retryLimit: 10,
+    retryDelay: 10,
+    retryBackoff: true,
+    retryDelayMax: 3600,
+  },
 };
 
 /** Create every queue (idempotent). Run at worker and producer start. */

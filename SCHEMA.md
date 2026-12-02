@@ -97,7 +97,8 @@ Access if any of:
   continues while Polar retries a payment; the UI shows a "please update your
   card" banner)
 - a `canceled` subscription with `current_period_end > now()` (paid until the
-  end of the period)
+  end of the period) and not ended (`ended_at` NULL or later): a revoke ends
+  access at once
 
 No access = keep mode (D5): no new writing or publishing, the plugin keeps
 outputting stored structured data. Keep mode is computed from this view,
@@ -126,9 +127,10 @@ Mirror of Polar subscriptions.
 - `id`, `customer_id → customers RESTRICT`
 - `polar_subscription_id text UNIQUE`, `polar_customer_id`, `polar_product_id`
   (plan via `plan_products`)
-- `status`: Polar's values (`incomplete`, `incomplete_expired`, `trialing`,
-  `active`, `past_due`, `canceled`, `unpaid`; re-checked against the API
-  docs when building)
+- `status`: Polar's values (API 2026-10: `incomplete`, `incomplete_expired`,
+  `trialing`, `active`, `past_due`, `canceled`, `unpaid`, `paused`,
+  `trial_ended`; access only from `active`, `trialing`, `past_due`, and
+  `canceled` until the period ends, see `customer_access`)
 - `amount`, `currency`, `current_period_start`, `current_period_end`,
   `cancel_at_period_end`, `canceled_at`, `started_at`, `ends_at`, `ended_at`,
   `past_due_at`

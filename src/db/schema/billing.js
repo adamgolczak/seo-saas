@@ -92,6 +92,8 @@ export const SUBSCRIPTION_STATUSES = [
   "past_due",
   "canceled",
   "unpaid",
+  "paused",
+  "trial_ended",
 ];
 
 export const subscriptions = pgTable(

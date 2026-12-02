@@ -2,11 +2,13 @@
 import { getConfig } from "../lib/config.js";
 import { logger } from "../lib/logger.js";
 import { closeDb } from "../db/index.js";
+import { ensureConfiguredProductMapped } from "../lib/billing.js";
 import { createBoss } from "../jobs/boss.js";
 import { QUEUES, ensureQueues } from "../jobs/queues.js";
 import { systemPing } from "../jobs/handlers/system-ping.js";
 import { emailSend } from "../jobs/handlers/email-send.js";
 import { maintenance } from "../jobs/handlers/maintenance.js";
+import { polarWebhook } from "../jobs/handlers/polar-webhook.js";
 
 const log = logger.child({ proc: "worker" });
 
@@ -15,10 +17,12 @@ async function main() {
   const boss = createBoss();
   await boss.start();
   await ensureQueues(boss);
+  await ensureConfiguredProductMapped();
 
   await boss.work(QUEUES.SYSTEM_PING, systemPing(log));
   await boss.work(QUEUES.EMAIL_SEND, emailSend(log.child({ queue: QUEUES.EMAIL_SEND })));
   await boss.work(QUEUES.MAINTENANCE, maintenance(log.child({ queue: QUEUES.MAINTENANCE })));
+  await boss.work(QUEUES.POLAR_WEBHOOK, polarWebhook(log.child({ queue: QUEUES.POLAR_WEBHOOK })));
   await boss.schedule(QUEUES.MAINTENANCE, "*/10 * * * *");
 
   const jobId = await boss.send(QUEUES.SYSTEM_PING, { sentAt: new Date().toISOString() });
