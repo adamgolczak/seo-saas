@@ -1,0 +1,382 @@
+<?php
+/**
+ * Runs one command from the app. Each returns
+ * [ 'ok' => true, 'result' => [...] ] or
+ * [ 'ok' => false, 'error' => [ 'code', 'message', 'retryable' ] ].
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+final class SEOA_Commands {
+	const STATUSES = array( 'publish', 'draft', 'future', 'pending', 'private' );
+
+	public static function run( $cmd ) {
+		$kind    = isset( $cmd['kind'] ) ? $cmd['kind'] : '';
+		$payload = isset( $cmd['payload'] ) && is_array( $cmd['payload'] ) ? $cmd['payload'] : array();
+		$expect  = isset( $cmd['expected'] ) && is_array( $cmd['expected'] ) ? $cmd['expected'] : null;
+		try {
+			switch ( $kind ) {
+				case 'upsert_post':
+					return self::upsert_post( $payload, $expect );
+				case 'unpublish_post':
+					return self::unpublish_post( $payload, $expect );
+				case 'sync_request':
+					$r = SEOA_Sync::run();
+					return is_wp_error( $r ) ? self::fail( $r->get_error_code(), $r->get_error_message(), true ) : self::ok( array( 'synced' => $r ) );
+				default:
+					return self::fail( 'unknown_kind', $kind, false );
+			}
+		} catch ( Throwable $e ) {
+			SEOA_Posts::$writing = false;
+			return self::fail( 'exception', $e->getMessage(), true );
+		}
+	}
+
+	private static function ok( $result ) {
+		return array(
+			'ok'     => true,
+			'result' => $result,
+		);
+	}
+
+	private static function fail( $code, $message, $retryable ) {
+		return array(
+			'ok'    => false,
+			'error' => array(
+				'code'      => (string) $code,
+				'message'   => substr( (string) $message, 0, 1000 ),
+				'retryable' => (bool) $retryable,
+			),
+		);
+	}
+
+	private static function valid_ref( $ref ) {
+		return is_string( $ref ) && 1 === preg_match( '/^(test:)?[0-9a-f-]{36}$/', $ref );
+	}
+
+	/**
+	 * D23: refuse to overwrite a post a person changed in WordPress since our
+	 * last push. The change is reported to the app instead.
+	 */
+	private static function changed_in_wp( $post, $expect ) {
+		if ( ! $post || ! $expect || empty( $expect['content_hash'] ) ) {
+			return false;
+		}
+		if ( SEOA_Posts::content_hash( $post ) === $expect['content_hash'] ) {
+			return false;
+		}
+		// Make sure the app hears about it even if the edit hook missed it.
+		update_post_meta( $post->ID, SEOA_Posts::META_LAST_HASH, '' );
+		SEOA_Posts::after_save_forced( $post );
+		return true;
+	}
+
+	private static function upsert_post( $p, $expect ) {
+		if ( ! self::valid_ref( isset( $p['ref'] ) ? $p['ref'] : null ) || empty( $p['post'] ) || ! is_array( $p['post'] ) ) {
+			return self::fail( 'bad_payload', 'ref or post missing', false );
+		}
+		$ref      = $p['ref'];
+		$in       = $p['post'];
+		$existing = SEOA_Posts::find_by_ref( $ref );
+		if ( self::changed_in_wp( $existing, $expect ) ) {
+			return self::fail( 'changed_in_wp', 'The post was edited in WordPress; the change was reported.', false );
+		}
+
+		// Image first: a failed download must not leave a half-updated post.
+		$attachment_id = 0;
+		$media_result  = null;
+		if ( ! empty( $p['featured_image'] ) && is_array( $p['featured_image'] ) ) {
+			$attachment_id = self::ensure_media( $p['featured_image'] );
+			if ( is_wp_error( $attachment_id ) ) {
+				$data = $attachment_id->get_error_data();
+				return self::fail( $attachment_id->get_error_code(), $attachment_id->get_error_message(), ! empty( $data['retryable'] ) );
+			}
+			$media_result = array(
+				'media_id'    => $p['featured_image']['media_id'],
+				'wp_media_id' => (int) $attachment_id,
+				'url'         => (string) wp_get_attachment_url( $attachment_id ),
+			);
+		}
+
+		$terms   = array();
+		$cat_ids = array();
+		$tag_ids = array();
+		$t       = isset( $p['terms'] ) && is_array( $p['terms'] ) ? $p['terms'] : array();
+		if ( ! empty( $t['category'] ) && is_array( $t['category'] ) ) {
+			$id = self::resolve_term( $t['category'], 'category', $terms );
+			if ( $id ) {
+				$cat_ids[] = $id;
+			}
+		}
+		if ( ! empty( $t['tags'] ) && is_array( $t['tags'] ) ) {
+			foreach ( array_slice( $t['tags'], 0, 20 ) as $spec ) {
+				$id = is_array( $spec ) ? self::resolve_term( $spec, 'post_tag', $terms ) : 0;
+				if ( $id ) {
+					$tag_ids[] = $id;
+				}
+			}
+		}
+
+		$status = isset( $in['status'] ) && in_array( $in['status'], self::STATUSES, true ) ? $in['status'] : 'draft';
+		$author = isset( $in['author'] ) ? (int) $in['author'] : 0;
+		if ( ! $author || ! get_userdata( $author ) ) {
+			$author = $existing ? (int) $existing->post_author : self::fallback_author();
+		}
+
+		$seo  = isset( $p['seo'] ) && is_array( $p['seo'] ) ? $p['seo'] : array();
+		$meta = array(
+			SEOA_Posts::META_REF    => $ref,
+			SEOA_Posts::META_SEO    => wp_json_encode( $seo ),
+			SEOA_Posts::META_SCHEMA => isset( $p['schema'] ) ? wp_json_encode( $p['schema'] ) : '',
+		);
+		$meta = array_merge( $meta, self::seo_meta( $seo ) );
+
+		$arr = array(
+			'post_type'    => 'post',
+			'post_title'   => isset( $in['title'] ) ? (string) $in['title'] : '',
+			'post_content' => isset( $in['content'] ) ? (string) $in['content'] : '',
+			'post_excerpt' => isset( $in['excerpt'] ) ? (string) $in['excerpt'] : '',
+			'post_status'  => $status,
+			'post_author'  => $author,
+			'meta_input'   => $meta,
+		);
+		if ( ! empty( $in['slug'] ) ) {
+			$arr['post_name'] = sanitize_title( $in['slug'] );
+		}
+		if ( ! empty( $in['date_gmt'] ) && preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $in['date_gmt'] ) ) {
+			$arr['post_date_gmt'] = $in['date_gmt'];
+			$arr['post_date']     = get_date_from_gmt( $in['date_gmt'] );
+			$arr['edit_date']     = true;
+		}
+		if ( $existing ) {
+			$arr['ID'] = $existing->ID;
+			if ( 'trash' === $existing->post_status ) {
+				wp_untrash_post( $existing->ID );
+			}
+		}
+
+		SEOA_Posts::$writing = true;
+		$post_id             = wp_insert_post( wp_slash( $arr ), true );
+		if ( ! is_wp_error( $post_id ) ) {
+			wp_set_object_terms( $post_id, $cat_ids, 'category' );
+			wp_set_object_terms( $post_id, $tag_ids, 'post_tag' );
+			if ( $attachment_id ) {
+				set_post_thumbnail( $post_id, $attachment_id );
+				wp_update_post(
+					array(
+						'ID'          => $attachment_id,
+						'post_parent' => $post_id,
+					)
+				);
+			} elseif ( array_key_exists( 'featured_image', $p ) && null === $p['featured_image'] ) {
+				delete_post_thumbnail( $post_id );
+			}
+		}
+		SEOA_Posts::$writing = false;
+		if ( is_wp_error( $post_id ) ) {
+			return self::fail( 'insert_failed', $post_id->get_error_message(), false );
+		}
+
+		$used = array();
+		foreach ( array_merge( $cat_ids, $tag_ids ) as $term_id ) {
+			$term = get_term( $term_id );
+			if ( $term && ! is_wp_error( $term ) ) {
+				$used[] = array(
+					'taxonomy' => $term->taxonomy,
+					'id'       => (int) $term->term_id,
+					'name'     => html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ),
+					'slug'     => $term->slug,
+					'parent'   => (int) $term->parent,
+				);
+			}
+		}
+		return self::ok(
+			self::post_result(
+				$post_id,
+				array(
+					'terms'          => $used,
+					'created_terms'  => $terms,
+					'featured_media' => $media_result,
+				)
+			)
+		);
+	}
+
+	private static function unpublish_post( $p, $expect ) {
+		if ( ! self::valid_ref( isset( $p['ref'] ) ? $p['ref'] : null ) ) {
+			return self::fail( 'bad_payload', 'ref missing', false );
+		}
+		$post = SEOA_Posts::find_by_ref( $p['ref'] );
+		if ( ! $post ) {
+			return self::ok( array( 'status' => 'missing' ) );
+		}
+		if ( self::changed_in_wp( $post, $expect ) ) {
+			return self::fail( 'changed_in_wp', 'The post was edited in WordPress; the change was reported.', false );
+		}
+		if ( 'draft' !== $post->post_status ) {
+			SEOA_Posts::$writing = true;
+			$r                   = wp_update_post(
+				array(
+					'ID'          => $post->ID,
+					'post_status' => 'draft',
+				),
+				true
+			);
+			SEOA_Posts::$writing = false;
+			if ( is_wp_error( $r ) ) {
+				return self::fail( 'update_failed', $r->get_error_message(), false );
+			}
+		}
+		return self::ok( self::post_result( $post->ID ) );
+	}
+
+	private static function post_result( $post_id, $extra = array() ) {
+		clean_post_cache( $post_id );
+		$post = get_post( $post_id );
+		$hash = SEOA_Posts::content_hash( $post );
+		update_post_meta( $post_id, SEOA_Posts::META_LAST_HASH, $hash );
+		return array_merge(
+			array(
+				'wp_post_id'   => (int) $post->ID,
+				'status'       => $post->post_status,
+				'title'        => $post->post_title,
+				'permalink'    => get_permalink( $post ),
+				'slug'         => $post->post_name,
+				'modified_gmt' => $post->post_modified_gmt,
+				'content_hash' => $hash,
+			),
+			$extra
+		);
+	}
+
+	/** SEO fields for whichever SEO plugin is active (keys: docs/wordpress-api-notes.md). */
+	private static function seo_meta( $seo ) {
+		$title = isset( $seo['title'] ) ? sanitize_text_field( $seo['title'] ) : '';
+		$desc  = isset( $seo['description'] ) ? sanitize_text_field( $seo['description'] ) : '';
+		$kw    = isset( $seo['focus_keyword'] ) ? sanitize_text_field( $seo['focus_keyword'] ) : '';
+		switch ( SEOA_Settings::seo_plugin() ) {
+			case 'yoast':
+				return array(
+					'_yoast_wpseo_title'    => $title,
+					'_yoast_wpseo_metadesc' => $desc,
+					'_yoast_wpseo_focuskw'  => $kw,
+				);
+			case 'rank_math':
+				return array(
+					'rank_math_title'         => $title,
+					'rank_math_description'   => $desc,
+					'rank_math_focus_keyword' => $kw,
+				);
+			default:
+				return array(); // printed by SEOA_Schema from _seoa_seo
+		}
+	}
+
+	private static function resolve_term( $spec, $taxonomy, &$created ) {
+		if ( ! empty( $spec['id'] ) ) {
+			$term = get_term( (int) $spec['id'], $taxonomy );
+			if ( $term && ! is_wp_error( $term ) ) {
+				return (int) $term->term_id;
+			}
+		}
+		if ( empty( $spec['name'] ) ) {
+			return 0;
+		}
+		$name = sanitize_text_field( $spec['name'] );
+		$slug = sanitize_title( ! empty( $spec['slug'] ) ? $spec['slug'] : $name );
+		$term = get_term_by( 'slug', $slug, $taxonomy );
+		if ( ! $term ) {
+			$term = get_term_by( 'name', $name, $taxonomy );
+		}
+		if ( $term ) {
+			return (int) $term->term_id;
+		}
+		$r = wp_insert_term( $name, $taxonomy, array( 'slug' => $slug ) );
+		if ( is_wp_error( $r ) ) {
+			return 'term_exists' === $r->get_error_code() ? (int) $r->get_error_data() : 0;
+		}
+		$created[] = array(
+			'taxonomy' => $taxonomy,
+			'id'       => (int) $r['term_id'],
+			'name'     => $name,
+			'slug'     => $slug,
+			'parent'   => 0,
+		);
+		return (int) $r['term_id'];
+	}
+
+	private static function fallback_author() {
+		$admins = get_users(
+			array(
+				'role'    => 'administrator',
+				'orderby' => 'ID',
+				'number'  => 1,
+				'fields'  => 'ID',
+			)
+		);
+		return $admins ? (int) $admins[0] : 0;
+	}
+
+	/**
+	 * The attachment for an app image: reuse it, or download it (signed),
+	 * check its sha256 and sideload it into the media library.
+	 *
+	 * @return int|WP_Error
+	 */
+	private static function ensure_media( $fi ) {
+		$media_id = isset( $fi['media_id'] ) ? $fi['media_id'] : '';
+		if ( ! preg_match( '/^[0-9a-f-]{36}$/', $media_id ) || empty( $fi['sha256'] ) ) {
+			return new WP_Error( 'bad_payload', 'featured_image incomplete', array( 'retryable' => false ) );
+		}
+		$found = get_posts(
+			array(
+				'post_type'        => 'attachment',
+				'post_status'      => 'inherit',
+				'meta_key'         => SEOA_Posts::META_MEDIA_ID,
+				'meta_value'       => $media_id,
+				'fields'           => 'ids',
+				'posts_per_page'   => 1,
+				'suppress_filters' => true,
+			)
+		);
+		if ( $found ) {
+			return (int) $found[0];
+		}
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+
+		$tmp = wp_tempnam( 'seoa-media' );
+		$r   = SEOA_Client::post( 'media', array( 'media_id' => $media_id ), array( 'file' => $tmp, 'timeout' => 60 ) );
+		if ( is_wp_error( $r ) ) {
+			wp_delete_file( $tmp );
+			return new WP_Error( 'media_download', $r->get_error_message(), array( 'retryable' => true ) );
+		}
+		if ( ! hash_equals( (string) $fi['sha256'], (string) hash_file( 'sha256', $tmp ) ) ) {
+			wp_delete_file( $tmp );
+			return new WP_Error( 'media_checksum', 'sha256 mismatch', array( 'retryable' => true ) );
+		}
+		$name = sanitize_file_name( isset( $fi['file_name'] ) ? $fi['file_name'] : 'image.webp' );
+		if ( '.webp' !== strtolower( substr( $name, -5 ) ) ) {
+			$name .= '.webp';
+		}
+		$title = isset( $fi['title'] ) ? sanitize_text_field( $fi['title'] ) : null;
+		$att   = media_handle_sideload(
+			array(
+				'name'     => $name,
+				'tmp_name' => $tmp,
+			),
+			0,
+			$title
+		);
+		if ( is_wp_error( $att ) ) {
+			wp_delete_file( $tmp );
+			return new WP_Error( 'media_sideload', $att->get_error_message(), array( 'retryable' => false ) );
+		}
+		if ( ! empty( $fi['alt'] ) ) {
+			update_post_meta( $att, '_wp_attachment_image_alt', sanitize_text_field( $fi['alt'] ) );
+		}
+		update_post_meta( $att, SEOA_Posts::META_MEDIA_ID, $media_id );
+		return (int) $att;
+	}
+}

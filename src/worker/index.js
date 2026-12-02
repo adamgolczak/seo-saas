@@ -9,6 +9,7 @@ import { systemPing } from "../jobs/handlers/system-ping.js";
 import { emailSend } from "../jobs/handlers/email-send.js";
 import { maintenance } from "../jobs/handlers/maintenance.js";
 import { polarWebhook } from "../jobs/handlers/polar-webhook.js";
+import { wpWakeup } from "../jobs/handlers/wp-wakeup.js";
 
 const log = logger.child({ proc: "worker" });
 
@@ -23,6 +24,11 @@ async function main() {
   await boss.work(QUEUES.EMAIL_SEND, emailSend(log.child({ queue: QUEUES.EMAIL_SEND })));
   await boss.work(QUEUES.MAINTENANCE, maintenance(log.child({ queue: QUEUES.MAINTENANCE })));
   await boss.work(QUEUES.POLAR_WEBHOOK, polarWebhook(log.child({ queue: QUEUES.POLAR_WEBHOOK })));
+  await boss.work(
+    QUEUES.WP_WAKEUP,
+    { batchSize: 1, localConcurrency: 4 },
+    wpWakeup(log.child({ queue: QUEUES.WP_WAKEUP })),
+  );
   await boss.schedule(QUEUES.MAINTENANCE, "*/10 * * * *");
 
   const jobId = await boss.send(QUEUES.SYSTEM_PING, { sentAt: new Date().toISOString() });

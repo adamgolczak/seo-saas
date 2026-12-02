@@ -6,6 +6,7 @@ export const QUEUES = {
   EMAIL_SEND: "email-send",
   MAINTENANCE: "maintenance",
   POLAR_WEBHOOK: "polar-webhook",
+  WP_WAKEUP: "wp-wakeup",
 };
 
 export const QUEUE_OPTIONS = {
@@ -19,6 +20,9 @@ export const QUEUE_OPTIONS = {
     retryBackoff: true,
     retryDelayMax: 3600,
   },
+  // One queued nudge per site (singletonKey = site ID); a failed nudge isn't
+  // worth retrying, the next command or maintenance run sends another.
+  [QUEUES.WP_WAKEUP]: { policy: "short", retryLimit: 1, retryDelay: 60 },
 };
 
 /** Create every queue (idempotent). Run at worker and producer start. */

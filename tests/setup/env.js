@@ -7,3 +7,6 @@ process.env.APP_URL ??= "http://localhost:3100";
 process.env.NODE_ENV = "test";
 process.env.BETTER_AUTH_SECRET ??= "test-secret-test-secret-test-secret-1234";
 process.env.POLAR_WEBHOOK_SECRET ??= "whsec_test_secret_for_vitest";
+process.env.SITE_SECRET_KEYS ??=
+  "t1:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=,t0:ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=";
+process.env.STORAGE_DIR ??= "/tmp/seoa-test-storage";

@@ -30,7 +30,9 @@ async function Dashboard() {
       <p>
         <TextLink href="/app/billing">{t("billingLink")}</TextLink>
       </p>
-      <p className="text-muted">{t("nextSteps")}</p>
+      <p>
+        <TextLink href="/app/sites">{t("sitesLink")}</TextLink>
+      </p>
     </>
   );
 }

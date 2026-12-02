@@ -1,0 +1,466 @@
+// Plugin commands (SCHEMA.md §7 outbox_commands [C12], R11, R12) and
+// reports of posts edited in WordPress (wp_change_reports, D23).
+//
+// The app never pushes: it writes commands here, nudges the site, and the
+// plugin pulls them (lease), runs them and acks each by ID.
+import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { z } from "zod";
+import { getDb } from "../../db/index.js";
+import {
+  articles,
+  auditLog,
+  incidents,
+  media,
+  outboxCommands,
+  sites,
+  wpChangeReports,
+  wpPosts,
+  wpTerms,
+} from "../../db/schema/index.js";
+
+export const LEASE_SECONDS = 10 * 60;
+export const MAX_LEASES = 5;
+export const LEASE_BATCH = 5;
+const POST_KINDS = ["upsert_post", "unpublish_post"];
+
+/**
+ * Add a command in the caller's transaction. A post command for an article
+ * supersedes that article's pending one, whatever its kind, so only the
+ * newest desired state is sent (R12). Returns the new row.
+ */
+export async function enqueueCommand(
+  tx,
+  { siteId, kind, payload, articleId = null, articleVersionId = null },
+) {
+  if (articleId) {
+    await tx
+      .update(outboxCommands)
+      .set({ status: "superseded" })
+      .where(and(eq(outboxCommands.articleId, articleId), eq(outboxCommands.status, "pending")));
+  }
+  const [row] = await tx
+    .insert(outboxCommands)
+    .values({ siteId, kind, payload, articleId, articleVersionId })
+    .returning();
+  return row;
+}
+
+/** The ref a post command or report is about: article ID or "test:<site>". */
+export function commandRef(cmd) {
+  return cmd.articleId ?? cmd.payload?.ref ?? null;
+}
+
+/**
+ * Baseline for D23: the post as we last knew it in WordPress. Articles use
+ * the article row (moved by acks and by imports of WordPress edits); other
+ * refs (test posts) use the newest of the last ack and the last change report.
+ */
+async function baselineFor(tx, cmd) {
+  if (cmd.articleId) {
+    const [a] = await tx
+      .select({ modified: articles.wpModifiedGmt, hash: articles.wpContentHash })
+      .from(articles)
+      .where(eq(articles.id, cmd.articleId));
+    return a?.hash ? { modified: a.modified, hash: a.hash } : null;
+  }
+  const ref = cmd.payload?.ref;
+  if (!ref) return null;
+  const [ack] = await tx
+    .select({ result: outboxCommands.ackResult, at: outboxCommands.ackedAt })
+    .from(outboxCommands)
+    .where(
+      and(
+        eq(outboxCommands.siteId, cmd.siteId),
+        eq(outboxCommands.status, "acked"),
+        inArray(outboxCommands.kind, POST_KINDS),
+        sql`${outboxCommands.payload}->>'ref' = ${ref}`,
+        sql`${outboxCommands.ackResult}->>'content_hash' IS NOT NULL`,
+      ),
+    )
+    .orderBy(desc(outboxCommands.ackedAt))
+    .limit(1);
+  const [report] = await tx
+    .select({ modified: wpChangeReports.modifiedGmt, hash: wpChangeReports.contentHash })
+    .from(wpChangeReports)
+    .where(
+      and(
+        eq(wpChangeReports.siteId, cmd.siteId),
+        sql`${wpChangeReports.payload}->>'ref' = ${ref}`,
+        sql`${wpChangeReports.ignoredReason} IS DISTINCT FROM 'own_push'`,
+      ),
+    )
+    .orderBy(desc(wpChangeReports.receivedAt))
+    .limit(1);
+  const fromAck = ack
+    ? {
+        modified: wpGmtToDate(ack.result.modified_gmt),
+        hash: ack.result.content_hash,
+        at: ack.at,
+      }
+    : null;
+  if (report && (!fromAck || !fromAck.modified || report.modified >= fromAck.modified)) {
+    return { modified: report.modified, hash: report.hash };
+  }
+  return fromAck;
+}
+
+/**
+ * Lease the next commands for a site (the plugin's pull). Pending commands
+ * and expired leases, by seq. Without access (keep mode, D5) only sync
+ * requests are handed out. Returns [{ id, kind, payload, expected }].
+ */
+export async function leaseCommands(siteId, { hasAccess, limit = LEASE_BATCH } = {}, db = getDb()) {
+  return db.transaction(async (tx) => {
+    const kinds = hasAccess ? null : ["sync_request"];
+    const rows = await tx
+      .select()
+      .from(outboxCommands)
+      .where(
+        and(
+          eq(outboxCommands.siteId, siteId),
+          sql`(${outboxCommands.status} = 'pending' OR (${outboxCommands.status} = 'leased' AND ${outboxCommands.leaseExpiresAt} < now()))`,
+          kinds ? inArray(outboxCommands.kind, kinds) : undefined,
+        ),
+      )
+      .orderBy(outboxCommands.seq)
+      .limit(limit)
+      .for("update", { skipLocked: true });
+
+    const out = [];
+    for (const cmd of rows) {
+      if (cmd.leaseCount >= MAX_LEASES) {
+        await failCommand(tx, cmd, "too_many_attempts");
+        continue;
+      }
+      if (cmd.articleId) {
+        // A re-picked command is stale when a newer one exists for the article (R12).
+        const [newer] = await tx
+          .select({ id: outboxCommands.id })
+          .from(outboxCommands)
+          .where(
+            and(
+              eq(outboxCommands.articleId, cmd.articleId),
+              sql`${outboxCommands.seq} > ${cmd.seq}`,
+              inArray(outboxCommands.status, ["pending", "leased", "acked"]),
+            ),
+          )
+          .limit(1);
+        if (newer) {
+          await tx
+            .update(outboxCommands)
+            .set({ status: "superseded" })
+            .where(eq(outboxCommands.id, cmd.id));
+          continue;
+        }
+      }
+      // R11: expected state is filled at lease time, not at enqueue.
+      const base = POST_KINDS.includes(cmd.kind) ? await baselineFor(tx, cmd) : null;
+      const [leased] = await tx
+        .update(outboxCommands)
+        .set({
+          status: "leased",
+          leaseExpiresAt: sql`now() + make_interval(secs => ${LEASE_SECONDS})`,
+          leaseCount: sql`${outboxCommands.leaseCount} + 1`,
+          expectedWpModifiedGmt: base?.modified ?? null,
+          expectedContentHash: base?.hash ?? null,
+        })
+        .where(eq(outboxCommands.id, cmd.id))
+        .returning();
+      out.push({
+        id: leased.id,
+        kind: leased.kind,
+        payload: leased.payload,
+        expected: base
+          ? {
+              wp_modified_gmt: base.modified?.toISOString() ?? null,
+              content_hash: base.hash,
+            }
+          : null,
+      });
+    }
+    return out;
+  });
+}
+
+async function failCommand(tx, cmd, error) {
+  await tx
+    .update(outboxCommands)
+    .set({ status: "failed", error: String(error).slice(0, 2000) })
+    .where(eq(outboxCommands.id, cmd.id));
+  if (POST_KINDS.includes(cmd.kind)) {
+    const [site] = await tx
+      .select({ customerId: sites.customerId })
+      .from(sites)
+      .where(eq(sites.id, cmd.siteId));
+    await tx
+      .insert(incidents)
+      .values({
+        customerId: site?.customerId ?? null,
+        siteId: cmd.siteId,
+        kind: "publish_failed",
+        details: { command_id: cmd.id, kind: cmd.kind, ref: commandRef(cmd), error },
+      })
+      .onConflictDoNothing();
+  }
+}
+
+const termSchema = z.object({
+  taxonomy: z.enum(["category", "post_tag"]),
+  id: z.number().int().positive(),
+  name: z.string().max(500),
+  slug: z.string().max(500),
+  parent: z.number().int().nonnegative().nullish(),
+});
+
+export const ackSchema = z.object({
+  command_id: z.uuid(),
+  ok: z.boolean(),
+  result: z
+    .object({
+      wp_post_id: z.number().int().positive().optional(),
+      status: z.string().max(40).optional(),
+      permalink: z.string().max(2000).optional(),
+      slug: z.string().max(500).optional(),
+      modified_gmt: z.string().max(40).optional(),
+      content_hash: z
+        .string()
+        .regex(/^[0-9a-f]{64}$/)
+        .optional(),
+      terms: z.array(termSchema).max(200).optional(),
+      featured_media: z
+        .object({
+          media_id: z.uuid(),
+          wp_media_id: z.number().int().positive(),
+          url: z.string().max(2000).optional(),
+        })
+        .nullish(),
+      synced: z.record(z.string(), z.number().int()).optional(),
+    })
+    .passthrough()
+    .optional(),
+  error: z
+    .object({
+      code: z.string().max(80),
+      message: z.string().max(2000).optional(),
+      retryable: z.boolean().optional(),
+    })
+    .optional(),
+});
+
+/** GMT time string from WordPress ("2026-12-02 10:00:00" or ISO) to a Date, or null. */
+export function wpGmtToDate(value) {
+  if (!value || typeof value !== "string" || value.startsWith("0000")) return null;
+  const iso = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)
+    ? `${value.replace(" ", "T")}Z`
+    : value;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/**
+ * Apply the plugin's ack for one command. Idempotent: acking an acked
+ * command again changes nothing. Returns { status } or { error }.
+ */
+export async function ackCommand(siteId, rawAck, db = getDb()) {
+  const parsed = ackSchema.safeParse(rawAck);
+  if (!parsed.success) return { error: "bad_ack" };
+  const ack = parsed.data;
+  return db.transaction(async (tx) => {
+    const [cmd] = await tx
+      .select()
+      .from(outboxCommands)
+      .where(and(eq(outboxCommands.id, ack.command_id), eq(outboxCommands.siteId, siteId)))
+      .for("update");
+    if (!cmd) return { error: "unknown_command" };
+    if (cmd.status === "acked") return { status: "acked", duplicate: true };
+
+    if (!ack.ok) {
+      const code = ack.error?.code ?? "unknown_error";
+      const message = `${code}${ack.error?.message ? `: ${ack.error.message}` : ""}`;
+      if (ack.error?.retryable && cmd.leaseCount < MAX_LEASES) {
+        await tx
+          .update(outboxCommands)
+          .set({ status: "pending", leaseExpiresAt: null, error: message.slice(0, 2000) })
+          .where(eq(outboxCommands.id, cmd.id));
+        return { status: "pending" };
+      }
+      await failCommand(tx, cmd, message);
+      return { status: "failed" };
+    }
+
+    const result = ack.result ?? {};
+    await tx
+      .update(outboxCommands)
+      .set({ status: "acked", ackedAt: new Date(), ackResult: result, error: null })
+      .where(eq(outboxCommands.id, cmd.id));
+
+    if (cmd.kind === "sync_request") {
+      await tx.update(sites).set({ lastSyncedAt: new Date() }).where(eq(sites.id, siteId));
+    }
+    if (POST_KINDS.includes(cmd.kind)) await applyPostAck(tx, siteId, cmd, result);
+    return { status: "acked" };
+  });
+}
+
+async function applyPostAck(tx, siteId, cmd, result) {
+  const modified = wpGmtToDate(result.modified_gmt);
+  for (const t of result.terms ?? []) {
+    await tx
+      .insert(wpTerms)
+      .values({
+        siteId,
+        taxonomy: t.taxonomy,
+        wpTermId: t.id,
+        name: t.name,
+        slug: t.slug,
+        parentWpTermId: t.parent || null,
+      })
+      .onConflictDoUpdate({
+        target: [wpTerms.siteId, wpTerms.taxonomy, wpTerms.wpTermId],
+        set: { name: t.name, slug: t.slug, removedAt: null, syncedAt: new Date() },
+      });
+  }
+  if (result.featured_media) {
+    await tx
+      .update(media)
+      .set({
+        wpMediaId: result.featured_media.wp_media_id,
+        wpUrl: result.featured_media.url ?? null,
+      })
+      .where(and(eq(media.id, result.featured_media.media_id), eq(media.siteId, siteId)));
+  }
+  if (result.wp_post_id) {
+    await tx
+      .insert(wpPosts)
+      .values({
+        siteId,
+        wpPostId: result.wp_post_id,
+        postType: "post",
+        wpStatus: result.status ?? "publish",
+        title: typeof result.title === "string" ? result.title.slice(0, 1000) : null,
+        permalink: result.permalink ?? null,
+        slug: result.slug ?? null,
+        modifiedGmt: modified,
+        contentHash: result.content_hash ?? null,
+      })
+      .onConflictDoUpdate({
+        target: [wpPosts.siteId, wpPosts.wpPostId],
+        set: {
+          wpStatus: result.status ?? "publish",
+          permalink: result.permalink ?? null,
+          slug: result.slug ?? null,
+          modifiedGmt: modified,
+          contentHash: result.content_hash ?? null,
+          lastSyncedAt: new Date(),
+          removedAt: null,
+        },
+      });
+  }
+  if (cmd.articleId) {
+    // The article's WordPress baseline (D23) and the exact version pushed (R1).
+    // Article status changes (published / unpublished) are M5's state machine.
+    const set = {
+      wpPostId: result.wp_post_id ?? undefined,
+      wpPermalink: result.permalink ?? undefined,
+      wpSlug: result.slug ?? undefined,
+      wpModifiedGmt: modified ?? undefined,
+      wpContentHash: result.content_hash ?? undefined,
+    };
+    if (cmd.kind === "upsert_post" && result.status === "publish" && cmd.articleVersionId) {
+      set.publishedVersionId = cmd.articleVersionId;
+    }
+    await tx.update(articles).set(set).where(eq(articles.id, cmd.articleId));
+  }
+}
+
+const changeSchema = z
+  .object({
+    ref: z.string().max(80),
+    wp_post_id: z.number().int().positive(),
+    modified_gmt: z.string().max(40),
+    content_hash: z.string().regex(/^[0-9a-f]{64}$/),
+    status: z.string().max(40),
+  })
+  .passthrough();
+
+/**
+ * Store reports of our posts edited in WordPress (D23), sent with a pull.
+ * A report whose hash matches an ack of ours is our own push (echo filter,
+ * R26). Importing article edits as versions is M5. Returns count stored.
+ */
+export async function storeChangeReports(siteId, reports, db = getDb()) {
+  let stored = 0;
+  for (const raw of Array.isArray(reports) ? reports.slice(0, 50) : []) {
+    const r = changeSchema.safeParse(raw);
+    if (!r.success) continue;
+    const report = r.data;
+    const modified = wpGmtToDate(report.modified_gmt);
+    if (!modified) continue;
+    const articleId = /^[0-9a-f-]{36}$/.test(report.ref) ? report.ref : null;
+    await db.transaction(async (tx) => {
+      let validArticle = null;
+      if (articleId) {
+        const [a] = await tx
+          .select({ id: articles.id })
+          .from(articles)
+          .where(and(eq(articles.id, articleId), eq(articles.siteId, siteId)));
+        validArticle = a?.id ?? null;
+      }
+      const [own] = await tx
+        .select({ id: outboxCommands.id })
+        .from(outboxCommands)
+        .where(
+          and(
+            eq(outboxCommands.siteId, siteId),
+            inArray(outboxCommands.status, ["leased", "acked"]),
+            sql`${outboxCommands.payload}->>'ref' = ${report.ref}`,
+            isNotNull(outboxCommands.ackResult),
+            sql`${outboxCommands.ackResult}->>'content_hash' = ${report.content_hash}`,
+          ),
+        )
+        .limit(1);
+      const ignoredReason = own ? "own_push" : validArticle ? null : "not_article";
+      const inserted = await tx
+        .insert(wpChangeReports)
+        .values({
+          siteId,
+          wpPostId: report.wp_post_id,
+          articleId: validArticle,
+          modifiedGmt: modified,
+          contentHash: report.content_hash,
+          payload: report,
+          ignoredReason,
+          processedAt: ignoredReason ? new Date() : null,
+        })
+        .onConflictDoNothing()
+        .returning({ id: wpChangeReports.id });
+      if (!inserted.length) return;
+      stored += 1;
+      if (validArticle && !own) {
+        await tx
+          .update(articles)
+          .set({ wpChangedAt: new Date() })
+          .where(eq(articles.id, validArticle));
+      }
+      if (!own) {
+        await tx.insert(auditLog).values({
+          actorKind: "system",
+          siteId,
+          action: "wp.post_changed",
+          data: { ref: report.ref, wp_post_id: report.wp_post_id, status: report.status },
+        });
+      }
+    });
+  }
+  return stored;
+}
+
+/** Recent commands for a site (site page, admin tools). */
+export async function recentCommands(siteId, limit = 10, db = getDb()) {
+  return db
+    .select()
+    .from(outboxCommands)
+    .where(eq(outboxCommands.siteId, siteId))
+    .orderBy(desc(outboxCommands.seq))
+    .limit(limit);
+}

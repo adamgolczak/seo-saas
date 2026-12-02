@@ -44,6 +44,11 @@ export const sites = pgTable(
     wpVersion: text("wp_version"),
     phpVersion: text("php_version"),
     seoPlugin: text("seo_plugin"),
+    // URLs the plugin reports at every check-in (home, siteurl, ajax, cron,
+    // admin); the wake-up job only calls hosts matching home_url_key.
+    wpEndpoints: jsonb("wp_endpoints"),
+    lastWakeupAt: tstz("last_wakeup_at"),
+    lastSyncedAt: tstz("last_synced_at"),
     activeBriefVersionId: uuid("active_brief_version_id").references(() => briefVersions.id, {
       onDelete: "restrict",
     }),
@@ -143,6 +148,15 @@ export const connectCodes = pgTable(
     expiresAt: tstz("expires_at").notNull(),
     usedAt: tstz("used_at"),
     pluginInstallId: text("plugin_install_id"),
+    // PKCE: base64url(sha256(verifier)) sent by the plugin when the flow
+    // starts; the exchange must present the verifier, so a code leaked
+    // through a redirect, log or Referer is useless on its own.
+    codeChallenge: text("code_challenge").notNull(),
+    // Credential created by the exchange, so a retried exchange (lost
+    // response) returns the same secret.
+    credentialId: uuid("credential_id").references(() => siteCredentials.id, {
+      onDelete: "restrict",
+    }),
     createdAt: createdAt(),
   },
   (t) => [

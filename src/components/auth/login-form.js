@@ -1,14 +1,16 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { authClient } from "@/lib/auth-client.js";
 import { Button, Field, Notice, TextLink } from "@/components/ui.js";
 import { authErrorKey } from "./errors.js";
+import { safeNext } from "@/lib/safe-next.js";
 
 export function LoginForm() {
   const t = useTranslations("Auth");
   const router = useRouter();
+  const next = safeNext(useSearchParams().get("next"));
   const [error, setError] = useState(null);
   const [pending, setPending] = useState(false);
 
@@ -20,11 +22,11 @@ export function LoginForm() {
     const { error } = await authClient.signIn.email({
       email: String(form.get("email")),
       password: String(form.get("password")),
-      callbackURL: "/app",
+      callbackURL: next,
     });
     setPending(false);
     if (error) return setError(authErrorKey(error));
-    router.push("/app");
+    router.push(next);
     router.refresh();
   }
 

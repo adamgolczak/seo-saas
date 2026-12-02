@@ -1,0 +1,125 @@
+# Polish translation of the Artykuły SEO plugin.
+# Source of truth for translations: edit this file, then run `npm run plugin:i18n`
+# (writes the .mo and .l10n.php files next to it).
+msgid ""
+msgstr ""
+"Project-Id-Version: Artykuły SEO\n"
+"Language: pl_PL\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "SEO Articles"
+msgstr "Artykuły SEO"
+
+msgid "Settings"
+msgstr "Ustawienia"
+
+msgid "You are not allowed to do this."
+msgstr "Nie masz uprawnień do tej operacji."
+
+msgid "Connected. Your site data is being sent to the app."
+msgstr "Połączono. Dane strony są przesyłane do aplikacji."
+
+msgid "Disconnected. Published articles stay on your site."
+msgstr "Rozłączono. Opublikowane artykuły zostają na stronie."
+
+msgid "Connection cancelled."
+msgstr "Anulowano łączenie."
+
+msgid "The connection link expired or was opened in another browser. Click \"Connect\" again."
+msgstr "Link połączenia wygasł albo został otwarty w innej przeglądarce. Kliknij „Połącz” jeszcze raz."
+
+msgid "Could not connect. Click \"Connect\" again."
+msgstr "Nie udało się połączyć. Kliknij „Połącz” jeszcze raz."
+
+msgid "Checked with the app."
+msgstr "Sprawdzono połączenie z aplikacją."
+
+msgid "Could not reach the app."
+msgstr "Nie udało się połączyć z aplikacją."
+
+msgid "%s ago"
+msgstr "%s temu"
+
+msgid "never"
+msgstr "nigdy"
+
+msgid "This plugin connects your site to the SEO Articles app. Articles are planned, written and reviewed in the app; the plugin publishes them here."
+msgstr "Ta wtyczka łączy stronę z aplikacją Artykuły SEO. Artykuły są planowane, pisane i sprawdzane w aplikacji, a wtyczka publikuje je tutaj."
+
+msgid "Connected"
+msgstr "Połączono"
+
+msgid "Disconnected by the app"
+msgstr "Rozłączono w aplikacji"
+
+msgid "Not connected"
+msgstr "Brak połączenia"
+
+msgid "Status"
+msgstr "Stan"
+
+msgid "Last contact with the app"
+msgstr "Ostatni kontakt z aplikacją"
+
+msgid "Last error"
+msgstr "Ostatni błąd"
+
+msgid "Subscription"
+msgstr "Subskrypcja"
+
+msgid "Inactive: no new articles. Published articles and their structured data stay."
+msgstr "Nieaktywna: nowe artykuły nie powstają. Opublikowane artykuły i ich dane strukturalne zostają."
+
+msgid "SEO plugin"
+msgstr "Wtyczka SEO"
+
+msgid "WP-Cron"
+msgstr "WP-Cron"
+
+msgid "Disabled on this site. Make sure your server runs wp-cron.php regularly."
+msgstr "Wyłączony na tej stronie. Upewnij się, że serwer regularnie uruchamia wp-cron.php."
+
+msgid "Open the app"
+msgstr "Otwórz aplikację"
+
+msgid "Check now"
+msgstr "Sprawdź teraz"
+
+msgid "Disconnect this site? New articles will not be published until you connect again."
+msgstr "Rozłączyć stronę? Nowe artykuły nie będą publikowane, dopóki nie połączysz jej ponownie."
+
+msgid "Disconnect"
+msgstr "Rozłącz"
+
+msgid "Click \"Connect\", log in to the app and confirm. You will come back here automatically."
+msgstr "Kliknij „Połącz”, zaloguj się w aplikacji i potwierdź. Wrócisz tutaj automatycznie."
+
+msgid "Connect"
+msgstr "Połącz"
+
+msgid "Not connected."
+msgstr "Brak połączenia."
+
+msgid "Connect your site"
+msgstr "Połącz stronę"
+
+msgid "%d article published by SEO Articles."
+msgid_plural "%d articles published by SEO Articles."
+msgstr[0] "%d artykuł opublikowany przez Artykuły SEO."
+msgstr[1] "%d artykuły opublikowane przez Artykuły SEO."
+msgstr[2] "%d artykułów opublikowanych przez Artykuły SEO."
+
+msgid "Last contact with the app: %s"
+msgstr "Ostatni kontakt z aplikacją: %s"
+
+msgid "Content calendar and articles in the app"
+msgstr "Kalendarz treści i artykuły w aplikacji"
+
+msgid "SEO Articles: the connection with the app was ended. New articles will not be published."
+msgstr "Artykuły SEO: połączenie z aplikacją zostało zakończone. Nowe artykuły nie będą publikowane."
+
+msgid "SEO Articles: the plugin cannot reach the app. New articles will not be published."
+msgstr "Artykuły SEO: wtyczka nie może połączyć się z aplikacją. Nowe artykuły nie będą publikowane."

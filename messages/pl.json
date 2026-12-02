@@ -15,7 +15,8 @@
     "save": "Zapisz",
     "logout": "Wyloguj się",
     "panel": "Panel",
-    "admin": "Administracja"
+    "admin": "Administracja",
+    "sites": "Strony"
   },
   "Auth": {
     "email": "Adres e-mail",
@@ -86,7 +87,7 @@
     },
     "pastDueBanner": "Płatność się nie powiodła. Zaktualizuj kartę, aby nie stracić dostępu.",
     "billingLink": "Płatności i subskrypcja",
-    "nextSteps": "Kolejne kroki (podłączenie strony WordPress) pojawią się tutaj wkrótce."
+    "sitesLink": "Twoje strony WordPress"
   },
   "Billing": {
     "title": "Płatności",
@@ -134,5 +135,135 @@
       "button": "Ustaw nowe hasło",
       "footer": "Jeśli to nie Ty prosiłeś o zmianę hasła, zignoruj tę wiadomość. Hasło pozostanie bez zmian."
     }
+  },
+  "Sites": {
+    "title": "Strony WordPress",
+    "empty": "Nie masz jeszcze podłączonej strony.",
+    "noAccess": "Bez aktywnej subskrypcji możesz przeglądać strony, ale nie podłączysz nowej.",
+    "lastCheckin": "ostatni kontakt {when}",
+    "neverCheckedIn": "brak kontaktu",
+    "back": "Wróć do listy stron",
+    "status": {
+      "pending": "oczekuje na połączenie",
+      "connected": "połączona",
+      "stale": "brak kontaktu",
+      "disconnected": "rozłączona"
+    },
+    "howTo": {
+      "title": "Jak podłączyć stronę",
+      "download": "Pobierz wtyczkę Artykuły SEO (plik .zip).",
+      "install": "W panelu WordPress wybierz Wtyczki → Dodaj nową → Wyślij wtyczkę na serwer, wskaż plik i włącz wtyczkę.",
+      "connect": "Otwórz Ustawienia → Artykuły SEO i kliknij „Połącz”.",
+      "confirm": "Potwierdź połączenie na stronie, która się otworzy. Wrócisz do WordPressa automatycznie."
+    },
+    "staleNotice": "Strona nie łączy się z nami od kilku godzin. Sprawdź, czy działa i czy wtyczka Artykuły SEO jest włączona.",
+    "disconnectedNotice": "Strona jest rozłączona. Aby połączyć ją ponownie, kliknij „Połącz” w ustawieniach wtyczki w WordPressie.",
+    "pendingNotice": "Strona czeka na połączenie. Zainstaluj wtyczkę i kliknij „Połącz” w jej ustawieniach.",
+    "connection": "Połączenie",
+    "fields": {
+      "url": "Adres",
+      "lastCheckin": "Ostatni kontakt",
+      "lastSync": "Ostatnia synchronizacja",
+      "versions": "Wersje",
+      "seoPlugin": "Wtyczka SEO"
+    },
+    "versions": "wtyczka {plugin}, WordPress {wp}, PHP {php}",
+    "seoPlugins": {
+      "yoast": "Yoast SEO",
+      "rank_math": "Rank Math",
+      "none": "brak"
+    },
+    "cronDisabled": "WP-Cron jest wyłączony na tej stronie (DISABLE_WP_CRON). Publikacja działa, gdy serwer regularnie wywołuje wp-cron.php.",
+    "syncNow": "Synchronizuj teraz",
+    "disconnect": "Rozłącz stronę",
+    "disconnectConfirm": "Rozłączyć stronę? Nowe artykuły nie będą publikowane, dopóki nie połączysz jej ponownie.",
+    "messages": {
+      "syncQueued": "Synchronizacja zlecona. Dane pojawią się za chwilę.",
+      "disconnected": "Strona rozłączona.",
+      "testQueued": "Polecenie wysłane. Odśwież stronę za chwilę."
+    },
+    "errors": {
+      "notConnected": "Strona nie jest połączona.",
+      "generic": "Coś poszło nie tak. Spróbuj ponownie."
+    },
+    "synced": {
+      "title": "Dane z WordPressa",
+      "counts": "Wpisy: {posts}, strony: {pages}, kategorie: {categories}, tagi: {tags}, autorzy: {users}.",
+      "users": "Autorzy",
+      "categories": "Kategorie",
+      "tags": "Tagi",
+      "recent": "Ostatnio zmienione",
+      "none": "Brak danych."
+    },
+    "postTypes": {
+      "post": "wpis",
+      "page": "strona"
+    },
+    "test": {
+      "title": "Testowy wpis (tylko administrator)",
+      "lead": "Publikuje, aktualizuje lub cofa publikację testowego wpisu z autorem, kategorią, tagami, obrazkiem, polami SEO i danymi strukturalnymi.",
+      "publish": "Opublikuj testowy wpis",
+      "update": "Zaktualizuj testowy wpis",
+      "unpublish": "Cofnij publikację"
+    },
+    "commands": {
+      "title": "Ostatnie polecenia",
+      "kind": "Polecenie",
+      "status": "Stan",
+      "created": "Utworzone",
+      "result": "Wynik"
+    }
+  },
+  "Connect": {
+    "title": "Połącz stronę WordPress",
+    "question": "Połączyć stronę {url} z Twoim kontem?",
+    "existing": "Strona „{name}” jest już na Twojej liście. Połączenie ją zaktualizuje.",
+    "newSite": "Strona zostanie dodana do Twojego konta.",
+    "limitHint": "Twój plan obejmuje jedną stronę. Jeśli masz już inną, najpierw ją rozłącz albo napisz do nas.",
+    "confirm": "Połącz",
+    "cancel": "Anuluj i wróć do WordPressa",
+    "billing": "Przejdź do płatności",
+    "errors": {
+      "missing": "Brakuje danych połączenia. Kliknij „Połącz” w ustawieniach wtyczki jeszcze raz.",
+      "invalid": "Link połączenia jest nieprawidłowy. Kliknij „Połącz” w ustawieniach wtyczki jeszcze raz.",
+      "returnHost": "Adres powrotu nie należy do tej strony. Ze względów bezpieczeństwa połączenie zostało przerwane.",
+      "noAccess": "Aby podłączyć stronę, potrzebujesz aktywnej subskrypcji.",
+      "siteLimit": "Osiągnięto limit stron w Twoim planie.",
+      "generic": "Coś poszło nie tak. Spróbuj ponownie."
+    }
+  },
+  "TestPost": {
+    "title": "Testowy wpis z aplikacji Artykuły SEO",
+    "titleUpdated": "Testowy wpis z aplikacji Artykuły SEO (aktualizacja {stamp})",
+    "slug": "testowy-wpis-artykuly-seo",
+    "excerpt": "Ten wpis sprawdza połączenie strony z aplikacją Artykuły SEO. Możesz go usunąć.",
+    "intro": "To jest testowy wpis opublikowany przez aplikację Artykuły SEO. Sprawdza, czy wtyczka poprawnie ustawia autora, kategorię, tagi, obrazek wyróżniający, pola SEO i dane strukturalne.",
+    "h2a": "Co sprawdza ten wpis",
+    "pA": "Wtyczka pobiera polecenia z aplikacji i wykonuje je w WordPressie. Ten wpis zawiera elementy, które później znajdą się w każdym artykule:",
+    "li1": "autora i kategorię wybrane przez aplikację,",
+    "li2": "obrazek wyróżniający w formacie WebP z tekstem alternatywnym,",
+    "li3": "tytuł SEO, opis meta i najczęściej zadawane pytania w danych strukturalnych.",
+    "h2b": "Co dalej",
+    "pB": "Jeśli widzisz ten wpis z obrazkiem i poprawnym autorem, połączenie działa. Wpis możesz bezpiecznie usunąć albo cofnąć jego publikację w aplikacji.",
+    "updatedNote": "Wpis zaktualizowany z aplikacji: {stamp} (UTC).",
+    "faqHeading": "Najczęstsze pytania",
+    "faq1q": "Czy mogę usunąć ten wpis?",
+    "faq1a": "Tak. To tylko test połączenia. Usunięcie go nie wpływa na działanie wtyczki.",
+    "faq2q": "Skąd pochodzi ten wpis?",
+    "faq2a": "Opublikowała go wtyczka Artykuły SEO na polecenie aplikacji, aby sprawdzić połączenie.",
+    "category": "Test wtyczki",
+    "categorySlug": "test-wtyczki",
+    "tag1": "test połączenia",
+    "tag1Slug": "test-polaczenia",
+    "tag2": "Artykuły SEO",
+    "tag2Slug": "artykuly-seo",
+    "seoTitle": "Testowy wpis | Artykuły SEO",
+    "metaDescription": "Testowy wpis sprawdzający połączenie strony z aplikacją Artykuły SEO: autor, kategoria, tagi, obrazek, pola SEO i dane strukturalne.",
+    "focusKeyword": "testowy wpis",
+    "imageLabel": "Artykuły SEO: test połączenia",
+    "imageFileName": "test polaczenia artykuly seo",
+    "imageAlt": "Grafika testowa: połączenie strony z aplikacją Artykuły SEO",
+    "authorJob": "Autor treści",
+    "authorKnows": "marketing internetowy"
   }
 }

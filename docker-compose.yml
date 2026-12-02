@@ -18,5 +18,77 @@ services:
       timeout: 3s
       retries: 30
 
+  # Local test WordPress for the plugin (D37). Not started by `npm run dev`;
+  # use `npm run wp:up` and `npm run wp:setup -- yoast|rankmath|none`.
+  # The plugin is copied in (`npm run wp:sync`), not bind-mounted: Colima
+  # only shares the home folder and this project may live elsewhere.
+  # Apache listens on 8080 inside the container too, so WordPress can reach
+  # its own http://localhost:8080 (WP-Cron loopback, media URLs).
+  wp-db:
+    image: mariadb:11.8
+    profiles: ["wp"]
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: wordpress
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - wpdbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  wordpress:
+    image: wordpress:7.1-php8.4-apache
+    profiles: ["wp"]
+    restart: unless-stopped
+    depends_on:
+      wp-db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      WORDPRESS_DB_HOST: wp-db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_CONFIG_EXTRA: |
+        define( 'WP_HOME', 'http://localhost:8080' );
+        define( 'WP_SITEURL', 'http://localhost:8080' );
+        define( 'SEOA_APP_URL', 'http://localhost:3100' );
+        define( 'SEOA_API_URL', 'http://host.docker.internal:3100' );
+    command:
+      - bash
+      - -c
+      - >-
+        sed -i 's/^Listen 80$$/Listen 8080/' /etc/apache2/ports.conf &&
+        sed -i 's/<VirtualHost \*:80>/<VirtualHost *:8080>/' /etc/apache2/sites-available/000-default.conf &&
+        exec docker-entrypoint.sh apache2-foreground
+    volumes:
+      - wpdata:/var/www/html
+
+  wp-cli:
+    image: wordpress:cli-3.0-php8.4
+    profiles: ["wp"]
+    user: "33:33"
+    depends_on:
+      - wordpress
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      WORDPRESS_DB_HOST: wp-db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+      WORDPRESS_DB_NAME: wordpress
+    volumes:
+      - wpdata:/var/www/html
+
 volumes:
   pgdata:
+  wpdata:
+  wpdbdata:

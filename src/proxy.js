@@ -5,7 +5,11 @@ import { getSessionCookie } from "better-auth/cookies";
 
 export function proxy(request) {
   if (!getSessionCookie(request)) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    const login = new URL("/login", request.url);
+    // Come back after logging in (e.g. the plugin's connect page).
+    const { pathname, search } = request.nextUrl;
+    if (pathname !== "/app") login.searchParams.set("next", pathname + search);
+    return NextResponse.redirect(login);
   }
   return NextResponse.next();
 }

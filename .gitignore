@@ -12,3 +12,4 @@ coverage/
 next-env.d.ts
 *.tsbuildinfo
 .vercel
+/storage/

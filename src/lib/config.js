@@ -1,6 +1,7 @@
 // Validated configuration. Every env var the app or worker reads goes
 // through here; add new ones to the schema and to .env.example together.
 import { z } from "zod";
+import { parseKeyring } from "./plugin/secrets.js";
 
 const optional = z
   .string()
@@ -22,6 +23,9 @@ const schema = z
     POLAR_WEBHOOK_SECRET: optional,
     POLAR_SERVER: z.enum(["sandbox", "production"]).default("sandbox"),
     POLAR_PRODUCT_ID: optional,
+    SITE_SECRET_KEYS: optional,
+    STORAGE_DIR: z.string().default("./storage"),
+    ALLOW_PRIVATE_SITE_URLS: z.enum(["0", "1"]).optional(),
   })
   .superRefine((e, ctx) => {
     if (e.NODE_ENV !== "production") return;
@@ -31,6 +35,7 @@ const schema = z
       "POLAR_ACCESS_TOKEN",
       "POLAR_WEBHOOK_SECRET",
       "POLAR_PRODUCT_ID",
+      "SITE_SECRET_KEYS",
     ]) {
       if (!e[key]) ctx.addIssue({ code: "custom", path: [key], message: "required in production" });
     }
@@ -43,6 +48,12 @@ export function parseConfig(env) {
     throw new Error(`Invalid environment configuration:\n${lines.join("\n")}`);
   }
   const e = result.data;
+  let siteSecretKeyring;
+  try {
+    siteSecretKeyring = parseKeyring(e.SITE_SECRET_KEYS);
+  } catch (err) {
+    throw new Error(`Invalid environment configuration:\n  SITE_SECRET_KEYS: ${err.message}`);
+  }
   return Object.freeze({
     env: e.NODE_ENV,
     isProd: e.NODE_ENV === "production",
@@ -58,6 +69,13 @@ export function parseConfig(env) {
       server: e.POLAR_SERVER,
       productId: e.POLAR_PRODUCT_ID,
     }),
+    siteSecretKeyring,
+    storageDir: e.STORAGE_DIR,
+    // Wake-up calls go to customer-supplied URLs: block private networks
+    // in production (SSRF), allow them locally for the Docker WordPress.
+    allowPrivateSiteUrls: e.ALLOW_PRIVATE_SITE_URLS
+      ? e.ALLOW_PRIVATE_SITE_URLS === "1"
+      : e.NODE_ENV !== "production",
   });
 }
 

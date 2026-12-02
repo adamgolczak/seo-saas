@@ -11,6 +11,9 @@ export async function AppHeader() {
       <Link href="/app" className="font-semibold">
         {t("panel")}
       </Link>
+      <Link href="/app/sites" className="underline underline-offset-4">
+        {t("sites")}
+      </Link>
       <Suspense>
         <AdminLink label={t("admin")} />
       </Suspense>
