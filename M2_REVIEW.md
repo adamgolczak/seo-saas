@@ -9,6 +9,12 @@ time; nothing was changed.
 "Review fixes" checklist under milestone 2 in `MILESTONES.md`. Decision D43
 covers finding 1.
 
+**Status (2026-12-02):** all five fixes built and tested (`npm test`, 163
+tests; WP-CLI scenarios for #2 and #4 against the running app). Waiting for
+Adam's re-test in `MILESTONES.md` ("M2 re-test after the review fixes").
+Line numbers below refer to the code before the fixes. The "Smaller notes"
+are unchanged.
+
 ## 1. Any paying customer can take over another customer's site (high)
 
 Where: `src/lib/plugin/connect.js:116` ("Proof of control wins"),

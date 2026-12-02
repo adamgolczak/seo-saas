@@ -11,7 +11,7 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
 | --- | --- | --- | --- | --- |
 | 0 | Setup | done | high | none |
 | 1 | Data model, accounts, Polar billing | waiting for test (Polar sandbox test postponed) | high | none |
-| 2 | WordPress plugin and connect flow | in progress (review fixes, see `M2_REVIEW.md`; must be done before M3) | xhigh | none |
+| 2 | WordPress plugin and connect flow | waiting for test (review fixes built 2026-12-02; your re-test below) | xhigh | none |
 | 3 | Onboarding (site brief) | todo | high | Haiku 5.5 |
 | 4 | Keyword planning and calendar | todo | high | Haiku 5.5 or Sonnet 5.5 (decision D6) |
 | 5 | Article pipeline | todo | xhigh | Sonnet 5.5 (writer), Haiku 5.5 (summaries, fact check), Batch API |
@@ -210,23 +210,36 @@ mode), D15 (pull + wake-up nudge).
 Review fixes (`M2_REVIEW.md`, effort xhigh). **All must be done before M3
 starts.** Each item's fix and tests are spelled out in `M2_REVIEW.md`:
 
-- [ ] 1. Connect takeover: refuse a URL that another customer's site row
+- [x] 1. Connect takeover: refuse a URL that another customer's site row
       holds (`url_taken`, D43), Polish message in the app and the plugin,
       `/admin` "Archive site" action, tests; update `SCHEMA.md` and
       `docs/plugin-protocol.md`
-- [ ] 2. Staging copies: app answers `site_moved` when the pulling site's
+      (exchange + confirm page/action; advisory lock per URL; `/admin` →
+      "Strony" table with "Archiwizuj"; `archiveSite` in `src/lib/sites.js`)
+- [x] 2. Staging copies: app answers `site_moved` when the pulling site's
       `home_url` differs (no check-in, no lease); plugin stores its
       `home_url` at connect and stops pulling with a notice when it changes
-- [ ] 3. Private-address check: `net.BlockList` (catches `[::ffff:7f00:1]`),
+      (also: `disconnect` from another address is refused, so a staging
+      copy's "Rozłącz" can't disconnect the live site; 0.1.0 connections
+      store `home_url` after the first accepted pull)
+- [x] 3. Private-address check: `net.BlockList` (catches `[::ffff:7f00:1]`),
       refuse IP-address site URLs in production, only call `admin-ajax.php` /
-      `wp-cron.php` paths
-- [ ] 4. Lost ack: plugin stores command ID + hash on the post and re-acks a
+      `wp-cron.php` paths (also blocks `::/96`, IPv4-compatible `::7f00:1`)
+- [x] 4. Lost ack: plugin stores command ID + hash on the post and re-acks a
       repeated command instead of refusing it as `changed_in_wp`
-- [ ] 5. Resolve open `site_offline` incidents on reconnect, disconnect and
+      (`_seoa_cmd_id`, `_seoa_cmd_hash`, `_seoa_cmd_result`; the optional
+      resend of failed acks was not built: the re-ack after the lease
+      expires is enough)
+- [x] 5. Resolve open `site_offline` incidents on reconnect, disconnect and
       archive
-- [ ] `npm test` passes; rebuild the plugin (`npm run wp:sync`), re-run M2
-      test steps 4, 7 and 9, plus: a second account trying to connect the
-      same WordPress gets the "other account" message
+- [x] `npm test` passes (163 tests); plugin 0.1.1 copied into the test
+      WordPress (`npm run wp:sync`); WP-CLI run against the running app
+      passed: lost ack re-acked with the same result and no change report,
+      a real edit still refused; pull from a fake staging address refused
+      locally, and by the app's signed `site_moved` when no `home_url` was
+      stored; settings page shows the Polish texts (2026-12-02)
+- [ ] You: re-run M2 test steps 4, 7 and 9, plus the second-account check
+      ("M2 re-test after the review fixes" below)
 - [ ] Set M2 to `done`
 
 **You test:** install the zip on a test WordPress (with Yoast, then Rank
@@ -268,11 +281,19 @@ Notes (M2):
   importing `wp_change_reports` as `wordpress_import` versions are still to
   build; the ack already sets `wp_*` fields and `published_version_id`.
 - For M7: alerts for `site_offline` and `publish_failed` incidents.
+- Review fixes (2026-12-02, `M2_REVIEW.md`): plugin is now 0.1.1 (the zip
+  in `storage/plugin/` is still 0.1.0; build a new one on the VPS before
+  step 10). IP-address site URLs (like `http://192.168.1.237:8080`) only
+  work because `ALLOW_PRIVATE_SITE_URLS` is on outside production; a real
+  staging site needs a domain. Known gap (decide before launch): a site
+  that really moves to a new domain gets a new site row when reconnected
+  (1-site limit on Starter); the plugin says "połącz ponownie".
 - Testing from other devices on the LAN: set `APP_URL=http://<LAN IP>:3100`
   and `WP_URL=http://<LAN IP>:8080` in `.env`, then `npm run wp:up` (the
   test WordPress takes both from `.env`). `next.config.mjs` allows
   `192.168.*.*` as dev origins. Changing `WP_URL` makes the app see a new
-  site (old row stays until archived) and Yoast needs
+  site (old row stays until archived; the plugin pauses with "Adres tej
+  strony różni się od połączonego" until you click "Połącz ponownie") and Yoast needs
   `npm run wp -- yoast index --reindex --skip-confirmation`.
 
 M2 test steps (built 2026-12-02, waiting for your test). Tick each box as
@@ -307,8 +328,29 @@ to `done` when all pass:
 
 Note: the agent's end-to-end run left a test login
 `e2e-m2@example.test` (admin, free access) with `localhost:8080` connected.
-Connecting the same WordPress from your account archives that site row
-automatically; delete the login if you like.
+Since D43 another account can no longer connect `localhost:8080` while that
+row exists: archive it in `/admin` → "Strony" → "Archiwizuj" (re-test step
+D below), and delete the login if you like.
+
+M2 re-test after the review fixes (2026-12-02). The test WordPress already
+runs plugin 0.1.1 (`npm run wp:sync` was run); restart `npm run dev` and
+`npm run worker` if they were started before the fixes.
+
+- [ ] A. Steps 4, 7 and 9 above again (connect, `changed_in_wp` after a
+      WordPress edit, disconnect and reconnect). Settings → Artykuły SEO
+      should show "Połączono" as before, with no address notice.
+- [ ] B. Second account: in a private window, sign up with another e-mail
+      (the verification link is in the `npm run worker` output, no Resend
+      key locally), give it access in `/admin` → "Bezpłatny do". In
+      WordPress (logged in as admin in the same private window) click
+      "Rozłącz", then "Połącz": the app says "Ta strona jest połączona z
+      innym kontem. Skontaktuj się z nami." with "Wróć do WordPressa", and
+      WordPress then shows "Ta strona jest połączona z innym kontem w
+      aplikacji. Skontaktuj się z nami." In your normal window, click
+      "Połącz" again: it connects to your existing site (next key version).
+- [ ] C. `/admin` → "Strony" lists every site with its account and status.
+- [ ] D. Archive the agent's `localhost:8080` row ("Archiwizuj", confirm):
+      it leaves the list.
 
 Test findings (M2):
 
@@ -322,7 +364,7 @@ Test findings (M2):
 
 ## 3. Onboarding
 
-Decided: D19. Needs: **M2 review fixes done first** (`M2_REVIEW.md`, checklist
+Decided: D19. Needs: **M2 review fixes done first** (built 2026-12-02, waiting for your re-test; `M2_REVIEW.md`, checklist
 under milestone 2); Anthropic docs check (Haiku 5.5); your OK on the
 prompt edits for the guidelines field (shown as a diff before saving).
 

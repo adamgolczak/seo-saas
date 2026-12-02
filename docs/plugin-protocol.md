@@ -14,15 +14,24 @@ blocked (only `admin-ajax.php`, `wp-cron.php` and outgoing HTTPS are used).
 2. The logged-in customer (with access) confirms. The app finds or creates
    the site (plan site limit), stores `sha256(code)` with the challenge
    (10 min) and redirects to `return_url?code&state`. `return_url` must be on
-   the site's own host.
+   the site's own host. If another customer's non-archived site holds the
+   URL, the page says so ("Ta strona jest połączona z innym kontem…"),
+   issues no code and offers `return_url?state&error=url_taken`. IP-address
+   site URLs are refused in production.
 3. The plugin checks `state`, then `POST /api/plugin/v1/connect` with
    `{ code, verifier, install_id, env }`. The app checks the verifier and
    that `env.home_url` matches the approved URL, revokes any old key, stores
    a new 32-byte secret (AES-256-GCM, `SITE_SECRET_KEYS`) and answers
    `{ site_id, secret, key_version }`. The same install may retry before
-   expiry and gets the same secret (lost answer). A successful connect
-   archives any other live site row with the same URL (proof of control).
-   A `sync_request` is queued.
+   expiry and gets the same secret (lost answer). A connect is no proof of
+   owning the WordPress (code and `env.home_url` pass through whoever
+   confirms), so if a non-archived site of **another customer** holds the
+   URL (any connection status), the exchange fails with `url_taken` (409)
+   and that site stays untouched (D43); Adam frees the URL with "Archiwizuj"
+   in `/admin` after checking who owns it. The same customer's duplicate
+   rows are archived. Exchanges for one URL are serialised (advisory lock).
+   A `sync_request` is queued; an open `site_offline` incident is resolved.
+   The plugin stores its `home_url` with the secret.
 
 ## Signing (both ways)
 
@@ -56,14 +65,29 @@ produce the same signature.
   `{ commands (≤5, leased 10 min), next_poll_seconds, server_time, keep_mode }`.
   The plugin runs each command and `POST ack { command_id, ok, result | error }`.
   It keeps pulling while full batches come back (40 s budget per run).
+- Staging copies and migrated clones carry the live site's secret. A pull
+  whose `env.home_url` doesn't normalise to the site's `home_url_key` gets a
+  signed `site_moved` (409): no check-in, no lease, `wp_endpoints`
+  untouched, audit `site.url_mismatch` at most hourly. The plugin doesn't
+  pull at all when `home_url` differs from the one stored at connect, nor
+  after a signed `site_moved` for its current address ("Sprawdź teraz" asks
+  again); it keeps the secret and shows a notice ("Adres tej strony różni
+  się od połączonego…"). `POST disconnect { home_url }` from another address
+  is refused the same way, so a staging copy's "Rozłącz" only forgets its
+  own copy. Connections from 0.1.0 store `home_url` after the first accepted
+  pull. Known gap: a site that really moves domain gets a new site row when
+  reconnected (decide before launch).
 - Wake-up job `wp-wakeup` (pg-boss, one queued per site): signed `a2p` ping
   to `admin-ajax.php?action=seoa_ping` (plugin schedules an immediate pull),
-  then a plain `GET wp-cron.php`. Only the site's own host is called, and
-  private addresses are refused in production (checked inside the socket
-  lookup). Sent when a command is queued, and by maintenance for sites
-  silent for 30 minutes.
+  then a plain `GET wp-cron.php`. Only `…/admin-ajax.php` and
+  `…/wp-cron.php` on the site's own host are called, and private addresses
+  are refused in production (`net.BlockList`, which also catches
+  IPv4-mapped IPv6 like `[::ffff:7f00:1]`, plus NAT64 and 6to4; checked
+  inside the socket lookup). Sent when a command is queued, and by
+  maintenance for sites silent for 30 minutes.
 - Maintenance: connected sites silent for 6 hours → `stale` + open
-  `site_offline` incident (alerts in M7); resolved on the next check-in.
+  `site_offline` incident (alerts in M7); resolved on the next check-in,
+  on reconnect, disconnect and archive.
   Daily `sync_request`. Nonces pruned after 15 minutes.
 
 ## Commands (`outbox_commands`)
@@ -81,6 +105,11 @@ produce the same signature.
   IDs so the app marks removed rows.
 - Acks are idempotent. Retryable errors go back to `pending`; after 5
   leases a post command fails with a `publish_failed` incident.
+- Lost acks: after a successful write the plugin stores `_seoa_cmd_id`,
+  `_seoa_cmd_hash` and `_seoa_cmd_result` on the post. When the same command
+  comes back (lease expired) and the post's hash still equals
+  `_seoa_cmd_hash`, it acks the stored result again instead of refusing its
+  own push as `changed_in_wp`.
 - Keep mode (no access, D5): only `sync_request` is handed out.
 
 ## WordPress edits (D23)

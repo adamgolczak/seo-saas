@@ -180,8 +180,15 @@ guard.
   sites (R14)
 - Partial unique `(home_url_key) WHERE connection_status = 'connected' AND
   archived_at IS NULL`. Adding a site claims nothing; only a successful
-  plugin connect (proof of control) does. If another non-archived row has
-  the same key, the connect archives it (its data stays with its customer).
+  plugin connect sets the key. A connect is no proof of owning the
+  WordPress (the code passes through whoever confirms), so a key held by a
+  non-archived row of **another customer** (any connection status) refuses
+  the connect with `url_taken` and leaves that row untouched; Adam checks
+  who owns the site and archives the old row in `/admin` (D43). The same
+  customer's other non-archived rows with the key are archived by the
+  connect (duplicates; their data stays). The plugin's pulls must come from
+  the address of `home_url_key`, or the app answers `site_moved` (staging
+  copies). IP-address site URLs are refused in production.
 - `name`, `language` (`pl`)
 - `status`: `onboarding` | `active` | `paused` | `archived` (keep mode is
   computed from `customer_access`, R16)
