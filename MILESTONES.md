@@ -10,7 +10,7 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
 | # | Milestone | Status | Build effort | Claude API models the app needs |
 | --- | --- | --- | --- | --- |
 | 0 | Setup | done | high | none |
-| 1 | Data model, accounts, Polar billing | in progress | high | none |
+| 1 | Data model, accounts, Polar billing | waiting for test | high | none |
 | 2 | WordPress plugin and connect flow | todo | xhigh | none |
 | 3 | Onboarding (site brief) | todo | high | Haiku 5.5 |
 | 4 | Keyword planning and calendar | todo | high | Haiku 5.5 or Sonnet 5.5 (decision D6) |
@@ -153,6 +153,28 @@ Checkout and customer-portal links call Polar directly in the request
 **You test:** create an account, pay in the Polar sandbox, see status turn
 active; cancel in sandbox, see it update; replay a webhook, nothing duplicates;
 mark a second account complimentary and see it get access without paying.
+
+M1 test steps (built 2026-12-02, waiting for your test; after it passes,
+set M1 to `done` and start M2):
+
+1. Do "Polar setup" above (sandbox org in PLN, 100 zł/month product, access
+   token, `polar webhook listen ...`, values in `.env`).
+2. Start the app: `npm run dev`, and `npm run worker` in a second terminal.
+3. Sign up at http://localhost:3100/signup. Without `RESEND_API_KEY` the
+   confirmation email is printed in the worker output (`email (dev, not
+   sent)`, with the link). Open the link.
+4. Make yourself admin: `npm run make-admin -- <your email>`, then log in
+   again. `/admin` appears in the header.
+5. Pay: `/app/billing` → "Wykup subskrypcję" → pay in the Polar sandbox
+   (test card) → back in the app the status turns active.
+6. Cancel in the Polar portal ("Zarządzaj subskrypcją i fakturami"): access
+   stays until the period ends, the dashboard says so.
+7. Replay a webhook from Polar: nothing duplicates (one row in
+   `subscriptions`, one in `polar_webhook_events` per webhook id).
+8. Sign up a second account, set "Bezpłatny do <date>" in `/admin`: it gets
+   access without paying.
+9. Also try: wrong password, password reset ("Nie pamiętasz hasła?"),
+   logout, `/admin` as a normal user (shows 404).
 
 ## 2. WordPress plugin and connect flow
 
