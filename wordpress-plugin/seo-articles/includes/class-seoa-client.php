@@ -93,6 +93,12 @@ final class SEOA_Client {
 				// Signed by the app with our (now revoked) key: safe to believe.
 				SEOA_Settings::forget_connection( 'revoked' );
 			}
+			if ( 'site_moved' === $error ) {
+				// The app saw another address than the connected one (staging
+				// copy, moved site). Stop pulling from this address; keep the
+				// secret, the live copy of the site is fine.
+				SEOA_Settings::update_state( array( 'site_moved' => SEOA_Settings::url_key( home_url( '/' ) ) ) );
+			}
 			if ( 'stale_timestamp' === $error && is_array( $json ) && isset( $json['server_time'] ) ) {
 				SEOA_Settings::update_state( array( 'clock_offset' => (int) $json['server_time'] - time() ) );
 			}

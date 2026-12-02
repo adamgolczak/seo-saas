@@ -95,8 +95,17 @@ final class SEOA_Admin {
 		if ( ! is_array( $pending ) || '' === $state || ! hash_equals( $pending['state'], $state ) ) {
 			self::back( array( 'seoa_msg' => 'bad_state' ) );
 		}
+		if ( 'cancelled' === $error ) {
+			self::back( array( 'seoa_msg' => 'cancelled' ) );
+		}
 		if ( $error ) {
-			self::back( array( 'seoa_msg' => 'cancelled' === $error ? 'cancelled' : 'failed' ) );
+			// e.g. url_taken: the app refused before issuing a code.
+			self::back(
+				array(
+					'seoa_msg' => 'failed',
+					'seoa_err' => $error,
+				)
+			);
 		}
 		$r = SEOA_Client::exchange_code( $code, $pending['verifier'] );
 		if ( is_wp_error( $r ) ) {
@@ -116,13 +125,18 @@ final class SEOA_Admin {
 
 	public static function disconnect() {
 		self::guard( 'seoa_disconnect' );
-		SEOA_Client::post( 'disconnect', array() ); // best effort; we forget the secret anyway
+		// Best effort; we forget the secret anyway. With our address, so a
+		// staging copy only forgets its own copy and the live site stays
+		// connected (the app answers site_moved).
+		SEOA_Client::post( 'disconnect', array( 'home_url' => home_url( '/' ) ) );
 		SEOA_Settings::forget_connection( 'disconnected' );
 		self::back( array( 'seoa_msg' => 'disconnected' ) );
 	}
 
 	public static function check_now() {
 		self::guard( 'seoa_check_now' );
+		// Ask the app again even if it answered site_moved before.
+		SEOA_Settings::update_state( array( 'site_moved' => null ) );
 		$r = SEOA_Runner::pull();
 		if ( is_wp_error( $r ) ) {
 			self::back(
@@ -147,6 +161,19 @@ final class SEOA_Admin {
 		);
 	}
 
+	/** Errors with their own explanation (shown instead of the generic text and code). */
+	private static function error_texts() {
+		return array(
+			'url_taken'  => __( 'This site is connected to another account in the app. Contact us.', 'seo-articles' ),
+			'ip_host'    => __( 'The site address is an IP address. Set an address with a domain in Settings → General and connect again.', 'seo-articles' ),
+			'site_moved' => self::moved_text(),
+		);
+	}
+
+	private static function moved_text() {
+		return __( 'The address of this site differs from the connected one. If the site moved, connect it again.', 'seo-articles' );
+	}
+
 	private static function ago( $ts ) {
 		/* translators: %s: human time difference, e.g. "5 mins" */
 		return $ts ? sprintf( __( '%s ago', 'seo-articles' ), human_time_diff( (int) $ts ) ) : __( 'never', 'seo-articles' );
@@ -163,8 +190,12 @@ final class SEOA_Admin {
 		$err = isset( $_GET['seoa_err'] ) ? sanitize_key( wp_unslash( $_GET['seoa_err'] ) ) : '';
 		// phpcs:enable
 		$messages = self::messages();
+		$errors   = self::error_texts();
+		$moved    = $conn && SEOA_Settings::moved();
 		echo '<div class="wrap"><h1>' . esc_html__( 'SEO Articles', 'seo-articles' ) . '</h1>';
-		if ( isset( $messages[ $msg ] ) ) {
+		if ( isset( $messages[ $msg ] ) && isset( $errors[ $err ] ) ) {
+			printf( '<div class="notice notice-error"><p>%s</p></div>', esc_html( $errors[ $err ] ) );
+		} elseif ( isset( $messages[ $msg ] ) ) {
 			printf(
 				'<div class="notice notice-%1$s"><p>%2$s%3$s</p></div>',
 				esc_attr( $messages[ $msg ][0] ),
@@ -172,10 +203,19 @@ final class SEOA_Admin {
 				$err ? ' <code>' . esc_html( $err ) . '</code>' : ''
 			);
 		}
+		if ( $moved && 'site_moved' !== $err ) {
+			printf( '<div class="notice notice-warning"><p>%s</p></div>', esc_html( self::moved_text() ) );
+		}
 		echo '<p>' . esc_html__( 'This plugin connects your site to the SEO Articles app. Articles are planned, written and reviewed in the app; the plugin publishes them here.', 'seo-articles' ) . '</p>';
 
 		echo '<table class="form-table" role="presentation"><tbody>';
-		$status = $conn ? __( 'Connected', 'seo-articles' ) : ( 'revoked' === $state['status'] ? __( 'Disconnected by the app', 'seo-articles' ) : __( 'Not connected', 'seo-articles' ) );
+		if ( $moved ) {
+			$status = __( 'Paused: the site address changed', 'seo-articles' );
+		} elseif ( $conn ) {
+			$status = __( 'Connected', 'seo-articles' );
+		} else {
+			$status = 'revoked' === $state['status'] ? __( 'Disconnected by the app', 'seo-articles' ) : __( 'Not connected', 'seo-articles' );
+		}
 		printf( '<tr><th>%s</th><td><strong>%s</strong></td></tr>', esc_html__( 'Status', 'seo-articles' ), esc_html( $status ) );
 		if ( $conn ) {
 			printf( '<tr><th>%s</th><td>%s</td></tr>', esc_html__( 'Last contact with the app', 'seo-articles' ), esc_html( self::ago( $state['last_ok_at'] ) ) );
@@ -193,7 +233,19 @@ final class SEOA_Admin {
 		echo '</tbody></table>';
 
 		$post = admin_url( 'admin-post.php' );
-		if ( $conn ) {
+		if ( $moved ) {
+			echo '<p>' . esc_html__( 'If this is a copy of your site (for example a staging site), click "Disconnect": only this copy forgets the connection, the original site stays connected. If the site really moved to this address, click "Connect again".', 'seo-articles' ) . '</p>';
+			echo '<form method="post" action="' . esc_url( $post ) . '" style="display:inline-block;margin-right:12px">';
+			wp_nonce_field( 'seoa_connect' );
+			echo '<input type="hidden" name="action" value="seoa_connect" />';
+			submit_button( __( 'Connect again', 'seo-articles' ), 'primary', 'submit', false );
+			echo '</form>';
+			echo '<form method="post" action="' . esc_url( $post ) . '" style="display:inline-block">';
+			wp_nonce_field( 'seoa_disconnect' );
+			echo '<input type="hidden" name="action" value="seoa_disconnect" />';
+			submit_button( __( 'Disconnect', 'seo-articles' ), 'delete', 'submit', false );
+			echo '</form>';
+		} elseif ( $conn ) {
 			printf(
 				'<p><a class="button button-primary" href="%s" target="_blank" rel="noopener">%s</a></p>',
 				esc_url( untrailingslashit( SEOA_APP_URL ) . '/app/sites/' . rawurlencode( $conn['site_id'] ) ),
@@ -268,6 +320,8 @@ final class SEOA_Admin {
 		$state = SEOA_Settings::state();
 		if ( ! $conn && 'revoked' === $state['status'] ) {
 			$text = __( 'SEO Articles: the connection with the app was ended. New articles will not be published.', 'seo-articles' );
+		} elseif ( $conn && SEOA_Settings::moved() ) {
+			$text = __( 'SEO Articles: the address of this site differs from the connected one. New articles will not be published here.', 'seo-articles' );
 		} elseif ( $conn && $state['last_error'] && $state['last_ok_at'] && time() - (int) $state['last_ok_at'] > 6 * HOUR_IN_SECONDS ) {
 			$text = __( 'SEO Articles: the plugin cannot reach the app. New articles will not be published.', 'seo-articles' );
 		} else {

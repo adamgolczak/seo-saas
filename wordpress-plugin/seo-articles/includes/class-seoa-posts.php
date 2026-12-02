@@ -12,6 +12,11 @@ final class SEOA_Posts {
 	const META_SCHEMA    = '_seoa_schema';
 	const META_SEO       = '_seoa_seo';
 	const META_MEDIA_ID  = '_seoa_media_id';
+	// The last command that wrote the post, the hash it left and its result,
+	// so a repeated command (lost ack) is acked again, not refused.
+	const META_CMD_ID     = '_seoa_cmd_id';
+	const META_CMD_HASH   = '_seoa_cmd_hash';
+	const META_CMD_RESULT = '_seoa_cmd_result';
 	const QUEUE          = 'seoa_change_queue';
 	const QUEUE_MAX      = 50;
 

@@ -10,7 +10,7 @@ final class SEOA_Settings {
 	const STATE      = 'seoa_state';
 	const INSTALL_ID = 'seoa_install_id';
 
-	/** Connection: site_id, secret, key_version, connected_at; or null. */
+	/** Connection: site_id, secret, key_version, home_url, connected_at; or null. */
 	public static function connection() {
 		$c = get_option( self::CONNECTION );
 		if ( ! is_array( $c ) || empty( $c['site_id'] ) || empty( $c['secret'] ) || empty( $c['key_version'] ) ) {
@@ -26,6 +26,7 @@ final class SEOA_Settings {
 				'site_id'      => $site_id,
 				'secret'       => $secret,
 				'key_version'  => (int) $key_version,
+				'home_url'     => home_url( '/' ),
 				'connected_at' => time(),
 			),
 			false
@@ -34,13 +35,70 @@ final class SEOA_Settings {
 			array(
 				'status'     => 'connected',
 				'last_error' => null,
+				'site_moved' => null,
 			)
 		);
 	}
 
 	public static function forget_connection( $status ) {
 		delete_option( self::CONNECTION );
-		self::update_state( array( 'status' => $status ) );
+		self::update_state(
+			array(
+				'status'     => $status,
+				'site_moved' => null,
+			)
+		);
+	}
+
+	/**
+	 * Connections made before 0.1.1 have no home_url: store it once the app
+	 * has accepted a pull from this address.
+	 */
+	public static function remember_home_url() {
+		$c = self::connection();
+		if ( $c && empty( $c['home_url'] ) ) {
+			$c['home_url'] = home_url( '/' );
+			update_option( self::CONNECTION, $c, false );
+		}
+	}
+
+	/**
+	 * Normalised home URL, like the app's home_url_key: host without "www.",
+	 * port unless default, path without trailing slash; no scheme, so http
+	 * and https are the same site.
+	 */
+	public static function url_key( $url ) {
+		$p = wp_parse_url( (string) $url );
+		if ( ! is_array( $p ) || empty( $p['host'] ) ) {
+			return '';
+		}
+		$host   = rtrim( preg_replace( '/^www\./', '', strtolower( $p['host'] ) ), '.' );
+		$scheme = isset( $p['scheme'] ) ? strtolower( $p['scheme'] ) : 'https';
+		$port   = isset( $p['port'] ) ? (int) $p['port'] : 0;
+		$port   = ( ! $port || ( 'http' === $scheme && 80 === $port ) || ( 'https' === $scheme && 443 === $port ) ) ? '' : ':' . $port;
+		$path   = isset( $p['path'] ) ? rawurldecode( $p['path'] ) : '';
+		$path   = function_exists( 'mb_strtolower' ) ? mb_strtolower( $path, 'UTF-8' ) : strtolower( $path );
+		return $host . $port . rtrim( $path, '/' );
+	}
+
+	/**
+	 * This WordPress is not at the address it was connected from: a staging
+	 * copy or migrated clone (it carries the live site's secret), or a moved
+	 * site. Such a copy must not pull: it would take the live site's
+	 * commands. Also true after the app answered `site_moved` for the
+	 * current address (until the address changes or "Check now").
+	 */
+	public static function moved() {
+		$c = self::connection();
+		if ( ! $c ) {
+			return false;
+		}
+		$now = self::url_key( home_url( '/' ) );
+		if ( ! empty( $c['home_url'] ) && self::url_key( $c['home_url'] ) !== $now ) {
+			return true;
+		}
+		$moved = self::state()['site_moved'];
+		return is_string( $moved ) && $moved === $now;
 	}
 
 	/** Random ID of this install, created once, sent with the connect exchange. */
@@ -53,7 +111,11 @@ final class SEOA_Settings {
 		return $id;
 	}
 
-	/** status (never | connected | disconnected | revoked), last_pull_at, last_ok_at, last_error, clock_offset. */
+	/**
+	 * status (never | connected | disconnected | revoked), last_pull_at,
+	 * last_ok_at, last_error, clock_offset, keep_mode, site_moved (the
+	 * address key the app answered `site_moved` for, or null).
+	 */
 	public static function state() {
 		$s = get_option( self::STATE );
 		return wp_parse_args(
@@ -65,6 +127,7 @@ final class SEOA_Settings {
 				'last_error'   => null,
 				'clock_offset' => 0,
 				'keep_mode'    => false,
+				'site_moved'   => null,
 			)
 		);
 	}

@@ -64,19 +64,43 @@ export async function applyCheckin(tx, siteId, rawEnv) {
     .where(eq(sites.id, siteId));
   if (before?.status === "stale") set.connectionStatus = "connected";
   await tx.update(sites).set(set).where(eq(sites.id, siteId));
-  if (before?.status === "stale") {
-    await tx
-      .update(incidents)
-      .set({ status: "resolved", resolvedAt: new Date() })
-      .where(
-        and(
-          eq(incidents.siteId, siteId),
-          eq(incidents.kind, "site_offline"),
-          eq(incidents.status, "open"),
-        ),
-      );
-  }
+  if (before?.status === "stale") await resolveSiteOffline(tx, siteId);
   return env;
+}
+
+/**
+ * Close the site's open `site_offline` incident: on a check-in after `stale`,
+ * on reconnect, disconnect and archive (M2 review #5). Only one can be open
+ * per site (`incidents_one_open`), so a stale one would hide the next outage.
+ */
+export async function resolveSiteOffline(tx, siteId) {
+  await tx
+    .update(incidents)
+    .set({ status: "resolved", resolvedAt: new Date() })
+    .where(
+      and(
+        eq(incidents.siteId, siteId),
+        eq(incidents.kind, "site_offline"),
+        eq(incidents.status, "open"),
+      ),
+    );
+}
+
+/**
+ * A pull from another address than the connected one (staging copy,
+ * migrated clone, moved domain): audit `site.url_mismatch`, at most once per
+ * hour per site.
+ */
+export async function noteUrlMismatch(site, reportedKey, db = getDb()) {
+  await db.execute(sql`
+    INSERT INTO audit_log (actor_kind, customer_id, site_id, action, data)
+    SELECT 'system', ${site.customerId}, ${site.id}, 'site.url_mismatch',
+           jsonb_build_object('home_url_key', ${site.homeUrlKey}::text, 'reported', ${reportedKey}::text)
+    WHERE NOT EXISTS (
+      SELECT 1 FROM audit_log
+      WHERE site_id = ${site.id} AND action = 'site.url_mismatch' AND at > now() - interval '1 hour'
+    )
+  `);
 }
 
 /**

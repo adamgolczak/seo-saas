@@ -88,6 +88,11 @@ final class SEOA_Runner {
 		if ( ! SEOA_Settings::connection() ) {
 			return new WP_Error( 'not_connected', 'Not connected.' );
 		}
+		if ( SEOA_Settings::moved() ) {
+			// A copy at another address must not take the live site's commands.
+			SEOA_Settings::update_state( array( 'last_error' => 'site_moved' ) );
+			return new WP_Error( 'site_moved', 'The site address differs from the connected one.' );
+		}
 		if ( ! self::lock() ) {
 			return new WP_Error( 'busy', 'Another pull is running.' );
 		}
@@ -118,8 +123,10 @@ final class SEOA_Runner {
 						'last_ok_at' => time(),
 						'last_error' => null,
 						'keep_mode'  => ! empty( $res['json']['keep_mode'] ),
+						'site_moved' => null,
 					)
 				);
+				SEOA_Settings::remember_home_url(); // the app accepted this address
 				if ( $reports ) {
 					SEOA_Posts::clear_reports( $reports );
 				}

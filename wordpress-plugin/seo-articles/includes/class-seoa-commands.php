@@ -14,12 +14,13 @@ final class SEOA_Commands {
 		$kind    = isset( $cmd['kind'] ) ? $cmd['kind'] : '';
 		$payload = isset( $cmd['payload'] ) && is_array( $cmd['payload'] ) ? $cmd['payload'] : array();
 		$expect  = isset( $cmd['expected'] ) && is_array( $cmd['expected'] ) ? $cmd['expected'] : null;
+		$cmd_id  = isset( $cmd['id'] ) && is_string( $cmd['id'] ) && preg_match( '/^[0-9a-f-]{36}$/', $cmd['id'] ) ? $cmd['id'] : '';
 		try {
 			switch ( $kind ) {
 				case 'upsert_post':
-					return self::upsert_post( $payload, $expect );
+					return self::upsert_post( $payload, $expect, $cmd_id );
 				case 'unpublish_post':
-					return self::unpublish_post( $payload, $expect );
+					return self::unpublish_post( $payload, $expect, $cmd_id );
 				case 'sync_request':
 					$r = SEOA_Sync::run();
 					return is_wp_error( $r ) ? self::fail( $r->get_error_code(), $r->get_error_message(), true ) : self::ok( array( 'synced' => $r ) );
@@ -71,13 +72,47 @@ final class SEOA_Commands {
 		return true;
 	}
 
-	private static function upsert_post( $p, $expect ) {
+	/**
+	 * M2 review #4: the same command came back (its ack was lost and the lease
+	 * expired) and the post is still as that command left it. Return the
+	 * result it got, so the app gets its ack, instead of refusing our own
+	 * push as a WordPress edit (`expected` still holds the hash from before).
+	 *
+	 * @return array|null the stored result, or null to run the command
+	 */
+	private static function repeated( $post, $cmd_id ) {
+		if ( ! $post || '' === $cmd_id || get_post_meta( $post->ID, SEOA_Posts::META_CMD_ID, true ) !== $cmd_id ) {
+			return null;
+		}
+		if ( get_post_meta( $post->ID, SEOA_Posts::META_CMD_HASH, true ) !== SEOA_Posts::content_hash( $post ) ) {
+			return null; // edited in WordPress since: changed_in_wp decides
+		}
+		$result = json_decode( (string) get_post_meta( $post->ID, SEOA_Posts::META_CMD_RESULT, true ), true );
+		return is_array( $result ) ? $result : null;
+	}
+
+	/** After a successful write: which command left the post in which state. */
+	private static function remember( $post_id, $cmd_id, $result ) {
+		if ( '' === $cmd_id ) {
+			return;
+		}
+		update_post_meta( $post_id, SEOA_Posts::META_CMD_ID, $cmd_id );
+		update_post_meta( $post_id, SEOA_Posts::META_CMD_HASH, $result['content_hash'] );
+		// update_post_meta() unslashes its value; keep the JSON's backslashes.
+		update_post_meta( $post_id, SEOA_Posts::META_CMD_RESULT, wp_slash( (string) wp_json_encode( $result ) ) );
+	}
+
+	private static function upsert_post( $p, $expect, $cmd_id = '' ) {
 		if ( ! self::valid_ref( isset( $p['ref'] ) ? $p['ref'] : null ) || empty( $p['post'] ) || ! is_array( $p['post'] ) ) {
 			return self::fail( 'bad_payload', 'ref or post missing', false );
 		}
 		$ref      = $p['ref'];
 		$in       = $p['post'];
 		$existing = SEOA_Posts::find_by_ref( $ref );
+		$again    = self::repeated( $existing, $cmd_id );
+		if ( $again ) {
+			return self::ok( $again );
+		}
 		if ( self::changed_in_wp( $existing, $expect ) ) {
 			return self::fail( 'changed_in_wp', 'The post was edited in WordPress; the change was reported.', false );
 		}
@@ -190,25 +225,29 @@ final class SEOA_Commands {
 				);
 			}
 		}
-		return self::ok(
-			self::post_result(
-				$post_id,
-				array(
-					'terms'          => $used,
-					'created_terms'  => $terms,
-					'featured_media' => $media_result,
-				)
+		$result = self::post_result(
+			$post_id,
+			array(
+				'terms'          => $used,
+				'created_terms'  => $terms,
+				'featured_media' => $media_result,
 			)
 		);
+		self::remember( $post_id, $cmd_id, $result );
+		return self::ok( $result );
 	}
 
-	private static function unpublish_post( $p, $expect ) {
+	private static function unpublish_post( $p, $expect, $cmd_id = '' ) {
 		if ( ! self::valid_ref( isset( $p['ref'] ) ? $p['ref'] : null ) ) {
 			return self::fail( 'bad_payload', 'ref missing', false );
 		}
 		$post = SEOA_Posts::find_by_ref( $p['ref'] );
 		if ( ! $post ) {
 			return self::ok( array( 'status' => 'missing' ) );
+		}
+		$again = self::repeated( $post, $cmd_id );
+		if ( $again ) {
+			return self::ok( $again );
 		}
 		if ( self::changed_in_wp( $post, $expect ) ) {
 			return self::fail( 'changed_in_wp', 'The post was edited in WordPress; the change was reported.', false );
@@ -227,7 +266,9 @@ final class SEOA_Commands {
 				return self::fail( 'update_failed', $r->get_error_message(), false );
 			}
 		}
-		return self::ok( self::post_result( $post->ID ) );
+		$result = self::post_result( $post->ID );
+		self::remember( $post->ID, $cmd_id, $result );
+		return self::ok( $result );
 	}
 
 	private static function post_result( $post_id, $extra = array() ) {

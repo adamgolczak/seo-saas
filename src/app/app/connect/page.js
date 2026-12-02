@@ -2,9 +2,17 @@ import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { Card, Notice, TextLink } from "@/components/ui.js";
 import { requireCustomer } from "@/lib/session.js";
-import { parseConnectRequest } from "@/lib/plugin/connect.js";
-import { findCustomerSiteByUrl, listCustomerSites } from "@/lib/sites.js";
+import { parseConnectRequest, returnTo } from "@/lib/plugin/connect.js";
+import { homeUrlKey } from "@/lib/plugin/url-key.js";
+import {
+  findCustomerSiteByUrl,
+  findOtherCustomerSiteByKey,
+  listCustomerSites,
+} from "@/lib/sites.js";
+import { logger } from "@/lib/logger.js";
 import { ConnectForm } from "@/components/app/connect-form.js";
+
+const log = logger.child({ mod: "connect" });
 
 export default async function ConnectPage({ searchParams }) {
   const t = await getTranslations("Common");
@@ -32,6 +40,23 @@ async function Connect({ searchParams }) {
       <Card title={t("title")}>
         <Notice tone="warn">{t("errors.noAccess")}</Notice>
         <TextLink href="/app/billing">{t("billing")}</TextLink>
+      </Card>
+    );
+  }
+  // D43: a URL another customer's site holds can't be connected here. The
+  // exchange checks it again; this is so the customer sees why.
+  const holder = await findOtherCustomerSiteByKey(homeUrlKey(req.siteUrl), customerId);
+  if (holder) {
+    log.info("connect refused: url taken", { customerId, heldBySite: holder.id });
+    return (
+      <Card title={t("title")}>
+        <Notice tone="error">{t("errors.urlTaken")}</Notice>
+        <a
+          href={returnTo(req.returnUrl, { state: req.state, error: "url_taken" })}
+          className="text-sm underline underline-offset-4"
+        >
+          {t("backToWordPress")}
+        </a>
       </Card>
     );
   }

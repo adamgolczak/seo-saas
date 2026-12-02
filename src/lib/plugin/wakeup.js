@@ -2,10 +2,11 @@
 // data-free ping to admin-ajax (the plugin schedules an immediate pull) and
 // hits wp-cron.php so due WP-Cron events run even on quiet sites.
 //
-// The URLs come from the plugin, so they are customer-controlled: only hosts
-// matching the site's verified home URL are called, and private addresses
-// are refused in production. The IP is checked inside the socket lookup, so
-// DNS rebinding can't swap it after the check.
+// The URLs come from the plugin, so they are customer-controlled: only
+// admin-ajax.php and wp-cron.php on the host of the site's verified home URL
+// are called, and private addresses are refused in production. The IP is
+// checked inside the socket lookup, so DNS rebinding can't swap it after the
+// check.
 import dns from "node:dns";
 import http from "node:http";
 import https from "node:https";
@@ -21,35 +22,44 @@ import { parseSiteUrl } from "./url-key.js";
 
 const TIMEOUT_MS = 10_000;
 
-/** Private, loopback, link-local, CGNAT, multicast or reserved address? */
+// Addresses the wake-up job must never call. BlockList also matches
+// IPv4-mapped IPv6 in any spelling (`::ffff:127.0.0.1`, `::ffff:7f00:1`)
+// against the IPv4 rules (M2 review #3).
+const BLOCKED = new net.BlockList();
+for (const [net4, prefix] of [
+  ["0.0.0.0", 8], // "this network"
+  ["10.0.0.0", 8], // private
+  ["100.64.0.0", 10], // CGNAT
+  ["127.0.0.0", 8], // loopback
+  ["169.254.0.0", 16], // link-local, cloud metadata
+  ["172.16.0.0", 12], // private
+  ["192.0.0.0", 24], // IETF protocol assignments
+  ["192.168.0.0", 16], // private
+  ["198.18.0.0", 15], // benchmarking
+  ["224.0.0.0", 3], // multicast, reserved, broadcast
+]) {
+  BLOCKED.addSubnet(net4, prefix, "ipv4");
+}
+for (const [net6, prefix] of [
+  ["::", 96], // unspecified, loopback, IPv4-compatible (`::7f00:1`)
+  ["fc00::", 7], // unique local
+  ["fe80::", 10], // link-local
+  ["ff00::", 8], // multicast
+  ["64:ff9b::", 96], // NAT64 (embeds any IPv4 address)
+  ["2002::", 16], // 6to4 (embeds any IPv4 address)
+]) {
+  BLOCKED.addSubnet(net6, prefix, "ipv6");
+}
+
+/** Private, loopback, link-local, CGNAT, multicast or reserved address? Non-IPs count as private. */
 export function isPrivateAddress(ip) {
-  const v4 = ip.startsWith("::ffff:") ? ip.slice(7) : ip;
-  if (net.isIPv4(v4)) {
-    const [a, b] = v4.split(".").map(Number);
-    return (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 198 && (b === 18 || b === 19)) ||
-      a >= 224
-    );
+  const family = net.isIP(ip);
+  if (!family) return true;
+  try {
+    return BLOCKED.check(ip, family === 6 ? "ipv6" : "ipv4");
+  } catch {
+    return true;
   }
-  const x = ip.toLowerCase();
-  return (
-    x === "::" ||
-    x === "::1" ||
-    x.startsWith("fc") ||
-    x.startsWith("fd") ||
-    x.startsWith("fe8") ||
-    x.startsWith("fe9") ||
-    x.startsWith("fea") ||
-    x.startsWith("feb") ||
-    x.startsWith("ff")
-  );
 }
 
 /** Host of a site URL without "www.", lower-case. */
@@ -62,6 +72,16 @@ export function hostAllowed(homeUrlKey, target) {
   const keyHost = homeUrlKey.split("/")[0];
   const host = bareHost(u) + (u.port ? `:${u.port}` : "");
   return host === keyHost;
+}
+
+/**
+ * May the wake-up job call this endpoint? Same host as the verified home URL
+ * and the WordPress file it should be (`admin-ajax.php` for the ping,
+ * `wp-cron.php` for cron), nothing else on that host.
+ */
+export function endpointAllowed(homeUrlKey, target, file) {
+  if (!hostAllowed(homeUrlKey, target)) return false;
+  return parseSiteUrl(target).pathname.endsWith(`/${file}`);
 }
 
 /**
@@ -147,7 +167,7 @@ export async function wakeSite(siteId, { pgbossJobId, db = getDb() } = {}) {
   const out = { ping: "skipped", cron: "skipped" };
 
   const ajax = site.wpEndpoints.ajax;
-  if (hostAllowed(site.homeUrlKey, ajax)) {
+  if (endpointAllowed(site.homeUrlKey, ajax, "admin-ajax.php")) {
     const body = "{}";
     const headers = signedHeaders({
       secret: decryptSecret(cred.secretCiphertext, cred.encKeyId),
@@ -169,7 +189,7 @@ export async function wakeSite(siteId, { pgbossJobId, db = getDb() } = {}) {
     );
   }
   const cron = site.wpEndpoints.cron;
-  if (hostAllowed(site.homeUrlKey, cron) && !site.wpEndpoints.cron_disabled) {
+  if (endpointAllowed(site.homeUrlKey, cron, "wp-cron.php") && !site.wpEndpoints.cron_disabled) {
     // Plain GET without `doing_wp_cron`: wp-cron.php then takes its own lock
     // and runs due events (a mismatched doing_wp_cron value runs nothing).
     out.cron = await call(meta, "wakeup.cron", () => guardedRequest(cron, { allowPrivate }));

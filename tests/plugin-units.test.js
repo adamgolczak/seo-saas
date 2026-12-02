@@ -4,9 +4,9 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { homeUrlKey, sameHost } from "@/lib/plugin/url-key.js";
+import { homeUrlKey, isIpHost, sameHost } from "@/lib/plugin/url-key.js";
 import { decryptSecret, encryptSecret, newSiteSecret, parseKeyring } from "@/lib/plugin/secrets.js";
-import { hostAllowed, isPrivateAddress } from "@/lib/plugin/wakeup.js";
+import { endpointAllowed, hostAllowed, isPrivateAddress } from "@/lib/plugin/wakeup.js";
 import { buildL10nPhp, buildMo, parsePo } from "@/lib/plugin/po.js";
 import { createZip } from "@/lib/zip.js";
 import { buildPostSchema } from "@/lib/jsonld.js";
@@ -60,19 +60,64 @@ describe("wake-up guards (SSRF)", () => {
     "192.168.1.1",
     "169.254.169.254",
     "100.64.0.1",
+    "0.0.0.0",
+    "192.0.0.8",
+    "198.18.0.1",
+    "224.0.0.1",
+    "255.255.255.255",
+    "::",
     "::1",
     "fd00::1",
+    "fe80::1",
+    "ff02::1",
+    // IPv4-mapped IPv6, dotted and hex (what `new URL` turns
+    // http://[::ffff:169.254.169.254]/ into) (M2 review #3)
     "::ffff:127.0.0.1",
+    "::ffff:7f00:1",
+    "::ffff:a9fe:a9fe",
+    "::ffff:c0a8:101",
+    // IPv4-compatible, NAT64 and 6to4 forms of private IPv4
+    "::7f00:1",
+    "64:ff9b::7f00:1",
+    "64:ff9b::a9fe:a9fe",
+    "2002:7f00:1::",
+    "not-an-ip",
   ])("%s is private", (ip) => expect(isPrivateAddress(ip)).toBe(true));
   it("public addresses are allowed", () => {
     expect(isPrivateAddress("93.184.216.34")).toBe(false);
+    expect(isPrivateAddress("8.8.8.8")).toBe(false);
     expect(isPrivateAddress("2a00:1450:4001::1")).toBe(false);
+    expect(isPrivateAddress("::ffff:5db8:d822")).toBe(false); // mapped 93.184.216.34
+  });
+  it("the hex form really is what a bracketed mapped URL becomes", () => {
+    const host = new URL("http://[::ffff:169.254.169.254]/").hostname;
+    expect(host).toBe("[::ffff:a9fe:a9fe]");
+    expect(isPrivateAddress(host.slice(1, -1))).toBe(true);
   });
   it("only calls the site's own host", () => {
     expect(hostAllowed("firma.pl", "https://www.firma.pl/wp-admin/admin-ajax.php")).toBe(true);
     expect(hostAllowed("firma.pl/blog", "https://firma.pl/blog/wp-cron.php")).toBe(true);
     expect(hostAllowed("firma.pl", "http://169.254.169.254/latest")).toBe(false);
     expect(hostAllowed("localhost:8080", "http://localhost:8080/wp-cron.php")).toBe(true);
+  });
+  it("only calls admin-ajax.php and wp-cron.php there", () => {
+    const ajax = (u) => endpointAllowed("firma.pl", u, "admin-ajax.php");
+    const cron = (u) => endpointAllowed("firma.pl", u, "wp-cron.php");
+    expect(ajax("https://firma.pl/wp-admin/admin-ajax.php")).toBe(true);
+    expect(cron("https://www.firma.pl/wp-cron.php")).toBe(true);
+    expect(cron("https://firma.pl/blog/wp-cron.php?x=1")).toBe(true);
+    expect(ajax("https://firma.pl/wp-json/wp/v2/users")).toBe(false);
+    expect(ajax("https://firma.pl/admin-ajax.php.html")).toBe(false);
+    expect(ajax("https://firma.pl/xadmin-ajax.php")).toBe(false);
+    expect(cron("https://firma.pl/wp-admin/admin-ajax.php")).toBe(false);
+    expect(cron("https://evil.pl/wp-cron.php")).toBe(false);
+  });
+  it("tells IP-address hosts from domains", () => {
+    expect(isIpHost("http://93.184.216.34/")).toBe(true);
+    expect(isIpHost("http://[::ffff:7f00:1]:8080/")).toBe(true);
+    expect(isIpHost("firma.pl")).toBe(false);
+    expect(isIpHost("http://localhost:8080")).toBe(false);
+    expect(isIpHost("not a url")).toBe(false);
   });
 });
 
@@ -179,6 +224,9 @@ describe("guardedRequest", () => {
       ).rejects.toThrow(/private/);
       await expect(
         guardedRequest(`http://127.0.0.1:${port}/`, { allowPrivate: false }),
+      ).rejects.toThrow(/private/);
+      await expect(
+        guardedRequest(`http://[::ffff:127.0.0.1]:${port}/`, { allowPrivate: false }),
       ).rejects.toThrow(/private/);
     } finally {
       server.close();

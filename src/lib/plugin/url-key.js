@@ -2,6 +2,7 @@
 // without "www.", port when not the default, plus path without trailing
 // slash. Scheme is dropped, so http and https are the same site, while
 // firma.pl and firma.pl/blog are different sites.
+import net from "node:net";
 
 /** Parse a URL a customer or plugin gave us; adds https:// when missing. Null if invalid. */
 export function parseSiteUrl(input) {
@@ -31,6 +32,17 @@ export function homeUrlKey(input) {
   let path = decodeURIComponentSafe(url.pathname).replace(/\/+$/, "").toLowerCase();
   if (path === "/") path = "";
   return `${host}${port}${path}`;
+}
+
+/**
+ * Is the URL's host an IP address (not a domain)? Such site URLs are refused
+ * in production (M2 review #3): a real WordPress has a domain, and an IP
+ * literal is the easy way to point the wake-up job at private addresses.
+ */
+export function isIpHost(input) {
+  const url = input instanceof URL ? input : parseSiteUrl(input);
+  if (!url) return false;
+  return net.isIP(url.hostname.replace(/^\[|\]$/g, "")) !== 0;
 }
 
 /** Same host (ignoring "www." and case) and port. Used to validate return URLs. */

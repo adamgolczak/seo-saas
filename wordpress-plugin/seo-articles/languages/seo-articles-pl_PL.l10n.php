@@ -44,5 +44,12 @@ return array(
 		'Content calendar and articles in the app' => 'Kalendarz treści i artykuły w aplikacji',
 		'SEO Articles: the connection with the app was ended. New articles will not be published.' => 'Artykuły SEO: połączenie z aplikacją zostało zakończone. Nowe artykuły nie będą publikowane.',
 		'SEO Articles: the plugin cannot reach the app. New articles will not be published.' => 'Artykuły SEO: wtyczka nie może połączyć się z aplikacją. Nowe artykuły nie będą publikowane.',
+		'This site is connected to another account in the app. Contact us.' => 'Ta strona jest połączona z innym kontem w aplikacji. Skontaktuj się z nami.',
+		'The site address is an IP address. Set an address with a domain in Settings → General and connect again.' => 'Adres strony jest adresem IP. Ustaw adres z domeną w Ustawienia → Ogólne i połącz ponownie.',
+		'The address of this site differs from the connected one. If the site moved, connect it again.' => 'Adres tej strony różni się od połączonego. Jeśli strona się przeniosła, połącz ją ponownie.',
+		'Paused: the site address changed' => 'Wstrzymane: zmienił się adres strony',
+		'If this is a copy of your site (for example a staging site), click "Disconnect": only this copy forgets the connection, the original site stays connected. If the site really moved to this address, click "Connect again".' => 'Jeśli to kopia Twojej strony (np. wersja testowa), kliknij „Rozłącz”: połączenie zniknie tylko z tej kopii, a oryginalna strona pozostanie połączona. Jeśli strona naprawdę przeniosła się pod ten adres, kliknij „Połącz ponownie”.',
+		'Connect again' => 'Połącz ponownie',
+		'SEO Articles: the address of this site differs from the connected one. New articles will not be published here.' => 'Artykuły SEO: adres tej strony różni się od połączonego. Nowe artykuły nie będą tu publikowane.',
 	),
 );

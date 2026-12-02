@@ -118,7 +118,17 @@
     "pastDue": "zaległa płatność",
     "saved": "Zapisano.",
     "invalidDate": "Podaj datę w przyszłości.",
-    "empty": "Brak klientów."
+    "empty": "Brak klientów.",
+    "sitesTitle": "Strony",
+    "sitesEmpty": "Brak stron.",
+    "site": "Strona",
+    "connection": "Połączenie",
+    "lastCheckin": "Ostatni kontakt",
+    "archive": "Archiwizuj",
+    "archiveReason": "Powód (opcjonalnie)",
+    "archiveConfirm": "Zarchiwizować stronę {url}? Klucz wtyczki zostanie unieważniony, a adres zwolniony dla innego konta. Dane strony zostaną w bazie.",
+    "archived": "Zarchiwizowano.",
+    "archiveFailed": "Nie udało się zarchiwizować (strona nie istnieje albo już jest w archiwum)."
   },
   "Emails": {
     "VerifyEmail": {
@@ -229,8 +239,11 @@
       "returnHost": "Adres powrotu nie należy do tej strony. Ze względów bezpieczeństwa połączenie zostało przerwane.",
       "noAccess": "Aby podłączyć stronę, potrzebujesz aktywnej subskrypcji.",
       "siteLimit": "Osiągnięto limit stron w Twoim planie.",
-      "generic": "Coś poszło nie tak. Spróbuj ponownie."
-    }
+      "generic": "Coś poszło nie tak. Spróbuj ponownie.",
+      "urlTaken": "Ta strona jest połączona z innym kontem. Skontaktuj się z nami.",
+      "ipHost": "Adres strony w WordPressie jest adresem IP. Ustaw adres z domeną (Ustawienia → Ogólne) i kliknij „Połącz” jeszcze raz."
+    },
+    "backToWordPress": "Wróć do WordPressa"
   },
   "TestPost": {
     "title": "Testowy wpis z aplikacji Artykuły SEO",

@@ -1,6 +1,6 @@
 // Sites (SCHEMA.md §3): creation with the plan's site limit, lookups scoped
-// to a customer, and disconnecting from the app side.
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+// to a customer, disconnecting from the app side and archiving.
+import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { getDb } from "../db/index.js";
 import {
   auditLog,
@@ -13,7 +13,9 @@ import {
   wpTerms,
   wpUsers,
 } from "../db/schema/index.js";
-import { homeUrlKey, parseSiteUrl } from "./plugin/url-key.js";
+import { getConfig } from "./config.js";
+import { resolveSiteOffline } from "./plugin/checkin.js";
+import { homeUrlKey, isIpHost, parseSiteUrl } from "./plugin/url-key.js";
 
 export class SiteLimitError extends Error {
   constructor(max) {
@@ -31,11 +33,17 @@ export function defaultSiteName(url) {
 /**
  * Create a site for a customer. The plan's max_sites is enforced after
  * locking the customer row, so two quick creations can't both pass (R27).
- * Archived sites don't count.
+ * Archived sites don't count. IP-address URLs only where private site URLs
+ * are allowed (local development).
  */
-export async function createSite({ customerId, url, name, userId = null }, db = getDb()) {
+export async function createSite(
+  { customerId, url, name, userId = null, allowIpHost = getConfig().allowPrivateSiteUrls },
+  db = getDb(),
+) {
   const parsed = parseSiteUrl(url);
-  if (!parsed) throw Object.assign(new Error("invalid site url"), { code: "invalid_url" });
+  if (!parsed || (!allowIpHost && isIpHost(parsed))) {
+    throw Object.assign(new Error("invalid site url"), { code: "invalid_url" });
+  }
   return db.transaction(async (tx) => {
     await tx
       .select({ id: customers.id })
@@ -101,6 +109,82 @@ export async function findCustomerSiteByUrl(customerId, url, db = getDb()) {
 }
 
 /**
+ * A non-archived site of another customer that holds this home URL key
+ * (any connection status), or null. Such a URL can't be connected (D43):
+ * Adam checks who really owns it and archives the old row in /admin.
+ */
+export async function findOtherCustomerSiteByKey(key, customerId, db = getDb()) {
+  if (!key) return null;
+  const [row] = await db
+    .select({ id: sites.id, customerId: sites.customerId })
+    .from(sites)
+    .where(
+      and(eq(sites.homeUrlKey, key), ne(sites.customerId, customerId), isNull(sites.archivedAt)),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
+/**
+ * Archive a site inside the caller's transaction (row already locked):
+ * revoke its key, mark it archived and disconnected, close its
+ * `site_offline` incident and write the audit row. Its data stays.
+ */
+export async function archiveSiteInTx(tx, site, { actorKind, actorUserId = null, action, data }) {
+  await tx
+    .update(siteCredentials)
+    .set({ revokedAt: new Date() })
+    .where(and(eq(siteCredentials.siteId, site.id), isNull(siteCredentials.revokedAt)));
+  await tx
+    .update(sites)
+    .set({ status: "archived", connectionStatus: "disconnected", archivedAt: new Date() })
+    .where(eq(sites.id, site.id));
+  await resolveSiteOffline(tx, site.id);
+  await tx.insert(auditLog).values({
+    actorKind,
+    actorUserId,
+    customerId: site.customerId,
+    siteId: site.id,
+    action,
+    data: { before: { status: site.status, connection_status: site.connectionStatus }, ...data },
+  });
+}
+
+/**
+ * Admin "Archiwizuj stronę" (D43): frees the URL for its real owner after
+ * Adam has checked who that is. Returns the site as it was, or null when it
+ * doesn't exist or is already archived.
+ */
+export async function archiveSite({ siteId, adminUserId, reason = null }, db = getDb()) {
+  return db.transaction(async (tx) => {
+    const [site] = await tx.select().from(sites).where(eq(sites.id, siteId)).for("update");
+    if (!site || site.archivedAt) return null;
+    await archiveSiteInTx(tx, site, {
+      actorKind: "admin",
+      actorUserId: adminUserId,
+      action: "site.archived",
+      data: { reason, home_url_key: site.homeUrlKey },
+    });
+    return site;
+  });
+}
+
+/** Non-archived sites of all customers, for /admin. */
+export async function listSitesForAdmin(db = getDb()) {
+  const rows = await db.execute(sql`
+    SELECT s.id, s.url, s.home_url_key, s.name, s.connection_status, s.last_checkin_at,
+           s.created_at, c.name AS customer_name, u.email AS owner_email
+    FROM sites s
+    JOIN customers c ON c.id = s.customer_id
+    LEFT JOIN customer_members m ON m.customer_id = c.id AND m.role = 'owner'
+    LEFT JOIN auth_users u ON u.id = m.user_id
+    WHERE s.archived_at IS NULL
+    ORDER BY coalesce(s.home_url_key, s.url), s.created_at
+  `);
+  return rows.rows;
+}
+
+/**
  * Disconnect from the app: revoke the credential and mark the site
  * disconnected. The plugin learns it on its next request (signed
  * `key_revoked` answer). Reconnecting goes through the connect flow again.
@@ -117,6 +201,7 @@ export async function disconnectSite(
       .set({ revokedAt: new Date() })
       .where(and(eq(siteCredentials.siteId, siteId), isNull(siteCredentials.revokedAt)));
     await tx.update(sites).set({ connectionStatus: "disconnected" }).where(eq(sites.id, siteId));
+    await resolveSiteOffline(tx, siteId);
     await tx.insert(auditLog).values({
       actorKind,
       actorUserId,

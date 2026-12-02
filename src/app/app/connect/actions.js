@@ -2,7 +2,8 @@
 import { redirect } from "next/navigation";
 import { requireCustomer } from "@/lib/session.js";
 import { createConnectCode, parseConnectRequest, returnTo } from "@/lib/plugin/connect.js";
-import { createSite, findCustomerSiteByUrl } from "@/lib/sites.js";
+import { homeUrlKey } from "@/lib/plugin/url-key.js";
+import { createSite, findCustomerSiteByUrl, findOtherCustomerSiteByKey } from "@/lib/sites.js";
 import { logger } from "@/lib/logger.js";
 
 const log = logger.child({ mod: "connect" });
@@ -16,12 +17,19 @@ export async function confirmConnectAction(_prev, formData) {
   }
   const { user, customerId, access } = await requireCustomer();
   if (!access?.hasAccess) return { ok: false, error: "noAccess" };
+  // D43: no code (and no new site row) for a URL another customer holds.
+  const holder = await findOtherCustomerSiteByKey(homeUrlKey(req.siteUrl), customerId);
+  if (holder) {
+    log.info("connect refused: url taken", { customerId, heldBySite: holder.id });
+    return { ok: false, error: "urlTaken" };
+  }
   let site = await findCustomerSiteByUrl(customerId, req.siteUrl);
   if (!site) {
     try {
       site = await createSite({ customerId, url: req.siteUrl, userId: user.id });
     } catch (err) {
       if (err.code === "site_limit") return { ok: false, error: "siteLimit" };
+      if (err.code === "invalid_url") return { ok: false, error: "invalid" };
       throw err;
     }
   }

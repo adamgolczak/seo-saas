@@ -123,3 +123,24 @@ msgstr "Artykuły SEO: połączenie z aplikacją zostało zakończone. Nowe arty
 
 msgid "SEO Articles: the plugin cannot reach the app. New articles will not be published."
 msgstr "Artykuły SEO: wtyczka nie może połączyć się z aplikacją. Nowe artykuły nie będą publikowane."
+
+msgid "This site is connected to another account in the app. Contact us."
+msgstr "Ta strona jest połączona z innym kontem w aplikacji. Skontaktuj się z nami."
+
+msgid "The site address is an IP address. Set an address with a domain in Settings → General and connect again."
+msgstr "Adres strony jest adresem IP. Ustaw adres z domeną w Ustawienia → Ogólne i połącz ponownie."
+
+msgid "The address of this site differs from the connected one. If the site moved, connect it again."
+msgstr "Adres tej strony różni się od połączonego. Jeśli strona się przeniosła, połącz ją ponownie."
+
+msgid "Paused: the site address changed"
+msgstr "Wstrzymane: zmienił się adres strony"
+
+msgid "If this is a copy of your site (for example a staging site), click \"Disconnect\": only this copy forgets the connection, the original site stays connected. If the site really moved to this address, click \"Connect again\"."
+msgstr "Jeśli to kopia Twojej strony (np. wersja testowa), kliknij „Rozłącz”: połączenie zniknie tylko z tej kopii, a oryginalna strona pozostanie połączona. Jeśli strona naprawdę przeniosła się pod ten adres, kliknij „Połącz ponownie”."
+
+msgid "Connect again"
+msgstr "Połącz ponownie"
+
+msgid "SEO Articles: the address of this site differs from the connected one. New articles will not be published here."
+msgstr "Artykuły SEO: adres tej strony różni się od połączonego. Nowe artykuły nie będą tu publikowane."
