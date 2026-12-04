@@ -262,7 +262,12 @@ export const siteAuthors = pgTable(
     siteId: uuid("site_id")
       .notNull()
       .references(() => sites.id, { onDelete: "restrict" }),
-    wpUserId: bigint("wp_user_id", { mode: "number" }).notNull(),
+    // NULL while the app is creating the WordPress account (D47).
+    wpUserId: bigint("wp_user_id", { mode: "number" }),
+    // `ok` (linked to a WordPress user), `creating` (upsert_author queued),
+    // `failed` (WordPress refused it; wp_error says why).
+    wpState: text("wp_state").notNull().default("ok"),
+    wpError: text("wp_error"),
     name: text("name").notNull(),
     roleText: text("role_text"),
     expertise: text("expertise")
@@ -287,6 +292,12 @@ export const siteAuthors = pgTable(
       columns: [t.siteId, t.wpUserId],
       foreignColumns: [wpUsers.siteId, wpUsers.wpUserId],
     }),
+    inCheck("site_authors_wp_state_check", t.wpState, ["ok", "creating", "failed"]),
+    check("site_authors_linked_check", sql`(${t.wpState} = 'ok') = (${t.wpUserId} IS NOT NULL)`),
+    check(
+      "site_authors_default_linked_check",
+      sql`NOT ${t.isDefault} OR ${t.wpUserId} IS NOT NULL`,
+    ),
     inCheck("site_authors_expertise_source_check", t.expertiseSource, ["ai", "customer"]),
     inCheck("site_authors_style_source_check", t.styleSource, ["ai", "customer"]),
   ],

@@ -7,6 +7,7 @@ import {
   addAuthorAction,
   adminAddSiteAction,
   approveBriefAction,
+  createAuthorAction,
   saveGuidelinesAction,
   startBriefAction,
   updateAuthorAction,
@@ -128,6 +129,19 @@ export function AuthorForm({ siteId, author }) {
         />
         <span className="text-muted text-xs">{t("expertiseHint")}</span>
       </label>
+      {author.wpUserId ? (
+        <label className="grid gap-1 text-sm">
+          <span className="font-medium">{t("bio")}</span>
+          <textarea
+            name="bio"
+            className={input}
+            rows={3}
+            maxLength={2000}
+            defaultValue={author.wpBio ?? ""}
+          />
+          <span className="text-muted text-xs">{t("bioHint")}</span>
+        </label>
+      ) : null}
       <label className="grid gap-1 text-sm">
         <span className="font-medium">{t("style")}</span>
         <textarea
@@ -142,19 +156,31 @@ export function AuthorForm({ siteId, author }) {
         <button name="intent" value="save" className={primary} disabled={pending}>
           {t("save")}
         </button>
-        {author.active && !author.isDefault ? (
+        {author.wpUserId && author.active && !author.isDefault ? (
           <button name="intent" value="default" className={linkButton} disabled={pending}>
             {t("makeDefault")}
           </button>
         ) : null}
-        <button
-          name="intent"
-          value={author.active ? "deactivate" : "activate"}
-          className={linkButton}
-          disabled={pending}
-        >
-          {author.active ? t("deactivate") : t("activate")}
-        </button>
+        {author.wpUserId ? (
+          <button
+            name="intent"
+            value={author.active ? "deactivate" : "activate"}
+            className={linkButton}
+            disabled={pending}
+          >
+            {author.active ? t("deactivate") : t("activate")}
+          </button>
+        ) : null}
+        {author.wpState === "failed" ? (
+          <button
+            name="intent"
+            value="remove"
+            className={`${linkButton} text-red-700 dark:text-red-300`}
+            disabled={pending}
+          >
+            {t("remove")}
+          </button>
+        ) : null}
         <AuthorResult state={state} />
       </div>
     </form>
@@ -191,6 +217,50 @@ export function AdminAddSiteForm() {
       {state?.error ? (
         <span className="text-sm text-red-600">{t(`errors.${state.error}`)}</span>
       ) : null}
+    </form>
+  );
+}
+
+/** "Dodaj nowego autora": the plugin creates the WordPress account (D47). */
+export function NewAuthorForm({ siteId }) {
+  const t = useTranslations("Authors");
+  const [state, action, pending] = useActionState(createAuthorAction, null);
+  return (
+    <form action={action} className="grid gap-3" key={state?.ok ? "done" : "form"}>
+      <input type="hidden" name="siteId" value={siteId} />
+      <label className="grid gap-1 text-sm">
+        <span className="font-medium">{t("new.name")}</span>
+        <input name="name" className={input} required minLength={2} maxLength={120} />
+      </label>
+      <label className="grid gap-1 text-sm">
+        <span className="font-medium">{t("role")}</span>
+        <input name="roleText" className={input} maxLength={250} />
+      </label>
+      <label className="grid gap-1 text-sm">
+        <span className="font-medium">{t("expertise")}</span>
+        <textarea name="expertise" className={input} rows={3} />
+        <span className="text-muted text-xs">{t("expertiseHint")}</span>
+      </label>
+      <label className="grid gap-1 text-sm">
+        <span className="font-medium">{t("bio")}</span>
+        <textarea name="bio" className={input} rows={3} maxLength={2000} />
+        <span className="text-muted text-xs">{t("bioHint")}</span>
+      </label>
+      <label className="grid gap-1 text-sm">
+        <span className="font-medium">{t("new.email")}</span>
+        <input name="email" type="email" className={input} maxLength={254} />
+        <span className="text-muted text-xs">{t("new.emailHint")}</span>
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <button className={primary} disabled={pending}>
+          {t("new.submit")}
+        </button>
+        {state?.ok ? (
+          <span className="text-sm text-green-700 dark:text-green-400">{t("new.queued")}</span>
+        ) : (
+          <AuthorResult state={state} />
+        )}
+      </div>
     </form>
   );
 }

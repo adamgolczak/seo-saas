@@ -4,7 +4,12 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { TextLink } from "@/components/ui.js";
-import { AddAuthorButton, AuthorForm } from "@/components/app/brief-forms.js";
+import {
+  AddAuthorButton,
+  AuthorForm,
+  AutoRefresh,
+  NewAuthorForm,
+} from "@/components/app/brief-forms.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { getLatestVersion, listAuthorCandidates, listSiteAuthors } from "@/lib/brief/runs.js";
@@ -34,12 +39,16 @@ async function Authors({ params }) {
     getLatestVersion(site.id),
   ]);
   const skipped = version?.content?.skipped_users ?? [];
+  const connected = site.connectionStatus === "connected" || site.connectionStatus === "stale";
+  const wpError = (code) =>
+    t.has(`wpErrors.${code}`) ? t(`wpErrors.${code}`) : t("wpErrors.other", { code });
 
   return (
     <>
       <p>
         <TextLink href={`/app/sites/${site.id}/brief`}>{t("back")}</TextLink>
       </p>
+      <AutoRefresh active={authors.some((a) => a.wpState === "creating")} />
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       <p>{t("lead")}</p>
 
@@ -59,12 +68,33 @@ async function Authors({ params }) {
               </span>
             ) : null}
           </div>
+          {a.wpState === "creating" ? <p className="text-sm">{t("creating")}</p> : null}
+          {a.wpState === "failed" ? (
+            <p className="text-sm text-red-700 dark:text-red-300">
+              {t("failed", { reason: wpError(a.wpError) })}
+            </p>
+          ) : null}
+          {a.wpState === "ok" && a.wpError ? (
+            <p className="text-sm text-red-700 dark:text-red-300">{t("bioFailed")}</p>
+          ) : null}
           {a.expertiseSource === "ai" ? (
             <p className="text-sm text-amber-800 dark:text-amber-200">{t("aiFilled")}</p>
           ) : null}
           <AuthorForm siteId={site.id} author={a} />
         </section>
       ))}
+
+      <section className={box}>
+        <h2 className="text-lg font-semibold">{t("new.title")}</h2>
+        {connected ? (
+          <>
+            <p className="text-muted text-sm">{t("new.lead")}</p>
+            <NewAuthorForm siteId={site.id} />
+          </>
+        ) : (
+          <p className="text-muted text-sm">{t("new.connectFirst")}</p>
+        )}
+      </section>
 
       {candidates.length ? (
         <section className={box}>

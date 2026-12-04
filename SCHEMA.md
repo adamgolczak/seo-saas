@@ -264,7 +264,10 @@ Only fields we use; no email addresses **[C17]**.
 
 ### `site_authors` [B9]
 App-owned; the brief's `authors` array is rendered from it.
-- `id`, `site_id`, `wp_user_id` (→ `wp_users (site_id, wp_user_id)`)
+- `id`, `site_id`, `wp_user_id NULL` (→ `wp_users (site_id, wp_user_id)`;
+  NULL while the app is creating the WordPress account, D47)
+- `wp_state`: `ok` | `creating` | `failed` (`ok` exactly when linked),
+  `wp_error NULL` (plugin error code); only linked authors can be default
 - `name`, `role_text`, `expertise text[]`, `style_notes`
 - `expertise_source`, `style_source`: `ai` | `customer` (AI only fills
   fields still at `ai`)

@@ -12,10 +12,12 @@ import {
   incidents,
   media,
   outboxCommands,
+  siteAuthors,
   sites,
   wpChangeReports,
   wpPosts,
   wpTerms,
+  wpUsers,
 } from "../../db/schema/index.js";
 
 export const LEASE_SECONDS = 10 * 60;
@@ -192,6 +194,7 @@ async function failCommand(tx, cmd, error, { incident = true } = {}) {
     .update(outboxCommands)
     .set({ status: "failed", error: String(error).slice(0, 2000) })
     .where(eq(outboxCommands.id, cmd.id));
+  if (cmd.kind === "upsert_author") await authorCommandFailed(tx, cmd, error);
   if (incident && POST_KINDS.includes(cmd.kind)) {
     const [site] = await tx
       .select({ customerId: sites.customerId })
@@ -252,6 +255,96 @@ export const ackSchema = z.object({
     .optional(),
 });
 
+// ---------------------------------------------------------------------------
+// Author accounts (D47): `upsert_author` creates an Author user in WordPress
+// or updates an existing user's bio. The e-mail the customer typed is only
+// needed by WordPress: it's removed from the stored command once done [C17].
+
+const authorResultSchema = z.object({
+  wp_user_id: z.number().int().positive(),
+  display_name: z.string().min(1).max(250),
+  roles: z.array(z.string().max(60)).max(20),
+  bio: z.string().max(5000).nullish(),
+  profile_url: z.string().max(2000).nullish(),
+});
+
+async function scrubAuthorEmail(tx, cmd) {
+  if (cmd.payload?.email === undefined) return;
+  await tx
+    .update(outboxCommands)
+    .set({ payload: sql`${outboxCommands.payload} - 'email'` })
+    .where(eq(outboxCommands.id, cmd.id));
+}
+
+async function applyAuthorAck(tx, siteId, cmd, result) {
+  await scrubAuthorEmail(tx, cmd);
+  const parsed = authorResultSchema.safeParse(result);
+  const ref = cmd.payload?.ref;
+  if (!parsed.success) {
+    await authorCommandFailed(tx, cmd, "bad_result");
+    return;
+  }
+  const r = parsed.data;
+  await tx
+    .insert(wpUsers)
+    .values({
+      siteId,
+      wpUserId: r.wp_user_id,
+      displayName: r.display_name,
+      roles: r.roles,
+      bio: r.bio || null,
+      profileUrl: r.profile_url || null,
+    })
+    .onConflictDoUpdate({
+      target: [wpUsers.siteId, wpUsers.wpUserId],
+      set: {
+        displayName: r.display_name,
+        roles: r.roles,
+        bio: r.bio || null,
+        profileUrl: r.profile_url || null,
+        removedAt: null,
+        syncedAt: new Date(),
+      },
+    });
+  if (cmd.payload?.wp_user_id) return; // bio update of a linked author
+  const [taken] = await tx
+    .select({ id: siteAuthors.id })
+    .from(siteAuthors)
+    .where(and(eq(siteAuthors.siteId, siteId), eq(siteAuthors.wpUserId, r.wp_user_id)));
+  if (taken && taken.id !== ref) {
+    // Already an author (e.g. added from the sync meanwhile): drop the duplicate.
+    await tx
+      .delete(siteAuthors)
+      .where(and(eq(siteAuthors.id, ref), eq(siteAuthors.siteId, siteId)));
+    return;
+  }
+  await tx
+    .update(siteAuthors)
+    .set({
+      wpUserId: r.wp_user_id,
+      wpState: "ok",
+      wpError: null,
+      name: r.display_name,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(siteAuthors.id, ref), eq(siteAuthors.siteId, siteId)));
+}
+
+async function authorCommandFailed(tx, cmd, error) {
+  await scrubAuthorEmail(tx, cmd);
+  const ref = cmd.payload?.ref;
+  if (!ref) return;
+  const code = String(error).split(":")[0].slice(0, 200);
+  if (cmd.payload?.wp_user_id) {
+    await tx.update(siteAuthors).set({ wpError: code }).where(eq(siteAuthors.id, ref));
+    return;
+  }
+  await tx
+    .update(siteAuthors)
+    .set({ wpState: "failed", wpError: code })
+    .where(and(eq(siteAuthors.id, ref), eq(siteAuthors.wpState, "creating")));
+}
+
 /** GMT time string from WordPress ("2026-12-02 10:00:00" or ISO) to a Date, or null. */
 export function wpGmtToDate(value) {
   if (!value || typeof value !== "string" || value.startsWith("0000")) return null;
@@ -305,6 +398,7 @@ export async function ackCommand(siteId, rawAck, db = getDb()) {
       await tx.update(sites).set({ lastSyncedAt: new Date() }).where(eq(sites.id, siteId));
     }
     if (POST_KINDS.includes(cmd.kind)) await applyPostAck(tx, siteId, cmd, result);
+    if (cmd.kind === "upsert_author") await applyAuthorAck(tx, siteId, cmd, result);
     return { status: "acked" };
   });
 }

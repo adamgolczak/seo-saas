@@ -43,6 +43,13 @@
       "when": 1796349470223,
       "tag": "0005_wp_posts_author",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796349817228,
+      "tag": "0006_author_accounts",
+      "breakpoints": true
     }
   ]
 }

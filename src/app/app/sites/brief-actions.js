@@ -9,6 +9,8 @@ import {
   BriefError,
   addAuthor,
   approveVersion,
+  createAuthor,
+  removeFailedAuthor,
   saveCustomerField,
   saveGuidelines,
   setDefaultAuthor,
@@ -110,6 +112,7 @@ export async function updateAuthorAction(_prev, formData) {
   const intent = String(formData.get("intent") ?? "save");
   try {
     if (intent === "default") await setDefaultAuthor({ siteId: site.id, authorId });
+    else if (intent === "remove") await removeFailedAuthor({ siteId: site.id, authorId });
     else if (intent === "deactivate" || intent === "activate") {
       await updateAuthor({ siteId: site.id, authorId, active: intent === "activate" });
     } else {
@@ -119,6 +122,8 @@ export async function updateAuthorAction(_prev, formData) {
         roleText: String(formData.get("roleText") ?? ""),
         expertise: lines(formData.get("expertise")),
         styleNotes: String(formData.get("styleNotes") ?? ""),
+        // Only linked authors show the bio field.
+        bio: formData.has("bio") ? String(formData.get("bio")) : undefined,
       });
     }
   } catch (err) {
@@ -126,6 +131,26 @@ export async function updateAuthorAction(_prev, formData) {
   }
   refresh();
   return { ok: true, message: "saved" };
+}
+
+/** New author: the plugin creates the WordPress account (D47). */
+export async function createAuthorAction(_prev, formData) {
+  const { user, site } = await ownSite(formData);
+  try {
+    await createAuthor({
+      siteId: site.id,
+      userId: user.id,
+      name: String(formData.get("name") ?? ""),
+      email: String(formData.get("email") ?? ""),
+      roleText: String(formData.get("roleText") ?? ""),
+      expertise: lines(formData.get("expertise")),
+      bio: String(formData.get("bio") ?? ""),
+    });
+  } catch (err) {
+    return fail(err, "createAuthor");
+  }
+  refresh();
+  return { ok: true, message: "queued" };
 }
 
 export async function addAuthorAction(_prev, formData) {

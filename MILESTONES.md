@@ -393,6 +393,11 @@ on Haiku 5.5, around $1 in total).
 - [x] Tests: brief merging (customer values always win) (`tests/brief-merge.test.js`,
       `tests/db/brief-runs.test.js`, `tests/crawl.test.js`, `tests/brief-i18n.test.js`)
 - [x] Prompt edit approved (D46): one `guidelines` row in `brief-schema.md`
+- [x] Post authors in the sync (plugin 0.1.2) and each user's post titles in
+      the brief input; no role filter in the app (custom roles allowed)
+- [x] New authors created in WordPress from the app (D47): `upsert_author`
+      command, optional e-mail (placeholder `@autor.invalid`), customer-typed
+      bio written to WordPress (`tests/db/author-accounts.test.js`)
 
 **You test:** onboard 2 or 3 of your client sites, check the brief is
 accurate, edit fields, regenerate, confirm your edits survive.
@@ -450,6 +455,12 @@ M3 test steps (built 2026-12-04, waiting for your test):
       "Uzupełnij ponownie (AI)" on one field: only that field changes.
 - [ ] 5. Write guidelines ("Wytyczne"), save. Authors page: edit expertise,
       set the default author.
+- [ ] 5b. Authors page → "Dodaj nowego autora": name, expertise, a short
+      bio, no e-mail. Within a minute it shows as a normal author (WordPress
+      → Użytkownicy: role Autor, e-mail `…@autor.invalid`, bio filled in).
+      Edit the bio in the app and check it changes in WordPress. Try an
+      e-mail that already has a WordPress account: the author shows the
+      "ten e-mail ma już konto" error and can be removed.
 - [ ] 6. Real client sites: `/app/sites` → "Dodaj stronę bez wtyczki
       (administrator)" → enter the URL. Read the brief: accurate? Polish
       questions sensible? Any wrong guess marked "pewne"? (No authors without
@@ -601,3 +612,4 @@ All decided 2026-12-01.
 | D44 | How onboarding reads the site | The worker fetches the public pages over HTTP (private-address guard as in the wake-up job) and keeps the visible text; no plugin change. AI cost is the same either way (it depends on the capped text) (decided 2026-12-04) |
 | D45 | When onboarding starts | Customers: automatically after the first full plugin sync (authors in the same run), or "Utwórz profil" on the site page. Admins can also start it on a site that isn't connected (admin-only "add site without the plugin", not counted against the site limit) to test on live client sites (decided 2026-12-04) |
 | D46 | `guidelines` in the brief | One row in `brief-schema.md`: customer-only, added by the app after each run, never output by the model; stripped from `existing_brief` before sending (decided 2026-12-04) |
+| D47 | Creating authors from the app | The app can create WordPress author accounts (`upsert_author`): role always Author, random password, no e-mail sent. E-mail optional; without one the account gets `<login>-<hash>@autor.invalid` (reserved TLD, can't receive mail); the app forgets the e-mail after the plugin answers. Optional bio, typed by the customer only (never AI-written), written to the WordPress profile on create and on edit (decided 2026-12-04) |

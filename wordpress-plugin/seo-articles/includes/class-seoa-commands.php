@@ -21,6 +21,8 @@ final class SEOA_Commands {
 					return self::upsert_post( $payload, $expect, $cmd_id );
 				case 'unpublish_post':
 					return self::unpublish_post( $payload, $expect, $cmd_id );
+				case 'upsert_author':
+					return self::upsert_author( $payload );
 				case 'sync_request':
 					$r = SEOA_Sync::run();
 					return is_wp_error( $r ) ? self::fail( $r->get_error_code(), $r->get_error_message(), true ) : self::ok( array( 'synced' => $r ) );
@@ -344,6 +346,102 @@ final class SEOA_Commands {
 			'parent'   => 0,
 		);
 		return (int) $r['term_id'];
+	}
+
+	/**
+	 * Create an author account, or update an existing user's bio (D47).
+	 * Hard limits whatever the app sends: new users always get the Author
+	 * role; existing users only get their Biographical Info changed (never
+	 * role, e-mail, password or name). No e-mail is sent. A repeated command
+	 * (lost ack) finds the user it created by its ref and answers again.
+	 */
+	private static function upsert_author( $p ) {
+		$ref = isset( $p['ref'] ) ? $p['ref'] : '';
+		if ( ! is_string( $ref ) || 1 !== preg_match( '/^[0-9a-f-]{36}$/', $ref ) ) {
+			return self::fail( 'bad_ref', 'invalid ref', false );
+		}
+		$has_bio = array_key_exists( 'bio', $p ) && ( is_string( $p['bio'] ) || null === $p['bio'] );
+		$bio     = $has_bio ? sanitize_textarea_field( (string) $p['bio'] ) : null;
+
+		$user_id = isset( $p['wp_user_id'] ) ? (int) $p['wp_user_id'] : 0;
+		if ( ! $user_id ) {
+			$found   = get_users(
+				array(
+					'meta_key'   => '_seoa_author_ref',
+					'meta_value' => $ref,
+					'number'     => 1,
+					'fields'     => 'ID',
+				)
+			);
+			$user_id = $found ? (int) $found[0] : 0;
+		}
+
+		if ( $user_id ) {
+			$user = get_userdata( $user_id );
+			if ( ! $user ) {
+				return self::fail( 'no_user', 'user not found', false );
+			}
+			if ( ! user_can( $user, 'edit_posts' ) ) {
+				return self::fail( 'not_an_author', 'user cannot write posts', false );
+			}
+			if ( $has_bio ) {
+				update_user_meta( $user_id, 'description', $bio );
+			}
+			return self::ok( self::author_result( $user_id ) );
+		}
+
+		$name = isset( $p['display_name'] ) && is_string( $p['display_name'] ) ? trim( sanitize_text_field( $p['display_name'] ) ) : '';
+		if ( '' === $name || strlen( $name ) > 120 ) {
+			return self::fail( 'bad_name', 'invalid display name', false );
+		}
+		$email = isset( $p['email'] ) && is_string( $p['email'] ) ? sanitize_email( $p['email'] ) : '';
+		if ( '' !== $email && ! is_email( $email ) ) {
+			return self::fail( 'bad_email', 'invalid e-mail', false );
+		}
+		if ( '' !== $email && email_exists( $email ) ) {
+			return self::fail( 'email_exists', 'a user with this e-mail exists', false );
+		}
+
+		$base  = sanitize_user( strtolower( remove_accents( str_replace( ' ', '.', $name ) ) ), true );
+		$base  = $base ? substr( $base, 0, 50 ) : 'autor';
+		$login = $base;
+		for ( $i = 2; username_exists( $login ); $i++ ) {
+			$login = $base . $i;
+		}
+		if ( '' === $email ) {
+			// Reserved TLD (RFC 2606): a valid address that can never receive mail.
+			$email = $login . '-' . substr( md5( $ref ), 0, 6 ) . '@autor.invalid';
+		}
+		$parts   = preg_split( '/\s+/', $name, 2 );
+		$user_id = wp_insert_user(
+			array(
+				'user_login'   => $login,
+				'user_pass'    => wp_generate_password( 32, true, true ),
+				'user_email'   => $email,
+				'display_name' => $name,
+				'nickname'     => $name,
+				'first_name'   => $parts[0],
+				'last_name'    => isset( $parts[1] ) ? $parts[1] : '',
+				'description'  => (string) $bio,
+				'role'         => 'author',
+			)
+		);
+		if ( is_wp_error( $user_id ) ) {
+			return self::fail( $user_id->get_error_code(), $user_id->get_error_message(), false );
+		}
+		update_user_meta( $user_id, '_seoa_author_ref', $ref );
+		return self::ok( self::author_result( $user_id ) );
+	}
+
+	private static function author_result( $user_id ) {
+		$u = get_userdata( $user_id );
+		return array(
+			'wp_user_id'   => (int) $user_id,
+			'display_name' => $u->display_name,
+			'roles'        => array_values( (array) $u->roles ),
+			'bio'          => (string) get_user_meta( $user_id, 'description', true ),
+			'profile_url'  => get_author_posts_url( $user_id ),
+		);
 	}
 
 	private static function fallback_author() {

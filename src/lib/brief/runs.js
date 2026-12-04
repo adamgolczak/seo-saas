@@ -8,7 +8,8 @@
 // applied last (they always win), then app-owned parts (guidelines, presets).
 // Customer saves are per field and re-merge onto the latest version, so an
 // AI run finishing in between never loses what the customer typed (R22).
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, isNull, sql } from "drizzle-orm";
+import { z } from "zod";
 import { getDb } from "../../db/index.js";
 import {
   auditLog,
@@ -21,6 +22,8 @@ import {
   wpUsers,
 } from "../../db/schema/index.js";
 import { sendJob } from "../../jobs/producer.js";
+import { enqueueCommand } from "../plugin/outbox.js";
+import { requestWakeup } from "../plugin/nudge.js";
 import { QUEUES } from "../../jobs/queues.js";
 import { MODELS, runSkill } from "../ai/claude.js";
 import { crawlSite } from "../crawl/site.js";
@@ -109,10 +112,15 @@ export async function listCustomerFields(siteId, db = getDb()) {
     .orderBy(asc(briefCustomerFields.jsonPath));
 }
 
+/** Authors with their current WordPress bio (`wpBio`, from the sync). */
 export async function listSiteAuthors(siteId, db = getDb()) {
   return db
-    .select()
+    .select({ ...getTableColumns(siteAuthors), wpBio: wpUsers.bio })
     .from(siteAuthors)
+    .leftJoin(
+      wpUsers,
+      and(eq(wpUsers.siteId, siteAuthors.siteId), eq(wpUsers.wpUserId, siteAuthors.wpUserId)),
+    )
     .where(eq(siteAuthors.siteId, siteId))
     .orderBy(desc(siteAuthors.isDefault), asc(siteAuthors.name));
 }
@@ -139,7 +147,7 @@ export async function listAuthorCandidates(siteId, db = getDb()) {
 /** Authors in the brief's shape, rendered from `site_authors` (app-owned). */
 export function renderAuthors(rows) {
   return rows
-    .filter((a) => a.active)
+    .filter((a) => a.active && a.wpUserId)
     .map((a) => ({
       wp_user_id: a.wpUserId,
       name: a.name,
@@ -458,7 +466,7 @@ export async function applyAiAuthors(tx, siteId, authors) {
   }
   const rows = await listSiteAuthors(siteId, tx);
   if (!rows.some((r) => r.isDefault)) {
-    const active = rows.filter((r) => r.active);
+    const active = rows.filter((r) => r.active && r.wpUserId);
     const pick =
       active.find((r) => r.wpUserId === suggestedDefault) ??
       (active.length === 1 ? active[0] : null);
@@ -655,12 +663,21 @@ async function ownAuthor(tx, siteId, authorId) {
   return a;
 }
 
-/** Customer edits an author: expertise and style become customer-owned. */
+const BIO_MAX = 2000;
+const cleanBio = (bio) => (bio?.trim() ? bio.trim().slice(0, BIO_MAX) : null);
+
+/**
+ * Customer edits an author: expertise and style become customer-owned. A
+ * changed `bio` is sent to WordPress (Biographical Info, D47). The screen
+ * shows the bio of the synced WordPress user, so that row is updated right
+ * away; the plugin's ack (or the next sync) confirms it.
+ */
 export async function updateAuthor(
-  { siteId, authorId, expertise, styleNotes, roleText, active },
+  { siteId, authorId, expertise, styleNotes, roleText, active, bio },
   db = getDb(),
 ) {
-  return db.transaction(async (tx) => {
+  let wake = false;
+  const row = await db.transaction(async (tx) => {
     const a = await ownAuthor(tx, siteId, authorId);
     const set = { updatedAt: new Date() };
     if (expertise !== undefined) {
@@ -678,17 +695,129 @@ export async function updateAuthor(
     if (roleText !== undefined)
       set.roleText = roleText?.trim() ? roleText.trim().slice(0, 250) : null;
     if (active !== undefined) {
+      if (active && !a.wpUserId) throw new BriefError("not_linked");
       set.active = active;
       if (!active) set.isDefault = false;
     }
-    const [row] = await tx.update(siteAuthors).set(set).where(eq(siteAuthors.id, a.id)).returning();
+    if (bio !== undefined && a.wpUserId) {
+      const [user] = await tx
+        .select({ bio: wpUsers.bio })
+        .from(wpUsers)
+        .where(and(eq(wpUsers.siteId, siteId), eq(wpUsers.wpUserId, a.wpUserId)));
+      const next = cleanBio(bio);
+      if ((user?.bio || null) !== next) {
+        await enqueueCommand(tx, {
+          siteId,
+          kind: "upsert_author",
+          payload: { ref: a.id, wp_user_id: a.wpUserId, bio: next ?? "" },
+        });
+        await tx
+          .update(wpUsers)
+          .set({ bio: next })
+          .where(and(eq(wpUsers.siteId, siteId), eq(wpUsers.wpUserId, a.wpUserId)));
+        set.wpError = null;
+        wake = true;
+      }
+    }
+    const [updated] = await tx
+      .update(siteAuthors)
+      .set(set)
+      .where(eq(siteAuthors.id, a.id))
+      .returning();
+    return updated;
+  });
+  if (wake) await requestWakeup(siteId, "author");
+  return row;
+}
+
+const newAuthorSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  email: z
+    .string()
+    .trim()
+    .max(254)
+    .transform((v) => v || null)
+    .pipe(z.email().nullable()),
+  roleText: z.string().trim().max(250).optional(),
+  expertise: z.array(z.string().trim().max(200)).max(20).optional(),
+  bio: z
+    .string()
+    .max(BIO_MAX * 2)
+    .optional(),
+});
+
+/**
+ * Add a new author: the plugin creates their WordPress account with the
+ * Author role on its next check-in (D47). The e-mail is optional (without
+ * one WordPress gets an address that can't receive mail) and is never kept
+ * by the app after the plugin's answer. The bio is the customer's own text.
+ */
+export async function createAuthor({ siteId, userId = null, ...input }, db = getDb()) {
+  const parsed = newAuthorSchema.safeParse({ ...input, email: input.email ?? "" });
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path[0];
+    throw new BriefError(
+      field === "email" ? "bad_email" : field === "name" ? "bad_name" : "invalid_value",
+    );
+  }
+  const v = parsed.data;
+  const author = await db.transaction(async (tx) => {
+    const [site] = await tx.select().from(sites).where(eq(sites.id, siteId)).for("update");
+    if (!site || site.archivedAt) throw new BriefError("no_site");
+    if (site.connectionStatus !== "connected" && site.connectionStatus !== "stale") {
+      throw new BriefError("connectFirst");
+    }
+    const [row] = await tx
+      .insert(siteAuthors)
+      .values({
+        siteId,
+        wpUserId: null,
+        wpState: "creating",
+        name: v.name,
+        roleText: v.roleText || null,
+        expertise: (v.expertise ?? []).filter(Boolean),
+        expertiseSource: "customer",
+        styleSource: "customer",
+      })
+      .returning();
+    await enqueueCommand(tx, {
+      siteId,
+      kind: "upsert_author",
+      payload: { ref: row.id, display_name: v.name, email: v.email, bio: cleanBio(v.bio) ?? "" },
+    });
+    await tx.insert(auditLog).values({
+      actorKind: userId ? "user" : "system",
+      actorUserId: userId,
+      customerId: site.customerId,
+      siteId,
+      action: "author.create_requested",
+      data: { author_id: row.id, name: v.name, with_email: Boolean(v.email) },
+    });
     return row;
   });
+  await requestWakeup(siteId, "author");
+  return author;
+}
+
+/** Remove an author whose WordPress account couldn't be created. */
+export async function removeFailedAuthor({ siteId, authorId }, db = getDb()) {
+  const deleted = await db
+    .delete(siteAuthors)
+    .where(
+      and(
+        eq(siteAuthors.id, authorId),
+        eq(siteAuthors.siteId, siteId),
+        eq(siteAuthors.wpState, "failed"),
+      ),
+    )
+    .returning({ id: siteAuthors.id });
+  if (!deleted.length) throw new BriefError("no_author");
 }
 
 export async function setDefaultAuthor({ siteId, authorId }, db = getDb()) {
   return db.transaction(async (tx) => {
     const a = await ownAuthor(tx, siteId, authorId);
+    if (!a.wpUserId) throw new BriefError("not_linked");
     if (!a.active) throw new BriefError("inactive_author");
     await tx
       .update(siteAuthors)

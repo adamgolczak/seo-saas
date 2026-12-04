@@ -16,7 +16,9 @@ export async function loadSkill(name, { skillsDir = SKILLS_DIR, useCache = true 
   if (useCache && cache.has(key)) return cache.get(key);
 
   if (!/^[a-z0-9-]+$/.test(name)) throw new Error(`Invalid skill name: ${name}`);
-  const dir = path.join(skillsDir, name);
+  // Read at runtime from the repo's skills/ folder (never bundled): tell
+  // Turbopack not to trace this path, or it would ship the whole project.
+  const dir = path.join(/* turbopackIgnore: true */ skillsDir, name);
   const skillMd = await readFile(path.join(dir, "SKILL.md"), "utf8");
 
   let refFiles = [];

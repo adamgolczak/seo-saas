@@ -539,7 +539,7 @@
     "title": "Autorzy artykułów",
     "lead": "Artykuły podpisuje prawdziwa osoba z Twojej firmy. Wpisz, na czym zna się każdy autor: do każdego tematu dobierzemy najlepszego.",
     "back": "Wróć do profilu firmy",
-    "none": "Nie ma jeszcze autorów. Utwórz w WordPressie konto z rolą Autor (Użytkownicy → Dodaj nowego), kliknij „Synchronizuj teraz” na stronie i wróć tutaj.",
+    "none": "Nie ma jeszcze autorów. Dodaj autora poniżej: utworzymy mu konto w WordPressie.",
     "role": "Rola w firmie",
     "expertise": "Na czym się zna",
     "expertiseHint": "Jeden temat w wierszu.",
@@ -561,7 +561,35 @@
       "no_author": "Nie znaleziono autora.",
       "bad_user": "Ten użytkownik nie może podpisywać wpisów.",
       "inactive_author": "Najpierw włącz tego autora.",
-      "generic": "Coś poszło nie tak. Spróbuj ponownie."
+      "generic": "Coś poszło nie tak. Spróbuj ponownie.",
+      "bad_name": "Wpisz imię i nazwisko (2–120 znaków).",
+      "bad_email": "Nieprawidłowy adres e-mail.",
+      "connectFirst": "Najpierw podłącz stronę wtyczką.",
+      "not_linked": "To konto nie jest jeszcze utworzone w WordPressie.",
+      "invalid_value": "Sprawdź wpisane dane."
+    },
+    "bio": "Krótkie bio (widoczne w WordPressie)",
+    "bioHint": "Pojawia się na stronie autora, a w wielu motywach także pod artykułami. Napisz je samodzielnie: to publiczna informacja o prawdziwej osobie.",
+    "creating": "Tworzymy konto autora w WordPressie. Zwykle trwa to od kilku sekund do kilku minut.",
+    "failed": "Nie udało się utworzyć konta w WordPressie: {reason}",
+    "bioFailed": "Nie udało się zapisać bio w WordPressie. Spróbuj ponownie.",
+    "remove": "Usuń",
+    "new": {
+      "title": "Dodaj nowego autora",
+      "lead": "Utworzymy dla tej osoby konto w WordPressie z rolą Autor. Nie wyślemy żadnej wiadomości.",
+      "name": "Imię i nazwisko",
+      "email": "E-mail (opcjonalnie)",
+      "emailHint": "Podaj go, jeśli autor ma się logować do WordPressa (przez „Nie pamiętasz hasła?”). Bez e-maila konto służy tylko do podpisywania artykułów.",
+      "submit": "Utwórz autora",
+      "queued": "Zlecone. Konto pojawi się za chwilę.",
+      "connectFirst": "Nowych autorów można dodawać, gdy strona jest podłączona."
+    },
+    "wpErrors": {
+      "email_exists": "ten e-mail ma już konto w WordPressie. Dodaj tę osobę z listy „Inni użytkownicy WordPressa” (po synchronizacji).",
+      "existing_user_email": "ten e-mail ma już konto w WordPressie.",
+      "bad_email": "nieprawidłowy adres e-mail.",
+      "bad_name": "nieprawidłowe imię i nazwisko.",
+      "other": "WordPress odrzucił zgłoszenie ({code})."
     }
   }
 }

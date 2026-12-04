@@ -60,6 +60,7 @@ export const outboxCommands = pgTable(
       "unpublish_post",
       "upload_media",
       "sync_request",
+      "upsert_author",
     ]),
     inCheck("outbox_commands_status_check", t.status, [
       "pending",

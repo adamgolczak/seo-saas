@@ -100,6 +100,16 @@ produce the same signature.
   against `sha256`, sideloaded once (`_seoa_media_id`). SEO fields go to the
   active SEO plugin's meta. Structured data is stored in `_seoa_schema`.
 - `unpublish_post { ref }` → draft.
+- `upsert_author` (D47) → `{ ref, display_name, email?, bio }` creates a user
+  with the Author role (always; no other role is possible), random password,
+  no e-mail sent; an empty e-mail becomes `<login>-<hash>@autor.invalid`.
+  `{ ref, wp_user_id, bio }` only updates an existing user's Biographical Info
+  (users who can `edit_posts`; never role, e-mail, password or name). The
+  user gets `_seoa_author_ref` meta, so a repeated command answers with the
+  same user. Ack result: `{ wp_user_id, display_name, roles, bio,
+  profile_url }`. The app removes `email` from the stored command after the
+  ack or failure. Errors: `bad_ref`, `bad_name`, `bad_email`, `email_exists`,
+  `no_user`, `not_an_author`, or WordPress's own `wp_insert_user` codes.
 - `sync_request` → users (can edit posts, no e-mails), categories and tags,
   posts and pages (with `author` = `post_author` since 0.1.2), sent with `POST sync` in pages; the last page lists all
   IDs so the app marks removed rows.
