@@ -12,7 +12,7 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
 | 0 | Setup | done | high | none |
 | 1 | Data model, accounts, Polar billing | waiting for test (Polar sandbox test postponed) | high | none |
 | 2 | WordPress plugin and connect flow | waiting for test (re-test A–D postponed to before launch, 2026-12-04) | xhigh | none |
-| 3 | Onboarding (site brief) | waiting for test | high | Haiku 5.5 |
+| 3 | Onboarding (site brief) | waiting for test (authors test 5b postponed to before launch, 2026-12-04) | high | Haiku 5.5 |
 | 4 | Keyword planning and calendar | todo | high | Haiku 5.5 or Sonnet 5.5 (decision D6) |
 | 5 | Article pipeline | todo | xhigh | Sonnet 5.5 (writer), Haiku 5.5 (summaries, fact check), Batch API |
 | 6 | Presets (verses, church) | todo | high | none new |
@@ -446,23 +446,23 @@ M3 test steps (built 2026-12-04, waiting for your test):
       sign-up links; stop them with `pkill -f "seo-saas/node_modules/.bin/next dev"`
       and `pkill -f src/worker/index.js`). The test WordPress runs plugin
       0.1.2 and a sync after the restart stored the post authors.
-- [ ] 2. Your connected test site: site page → "Utwórz profil firmy" (it
+- [x] 2. Your connected test site: site page → "Utwórz profil firmy" (it
       had its first sync before M3, so it doesn't start by itself). Within
       about a minute "Otwórz profil firmy" shows the draft: coloured fields,
       questions at the top, technical notes at the bottom.
-- [ ] 3. Edit a few fields (a text, a list, a choice, "Usługi"), check the
+- [x] 3. Edit a few fields (a text, a list, a choice, "Usługi"), check the
       field says "Twoja wersja" and its question disappears. "Zatwierdź profil".
-- [ ] 4. "Odczytaj stronę ponownie", wait, and check your edits are unchanged.
+- [x] 4. "Odczytaj stronę ponownie", wait, and check your edits are unchanged.
       "Uzupełnij ponownie (AI)" on one field: only that field changes.
-- [ ] 5. Write guidelines ("Wytyczne"), save. Authors page: edit expertise,
+- [x] 5. Write guidelines ("Wytyczne"), save. Authors page: edit expertise,
       set the default author.
-- [ ] 5b. Authors page → "Dodaj nowego autora": name, expertise, a short
+- [ ] 5b. (Postponed to before launch, 2026-12-04.) Authors page → "Dodaj nowego autora": name, expertise, a short
       bio, no e-mail. Within a minute it shows as a normal author (WordPress
       → Użytkownicy: role Autor, e-mail `…@autor.invalid`, bio filled in).
       Edit the bio in the app and check it changes in WordPress. Try an
       e-mail that already has a WordPress account: the author shows the
       "ten e-mail ma już konto" error and can be removed.
-- [ ] 6. Real client sites: `/app/sites` → "Dodaj stronę bez wtyczki
+- [x] 6. (2026-12-04: lifehousepoznan.pl, 2 runs, approved.) Real client sites: `/app/sites` → "Dodaj stronę bez wtyczki
       (administrator)" → enter the URL. Read the brief: accurate? Polish
       questions sensible? Any wrong guess marked "pewne"? (No authors without
       the plugin.) Each run costs about $0.005–0.01; see `/admin` later (M7)
@@ -471,6 +471,10 @@ M3 test steps (built 2026-12-04, waiting for your test):
       reconnecting) starts onboarding by itself after the first sync.
 
 Test findings (M3):
+
+- 2026-12-04: Adam tested steps 2–6 (test WordPress and lifehousepoznan.pl),
+  no issues found. Step 5b (new authors from the app) postponed to before
+  launch, like the M2 re-test A–D; step 7 not run.
 
 ## 4. Keyword planning
 
