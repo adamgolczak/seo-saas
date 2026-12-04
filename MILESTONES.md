@@ -416,8 +416,14 @@ Notes (M3):
   (`no_schema`, `sitemap_missing`, `sitemap_html`, `home_noindex`).
 - Presets: AI detection only switches flags on (industry code also implies
   its flags); `bible_translation_code` stays NULL until UBG is loaded in M6.
-- Authors: only WordPress users with administrator/editor/author/contributor
-  roles; AI fills expertise and style only while they are still AI-owned.
+- Authors come from the plugin's user sync (everyone with `edit_posts`, any
+  role name, incl. custom roles like WooCommerce's shop manager), never from
+  author pages. Since plugin 0.1.2 the post sync also sends `post_author`
+  (`wp_posts.author_wp_user_id`, migration 0005), and the brief builder gets
+  each user's 10 newest post titles (`wp_users[].posts` in the input JSON;
+  prompt files unchanged) to infer expertise. An older plugin's sync keeps
+  stored authors. AI fills expertise and style only while still AI-owned;
+  authors the model names that aren't synced users are dropped.
 - Migration 0004: `brief_runs.crawl`, `requested_by`, one active run per
   site; Haiku 5.5 rows in `price_book` (normal and `:long` > 100K prompt).
 - New dependencies: `@anthropic-ai/sdk` 1.17.0, `node-html-parser` 9.0.7.
@@ -429,8 +435,11 @@ Notes (M3):
 
 M3 test steps (built 2026-12-04, waiting for your test):
 
-- [ ] 1. Restart `npm run worker` (and `npm run dev`): the running worker
-      predates M3 and doesn't know the `brief-crawl` / `brief-generate` queues.
+- [ ] 1. Restart `npm run worker` and `npm run dev`: both predate M3 (the
+      worker doesn't know the `brief-crawl` / `brief-generate` queues; the
+      dev server dropped post authors in the agent's sync test). The test
+      WordPress already runs plugin 0.1.2 (`npm run wp:sync`); click
+      "Synchronizuj teraz" on the site page so post authors are stored.
 - [ ] 2. Your connected test site: site page → "Utwórz profil firmy" (it
       had its first sync before M3, so it doesn't start by itself). Within
       about a minute "Otwórz profil firmy" shows the draft: coloured fields,

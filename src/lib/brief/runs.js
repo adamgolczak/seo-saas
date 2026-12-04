@@ -17,6 +17,7 @@ import {
   briefVersions,
   siteAuthors,
   sites,
+  wpPosts,
   wpUsers,
 } from "../../db/schema/index.js";
 import { sendJob } from "../../jobs/producer.js";
@@ -36,12 +37,12 @@ import { applyDetectedPresets, presetFlagsFromSite } from "./presets.js";
 
 export const ACTIVE_STATUSES = ["queued", "crawling", "running"];
 
+// Newest post titles per WordPress user sent to the brief builder.
+const POSTS_PER_AUTHOR = 10;
+
 // Site findings the crawl checks itself (sitemap, schema.org, noindex).
 const MEASURED_BY_APP =
   /sitemap|map[aey] (strony|witryny)|dan(e|ych) strukturaln|schema|json-ld|noindex/i;
-
-// WordPress roles that can be credited as post authors.
-export const AUTHOR_ROLES = ["administrator", "editor", "author", "contributor"];
 
 export class BriefError extends Error {
   constructor(code, message = code) {
@@ -116,7 +117,11 @@ export async function listSiteAuthors(siteId, db = getDb()) {
     .orderBy(desc(siteAuthors.isDefault), asc(siteAuthors.name));
 }
 
-/** WordPress users that can be authors and aren't yet (for "Dodaj autora"). */
+/**
+ * Synced WordPress users that aren't authors yet (for "Dodaj autora"). The
+ * plugin only syncs users who can write posts (`edit_posts`), so custom
+ * roles such as WooCommerce's shop manager are included.
+ */
 export async function listAuthorCandidates(siteId, db = getDb()) {
   return db
     .select({ wpUserId: wpUsers.wpUserId, displayName: wpUsers.displayName, roles: wpUsers.roles })
@@ -125,7 +130,6 @@ export async function listAuthorCandidates(siteId, db = getDb()) {
       and(
         eq(wpUsers.siteId, siteId),
         isNull(wpUsers.removedAt),
-        sql`${wpUsers.roles} && ${`{${AUTHOR_ROLES.join(",")}}`}::text[]`,
         sql`NOT EXISTS (SELECT 1 FROM site_authors a WHERE a.site_id = ${wpUsers.siteId} AND a.wp_user_id = ${wpUsers.wpUserId})`,
       ),
     )
@@ -323,6 +327,29 @@ async function buildInput(run, site, db) {
     .from(wpUsers)
     .where(and(eq(wpUsers.siteId, site.id), isNull(wpUsers.removedAt)))
     .orderBy(asc(wpUsers.wpUserId));
+  // What each user has written (plugin 0.1.2+ sends post authors): the
+  // skill infers expertise from "the posts they wrote" (SKILL.md step 6),
+  // which page text alone shows only when the theme prints bylines.
+  const written = await db
+    .select({ author: wpPosts.authorWpUserId, title: wpPosts.title })
+    .from(wpPosts)
+    .where(
+      and(
+        eq(wpPosts.siteId, site.id),
+        eq(wpPosts.postType, "post"),
+        eq(wpPosts.wpStatus, "publish"),
+        isNull(wpPosts.removedAt),
+        sql`${wpPosts.authorWpUserId} IS NOT NULL`,
+      ),
+    )
+    .orderBy(desc(wpPosts.modifiedGmt))
+    .limit(500);
+  const postsBy = new Map();
+  for (const p of written) {
+    const list = postsBy.get(p.author) ?? [];
+    if (list.length < POSTS_PER_AUTHOR && p.title) list.push(p.title);
+    postsBy.set(p.author, list);
+  }
   const existing = await renderBrief(site.id, { latest: true }, db);
   const customerRows = await listCustomerFields(site.id, db);
   return {
@@ -334,6 +361,7 @@ async function buildInput(run, site, db) {
       display_name: u.displayName,
       role: u.roles.join(", "),
       bio: u.bio ?? "",
+      posts: postsBy.get(u.wpUserId) ?? [], // titles of their newest posts
     })),
     existing_brief: briefForModel(existing),
     customer_answers: Object.fromEntries(customerRows.map((r) => [r.jsonPath, r.value])),
@@ -391,8 +419,9 @@ async function activate(tx, siteId, version) {
 }
 
 /**
- * Upsert `site_authors` from the model's authors. Only WordPress users that
- * exist and can author posts; expertise and style are only written while
+ * Upsert `site_authors` from the model's authors. Only synced WordPress
+ * users (the plugin sends just those who can write posts, `edit_posts`,
+ * whatever their role is called); expertise and style are only written while
  * still AI-owned; the default author is only set when the site has none.
  */
 export async function applyAiAuthors(tx, siteId, authors) {
@@ -405,7 +434,7 @@ export async function applyAiAuthors(tx, siteId, authors) {
   let suggestedDefault = null;
   for (const a of authors ?? []) {
     const user = byId.get(a.wp_user_id);
-    if (!user || !user.roles.some((r) => AUTHOR_ROLES.includes(r))) continue;
+    if (!user) continue;
     const expertise = Array.isArray(a.expertise?.value) ? a.expertise.value : [];
     const style = typeof a.style_notes?.value === "string" ? a.style_notes.value : null;
     const row = existing.get(a.wp_user_id);
@@ -677,7 +706,7 @@ export async function addAuthor({ siteId, wpUserId }, db = getDb()) {
     .where(
       and(eq(wpUsers.siteId, siteId), eq(wpUsers.wpUserId, wpUserId), isNull(wpUsers.removedAt)),
     );
-  if (!user || !user.roles.some((r) => AUTHOR_ROLES.includes(r))) throw new BriefError("bad_user");
+  if (!user) throw new BriefError("bad_user");
   const [row] = await db
     .insert(siteAuthors)
     .values({

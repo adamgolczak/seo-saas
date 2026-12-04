@@ -11,13 +11,16 @@ import {
   priceBook,
   siteAuthors,
   sites,
+  wpPosts,
   wpUsers,
 } from "@/db/schema/index.js";
 import { createSite } from "@/lib/sites.js";
+import { applySyncPage } from "@/lib/plugin/sync.js";
 import {
   BriefError,
   approveVersion,
   getLatestVersion,
+  listAuthorCandidates,
   maybeStartOnboarding,
   renderBrief,
   runCrawl,
@@ -109,7 +112,7 @@ const BRIEF = {
       expertise: F(["piece gazowe"], "inferred", "medium"),
       is_default: true,
     },
-    { wp_user_id: 3, name: "Subskrybent", expertise: F(["x"]) },
+    { wp_user_id: 9, name: "Wymyślony autor", expertise: F(["x"]) }, // not a WordPress user
   ],
   questions: [{ field: "tone.address_form", question: "Piszemy na ty czy per Pan/Pani?" }],
   site_findings: [
@@ -132,8 +135,18 @@ async function setup() {
         roles: ["author"],
         bio: "Hydraulik od 2009",
       },
-      { siteId: site.id, wpUserId: 3, displayName: "Subskrybent", roles: ["subscriber"] },
+      // The plugin syncs everyone with edit_posts, custom roles included.
+      { siteId: site.id, wpUserId: 3, displayName: "Sklep", roles: ["shop_manager"] },
     ]);
+  await applySyncPage(site.id, {
+    part: "posts",
+    last: false,
+    items: [
+      { id: 10, type: "post", status: "publish", title: "Jak odpowietrzyć kaloryfer", author: 2 },
+      { id: 11, type: "page", status: "publish", title: "Kontakt", author: 1 },
+      { id: 12, type: "post", status: "draft", title: "Szkic", author: 2 },
+    ],
+  });
   await getDb()
     .insert(priceBook)
     .values([
@@ -194,6 +207,8 @@ describe("full run", () => {
       customer_answers: {},
     });
     expect(input.wp_users.map((u) => u.id)).toEqual([1, 2, 3]);
+    expect(input.wp_users[1]).toMatchObject({ posts: ["Jak odpowietrzyć kaloryfer"] });
+    expect(input.wp_users[0].posts).toEqual([]);
     expect(input.pages[0].text).toContain("tel. 600 100 200");
 
     const v = await getLatestVersion(site.id);
@@ -235,7 +250,7 @@ describe("full run", () => {
       presetForceManualApproval: false,
     });
     const authors = await getDb().select().from(siteAuthors).where(eq(siteAuthors.siteId, site.id));
-    expect(authors).toHaveLength(1); // the subscriber can't author posts
+    expect(authors).toHaveLength(1); // the invented author (id 9) is dropped
     expect(authors[0]).toMatchObject({
       wpUserId: 2,
       expertise: ["piece gazowe"],
@@ -490,8 +505,21 @@ describe("approval, guidelines and authors", () => {
       expertise: { value: ["kotły kondensacyjne"], source: "customer" },
       is_default: true,
     });
+    // Users who aren't authors yet are offered, custom roles included.
+    expect((await listAuthorCandidates(site.id)).map((c) => c.wpUserId).sort()).toEqual([1, 3]);
     await expect(
       setDefaultAuthor({ siteId: site.id, authorId: "00000000-0000-0000-0000-000000000000" }),
     ).rejects.toMatchObject({ code: "no_author" });
+  });
+
+  it("keeps post authors when an older plugin syncs without them", async () => {
+    const { site } = await setup();
+    await applySyncPage(site.id, {
+      part: "posts",
+      last: false,
+      items: [{ id: 10, type: "post", status: "publish", title: "Jak odpowietrzyć kaloryfer" }],
+    });
+    const [p] = await getDb().select().from(wpPosts).where(eq(wpPosts.wpPostId, 10));
+    expect(p.authorWpUserId).toBe(2);
   });
 });

@@ -101,7 +101,7 @@ produce the same signature.
   active SEO plugin's meta. Structured data is stored in `_seoa_schema`.
 - `unpublish_post { ref }` → draft.
 - `sync_request` → users (can edit posts, no e-mails), categories and tags,
-  posts and pages, sent with `POST sync` in pages; the last page lists all
+  posts and pages (with `author` = `post_author` since 0.1.2), sent with `POST sync` in pages; the last page lists all
   IDs so the app marks removed rows.
 - Acks are idempotent. Retryable errors go back to `pending`; after 5
   leases a post command fails with a `publish_failed` incident.

@@ -33,6 +33,7 @@ const postItem = z.object({
   title: text(1000).nullish(),
   permalink: text(2000).nullish(),
   slug: text(500).nullish(),
+  author: z.number().int().nonnegative().nullish(), // plugin 0.1.2+
   modified_gmt: text(40).nullish(),
   content_hash: z
     .string()
@@ -175,6 +176,7 @@ export async function applySyncPage(siteId, raw, db = getDb()) {
             title: p.title ?? null,
             permalink: p.permalink ?? null,
             slug: p.slug ?? null,
+            authorWpUserId: p.author || null,
             modifiedGmt: wpGmtToDate(p.modified_gmt),
             contentHash: p.content_hash ?? null,
             lastSyncedAt: now,
@@ -188,6 +190,8 @@ export async function applySyncPage(siteId, raw, db = getDb()) {
             title: sql`excluded.title`,
             permalink: sql`excluded.permalink`,
             slug: sql`excluded.slug`,
+            // An older plugin sends no author: keep what a newer one sent.
+            authorWpUserId: sql`coalesce(excluded.author_wp_user_id, ${wpPosts.authorWpUserId})`,
             modifiedGmt: sql`excluded.modified_gmt`,
             contentHash: sql`excluded.content_hash`,
             lastSyncedAt: now,

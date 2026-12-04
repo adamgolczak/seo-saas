@@ -241,6 +241,9 @@ export const wpPosts = pgTable(
     title: text("title"),
     permalink: text("permalink"),
     slug: text("slug"),
+    // WordPress post_author (plugin 0.1.2+; NULL from older plugins). Shows
+    // the brief builder what each author has written.
+    authorWpUserId: bigint("author_wp_user_id", { mode: "number" }),
     modifiedGmt: tstz("modified_gmt"),
     contentHash: text("content_hash"),
     lastSyncedAt: tstz("last_synced_at").notNull().defaultNow(),

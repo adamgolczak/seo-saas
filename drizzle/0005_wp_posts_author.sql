@@ -1,0 +1,1 @@
+ALTER TABLE "wp_posts" ADD COLUMN "author_wp_user_id" bigint;

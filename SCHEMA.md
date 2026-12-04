@@ -255,7 +255,8 @@ Only fields we use; no email addresses **[C17]**.
   `UNIQUE(site_id, taxonomy, wp_term_id)`
 - `wp_posts` (posts and pages) **[D21]**: `site_id`, `wp_post_id`,
   `post_type` (`post` | `page`), `wp_status`, `title`, `permalink`, `slug`,
-  `modified_gmt`, `content_hash`, `last_synced_at`; `UNIQUE(site_id,
+  `author_wp_user_id NULL` (plugin 0.1.2+), `modified_gmt`, `content_hash`,
+  `last_synced_at`; `UNIQUE(site_id,
   wp_post_id)`. Which posts are ours: join `articles` on `(site_id,
   wp_post_id)`; the link is stored only on `articles` (R24). Feeds the
   planner's `site_pages`, `internal_link_targets`,

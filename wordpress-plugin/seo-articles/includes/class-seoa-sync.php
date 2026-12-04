@@ -129,6 +129,7 @@ final class SEOA_Sync {
 					'title'        => html_entity_decode( get_the_title( $p ), ENT_QUOTES, 'UTF-8' ),
 					'permalink'    => get_permalink( $p ),
 					'slug'         => $p->post_name,
+					'author'       => (int) $p->post_author,
 					'modified_gmt' => $p->post_modified_gmt,
 					'content_hash' => SEOA_Posts::content_hash( $p ),
 				);
