@@ -11,7 +11,7 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
 | --- | --- | --- | --- | --- |
 | 0 | Setup | done | high | none |
 | 1 | Data model, accounts, Polar billing | waiting for test (Polar sandbox test postponed) | high | none |
-| 2 | WordPress plugin and connect flow | waiting for test (review fixes built 2026-12-02; your re-test below) | xhigh | none |
+| 2 | WordPress plugin and connect flow | waiting for test (re-test A–D postponed to before launch, 2026-12-04) | xhigh | none |
 | 3 | Onboarding (site brief) | todo | high | Haiku 5.5 |
 | 4 | Keyword planning and calendar | todo | high | Haiku 5.5 or Sonnet 5.5 (decision D6) |
 | 5 | Article pipeline | todo | xhigh | Sonnet 5.5 (writer), Haiku 5.5 (summaries, fact check), Batch API |
@@ -332,7 +332,8 @@ Since D43 another account can no longer connect `localhost:8080` while that
 row exists: archive it in `/admin` → "Strony" → "Archiwizuj" (re-test step
 D below), and delete the login if you like.
 
-M2 re-test after the review fixes (2026-12-02). The test WordPress already
+M2 re-test after the review fixes (2026-12-02). On 2026-12-04 Adam postponed this
+re-test and started M3; do it before launch, then set M2 to `done`. The test WordPress already
 runs plugin 0.1.1 (`npm run wp:sync` was run); restart `npm run dev` and
 `npm run worker` if they were started before the fixes.
 
@@ -364,9 +365,15 @@ Test findings (M2):
 
 ## 3. Onboarding
 
-Decided: D19. Needs: **M2 review fixes done first** (built 2026-12-02, waiting for your re-test; `M2_REVIEW.md`, checklist
-under milestone 2); Anthropic docs check (Haiku 5.5); your OK on the
+Decided: D19. Needs: M2 review fixes (done 2026-12-02; Adam postponed his re-test A–D to
+before launch on 2026-12-04); Anthropic docs check (Haiku 5.5); your OK on the
 prompt edits for the guidelines field (shown as a diff before saving).
+
+Anthropic key: a dev service-account key is in `.env` (`ANTHROPIC_API_KEY`,
+service account `seo-saas`), it expires 2027-01-03. Create a separate production
+key before launch. Adam is on a budget: keep a $5/month workspace spend limit
+and estimate costs before each milestone (M3 estimate: about $0.01 per brief
+on Haiku 5.5, around $1 in total).
 
 - [ ] Crawl homepage, service, about, contact pages and posts (up to ~15)
 - [ ] `site-brief-builder` job (Haiku), cost logged
