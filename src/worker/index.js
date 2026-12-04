@@ -11,6 +11,7 @@ import { maintenance } from "../jobs/handlers/maintenance.js";
 import { polarWebhook } from "../jobs/handlers/polar-webhook.js";
 import { wpWakeup } from "../jobs/handlers/wp-wakeup.js";
 import { briefCrawl, briefGenerate } from "../jobs/handlers/brief.js";
+import { planRun, planSeeds, planTopUp } from "../jobs/handlers/planning.js";
 
 const log = logger.child({ proc: "worker" });
 
@@ -40,7 +41,25 @@ async function main() {
     { batchSize: 1, localConcurrency: 2 },
     briefGenerate(log.child({ queue: QUEUES.BRIEF_GENERATE })),
   );
+  await boss.work(
+    QUEUES.PLAN_TOPUP,
+    { batchSize: 1, localConcurrency: 2 },
+    planTopUp(log.child({ queue: QUEUES.PLAN_TOPUP })),
+  );
+  await boss.work(
+    QUEUES.PLAN_SEEDS,
+    { batchSize: 1, localConcurrency: 2 },
+    planSeeds(log.child({ queue: QUEUES.PLAN_SEEDS })),
+  );
+  // DataForSEO Live allows 30 simultaneous calls; 2 runs at a time is plenty.
+  await boss.work(
+    QUEUES.PLAN_RUN,
+    { batchSize: 1, localConcurrency: 2 },
+    planRun(log.child({ queue: QUEUES.PLAN_RUN })),
+  );
   await boss.schedule(QUEUES.MAINTENANCE, "*/10 * * * *");
+  // Daily calendar top-up (fills free slots ~5 weeks ahead), early morning in Poland.
+  await boss.schedule(QUEUES.PLAN_TOPUP, "15 5 * * *", {}, { tz: "Europe/Warsaw" });
 
   const jobId = await boss.send(QUEUES.SYSTEM_PING, { sentAt: new Date().toISOString() });
   log.info("worker started", { testJobId: jobId });

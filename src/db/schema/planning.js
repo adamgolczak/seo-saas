@@ -42,6 +42,9 @@ export const planRuns = pgTable(
     dfsLocationCode: integer("dfs_location_code"),
     dfsLanguageCode: text("dfs_language_code"),
     input: jsonb("input"),
+    // initial | daily | refill | settings | manual | admin (why the run started)
+    reason: text("reason"),
+    requestedBy: text("requested_by").references(() => authUsers.id, { onDelete: "set null" }),
     status: text("status").notNull().default("queued"),
     acceptedAttemptId: uuid("accepted_attempt_id").references(() => planAttempts.id, {
       onDelete: "restrict",
@@ -52,6 +55,11 @@ export const planRuns = pgTable(
   },
   (t) => [
     index("plan_runs_site_idx").on(t.siteId, t.createdAt),
+    // One seeds/plan run at a time per site (manual runs, one per customer
+    // title, may run alongside).
+    uniqueIndex("plan_runs_one_active")
+      .on(t.siteId)
+      .where(sql`mode <> 'manual' AND status IN ('queued', 'fetching_data', 'planning')`),
     inCheck("plan_runs_mode_check", t.mode, ["seeds", "plan", "manual"]),
     inCheck("plan_runs_status_check", t.status, [
       "queued",
@@ -191,9 +199,16 @@ export const calendarItems = pgTable(
       onDelete: "set null",
     }),
     topicApprovedAt: tstz("topic_approved_at"),
+    // reserve = planned topic without a date yet; it fills the next free slot.
     status: text("status").notNull().default("scheduled"),
-    scheduledPublishAt: tstz("scheduled_publish_at").notNull(),
-    writeStartAt: tstz("write_start_at").notNull(),
+    // skipped | swapped | rejected (why a skipped item left the calendar)
+    skipReason: text("skip_reason"),
+    scheduledPublishAt: tstz("scheduled_publish_at"),
+    writeStartAt: tstz("write_start_at"),
+    // Clash and gate warnings shown to the customer (codes + params, D17).
+    warnings: jsonb("warnings")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     remindedAt: tstz("reminded_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -215,8 +230,19 @@ export const calendarItems = pgTable(
       "approved",
       "rejected",
     ]),
-    inCheck("calendar_items_status_check", t.status, ["scheduled", "skipped", "handed_off"]),
+    inCheck("calendar_items_status_check", t.status, [
+      "scheduled",
+      "reserve",
+      "skipped",
+      "handed_off",
+    ]),
     check("calendar_items_write_before_publish", sql`${t.writeStartAt} < ${t.scheduledPublishAt}`),
+    // Dates: always on scheduled and handed-off items, never on reserve
+    // ones; a skipped item keeps its old date (for "Przywróć") or none.
+    check(
+      "calendar_items_dates_check",
+      sql`(${t.status} = 'reserve' AND ${t.scheduledPublishAt} IS NULL AND ${t.writeStartAt} IS NULL) OR (${t.status} IN ('scheduled', 'handed_off') AND ${t.scheduledPublishAt} IS NOT NULL AND ${t.writeStartAt} IS NOT NULL) OR (${t.status} = 'skipped' AND (${t.scheduledPublishAt} IS NULL) = (${t.writeStartAt} IS NULL))`,
+    ),
   ],
 );
 

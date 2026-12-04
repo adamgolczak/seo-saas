@@ -63,6 +63,9 @@ Return one JSON object, no prose, no code fences.
 
 `status` is `ok` or `wrong_market` (then only `status`, `seed`, `data_market`).
 
+`manual` mode returns the same object with exactly one `new_items` entry,
+whose `suggested_title` is `manual.title` unchanged.
+
 ## Rules
 
 - `search_volume`, `ai_search_volume`, `keyword_difficulty`, `cpc`: copied

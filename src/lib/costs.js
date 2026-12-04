@@ -47,7 +47,8 @@ export async function startApiCall(meta, db = getDb()) {
  * Record the outcome. `units` is a list of { item, unit, quantity } priced
  * from `price_book` (latest row valid on the call's date). If any unit has
  * no price, cost stays NULL (shown as unpriced, repriced later); no units
- * means a free call (cost 0).
+ * means the provider's reported cost (DataForSEO answers with it) or, without
+ * one, a free call (cost 0).
  */
 export async function finishApiCall(id, result, db = getDb()) {
   const units = result.units ?? [];
@@ -73,7 +74,8 @@ export async function finishApiCall(id, result, db = getDb()) {
 export async function priceApiCall(id, db = getDb()) {
   await db.execute(sql`
     WITH call AS (
-      SELECT id, provider, occurred_at, COALESCE(units, '[]'::jsonb) AS units
+      SELECT id, provider, occurred_at, COALESCE(units, '[]'::jsonb) AS units,
+             provider_reported_cost
       FROM api_calls WHERE id = ${id}
     ),
     priced AS (
@@ -88,7 +90,12 @@ export async function priceApiCall(id, db = getDb()) {
       ) p ON true
     )
     UPDATE api_calls SET
-      cost_usd = CASE WHEN EXISTS (SELECT 1 FROM priced WHERE usd_per_unit IS NULL) THEN NULL
+      cost_usd = CASE
+                      -- No units, but the provider said what it charged (DataForSEO).
+                      WHEN jsonb_array_length((SELECT units FROM call)) = 0
+                           AND (SELECT provider_reported_cost FROM call) IS NOT NULL
+                        THEN (SELECT provider_reported_cost FROM call)
+                      WHEN EXISTS (SELECT 1 FROM priced WHERE usd_per_unit IS NULL) THEN NULL
                       ELSE (SELECT COALESCE(sum(quantity * usd_per_unit), 0) FROM priced) END,
       unit_prices = (SELECT jsonb_agg(jsonb_build_object('item', item, 'unit', unit,
                        'usd_per_unit', usd_per_unit)) FROM priced),

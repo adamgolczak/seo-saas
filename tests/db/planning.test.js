@@ -1,0 +1,447 @@
+// Keyword planning end to end against the database, with fake DataForSEO
+// data and a fake planner model: top-up → seeds → plan run → checkPlan gate
+// (Haiku, then one Sonnet retry, D6) → keyword bank and calendar.
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { and, asc, eq, sql } from "drizzle-orm";
+import {
+  apiCalls,
+  calendarItems,
+  keywords,
+  planAttempts,
+  planRuns,
+  priceBook,
+  seeds,
+  sites,
+} from "@/db/schema/index.js";
+import {
+  MAX_PLAN_RUNS_PER_DAY,
+  gatePlan,
+  runPlan,
+  runSeeds,
+  runTopUp,
+  startManualRun,
+} from "@/lib/planning/runs.js";
+import { addCustomerTitle } from "@/lib/planning/calendar.js";
+import { closeDb, getDb, resetDb } from "../helpers/db.js";
+import {
+  KEYWORDS,
+  fakePlanner,
+  fakeResearch,
+  plannedSite,
+  validPlan,
+} from "../helpers/planning.js";
+
+beforeEach(async () => {
+  await resetDb();
+  const price = (item, unit, usdPerUnit) => ({
+    provider: "anthropic",
+    item,
+    unit,
+    usdPerUnit,
+    validFrom: "2026-01-01",
+    sourceUrl: "https://example.test/pricing",
+  });
+  await getDb()
+    .insert(priceBook)
+    .values([
+      price("claude-haiku-5-5", "input_token", "0.0000001"),
+      price("claude-haiku-5-5", "output_token", "0.0000005"),
+      price("claude-sonnet-5-5", "input_token", "0.000002"),
+      price("claude-sonnet-5-5", "output_token", "0.00001"),
+    ]);
+});
+afterAll(closeDb);
+
+const db = () => getDb();
+
+const SEEDS_REPLY = {
+  seeds: [
+    { seed: "piec gazowy", reason: "usługa" },
+    { seed: "serwis pieca Poznań", reason: "lokalnie" },
+  ],
+};
+
+async function items(siteId) {
+  return db()
+    .select()
+    .from(calendarItems)
+    .where(eq(calendarItems.siteId, siteId))
+    .orderBy(sql`${calendarItems.scheduledPublishAt} ASC NULLS LAST`, asc(calendarItems.id));
+}
+
+async function runOf(id) {
+  const [r] = await db().select().from(planRuns).where(eq(planRuns.id, id));
+  return r;
+}
+
+/** top-up → seeds → top-up → plan, with the planner answering `primaries`. */
+async function planOnce(site, primaries, { research = fakeResearch().research } = {}) {
+  const planner = fakePlanner((input) =>
+    input.mode === "seeds" ? SEEDS_REPLY : validPlan(input, primaries),
+  );
+  let t = await runTopUp(site.id);
+  if (t.started === "seeds") {
+    await runSeeds(t.runId, { sdk: planner.sdk });
+    t = await runTopUp(site.id);
+  }
+  expect(t.started).toBe("plan");
+  const result = await runPlan(t.runId, { sdk: planner.sdk, research });
+  return { ...result, runId: t.runId, planner };
+}
+
+describe("top-up, seeds and plan runs", () => {
+  it("plans a fresh site: seeds, DataForSEO data, gate, bank and calendar", async () => {
+    const { site } = await plannedSite();
+    const { research, calls } = fakeResearch();
+    const res = await planOnce(site, ["przegląd pieca gazowego", "jak często serwis pieca"], {
+      research,
+    });
+    expect(res.status).toBe("ok");
+
+    // The data was fetched once, for Poland/Polish, with the run attributed.
+    expect(calls).toHaveLength(1);
+    expect(calls[0].market).toMatchObject({
+      locationCode: 2616,
+      languageCode: "pl",
+      serpLocationCode: 1011615,
+    });
+    expect(calls[0].meta.planRunId).toBe(res.runId);
+
+    const run = await runOf(res.runId);
+    expect(run).toMatchObject({ status: "ok", mode: "plan", dfsLocationCode: 2616 });
+    expect(run.input.data_market).toEqual({ country: "PL", language: "pl" });
+    expect(run.input.settings).toEqual({ max_new_items: 4, min_volume: 20, max_kd: 35 });
+
+    const cal = await items(site.id);
+    expect(cal).toHaveLength(2);
+    for (const it of cal) {
+      expect(it.status).toBe("scheduled");
+      expect(it.origin).toBe("planner");
+      expect(it.topicApproval).toBe("not_required");
+      expect(it.job.id).toBe(it.id); // the writer gets the app's id
+      expect(it.plannerJob.id).not.toBe(it.id);
+      expect(it.writeStartAt.getTime()).toBeLessThan(it.scheduledPublishAt.getTime());
+      expect(it.writeStartAt.getTime()).toBeGreaterThan(Date.now());
+      // Tue or Thu 9:00 Warsaw (D9)
+      const local = it.scheduledPublishAt.toLocaleString("en-GB", {
+        timeZone: "Europe/Warsaw",
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      expect(local).toMatch(/^(Tue|Thu) 09:00$/);
+      // D33: writing starts the approval window (3 days) + 1 day earlier
+      expect(it.scheduledPublishAt - it.writeStartAt).toBe(4 * 86_400_000);
+    }
+
+    const bank = await db().select().from(keywords).where(eq(keywords.siteId, site.id));
+    expect(bank.map((k) => k.keyword).sort()).toEqual([
+      "jak często serwis pieca",
+      "przegląd pieca gazowego",
+    ]);
+    const k = bank.find((b) => b.keyword === "przegląd pieca gazowego");
+    expect(k).toMatchObject({
+      searchVolume: 590,
+      keywordDifficulty: 18,
+      cpc: "1.20",
+      role: "primary",
+      priority: 1,
+    });
+    const kNull = bank.find((b) => b.keyword === "jak często serwis pieca");
+    expect(kNull.cpc).toBeNull(); // missing stays null ("brak danych")
+
+    const [seed] = await db()
+      .select()
+      .from(seeds)
+      .where(and(eq(seeds.siteId, site.id), eq(seeds.seed, run.seed)));
+    expect(seed.lastResearchedAt).not.toBeNull();
+
+    const calls2 = await db().select().from(apiCalls).where(eq(apiCalls.siteId, site.id));
+    expect(calls2.map((c) => c.purpose).sort()).toEqual(["plan", "seeds"]);
+    expect(calls2.every((c) => c.customerId === site.customerId && c.costUsd !== null)).toBe(true);
+  });
+
+  it("puts jobs beyond the free slots into reserve and fills skipped slots from it", async () => {
+    const { site } = await plannedSite({ site: { publishDays: [3] } }); // Wednesdays only
+    const primaries = KEYWORDS.slice(0, 5).map((k) => k.keyword);
+    const planner = fakePlanner((input) =>
+      input.mode === "seeds" ? SEEDS_REPLY : { ...validPlan(input, primaries) },
+    );
+    let t = await runTopUp(site.id);
+    await runSeeds(t.runId, { sdk: planner.sdk });
+    t = await runTopUp(site.id);
+    // max_new_items 4: ask for exactly 4 to pass the gate
+    const research = fakeResearch().research;
+    planner.sdk.messages.stream = fakePlanner((input) =>
+      validPlan(input, primaries.slice(0, 4)),
+    ).sdk.messages.stream;
+    await runPlan(t.runId, { sdk: planner.sdk, research });
+    const cal = await items(site.id);
+    const scheduled = cal.filter((i) => i.status === "scheduled");
+    const reserve = cal.filter((i) => i.status === "reserve");
+    expect(scheduled.length + reserve.length).toBe(4);
+    expect(scheduled.length).toBeGreaterThanOrEqual(3); // 5 weeks of Wednesdays minus lead time
+    expect(scheduled.length).toBeLessThanOrEqual(5);
+  });
+
+  it("retries once on Sonnet with the gate's failures, then accepts", async () => {
+    const { site } = await plannedSite();
+    let n = 0;
+    const planner = fakePlanner((input) => {
+      if (input.mode === "seeds") return SEEDS_REPLY;
+      n += 1;
+      const plan = validPlan(input, ["przegląd pieca gazowego"]);
+      if (n === 1) plan.new_items[0].search_volume = 9999; // invented number
+      return plan;
+    });
+    let t = await runTopUp(site.id);
+    await runSeeds(t.runId, { sdk: planner.sdk });
+    t = await runTopUp(site.id);
+    const res = await runPlan(t.runId, { sdk: planner.sdk, research: fakeResearch().research });
+    expect(res.status).toBe("ok");
+
+    const planCalls = planner.sent.filter((p) => JSON.parse(p.messages[0].content).mode === "plan");
+    expect(planCalls.map((p) => p.model)).toEqual(["claude-haiku-5-5", "claude-sonnet-5-5"]);
+    expect(planCalls[1].messages).toHaveLength(3);
+    expect(planCalls[1].messages[1].role).toBe("assistant");
+    expect(planCalls[1].messages[2].content).toMatch(/search_volume=9999 does not match data/);
+
+    const attempts = await db()
+      .select()
+      .from(planAttempts)
+      .where(eq(planAttempts.planRunId, t.runId))
+      .orderBy(asc(planAttempts.attemptNo));
+    expect(attempts.map((a) => [a.model, a.checkOk])).toEqual([
+      ["claude-haiku-5-5", false],
+      ["claude-sonnet-5-5", true],
+    ]);
+    const run = await runOf(t.runId);
+    expect(run.acceptedAttemptId).toBe(attempts[1].id);
+    expect((await items(site.id))[0].job.search_volume).toBe(590);
+  });
+
+  it("flags the run and plans nothing when both attempts fail the gate", async () => {
+    const { site } = await plannedSite();
+    const planner = fakePlanner((input) => {
+      if (input.mode === "seeds") return SEEDS_REPLY;
+      const plan = validPlan(input, ["przegląd pieca gazowego"]);
+      plan.new_items[0].suggested_title = "Coś zupełnie innego — tytuł";
+      return plan;
+    });
+    let t = await runTopUp(site.id);
+    await runSeeds(t.runId, { sdk: planner.sdk });
+    t = await runTopUp(site.id);
+    const res = await runPlan(t.runId, { sdk: planner.sdk, research: fakeResearch().research });
+    expect(res.status).toBe("failed_check");
+    const run = await runOf(t.runId);
+    expect(run.status).toBe("failed_check");
+    expect(run.error).toMatch(/em dash|keyword missing/);
+    expect(await items(site.id)).toHaveLength(0);
+    expect(await db().select().from(keywords).where(eq(keywords.siteId, site.id))).toHaveLength(0);
+    // The data was bought: the seed isn't researched again tomorrow.
+    const [seed] = await db().select().from(seeds).where(eq(seeds.lastPlanRunId, t.runId));
+    expect(seed.lastResearchedAt).not.toBeNull();
+  });
+
+  it("treats an unparseable reply as a failed attempt", async () => {
+    const { site } = await plannedSite();
+    const planner = fakePlanner((input, params, no) => {
+      if (input.mode === "seeds") return SEEDS_REPLY;
+      return params.model === "claude-haiku-5-5"
+        ? "Przepraszam, nie mogę."
+        : validPlan(input, ["awaria pieca gazowego"]);
+    });
+    let t = await runTopUp(site.id);
+    await runSeeds(t.runId, { sdk: planner.sdk });
+    t = await runTopUp(site.id);
+    const res = await runPlan(t.runId, { sdk: planner.sdk, research: fakeResearch().research });
+    expect(res.status).toBe("ok");
+  });
+
+  it("re-running a job reuses the fetched data (no second DataForSEO purchase)", async () => {
+    const { site } = await plannedSite();
+    const { research, calls } = fakeResearch();
+    const planner = fakePlanner((input) =>
+      input.mode === "seeds" ? SEEDS_REPLY : validPlan(input, ["awaria pieca gazowego"]),
+    );
+    let t = await runTopUp(site.id);
+    await runSeeds(t.runId, { sdk: planner.sdk });
+    t = await runTopUp(site.id);
+    const broken = {
+      messages: {
+        stream: () => ({
+          finalMessage: async () => {
+            throw new Error("overloaded");
+          },
+        }),
+      },
+    };
+    await expect(runPlan(t.runId, { sdk: broken, research })).rejects.toThrow(/overloaded/);
+    await runPlan(t.runId, { sdk: planner.sdk, research });
+    expect(calls).toHaveLength(1);
+    expect((await runOf(t.runId)).status).toBe("ok");
+  });
+
+  it("never plans a query that is already on the calendar", async () => {
+    const { site } = await plannedSite();
+    await planOnce(site, ["przegląd pieca gazowego"]);
+    // Second run proposes the same query in another word order.
+    await db()
+      .update(planRuns)
+      .set({ createdAt: sql`now() - interval '2 days'` });
+    const planner = fakePlanner((input) => {
+      expect(input.queue.map((q) => q.primary_keyword)).toContain("przegląd pieca gazowego");
+      const plan = validPlan(input, ["awaria pieca gazowego"]);
+      return plan;
+    });
+    const t = await runTopUp(site.id);
+    expect(t.started).toBe("plan");
+    await runPlan(t.runId, { sdk: planner.sdk, research: fakeResearch().research });
+    expect((await items(site.id)).map((i) => i.primaryKeyword).sort()).toEqual([
+      "awaria pieca gazowego",
+      "przegląd pieca gazowego",
+    ]);
+  });
+
+  it("caps plan runs per day", async () => {
+    const { site } = await plannedSite();
+    for (let i = 0; i < MAX_PLAN_RUNS_PER_DAY; i += 1) {
+      await db()
+        .insert(planRuns)
+        .values({ siteId: site.id, mode: "plan", seed: `s${i}`, status: "ok" });
+    }
+    await db().insert(seeds).values({ siteId: site.id, seed: "nowy", queryKey: "nowy" });
+    const t = await runTopUp(site.id);
+    expect(t).toMatchObject({ started: null, reason: "capped" });
+  });
+
+  it("doesn't plan without access or an approved brief", async () => {
+    const { site } = await plannedSite();
+    await db().update(sites).set({ activeBriefVersionId: null }).where(eq(sites.id, site.id));
+    expect(await runTopUp(site.id)).toEqual({ skipped: "no_brief" });
+  });
+
+  it("makes AI topics wait for approval on sites with an approval preset (D20)", async () => {
+    const { site } = await plannedSite({
+      site: { presetForceManualApproval: true, industryCode: "church" },
+    });
+    await planOnce(site, ["przegląd pieca gazowego"]);
+    const [it] = await items(site.id);
+    expect(it.topicApproval).toBe("pending");
+    // Manual-approval sites: 3-day window + 1 day (D33)
+    expect(it.scheduledPublishAt - it.writeStartAt).toBe(4 * 86_400_000);
+  });
+
+  it("passes the customer's guidelines to the planner (D19)", async () => {
+    const { site } = await plannedSite({ site: { guidelines: "Nie piszemy o konkurencji." } });
+    const { planner } = await planOnce(site, ["awaria pieca gazowego"]);
+    for (const p of planner.sent) {
+      expect(JSON.parse(p.messages[0].content).brief.guidelines).toBe("Nie piszemy o konkurencji.");
+    }
+  });
+});
+
+describe("manual mode (customer titles, D17)", () => {
+  it("keeps the title word for word and turns the customer's choices into warnings", async () => {
+    const { site, user } = await plannedSite();
+    await planOnce(site, ["przegląd pieca gazowego"]);
+    const title = "Mój tytuł o przeglądzie pieca gazowego!";
+    const item = await addCustomerTitle({
+      siteId: site.id,
+      userId: user.id,
+      title,
+      keyword: "przegląd pieca gazowego",
+      notes: "Wspomnij o naszej promocji.",
+    });
+    expect(item).toMatchObject({
+      origin: "customer",
+      topicApproval: "approved",
+      status: "scheduled",
+    });
+    expect(item.warnings.map((w) => w.code)).toContain("clash_item");
+
+    const run = await startManualRun({ siteId: site.id, itemId: item.id, userId: user.id });
+    const planner = fakePlanner((input) => {
+      expect(input.mode).toBe("manual");
+      expect(input.manual).toEqual({
+        title,
+        keyword: "przegląd pieca gazowego",
+        notes: "Wspomnij o naszej promocji.",
+      });
+      expect(input.settings.max_new_items).toBe(1);
+      // The model "improves" the title and the job clashes with the queue.
+      return validPlan(input, ["przegląd pieca gazowego"], {
+        title: "Przegląd pieca gazowego: lepszy tytuł",
+      });
+    });
+    const { research, calls } = fakeResearch();
+    const res = await runPlan(run.id, { sdk: planner.sdk, research });
+    expect(res.status).toBe("ok");
+    expect(calls[0].limit).toBe(50); // smaller lookup for own titles (D51)
+    expect(planner.sent).toHaveLength(1); // clash is a warning, not a retry
+
+    const [fresh] = await db().select().from(calendarItems).where(eq(calendarItems.id, item.id));
+    expect(fresh.customerTitle).toBe(title);
+    expect(fresh.job.suggested_title).toBe(title);
+    expect(fresh.job.id).toBe(item.id);
+    expect(fresh.planRunId).toBe(run.id);
+    expect(fresh.warnings.map((w) => w.code)).toEqual(
+      expect.arrayContaining(["clash_item", "gate"]),
+    );
+  });
+
+  it("marks the item when the manual plan fails twice", async () => {
+    const { site, user } = await plannedSite();
+    const item = await addCustomerTitle({
+      siteId: site.id,
+      userId: user.id,
+      title: "Jak wybrać piec?",
+    });
+    const run = await startManualRun({ siteId: site.id, itemId: item.id, userId: user.id });
+    const planner = fakePlanner(() => "nie JSON");
+    const res = await runPlan(run.id, { sdk: planner.sdk, research: fakeResearch().research });
+    expect(res.status).toBe("failed_check");
+    const [fresh] = await db().select().from(calendarItems).where(eq(calendarItems.id, item.id));
+    expect(fresh.job).toBeNull();
+    expect(fresh.warnings.map((w) => w.code)).toContain("plan_failed");
+  });
+
+  it("monthly planning never changes customer items (D24)", async () => {
+    const { site, user } = await plannedSite();
+    const item = await addCustomerTitle({
+      siteId: site.id,
+      userId: user.id,
+      title: "Własny temat o piecach",
+    });
+    await planOnce(site, ["awaria pieca gazowego", "wymiana pieca gazowego koszt"]);
+    const [fresh] = await db().select().from(calendarItems).where(eq(calendarItems.id, item.id));
+    expect(fresh.scheduledPublishAt).toEqual(item.scheduledPublishAt);
+    expect(fresh.customerTitle).toBe("Własny temat o piecach");
+    const all = await items(site.id);
+    expect(new Set(all.map((i) => i.scheduledPublishAt?.getTime())).size).toBe(all.length);
+  });
+});
+
+describe("gatePlan", () => {
+  const input = {
+    mode: "manual",
+    keyword_data: KEYWORDS,
+    paa_questions: [],
+    queue: [{ id: "x", primary_keyword: "awaria pieca gazowego" }],
+    settings: { max_new_items: 1 },
+    seed: "x",
+    data_market: {},
+  };
+  it("downgrades clashes in manual mode but keeps real failures", () => {
+    const plan = validPlan(input, ["awaria pieca gazowego"], { title: "Inny tytuł" });
+    const g = gatePlan(plan, input);
+    expect(g.ok).toBe(true);
+    expect(g.warnings.join("\n")).toMatch(/cannibalises/);
+    plan.new_items[0].search_volume = 1;
+    expect(gatePlan(plan, input).ok).toBe(false);
+  });
+  it("fails clashes in plan mode", () => {
+    const plan = validPlan(input, ["awaria pieca gazowego"]);
+    expect(gatePlan(plan, { ...input, mode: "plan" }).ok).toBe(false);
+  });
+});

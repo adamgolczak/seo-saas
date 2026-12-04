@@ -122,6 +122,19 @@ async function Site({ params }) {
       </section>
 
       <section className={box}>
+        <h2 className="text-lg font-semibold">{t("calendar.title")}</h2>
+        <p className="text-sm">{t("calendar.lead")}</p>
+        {site.activeBriefVersionId ? (
+          <div className="flex flex-wrap items-center gap-6">
+            <TextLink href={`/app/sites/${site.id}/calendar`}>{t("calendar.open")}</TextLink>
+            <TextLink href={`/app/sites/${site.id}/keywords`}>{t("calendar.keywords")}</TextLink>
+          </div>
+        ) : (
+          <p className="text-muted text-sm">{t("calendar.needsBrief")}</p>
+        )}
+      </section>
+
+      <section className={box}>
         <h2 className="text-lg font-semibold">{t("synced.title")}</h2>
         <p className="text-sm">
           {t("synced.counts", {

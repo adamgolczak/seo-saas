@@ -1,0 +1,718 @@
+// Content calendar (SCHEMA.md §5 `calendar_items`, D17, D20, D24, D33).
+//
+// Every change locks the site row first (SELECT ... FOR UPDATE), so two
+// clicks or a planning run finishing at the same time can't double-book a
+// slot. The slot constraints are deferrable, so swaps happen in one
+// transaction.
+//
+// States: `scheduled` (has a date), `reserve` (planned topic waiting for a
+// free slot), `skipped`, `handed_off` (M5: an article exists). Only items
+// whose writing hasn't started can change (D24, `editable()`).
+import { and, asc, desc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
+import { getDb } from "../../db/index.js";
+import {
+  auditLog,
+  calendarItems,
+  keywordClusters,
+  keywords,
+  planRuns,
+  sites,
+  wpPosts,
+} from "../../db/schema/index.js";
+import { queryKey } from "../gates.js";
+import {
+  editable,
+  freeSlots,
+  nextFreeSlots,
+  scheduleOf,
+  slotOnDate,
+  topicApprovalRequired,
+} from "./schedule.js";
+
+export class CalendarError extends Error {
+  constructor(code, message = code) {
+    super(message);
+    this.code = code;
+  }
+}
+
+export const LIVE_STATUSES = ["scheduled", "handed_off"];
+export const MAX_TITLE = 200;
+export const MAX_KEYWORD = 100;
+export const MAX_NOTES = 2000;
+// A customer adding many own titles in one day costs a DataForSEO lookup
+// each (~$0.03, D51); more than this per site and day waits for tomorrow.
+export const MAX_MANUAL_PER_DAY = 10;
+
+async function lockSite(tx, siteId) {
+  const [site] = await tx.select().from(sites).where(eq(sites.id, siteId)).for("update");
+  if (!site || site.archivedAt) throw new CalendarError("no_site");
+  return site;
+}
+
+async function lockItem(tx, siteId, itemId) {
+  const [item] = await tx
+    .select()
+    .from(calendarItems)
+    .where(and(eq(calendarItems.id, itemId), eq(calendarItems.siteId, siteId)))
+    .for("update");
+  if (!item) throw new CalendarError("no_item");
+  return item;
+}
+
+function audit(tx, site, userId, action, data) {
+  return tx.insert(auditLog).values({
+    actorKind: userId ? "user" : "system",
+    actorUserId: userId ?? null,
+    customerId: site.customerId,
+    siteId: site.id,
+    action,
+    data,
+  });
+}
+
+/** Publish instants (ms) already taken on the site. */
+async function takenSlots(tx, siteId) {
+  const rows = await tx
+    .select({ at: calendarItems.scheduledPublishAt })
+    .from(calendarItems)
+    .where(and(eq(calendarItems.siteId, siteId), inArray(calendarItems.status, LIVE_STATUSES)));
+  return new Set(rows.map((r) => r.at.getTime()));
+}
+
+/**
+ * Give free slots inside the horizon to reserve topics, oldest first (the
+ * planner's order). Returns the number of items scheduled.
+ */
+export async function fillFromReserve(tx, site, now = new Date()) {
+  const schedule = scheduleOf(site);
+  const free = freeSlots(schedule, await takenSlots(tx, site.id), { now });
+  if (!free.length) return 0;
+  const reserve = await tx
+    .select({ id: calendarItems.id })
+    .from(calendarItems)
+    .where(and(eq(calendarItems.siteId, site.id), eq(calendarItems.status, "reserve")))
+    .orderBy(asc(calendarItems.id))
+    .limit(free.length);
+  for (let i = 0; i < reserve.length; i += 1) {
+    await tx
+      .update(calendarItems)
+      .set({
+        status: "scheduled",
+        scheduledPublishAt: free[i].publishAt,
+        writeStartAt: free[i].writeStartAt,
+        updatedAt: new Date(),
+      })
+      .where(eq(calendarItems.id, reserve[i].id));
+  }
+  return reserve.length;
+}
+
+/** Number of free slots inside the horizon (what top-up tries to fill). */
+export async function countFreeSlots(tx, site, now = new Date()) {
+  return freeSlots(scheduleOf(site), await takenSlots(tx, site.id), { now }).length;
+}
+
+/**
+ * Place new planner jobs: free slots in the horizon first, the rest into
+ * reserve. `items` are insert values without dates. Returns the rows.
+ */
+export async function placeNewItems(tx, site, items, now = new Date()) {
+  const schedule = scheduleOf(site);
+  const free = freeSlots(schedule, await takenSlots(tx, site.id), { now });
+  const out = [];
+  for (let i = 0; i < items.length; i += 1) {
+    const slot = free[i];
+    const [row] = await tx
+      .insert(calendarItems)
+      .values({
+        ...items[i],
+        status: slot ? "scheduled" : "reserve",
+        scheduledPublishAt: slot?.publishAt ?? null,
+        writeStartAt: slot?.writeStartAt ?? null,
+      })
+      .returning();
+    // The writer gets the app's id as job.id (SCHEMA.md `calendar_items`).
+    const job = row.job ? { ...row.job, id: row.id } : null;
+    if (job) await tx.update(calendarItems).set({ job }).where(eq(calendarItems.id, row.id));
+    out.push({ ...row, job });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Clash warnings (D17): a customer title never blocks, it only warns.
+
+function stemsCover(keyKey, titleKey) {
+  const t = titleKey.split(" ").filter(Boolean);
+  const k = keyKey.split(" ").filter(Boolean);
+  return k.length > 0 && k.every((s) => t.some((w) => w.startsWith(s) || s.startsWith(w)));
+}
+
+/** Planned items and published posts that target the same query. */
+export async function clashWarnings(tx, siteId, { keyword, exceptItemId = null }) {
+  const key = queryKey(keyword);
+  if (!key) return [];
+  const warnings = [];
+  const items = await tx
+    .select({
+      id: calendarItems.id,
+      key: calendarItems.primaryQueryKey,
+      keyword: calendarItems.primaryKeyword,
+      title: calendarItems.customerTitle,
+      job: calendarItems.job,
+    })
+    .from(calendarItems)
+    .where(and(eq(calendarItems.siteId, siteId), ne(calendarItems.status, "skipped")));
+  for (const it of items) {
+    if (it.id === exceptItemId) continue;
+    if (it.key === key) {
+      warnings.push({
+        code: "clash_item",
+        title: it.title ?? it.job?.suggested_title ?? it.keyword,
+      });
+    }
+  }
+  const posts = await tx
+    .select({ title: wpPosts.title, url: wpPosts.permalink })
+    .from(wpPosts)
+    .where(
+      and(
+        eq(wpPosts.siteId, siteId),
+        eq(wpPosts.wpStatus, "publish"),
+        isNull(wpPosts.removedAt),
+        inArray(wpPosts.postType, ["post", "page"]),
+      ),
+    );
+  for (const p of posts) {
+    if (p.title && stemsCover(key, queryKey(p.title))) {
+      warnings.push({ code: "clash_post", title: p.title, url: p.url });
+    }
+  }
+  return warnings.slice(0, 5);
+}
+
+// ---------------------------------------------------------------------------
+// Reads
+
+/** Calendar for the UI: dated items, reserve, recently skipped. */
+export async function listCalendar(siteId, db = getDb()) {
+  const rows = await db
+    .select({
+      item: calendarItems,
+      cluster: keywordClusters.name,
+      searchVolume: keywords.searchVolume,
+      keywordDifficulty: keywords.keywordDifficulty,
+    })
+    .from(calendarItems)
+    .leftJoin(keywordClusters, eq(keywordClusters.id, calendarItems.clusterId))
+    .leftJoin(
+      keywords,
+      and(
+        eq(keywords.siteId, calendarItems.siteId),
+        eq(keywords.queryKey, calendarItems.primaryQueryKey),
+      ),
+    )
+    .where(
+      and(
+        eq(calendarItems.siteId, siteId),
+        sql`(${calendarItems.status} <> 'skipped' OR ${calendarItems.updatedAt} > now() - interval '30 days')`,
+      ),
+    )
+    .orderBy(sql`${calendarItems.scheduledPublishAt} ASC NULLS LAST`, asc(calendarItems.id));
+  const out = { scheduled: [], reserve: [], skipped: [], handedOff: [] };
+  for (const r of rows) {
+    const row = {
+      ...r.item,
+      cluster: r.cluster,
+      searchVolume: r.searchVolume,
+      keywordDifficulty: r.keywordDifficulty,
+      title: r.item.customerTitle ?? r.item.job?.suggested_title ?? r.item.primaryKeyword,
+      editable: editable(r.item),
+    };
+    if (row.status === "scheduled") out.scheduled.push(row);
+    else if (row.status === "reserve") out.reserve.push(row);
+    else if (row.status === "handed_off") out.handedOff.push(row);
+    else out.skipped.push(row);
+  }
+  return out;
+}
+
+/** Keyword bank for the UI, best first. */
+export async function listKeywordBank(siteId, db = getDb()) {
+  return db
+    .select({
+      id: keywords.id,
+      keyword: keywords.keyword,
+      variants: keywords.variants,
+      searchVolume: keywords.searchVolume,
+      aiSearchVolume: keywords.aiSearchVolume,
+      keywordDifficulty: keywords.keywordDifficulty,
+      cpc: keywords.cpc,
+      intent: keywords.intent,
+      role: keywords.role,
+      priority: keywords.priority,
+      coveredByUrl: keywords.coveredByUrl,
+      skipReason: keywords.skipReason,
+      cluster: keywordClusters.name,
+    })
+    .from(keywords)
+    .leftJoin(keywordClusters, eq(keywordClusters.id, keywords.clusterId))
+    .where(eq(keywords.siteId, siteId))
+    .orderBy(
+      sql`${keywords.priority} ASC NULLS LAST`,
+      sql`${keywords.searchVolume} DESC NULLS LAST`,
+      asc(keywords.keyword),
+    )
+    .limit(1000);
+}
+
+// ---------------------------------------------------------------------------
+// Customer actions
+
+function requireEditable(item) {
+  if (!editable(item)) throw new CalendarError("locked");
+}
+
+/** Move one slot earlier (`up`) or later (`down`): the two items swap dates. */
+export async function moveItem({ siteId, itemId, direction, userId }, db = getDb()) {
+  return db.transaction(async (tx) => {
+    const site = await lockSite(tx, siteId);
+    const item = await lockItem(tx, siteId, itemId);
+    if (item.status !== "scheduled") throw new CalendarError("not_scheduled");
+    requireEditable(item);
+    const [other] = await tx
+      .select()
+      .from(calendarItems)
+      .where(
+        and(
+          eq(calendarItems.siteId, siteId),
+          eq(calendarItems.status, "scheduled"),
+          direction === "up"
+            ? sql`${calendarItems.scheduledPublishAt} < ${item.scheduledPublishAt}`
+            : gt(calendarItems.scheduledPublishAt, item.scheduledPublishAt),
+        ),
+      )
+      .orderBy(
+        direction === "up"
+          ? desc(calendarItems.scheduledPublishAt)
+          : asc(calendarItems.scheduledPublishAt),
+      )
+      .limit(1)
+      .for("update");
+    if (!other) throw new CalendarError("no_neighbour");
+    requireEditable(other);
+    const now = new Date();
+    await tx
+      .update(calendarItems)
+      .set({
+        scheduledPublishAt: other.scheduledPublishAt,
+        writeStartAt: other.writeStartAt,
+        customerEditedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(calendarItems.id, item.id));
+    await tx
+      .update(calendarItems)
+      .set({
+        scheduledPublishAt: item.scheduledPublishAt,
+        writeStartAt: item.writeStartAt,
+        customerEditedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(calendarItems.id, other.id));
+    await audit(tx, site, userId, "calendar.moved", { item: item.id, other: other.id, direction });
+  });
+}
+
+/**
+ * Take an item off the calendar.
+ *   skip   ("Pomiń"): later planner items move up one slot each; the free
+ *          slot at the end is filled from reserve or the next planning
+ *   swap   ("Zamień temat"): another topic takes this date (reserve first,
+ *          otherwise the next planning fills it) (D50)
+ *   reject (topic not approved, D20): like swap
+ * Returns { refill: true } when the caller should start a top-up.
+ */
+export async function removeItem({ siteId, itemId, kind, userId }, db = getDb()) {
+  if (!["skip", "swap", "reject"].includes(kind)) throw new CalendarError("bad_request");
+  return db.transaction(async (tx) => {
+    const site = await lockSite(tx, siteId);
+    const item = await lockItem(tx, siteId, itemId);
+    if (item.status !== "scheduled" && item.status !== "reserve") {
+      throw new CalendarError("not_scheduled");
+    }
+    requireEditable(item);
+    if (kind === "reject" && item.topicApproval !== "pending")
+      throw new CalendarError("bad_request");
+    const now = new Date();
+    await tx
+      .update(calendarItems)
+      .set({
+        status: "skipped",
+        skipReason: kind === "skip" ? "skipped" : kind === "swap" ? "swapped" : "rejected",
+        topicApproval: kind === "reject" ? "rejected" : item.topicApproval,
+        topicApprovedBy: kind === "reject" ? userId : item.topicApprovedBy,
+        topicApprovedAt: kind === "reject" ? now : item.topicApprovedAt,
+        customerEditedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(calendarItems.id, item.id));
+
+    if (kind === "skip" && item.status === "scheduled") {
+      await shiftLaterPlannerItems(tx, site, item, now);
+    }
+    const filled = await fillFromReserve(tx, site, now);
+    await audit(tx, site, userId, `calendar.${kind}`, { item: item.id, filled });
+    return { refill: true };
+  });
+}
+
+/**
+ * After a skip: planner items after the freed date, still editable and not
+ * moved by the customer, take the next slot earlier each. Customer titles
+ * and items the customer moved keep their dates.
+ */
+async function shiftLaterPlannerItems(tx, site, skipped, now) {
+  const later = await tx
+    .select()
+    .from(calendarItems)
+    .where(
+      and(
+        eq(calendarItems.siteId, site.id),
+        eq(calendarItems.status, "scheduled"),
+        eq(calendarItems.origin, "planner"),
+        isNull(calendarItems.customerEditedAt),
+        gt(calendarItems.scheduledPublishAt, skipped.scheduledPublishAt),
+      ),
+    )
+    .orderBy(asc(calendarItems.scheduledPublishAt))
+    .for("update");
+  const movable = later.filter((i) => editable(i, now));
+  if (!movable.length) return;
+  const slots = [
+    { publishAt: skipped.scheduledPublishAt, writeStartAt: skipped.writeStartAt },
+    ...movable.map((i) => ({ publishAt: i.scheduledPublishAt, writeStartAt: i.writeStartAt })),
+  ].sort((a, b) => a.publishAt - b.publishAt);
+  for (let i = 0; i < movable.length; i += 1) {
+    await tx
+      .update(calendarItems)
+      .set({
+        scheduledPublishAt: slots[i].publishAt,
+        writeStartAt: slots[i].writeStartAt,
+        updatedAt: now,
+      })
+      .where(eq(calendarItems.id, movable[i].id));
+  }
+}
+
+/** "Przywróć": a skipped item comes back on its old date if free, else the next free slot. */
+export async function restoreItem({ siteId, itemId, userId }, db = getDb()) {
+  return db.transaction(async (tx) => {
+    const site = await lockSite(tx, siteId);
+    const item = await lockItem(tx, siteId, itemId);
+    if (item.status !== "skipped") throw new CalendarError("bad_request");
+    const now = new Date();
+    if (item.origin === "planner") {
+      const [clash] = await tx
+        .select({ id: calendarItems.id })
+        .from(calendarItems)
+        .where(
+          and(
+            eq(calendarItems.siteId, siteId),
+            eq(calendarItems.origin, "planner"),
+            ne(calendarItems.status, "skipped"),
+            eq(calendarItems.primaryQueryKey, item.primaryQueryKey),
+          ),
+        );
+      if (clash) throw new CalendarError("duplicate_topic");
+    }
+    const schedule = scheduleOf(site);
+    const taken = await takenSlots(tx, siteId);
+    let slot = null;
+    if (item.scheduledPublishAt && !taken.has(item.scheduledPublishAt.getTime())) {
+      const s = { publishAt: item.scheduledPublishAt, writeStartAt: item.writeStartAt };
+      if (editable({ status: "scheduled", writeStartAt: s.writeStartAt }, now)) slot = s;
+    }
+    slot ??= nextFreeSlots(schedule, taken, 1, { now })[0];
+    await tx
+      .update(calendarItems)
+      .set({
+        status: "scheduled",
+        skipReason: null,
+        topicApproval: item.topicApproval === "rejected" ? "approved" : item.topicApproval,
+        topicApprovedBy: item.topicApproval === "rejected" ? userId : item.topicApprovedBy,
+        topicApprovedAt: item.topicApproval === "rejected" ? now : item.topicApprovedAt,
+        scheduledPublishAt: slot.publishAt,
+        writeStartAt: slot.writeStartAt,
+        customerEditedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(calendarItems.id, item.id));
+    await audit(tx, site, userId, "calendar.restored", { item: item.id });
+  });
+}
+
+/** "Zaplanuj": a reserve topic takes the next free slot (beyond the horizon if needed). */
+export async function scheduleReserveItem({ siteId, itemId, userId }, db = getDb()) {
+  return db.transaction(async (tx) => {
+    const site = await lockSite(tx, siteId);
+    const item = await lockItem(tx, siteId, itemId);
+    if (item.status !== "reserve") throw new CalendarError("bad_request");
+    const [slot] = nextFreeSlots(scheduleOf(site), await takenSlots(tx, siteId), 1);
+    const now = new Date();
+    await tx
+      .update(calendarItems)
+      .set({
+        status: "scheduled",
+        scheduledPublishAt: slot.publishAt,
+        writeStartAt: slot.writeStartAt,
+        customerEditedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(calendarItems.id, item.id));
+    await audit(tx, site, userId, "calendar.reserve_scheduled", { item: item.id });
+  });
+}
+
+/** Topic approval (D20). Rejecting is `removeItem({ kind: "reject" })`. */
+export async function approveTopic({ siteId, itemId, userId }, db = getDb()) {
+  return db.transaction(async (tx) => {
+    const site = await lockSite(tx, siteId);
+    const item = await lockItem(tx, siteId, itemId);
+    if (item.topicApproval !== "pending") throw new CalendarError("bad_request");
+    const now = new Date();
+    await tx
+      .update(calendarItems)
+      .set({
+        topicApproval: "approved",
+        topicApprovedBy: userId,
+        topicApprovedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(calendarItems.id, item.id));
+    await audit(tx, site, userId, "calendar.topic_approved", { item: item.id });
+  });
+}
+
+function cleanText(v, max) {
+  const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+  return s ? s.slice(0, max) : null;
+}
+
+function cleanNotes(v) {
+  const s = typeof v === "string" ? v.trim() : "";
+  return s ? s.slice(0, MAX_NOTES) : null;
+}
+
+/**
+ * Edit an item that isn't being written yet (D24): title (kept word for
+ * word from then on), notes for the writer (D19), sources mode (D18).
+ * A new keyword on a customer title re-runs the manual planner (returns
+ * { replan: true }).
+ */
+export async function editItem(
+  { siteId, itemId, title, notes, sourceMode, keyword, userId },
+  db = getDb(),
+) {
+  return db.transaction(async (tx) => {
+    const site = await lockSite(tx, siteId);
+    const item = await lockItem(tx, siteId, itemId);
+    requireEditable(item);
+    const now = new Date();
+    const set = { customerEditedAt: now, updatedAt: now };
+    const currentTitle = item.customerTitle ?? item.job?.suggested_title ?? null;
+    const newTitle = cleanText(title, MAX_TITLE);
+    if (title !== undefined) {
+      if (!newTitle || newTitle.length < 3) throw new CalendarError("title_required");
+      if (newTitle !== currentTitle) {
+        set.customerTitle = newTitle;
+        if (item.job) set.job = { ...item.job, suggested_title: newTitle };
+      }
+    }
+    if (notes !== undefined) set.notes = cleanNotes(notes);
+    if (sourceMode !== undefined) {
+      if (!["mixed", "only_mine"].includes(sourceMode)) throw new CalendarError("bad_request");
+      set.sourceMode = sourceMode;
+    }
+    let replan = false;
+    if (keyword !== undefined && item.origin === "customer") {
+      const kw = cleanText(keyword, MAX_KEYWORD);
+      if (kw !== item.customerKeyword) {
+        set.customerKeyword = kw;
+        replan = true;
+      }
+    }
+    await tx.update(calendarItems).set(set).where(eq(calendarItems.id, item.id));
+    await audit(tx, site, userId, "calendar.edited", {
+      item: item.id,
+      fields: Object.keys(set).filter((k) => !["customerEditedAt", "updatedAt"].includes(k)),
+    });
+    return { replan };
+  });
+}
+
+/**
+ * The customer's own title (D17): goes on the calendar at once (approved,
+ * D20), then the manual planner builds its job. `date` "YYYY-MM-DD" or
+ * empty for the next free slot. A planner topic on that date moves to
+ * reserve; another customer title there is an error.
+ */
+export async function addCustomerTitle(
+  { siteId, userId, title, keyword, notes, date, sourceMode = "mixed" },
+  db = getDb(),
+) {
+  const cleanTitle = cleanText(title, MAX_TITLE);
+  if (!cleanTitle || cleanTitle.length < 3) throw new CalendarError("title_required");
+  const kw = cleanText(keyword, MAX_KEYWORD);
+  if (!["mixed", "only_mine"].includes(sourceMode)) throw new CalendarError("bad_request");
+  return db.transaction(async (tx) => {
+    const site = await lockSite(tx, siteId);
+    if (!site.activeBriefVersionId) throw new CalendarError("no_brief");
+    const [{ n }] = await tx
+      .select({ n: sql`count(*)::int` })
+      .from(planRuns)
+      .where(
+        and(
+          eq(planRuns.siteId, siteId),
+          eq(planRuns.mode, "manual"),
+          sql`${planRuns.createdAt} > now() - interval '1 day'`,
+        ),
+      );
+    if (n >= MAX_MANUAL_PER_DAY) throw new CalendarError("too_many_today");
+
+    const schedule = scheduleOf(site);
+    const now = new Date();
+    let slot;
+    if (date) {
+      slot = slotOnDate(schedule, date, { now });
+      if (!slot) throw new CalendarError("date_too_soon");
+      const [occupant] = await tx
+        .select()
+        .from(calendarItems)
+        .where(
+          and(
+            eq(calendarItems.siteId, siteId),
+            inArray(calendarItems.status, LIVE_STATUSES),
+            eq(calendarItems.scheduledPublishAt, slot.publishAt),
+          ),
+        )
+        .for("update");
+      if (occupant) {
+        if (occupant.origin !== "planner" || !editable(occupant, now)) {
+          throw new CalendarError("date_taken");
+        }
+        await tx
+          .update(calendarItems)
+          .set({ status: "reserve", scheduledPublishAt: null, writeStartAt: null, updatedAt: now })
+          .where(eq(calendarItems.id, occupant.id));
+      }
+    } else {
+      [slot] = nextFreeSlots(schedule, await takenSlots(tx, siteId), 1, { now });
+    }
+
+    const primary = kw ?? cleanTitle;
+    const warnings = await clashWarnings(tx, siteId, { keyword: primary });
+    const [item] = await tx
+      .insert(calendarItems)
+      .values({
+        siteId,
+        customerId: site.customerId,
+        origin: "customer",
+        primaryKeyword: primary,
+        primaryQueryKey: queryKey(primary),
+        customerTitle: cleanTitle,
+        customerKeyword: kw,
+        notes: cleanNotes(notes),
+        customerEditedAt: now,
+        sourceMode,
+        topicApproval: "approved",
+        topicApprovedBy: userId,
+        topicApprovedAt: now,
+        status: "scheduled",
+        scheduledPublishAt: slot.publishAt,
+        writeStartAt: slot.writeStartAt,
+        warnings,
+      })
+      .returning();
+    await audit(tx, site, userId, "calendar.customer_title_added", { item: item.id });
+    return item;
+  });
+}
+
+/**
+ * Publishing days, hour and topic approval (D9, D20). Items not being
+ * written keep their order and move onto the new days; then top-up fills
+ * whatever is free.
+ */
+export async function saveScheduleSettings(
+  { siteId, publishDays, publishTime, topicApproval, userId },
+  db = getDb(),
+) {
+  const days = [...new Set((publishDays ?? []).map(Number))].filter(
+    (d) => Number.isInteger(d) && d >= 1 && d <= 7,
+  );
+  if (!days.length) throw new CalendarError("no_days");
+  if (days.length > 7) throw new CalendarError("bad_request");
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(publishTime))) throw new CalendarError("bad_time");
+  return db.transaction(async (tx) => {
+    const site = await lockSite(tx, siteId);
+    const changes = { publishDays: days.sort(), publishTime, updatedAt: new Date() };
+    if (typeof topicApproval === "boolean") changes.topicApprovalRequired = topicApproval;
+    await tx.update(sites).set(changes).where(eq(sites.id, siteId));
+    const updated = { ...site, ...changes };
+    const moved = await reslot(tx, updated);
+    // Turning topic approval on: AI topics not yet approved wait (D20).
+    if (topicApprovalRequired(updated) && !topicApprovalRequired(site)) {
+      await tx
+        .update(calendarItems)
+        .set({ topicApproval: "pending", updatedAt: new Date() })
+        .where(
+          and(
+            eq(calendarItems.siteId, siteId),
+            eq(calendarItems.origin, "planner"),
+            eq(calendarItems.topicApproval, "not_required"),
+            inArray(calendarItems.status, ["scheduled", "reserve"]),
+          ),
+        );
+    }
+    await audit(tx, site, userId, "site.schedule_saved", {
+      days,
+      publishTime,
+      topicApproval,
+      moved,
+    });
+    return { moved };
+  });
+}
+
+/** Re-place every editable scheduled item, in order, on the site's current slots. */
+export async function reslot(tx, site, now = new Date()) {
+  const items = await tx
+    .select()
+    .from(calendarItems)
+    .where(and(eq(calendarItems.siteId, site.id), eq(calendarItems.status, "scheduled")))
+    .orderBy(asc(calendarItems.scheduledPublishAt))
+    .for("update");
+  const movable = items.filter((i) => editable(i, now));
+  const fixed = new Set(
+    items.filter((i) => !editable(i, now)).map((i) => i.scheduledPublishAt.getTime()),
+  );
+  const handed = await tx
+    .select({ at: calendarItems.scheduledPublishAt })
+    .from(calendarItems)
+    .where(and(eq(calendarItems.siteId, site.id), eq(calendarItems.status, "handed_off")));
+  for (const h of handed) fixed.add(h.at.getTime());
+  const slots = nextFreeSlots(scheduleOf(site), fixed, movable.length, { now });
+  for (let i = 0; i < movable.length; i += 1) {
+    await tx
+      .update(calendarItems)
+      .set({
+        scheduledPublishAt: slots[i].publishAt,
+        writeStartAt: slots[i].writeStartAt,
+        updatedAt: now,
+      })
+      .where(eq(calendarItems.id, movable[i].id));
+  }
+  return movable.length;
+}

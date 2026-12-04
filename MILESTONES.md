@@ -13,7 +13,7 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
 | 1 | Data model, accounts, Polar billing | waiting for test (Polar sandbox test postponed) | high | none |
 | 2 | WordPress plugin and connect flow | waiting for test (re-test A–D postponed to before launch, 2026-12-04) | xhigh | none |
 | 3 | Onboarding (site brief) | waiting for test (authors test 5b postponed to before launch, 2026-12-04) | high | Haiku 5.5 |
-| 4 | Keyword planning and calendar | todo | high | Haiku 5.5 or Sonnet 5.5 (decision D6) |
+| 4 | Keyword planning and calendar | waiting for test | high | Haiku 5.5 or Sonnet 5.5 (decision D6) |
 | 5 | Article pipeline | todo | xhigh | Sonnet 5.5 (writer), Haiku 5.5 (summaries, fact check), Batch API |
 | 6 | Presets (verses, church) | todo | high | none new |
 | 7 | Operations | todo | high | none new |
@@ -479,28 +479,124 @@ Test findings (M3):
 ## 4. Keyword planning
 
 Decided: D6 (Haiku, Sonnet fallback), D9 (Tue + Thu 9:00, editable), D11
-(`data_market` sent by app), D17, D20. Needs: DataForSEO docs check; your OK
-on the planner prompt edits (manual mode, guidelines) shown as a diff first.
+(`data_market` sent by app), D17, D20, D48 to D52. DataForSEO docs checked
+2026-12-04; planner prompt edits approved (D48).
 
-- [ ] Map `brief.search` to DataForSEO location and language codes
-- [ ] DataForSEO jobs: keyword ideas, related keywords, search volume,
-      difficulty, intent, AI keyword data, SERP + People Also Ask
-- [ ] `keyword-planner` seeds mode, then plan mode per seed
-- [ ] `checkPlan` gate (fail: one retry with failures appended, then flag)
-- [ ] Keyword bank with dedup on `queryKey`
-- [ ] Content calendar: reorder, skip, swap; kept ~4 weeks ahead
-- [ ] Add your own title (optional keyword, notes, date) → planner `manual`
+- [x] Map `brief.search` to DataForSEO location and language codes
+      (`src/lib/dataforseo/market.js`: Poland 2616 / `pl` for Labs; city SERP
+      codes from a bundled table of 973 Polish cities for local businesses)
+- [x] DataForSEO jobs: keyword ideas (with volume, CPC, competition,
+      difficulty and intent in the same rows), SERP + People Also Ask, AI
+      keyword data behind `DATAFORSEO_AI_VOLUME` (off, D49). Separate
+      difficulty / intent / Google Ads volume calls aren't needed (D49)
+- [x] `keyword-planner` seeds mode, then plan mode per seed (`plan-seeds`,
+      `plan-run` jobs, `src/lib/planning/runs.js`)
+- [x] `checkPlan` gate (fail: one retry on Sonnet 5.5 with failures appended,
+      then `failed_check`, nothing reaches the calendar; an unparseable
+      reply counts as a failed attempt)
+- [x] Keyword bank with dedup on `queryKey` (`/app/sites/[id]/keywords`)
+- [x] Content calendar: reorder, skip, swap; kept ~5 weeks ahead
+      (`/app/sites/[id]/calendar`, daily top-up 05:15 Warsaw, D50, D52)
+- [x] Add your own title (optional keyword, notes, date) → planner `manual`
       mode keeps the title word for word, `checkPlan` runs, clash warning (D17)
-- [ ] Topic approval: AI topics stay "proposed" until approved on preset
+- [x] Topic approval: AI topics stay "proposed" until approved on preset
       sites (church, health, legal); optional setting for others (D20)
-- [ ] Replanning: any item not yet being written can be edited, swapped,
+- [x] Replanning: any item not yet being written can be edited, swapped,
       moved or skipped. Monthly planning only fills free slots and never
       changes items the customer added or edited (D24)
-- [ ] Tests: plan gate integration, scheduling
+- [x] Tests: plan gate integration, scheduling (`tests/db/planning.test.js`,
+      `tests/db/calendar.test.js`, `tests/schedule.test.js`,
+      `tests/db/dataforseo.test.js`; 244 tests pass)
 
 **You test:** run planning on a real site, check the keywords make sense for
 the business and location, reorder and skip calendar items, add your own
 title and check it stays unchanged, approve a proposed topic on a church site.
+
+Notes (M4):
+
+- Flow: approving a brief queues `plan-topup` (also daily, after every run,
+  and after skip / swap / settings changes). Top-up fills free slots in the
+  ~5-week horizon from reserve; if slots stay free it starts a `plan` run for
+  a seed not researched in 30 days, or a `seeds` run when none is left. A
+  plan run stores its DataForSEO data in `plan_runs.input` before the AI
+  step, so a job retry never buys the data twice. Jobs beyond the free slots
+  go to `reserve`. The seed is marked researched whatever the outcome.
+- Caps (D52): 2 plan runs per site per day, 8 per 30 days, 1 seeds run per
+  day, 10 own titles per day. A site needs an approved brief and customer
+  access; the daily run skips sites that aren't connected (admin-only test
+  sites plan when started by hand: "Uzupełnij kalendarz teraz").
+- Writing lead time (D33): first usable slot is publish date − approval
+  window − 1 day, at least an hour ahead. Customers pick any date for their
+  own title, at the site's hour.
+- Migration 0007: `calendar_items.status` gains `reserve`, dates nullable
+  (check constraint), `skip_reason`, `warnings`; `plan_runs.reason`,
+  `requested_by`, one active run per site; Sonnet 5.5 rows in `price_book`.
+  DataForSEO calls are priced from the `cost` each answer reports.
+- New env: `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD` (required in
+  production), `DATAFORSEO_BASE_URL` (sandbox: `https://sandbox.dataforseo.com`,
+  free dummy data), `DATAFORSEO_AI_VOLUME` (0).
+- AI search volume: Poland / Polish supported (checked 2026-12-04, free
+  locations call); switched off to save cost (D49). Turning it on adds about
+  $0.02 per seed.
+- Agent's runs on 2026-12-04 (test site "E2E M3 test", owner
+  `e2e-m3@example.test`, password reset to `e2e-m4-Test-Pass-2026`):
+  sandbox data → seeds (6) → plan (Haiku planned nothing from the English
+  dummy data and said so) → plan (`wrong_market`) → daily cap; $0.0045 in
+  Haiku. Then one own title on the live API: 50 keywords + SERP $0.020,
+  Haiku $0.004; title kept, real Polish PAA questions and volumes. Six
+  sample topics were placed on that site by a script (no AI) to check the UI.
+- Real Haiku plan calls used ~11K input / ~0.8–1.6K output tokens (about
+  $0.002 each), less than estimated.
+- For M5:
+  - The SERP organic URLs come back as `google.com/goto?url=…` redirect
+    links (live and sandbox). M5 fetches the top pages, so check the raw
+    SERP item fields first (one call, $0.002).
+  - Several real keywords have difficulty `0`. This may be genuine for
+    low-competition Polish phrases; watch it.
+  - Writing must use `calendar_items.job` (`job.id` = item id,
+    `suggested_title` = the customer's title when set) and add
+    `calendar_items.notes` as `job.notes` (D19).
+  - The D30 swap (topic not approved at `write_start_at`) and the reminder
+    are part of the write scheduler.
+  - When the approval window changes (approval mode or days in the brief),
+    recompute `write_start_at` of editable items (`reslot()` does it for day
+    changes).
+  - Own sources (D18): `customer_sources` UI; `source_mode` is stored but
+    not shown yet.
+  - Own titles whose manual plan failed have `job = NULL`: never write them
+    (the calendar offers "Przygotuj ponownie").
+
+M4 test steps (built 2026-12-04, waiting for your test). DataForSEO calls
+here are real and cost money: about $0.03 per seed, $0.02 per own title.
+
+- [ ] 1. In the DataForSEO panel (https://app.dataforseo.com/), set a daily
+      spend limit (e.g. $1). The account already answers API calls.
+- [ ] 2. Restart `npm run worker` and `npm run dev` (the agent restarted
+      them on 2026-12-04; skip if still running).
+- [ ] 3. Real site: open lifehousepoznan.pl (brief approved) →
+      "Kalendarz artykułów" → "Uzupełnij kalendarz teraz". Within 1–2
+      minutes topics appear (it's a church site, so they say "Do
+      akceptacji"). Check: Polish, about the church's real topics, Poznań
+      where it makes sense. "Bank słów kluczowych" shows the researched
+      phrases with volumes ("brak danych" where missing).
+- [ ] 4. "Akceptuję temat" on one, "Odrzuć temat" on another (a topic from
+      reserve takes its date, or the next planning does).
+- [ ] 5. "Wyżej" / "Niżej", "Pomiń" (later topics move up a date), "Inny
+      temat" (same date, other topic), then "Przywróć" in "Pominięte".
+- [ ] 6. "Edytuj" a topic: change the title, add notes; it shows "Zmieniony
+      przez Ciebie".
+- [ ] 7. "Dodaj własny temat" with a title, optional phrase and date. Within
+      a minute: same title word for word, phrase stats filled in, a warning
+      if it clashes with a planned topic or existing post.
+- [ ] 8. "Dni i godzina publikacji": e.g. Mon + Wed 8:00, save; editable
+      topics move to the new days in the same order.
+- [ ] 9. Optional: your test WordPress site (after its brief is approved)
+      plans without "Do akceptacji" unless you tick "Chcę akceptować
+      tematy…".
+
+Test findings (M4):
+
+- (none yet)
 
 ## 5. Article pipeline
 
@@ -618,3 +714,8 @@ All decided 2026-12-01.
 | D45 | When onboarding starts | Customers: automatically after the first full plugin sync (authors in the same run), or "Utwórz profil" on the site page. Admins can also start it on a site that isn't connected (admin-only "add site without the plugin", not counted against the site limit) to test on live client sites (decided 2026-12-04) |
 | D46 | `guidelines` in the brief | One row in `brief-schema.md`: customer-only, added by the app after each run, never output by the model; stripped from `existing_brief` before sending (decided 2026-12-04) |
 | D47 | Creating authors from the app | The app can create WordPress author accounts (`upsert_author`): role always Author, random password, no e-mail sent. E-mail optional; without one the account gets `<login>-<hash>@autor.invalid` (reserved TLD, can't receive mail); the app forgets the e-mail after the plugin answers. Optional bio, typed by the customer only (never AI-written), written to the WordPress profile on create and on edit (decided 2026-12-04) |
+| D48 | Planner prompt edits for manual mode and guidelines | Approved as shown: `brief.guidelines` outranks the rest of the brief in every mode; new `manual` mode builds one job and keeps the title character for character; `check-plan.mjs` unchanged, the app turns clash / title-keyword / intent failures into warnings in manual mode (decided 2026-12-04) |
+| D49 | DataForSEO call set | Per seed: Labs `keyword_ideas/live` (100 rows with volume > 0; includes difficulty and intent) + SERP `organic/live/advanced` (depth 10, city location for local businesses). No separate difficulty, intent or Google Ads volume calls. AI search volume built but off (`DATAFORSEO_AI_VOLUME=0`) to save cost; Poland is supported (decided 2026-12-04) |
+| D50 | "Swap" on the calendar | "Inny temat" = a different topic on the same date (reserve first, otherwise the next planning). "Pomiń" = later planner topics move up one date. Rejecting a proposed topic works like swap (decided 2026-12-04) |
+| D51 | Data for the customer's own titles | Small fresh lookup: `keyword_ideas` (50 rows) + SERP for the customer's phrase (or the title), about $0.02 + Haiku per title (decided 2026-12-04) |
+| D52 | Planning cadence and caps | Calendar kept ~5 weeks ahead; daily top-up 05:15 Warsaw plus after every change; planned jobs beyond the free slots wait in `reserve`; caps: 2 plan runs per site per day, 8 per 30 days, 1 seeds run per day, 10 own titles per day. Agent's call, 2026-12-04 |

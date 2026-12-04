@@ -37,6 +37,7 @@ import {
   renderAppOwned,
 } from "./merge.js";
 import { applyDetectedPresets, presetFlagsFromSite } from "./presets.js";
+import { requestTopUp } from "../planning/topup.js";
 
 export const ACTIVE_STATUSES = ["queued", "crawling", "running"];
 
@@ -624,6 +625,9 @@ export async function approveVersion({ siteId, versionId, userId }, db = getDb()
       action: "brief.approved",
       data: { version_no: v.versionNo },
     });
+    // First approval starts keyword planning (M4); later ones top up too,
+    // which only fills slots that are free.
+    await requestTopUp(siteId, site.activeBriefVersionId ? "brief_changed" : "initial", tx);
     return v;
   });
 }

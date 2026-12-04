@@ -16,7 +16,13 @@ priority scoring, strict dedup.
 
 Read `references/output-format.md` before returning anything.
 
-## Two modes
+## Three modes
+
+In every mode, `brief.guidelines` (string or null) is the customer's own
+"what we want / don't want" for the whole site. It outranks everything else
+in the brief: never propose a seed, keyword or article it rules out, and
+prefer topics it asks for. It is not a list of keywords: never copy its
+wording into seeds or titles unless it is also a real query.
 
 ### `mode: "seeds"`
 
@@ -43,6 +49,33 @@ Input from the app:
 - `queue`: planned, written and published articles (`[{id, primary_keyword, status, cluster}]`)
 - `site_pages`: `[{url, title}]` from the site's sitemap or plugin sync
 - `settings`: `{max_new_items, min_volume, max_kd}` (defaults 4, 20, 35)
+
+### `mode: "manual"`
+
+The customer added their own title to the calendar. Build exactly one
+article job for it. Input: everything plan mode gets (`seed` is the
+customer's keyword, or their title when they gave no keyword), plus
+`manual: {title, keyword, notes}` (`keyword` and `notes` may be null).
+
+- `suggested_title` is `manual.title` copied character for character. Never
+  rewrite, shorten, correct or "improve" it, not even to fit the keyword.
+- `primary_keyword`: `manual.keyword` when given. Otherwise the query in
+  `keyword_data` closest to the title's subject, preferring one whose words
+  appear in the title. If no row fits, use the title's core phrase with null
+  numbers.
+- Don't filter or drop it for volume, difficulty, intent or duplicates: the
+  customer chose this topic. Tag `intent` and `priority` honestly. If it
+  matches a `queue` item or a `keyword_bank` keyword, still build the job and
+  name the clash in `summary.note` (the app warns the customer).
+- Use `manual.notes` to pick `secondary_keywords`, `fan_out_cluster` and
+  `paa_questions`. Don't copy the notes into the job's `notes`: the app
+  passes them to the writer itself.
+- One cluster holds the primary (role `primary`) and its secondary and
+  support keywords; attach it to an existing `queue` cluster when the topic
+  matches. `money_page_opportunities` stays empty. `max_new_items` doesn't
+  apply: `new_items` has exactly one entry.
+
+Steps 1 (market check) and 7 (job fields) below apply as written.
 
 ## Workflow (plan mode)
 

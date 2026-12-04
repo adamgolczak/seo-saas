@@ -246,6 +246,13 @@
         "invalid_url": "Nieprawidłowy adres strony.",
         "generic": "Coś poszło nie tak. Spróbuj ponownie."
       }
+    },
+    "calendar": {
+      "title": "Kalendarz artykułów",
+      "lead": "Tematy i daty publikacji na najbliższe tygodnie, dobrane na podstawie danych o wyszukiwaniach.",
+      "open": "Otwórz kalendarz",
+      "keywords": "Słowa kluczowe",
+      "needsBrief": "Kalendarz powstanie po zatwierdzeniu profilu firmy."
     }
   },
   "Connect": {
@@ -591,5 +598,179 @@
       "bad_name": "nieprawidłowe imię i nazwisko.",
       "other": "WordPress odrzucił zgłoszenie ({code})."
     }
+  },
+  "Calendar": {
+    "title": "Kalendarz artykułów",
+    "lead": "Tu widzisz, o czym i kiedy napiszemy. Możesz zmienić kolejność, pominąć temat, poprosić o inny albo dodać własny. Zmiany są możliwe, dopóki nie zaczniemy pisać artykułu (kilka dni przed publikacją).",
+    "back": "Wróć do strony",
+    "keywordsLink": "Bank słów kluczowych",
+    "needsBrief": "Najpierw zatwierdź profil firmy. Na jego podstawie dobieramy tematy.",
+    "openBrief": "Otwórz profil firmy",
+    "noAccess": "Planowanie jest wstrzymane, bo subskrypcja jest nieaktywna.",
+    "run": {
+      "seeds": "Wybieramy obszary tematyczne dla Twojej firmy…",
+      "plan": "Sprawdzamy dane o wyszukiwaniach i planujemy tematy („{seed}”)…",
+      "manual": "Przygotowujemy Twój temat „{title}”…",
+      "failed": "Ostatnie planowanie się nie udało. Spróbujemy ponownie automatycznie.",
+      "capped": "Na dziś to wszystko. Brakujące terminy uzupełnimy jutro."
+    },
+    "planNow": "Uzupełnij kalendarz teraz",
+    "empty": "Kalendarz jest jeszcze pusty. Pierwsze tematy pojawią się w ciągu kilku minut po zatwierdzeniu profilu.",
+    "scheduled": {
+      "title": "Zaplanowane"
+    },
+    "reserve": {
+      "title": "Tematy w rezerwie",
+      "lead": "Gotowe tematy bez daty. Trafiają do kalendarza, gdy zwolni się termin.",
+      "schedule": "Zaplanuj"
+    },
+    "skipped": {
+      "title": "Pominięte (ostatnie 30 dni)",
+      "restore": "Przywróć",
+      "reason": {
+        "skipped": "pominięty",
+        "swapped": "zamieniony",
+        "rejected": "odrzucony"
+      }
+    },
+    "item": {
+      "keyword": "Fraza: {keyword}",
+      "stats": "{volume} wyszukiwań/mies., trudność {kd}",
+      "noData": "brak danych",
+      "cluster": "Grupa tematów: {cluster}",
+      "writeStart": "Pisanie od {date}",
+      "badge": {
+        "customer": "Twój temat",
+        "pending": "Do akceptacji",
+        "locked": "W trakcie pisania",
+        "preparing": "Przygotowujemy…",
+        "edited": "Zmieniony przez Ciebie"
+      },
+      "notes": "Uwagi dla autora: {notes}",
+      "up": "Wyżej",
+      "down": "Niżej",
+      "skip": "Pomiń",
+      "skipConfirm": "Pominąć ten temat? Kolejne tematy przesuną się o jeden termin wcześniej.",
+      "swap": "Inny temat",
+      "swapConfirm": "Zastąpić ten temat innym w tym samym terminie?",
+      "approve": "Akceptuję temat",
+      "reject": "Odrzuć temat",
+      "edit": "Edytuj",
+      "replan": "Przygotuj ponownie"
+    },
+    "warnings": {
+      "clash_item": "Podobny temat jest już w kalendarzu: „{title}”. Dwa artykuły o tym samym mogą ze sobą konkurować w Google.",
+      "clash_post": "Na stronie jest już podobny wpis: „{title}”.",
+      "plan_failed": "Nie udało się przygotować tego tematu. Kliknij „Przygotuj ponownie” albo zmień frazę.",
+      "gate": "Uwaga: {text}",
+      "planner_note": "Uwaga planisty: {text}"
+    },
+    "edit": {
+      "title": "Tytuł",
+      "titleHint": "Zachowamy go dokładnie w tej formie.",
+      "keyword": "Główna fraza (opcjonalnie)",
+      "keywordHint": "Zmiana frazy przygotowuje temat od nowa.",
+      "notes": "Uwagi dla autora (opcjonalnie)",
+      "notesHint": "Np. o czym wspomnieć, czego unikać, jaki przykład podać.",
+      "save": "Zapisz zmiany",
+      "cancel": "Anuluj"
+    },
+    "add": {
+      "title": "Dodaj własny temat",
+      "lead": "Podaj tytuł, a my dobierzemy do niego frazy i pytania czytelników. Tytuł zostanie dokładnie taki, jak go wpiszesz.",
+      "titleLabel": "Tytuł artykułu",
+      "keyword": "Główna fraza (opcjonalnie)",
+      "date": "Data publikacji (opcjonalnie)",
+      "dateHint": "Bez daty wstawimy temat w najbliższy wolny termin.",
+      "notes": "Uwagi dla autora (opcjonalnie)",
+      "submit": "Dodaj temat"
+    },
+    "settings": {
+      "title": "Dni i godzina publikacji",
+      "days": "Dni publikacji",
+      "time": "Godzina",
+      "dayNames": {
+        "1": "poniedziałek",
+        "2": "wtorek",
+        "3": "środa",
+        "4": "czwartek",
+        "5": "piątek",
+        "6": "sobota",
+        "7": "niedziela"
+      },
+      "topicApproval": "Chcę akceptować tematy przed napisaniem artykułu",
+      "topicApprovalForced": "W Twojej branży zawsze akceptujesz tematy i artykuły przed publikacją.",
+      "hint": "Po zmianie tematy, których jeszcze nie piszemy, przejdą na nowe dni w tej samej kolejności.",
+      "save": "Zapisz ustawienia"
+    },
+    "admin": {
+      "title": "Planowanie (administrator)",
+      "run": "{when}: {mode} {seed}, {status}",
+      "attempt": "Próba {no} ({model}): {result}",
+      "ok": "przeszła",
+      "failed": "nie przeszła",
+      "none": "Brak uruchomień."
+    },
+    "result": {
+      "saved": "Zapisano.",
+      "titleAdded": "Dodano. Za chwilę dobierzemy frazy do tego tematu.",
+      "planQueued": "Uzupełniamy kalendarz. Odśwież stronę za minutę.",
+      "up": "Przesunięto.",
+      "down": "Przesunięto.",
+      "skip": "Pominięto.",
+      "swap": "Szukamy innego tematu na ten termin.",
+      "reject": "Odrzucono. Szukamy innego tematu.",
+      "restore": "Przywrócono.",
+      "approve": "Zaakceptowano.",
+      "schedule": "Zaplanowano.",
+      "replan": "Przygotowujemy temat ponownie."
+    },
+    "errors": {
+      "generic": "Coś poszło nie tak. Spróbuj ponownie.",
+      "locked": "Ten artykuł jest już pisany, więc nie można go zmienić tutaj.",
+      "no_neighbour": "Nie ma już tematu, z którym można się zamienić.",
+      "not_scheduled": "Tego tematu nie ma już w kalendarzu.",
+      "no_item": "Nie znaleziono tematu.",
+      "no_site": "Nie znaleziono strony.",
+      "no_brief": "Najpierw zatwierdź profil firmy.",
+      "title_required": "Wpisz tytuł (co najmniej 3 znaki).",
+      "date_too_soon": "Ta data jest za blisko: potrzebujemy kilku dni na napisanie i Twoją akceptację. Wybierz późniejszą.",
+      "date_taken": "W tym dniu jest już Twój temat. Wybierz inną datę.",
+      "too_many_today": "Na dziś dodano już dużo tematów. Kolejne dodasz jutro.",
+      "duplicate_topic": "Ten temat jest już w kalendarzu.",
+      "no_days": "Wybierz co najmniej jeden dzień.",
+      "bad_time": "Podaj godzinę w formacie GG:MM.",
+      "bad_request": "Tej zmiany nie można wykonać."
+    }
+  },
+  "Keywords": {
+    "title": "Bank słów kluczowych",
+    "lead": "Frazy, które sprawdziliśmy dla Twojej strony, z danymi o wyszukiwaniach w Polsce. Najlepsze z nich trafiają do kalendarza.",
+    "back": "Wróć do kalendarza",
+    "empty": "Jeszcze nic nie sprawdziliśmy.",
+    "noData": "brak danych",
+    "col": {
+      "keyword": "Fraza",
+      "volume": "Wyszukiwania/mies.",
+      "kd": "Trudność",
+      "intent": "Intencja",
+      "role": "Rola",
+      "priority": "Priorytet",
+      "cluster": "Grupa"
+    },
+    "intent": {
+      "informational": "informacyjna",
+      "commercial": "porównawcza",
+      "transactional": "zakupowa",
+      "navigational": "nawigacyjna"
+    },
+    "role": {
+      "primary": "temat artykułu",
+      "secondary": "śródtytuł",
+      "support": "w treści",
+      "skip": "pominięta"
+    },
+    "covered": "już na stronie",
+    "count": "{count, plural, one {# fraza} few {# frazy} many {# fraz} other {# frazy}}"
   }
 }

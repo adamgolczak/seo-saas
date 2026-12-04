@@ -27,6 +27,10 @@ const schema = z
     SITE_SECRET_KEYS: optional,
     STORAGE_DIR: z.string().default("./storage"),
     ALLOW_PRIVATE_SITE_URLS: z.enum(["0", "1"]).optional(),
+    DATAFORSEO_LOGIN: optional,
+    DATAFORSEO_PASSWORD: optional,
+    DATAFORSEO_BASE_URL: z.url().default("https://api.dataforseo.com"),
+    DATAFORSEO_AI_VOLUME: z.enum(["0", "1"]).default("0"),
   })
   .superRefine((e, ctx) => {
     if (e.NODE_ENV !== "production") return;
@@ -38,6 +42,8 @@ const schema = z
       "POLAR_WEBHOOK_SECRET",
       "POLAR_PRODUCT_ID",
       "SITE_SECRET_KEYS",
+      "DATAFORSEO_LOGIN",
+      "DATAFORSEO_PASSWORD",
     ]) {
       if (!e[key]) ctx.addIssue({ code: "custom", path: [key], message: "required in production" });
     }
@@ -74,6 +80,14 @@ export function parseConfig(env) {
     }),
     siteSecretKeyring,
     storageDir: e.STORAGE_DIR,
+    dataforseo: Object.freeze({
+      login: e.DATAFORSEO_LOGIN,
+      password: e.DATAFORSEO_PASSWORD,
+      baseUrl: e.DATAFORSEO_BASE_URL.replace(/\/$/, ""),
+      // AI search volume costs about as much as the keyword ideas call
+      // itself; off in development (decision D49).
+      aiVolume: e.DATAFORSEO_AI_VOLUME === "1",
+    }),
     // Wake-up calls go to customer-supplied URLs: block private networks
     // in production (SSRF), allow them locally for the Docker WordPress.
     allowPrivateSiteUrls: e.ALLOW_PRIVATE_SITE_URLS

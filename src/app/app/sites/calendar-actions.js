@@ -1,0 +1,136 @@
+"use server";
+// Content calendar and keyword planning (M4).
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireAccess } from "@/lib/session.js";
+import { getCustomerSite } from "@/lib/sites.js";
+import {
+  CalendarError,
+  addCustomerTitle,
+  approveTopic,
+  editItem,
+  moveItem,
+  removeItem,
+  restoreItem,
+  saveScheduleSettings,
+  scheduleReserveItem,
+} from "@/lib/planning/calendar.js";
+import { PlanError, requestTopUp, startManualRun } from "@/lib/planning/runs.js";
+import { logger } from "@/lib/logger.js";
+
+async function ownSite(formData) {
+  const ctx = await requireAccess();
+  const site = await getCustomerSite(ctx.customerId, String(formData.get("siteId")));
+  if (!site) redirect("/app/sites");
+  return { ...ctx, site };
+}
+
+function fail(err, action) {
+  if (err instanceof CalendarError || err instanceof PlanError) {
+    return { ok: false, error: err.code };
+  }
+  logger.error("calendar action failed", { action, err: err.message });
+  return { ok: false, error: "generic" };
+}
+
+const text = (formData, name) => (formData.has(name) ? String(formData.get(name)) : undefined);
+
+/** One button per item: move up/down, skip, swap, reject, restore, approve, schedule. */
+export async function itemAction(_prev, formData) {
+  const { user, site } = await ownSite(formData);
+  const itemId = String(formData.get("itemId"));
+  const intent = String(formData.get("intent"));
+  const args = { siteId: site.id, itemId, userId: user.id };
+  try {
+    if (intent === "up" || intent === "down") await moveItem({ ...args, direction: intent });
+    else if (intent === "skip" || intent === "swap" || intent === "reject") {
+      const { refill } = await removeItem({ ...args, kind: intent });
+      if (refill) await requestTopUp(site.id, "refill");
+    } else if (intent === "restore") await restoreItem(args);
+    else if (intent === "approve") await approveTopic(args);
+    else if (intent === "schedule") await scheduleReserveItem(args);
+    else if (intent === "replan") await startManualRun(args);
+    else return { ok: false, error: "bad_request" };
+  } catch (err) {
+    return fail(err, intent);
+  }
+  refresh();
+  return { ok: true, message: intent };
+}
+
+/** Edit title, notes, sources mode (and the keyword of an own title). */
+export async function editItemAction(_prev, formData) {
+  const { user, site } = await ownSite(formData);
+  const itemId = String(formData.get("itemId"));
+  try {
+    const { replan } = await editItem({
+      siteId: site.id,
+      itemId,
+      userId: user.id,
+      title: text(formData, "title"),
+      notes: text(formData, "notes"),
+      sourceMode: text(formData, "sourceMode"),
+      keyword: text(formData, "keyword"),
+    });
+    if (replan) await startManualRun({ siteId: site.id, itemId, userId: user.id });
+  } catch (err) {
+    return fail(err, "edit");
+  }
+  refresh();
+  return { ok: true, message: "saved" };
+}
+
+/** "Dodaj własny temat" (D17). */
+export async function addTitleAction(_prev, formData) {
+  const { user, site } = await ownSite(formData);
+  try {
+    const item = await addCustomerTitle({
+      siteId: site.id,
+      userId: user.id,
+      title: text(formData, "title"),
+      keyword: text(formData, "keyword"),
+      notes: text(formData, "notes"),
+      date: text(formData, "date") || null,
+      sourceMode: formData.get("onlyMine") ? "only_mine" : "mixed",
+    });
+    await startManualRun({ siteId: site.id, itemId: item.id, userId: user.id });
+  } catch (err) {
+    return fail(err, "addTitle");
+  }
+  refresh();
+  return { ok: true, message: "titleAdded", at: Date.now() };
+}
+
+/** Publishing days and hour (D9), topic approval (D20). */
+export async function scheduleSettingsAction(_prev, formData) {
+  const { user, site } = await ownSite(formData);
+  try {
+    await saveScheduleSettings({
+      siteId: site.id,
+      userId: user.id,
+      publishDays: formData.getAll("days").map(Number),
+      publishTime: String(formData.get("time") ?? ""),
+      // Sites with an approval preset can't switch it off (D20).
+      topicApproval: site.presetForceManualApproval
+        ? undefined
+        : formData.get("topicApproval") === "on",
+    });
+    await requestTopUp(site.id, "settings");
+  } catch (err) {
+    return fail(err, "schedule");
+  }
+  refresh();
+  return { ok: true, message: "saved" };
+}
+
+/** "Zaplanuj teraz": fill free slots now instead of waiting for the daily run. */
+export async function planNowAction(_prev, formData) {
+  const { site } = await ownSite(formData);
+  try {
+    await requestTopUp(site.id, "manual_request");
+  } catch (err) {
+    return fail(err, "planNow");
+  }
+  refresh();
+  return { ok: true, message: "planQueued" };
+}

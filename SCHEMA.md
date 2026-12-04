@@ -322,7 +322,12 @@ What the customer typed, in a record the AI never writes.
   `dfs_language_code`, `input jsonb`
 - `status`: `queued` | `fetching_data` | `planning` | `ok` | `wrong_market`
   | `failed_check` | `failed`
-- `accepted_attempt_id NULL`, `created_at`, `finished_at`
+- `accepted_attempt_id NULL`, `error`, `created_at`, `finished_at`
+- `reason` (`initial` | `daily` | `after_seeds` | `after_plan` | `refill` |
+  `settings` | `manual` | ...), `requested_by → auth_users NULL` (M4)
+- Partial unique `(site_id) WHERE mode <> 'manual' AND status IN
+  ('queued','fetching_data','planning')`: one seeds/plan run at a time per
+  site; manual runs (one per customer title) may run alongside (M4)
 
 ### `plan_attempts`
 - `id`, `plan_run_id`, `attempt_no`, `UNIQUE(plan_run_id, attempt_no)`
@@ -367,9 +372,16 @@ starts belongs to the article (R4).
 - `topic_approval`: `not_required` | `pending` | `approved` | `rejected`,
   `topic_approved_by`, `topic_approved_at` (D20; customer titles start
   `approved`). "Proposed" in the UI = `pending`.
-- `status`: `scheduled` | `skipped` | `handed_off` (an article exists; the
-  UI shows the article's status from then on)
-- `scheduled_publish_at`, `write_start_at`
+- `status`: `scheduled` | `reserve` | `skipped` | `handed_off` (an article
+  exists; the UI shows the article's status from then on). `reserve` (M4) =
+  a planned topic without a date: a plan run's jobs beyond the free slots in
+  the ~5-week horizon wait there and fill slots that free up (oldest first)
+- `skip_reason` (`skipped` | `swapped` | `rejected`) (M4, D50)
+- `scheduled_publish_at NULL`, `write_start_at NULL`: set on `scheduled` and
+  `handed_off`, NULL on `reserve`; a skipped item keeps its old date (for
+  "Przywróć") or none (`calendar_items_dates_check`)
+- `warnings jsonb` (codes + params shown to the customer: clashes, gate
+  warnings on own titles, planner notes, `plan_failed`) (M4, D17)
 - **Lead time (D33):** `write_start_at = scheduled_publish_at −
   auto_after_days − 1 day` (the day covers the Batch API's up-to-24h
   turnaround); on manual-approval sites `auto_after_days` is read as the
@@ -577,7 +589,9 @@ row, never derived from pg-boss.
   `(provider, occurred_at)`, `(provider_request_id)`, partial `(outcome)
   WHERE outcome IN ('pending','unknown')`
 
-Free calls (Pixabay, WordPress) are logged with `cost_usd = 0`.
+Free calls (Pixabay, WordPress) are logged with `cost_usd = 0`. DataForSEO
+answers with what it charged: those rows have no `units`, and `cost_usd` is
+copied from `provider_reported_cost` (M4).
 
 ### `provider_batches`
 - `id`, `provider`, `provider_batch_id text UNIQUE`, `status`,

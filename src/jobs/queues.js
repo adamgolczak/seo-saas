@@ -9,6 +9,9 @@ export const QUEUES = {
   WP_WAKEUP: "wp-wakeup",
   BRIEF_CRAWL: "brief-crawl",
   BRIEF_GENERATE: "brief-generate",
+  PLAN_TOPUP: "plan-topup",
+  PLAN_SEEDS: "plan-seeds",
+  PLAN_RUN: "plan-run",
 };
 
 export const QUEUE_OPTIONS = {
@@ -29,6 +32,13 @@ export const QUEUE_OPTIONS = {
   // retry is one more Haiku call (about $0.01), so only one.
   [QUEUES.BRIEF_CRAWL]: { retryLimit: 2, retryDelay: 30, retryBackoff: true },
   [QUEUES.BRIEF_GENERATE]: { retryLimit: 1, retryDelay: 30 },
+  // Keyword planning (M4). Top-up is database work only. A plan run stores
+  // its DataForSEO data before the AI step, so a retry doesn't buy it twice;
+  // DataForSEO rate limits (40202) and timeouts are worth a few retries.
+  // "short": at most one queued top-up per site (singletonKey = site ID).
+  [QUEUES.PLAN_TOPUP]: { policy: "short", retryLimit: 3, retryDelay: 30, retryBackoff: true },
+  [QUEUES.PLAN_SEEDS]: { retryLimit: 1, retryDelay: 60 },
+  [QUEUES.PLAN_RUN]: { retryLimit: 3, retryDelay: 60, retryBackoff: true, retryDelayMax: 900 },
 };
 
 /** Create every queue (idempotent). Run at worker and producer start. */

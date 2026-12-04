@@ -13,6 +13,9 @@ import { loadSkill } from "../skills.js";
 export const MODELS = Object.freeze({
   // site-brief-builder (CLAUDE.md: Haiku for the brief builder)
   brief: "claude-haiku-5-5",
+  // keyword-planner: Haiku first, one retry on Sonnet when checkPlan fails (D6)
+  planner: "claude-haiku-5-5",
+  plannerRetry: "claude-sonnet-5-5",
 });
 
 // Haiku 5.5 prices a whole request higher when its prompt (input + cache
@@ -70,8 +73,30 @@ export function parseJsonReply(text) {
 }
 
 /**
+ * The conversation for one skill call. `retry` = { previousText, failures }
+ * turns it into a second attempt: the earlier reply as the assistant turn,
+ * then the gate's failures ("one retry with failures appended",
+ * skills/README.md). The last turn is the user's, so this is not a prefill.
+ */
+export function skillMessages(input, retry) {
+  const messages = [{ role: "user", content: JSON.stringify(input) }];
+  if (retry) {
+    messages.push({ role: "assistant", content: String(retry.previousText || "(no reply)") });
+    messages.push({
+      role: "user",
+      content:
+        "The app's quality gate rejected your previous answer:\n" +
+        retry.failures.map((f) => `- ${f}`).join("\n") +
+        "\n\nFix every failure and return the complete corrected JSON object for the same input.",
+    });
+  }
+  return messages;
+}
+
+/**
  * Run one skill. `meta` is the `api_calls` attribution (customerId, siteId,
- * briefRunId, pgbossJobId, purpose ...). Returns { json, text, message, apiCallId }.
+ * briefRunId, pgbossJobId, purpose ...). `retry` see skillMessages().
+ * Returns { json, text, message, apiCallId }.
  * Refusals and cut-off replies throw PermanentAiError after the call is
  * logged (it was billed).
  */
@@ -83,6 +108,7 @@ export async function runSkill({
   maxTokens = 32_000,
   meta,
   sdk,
+  retry = null,
 }) {
   const { system } = await loadSkill(skill);
   const anthropic = sdk ?? getClient();
@@ -96,7 +122,7 @@ export async function runSkill({
         max_tokens: maxTokens,
         system,
         output_config: { effort },
-        messages: [{ role: "user", content: JSON.stringify(input) }],
+        messages: skillMessages(input, retry),
       });
       const msg = await stream.finalMessage();
       return {
@@ -125,7 +151,11 @@ export async function runSkill({
     json = parseJsonReply(text);
   } catch (err) {
     // Not permanent: another sample usually parses. The job retries once.
-    throw Object.assign(new Error(`unparseable reply: ${err.message}`), { code: "bad_json" });
+    throw Object.assign(new Error(`unparseable reply: ${err.message}`), {
+      code: "bad_json",
+      text,
+      apiCallId,
+    });
   }
   return { json, text, message, apiCallId };
 }
