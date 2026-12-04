@@ -37,7 +37,15 @@ export function defaultSiteName(url) {
  * are allowed (local development).
  */
 export async function createSite(
-  { customerId, url, name, userId = null, allowIpHost = getConfig().allowPrivateSiteUrls },
+  {
+    customerId,
+    url,
+    name,
+    userId = null,
+    allowIpHost = getConfig().allowPrivateSiteUrls,
+    // Admin test sites for onboarding without the plugin (D45) don't count.
+    skipLimit = false,
+  },
   db = getDb(),
 ) {
   const parsed = parseSiteUrl(url);
@@ -60,7 +68,7 @@ export async function createSite(
       .select({ count: sql`count(*)::int` })
       .from(sites)
       .where(and(eq(sites.customerId, customerId), isNull(sites.archivedAt)));
-    if (count >= max) throw new SiteLimitError(max);
+    if (count >= max && !skipLimit) throw new SiteLimitError(max);
     const cleanUrl = `${parsed.protocol}//${parsed.host}${parsed.pathname.replace(/\/+$/, "")}`;
     const [site] = await tx
       .insert(sites)
@@ -72,7 +80,7 @@ export async function createSite(
       customerId,
       siteId: site.id,
       action: "site.created",
-      data: { url: cleanUrl },
+      data: { url: cleanUrl, ...(skipLimit ? { admin_test: true } : {}) },
     });
     return site;
   });

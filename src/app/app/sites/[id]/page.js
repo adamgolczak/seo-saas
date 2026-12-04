@@ -7,6 +7,8 @@ import { DisconnectButton, SyncButton, TestPostForm } from "@/components/app/sit
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite, getSyncedData } from "@/lib/sites.js";
 import { recentCommands } from "@/lib/plugin/outbox.js";
+import { StartBriefButton } from "@/components/app/brief-forms.js";
+import { ACTIVE_STATUSES, getLatestRun, getLatestVersion } from "@/lib/brief/runs.js";
 
 export default async function SitePage({ params }) {
   const t = await getTranslations("Common");
@@ -33,6 +35,17 @@ async function Site({ params }) {
   const commands = isAdmin ? await recentCommands(site.id, 10) : [];
   const when = (d) => (d ? format.dateTime(d, { dateStyle: "medium", timeStyle: "short" }) : "—");
   const live = site.connectionStatus === "connected" || site.connectionStatus === "stale";
+  const [briefVersion, briefRun] = await Promise.all([
+    getLatestVersion(site.id),
+    getLatestRun(site.id),
+  ]);
+  const tb = await getTranslations("Brief");
+  const briefState = !briefVersion
+    ? "none"
+    : site.activeBriefVersionId && briefVersion.status !== "draft"
+      ? "approved"
+      : "draft";
+  const briefBusy = briefRun && ACTIVE_STATUSES.includes(briefRun.status);
 
   return (
     <>
@@ -78,6 +91,34 @@ async function Site({ params }) {
             <DisconnectButton siteId={site.id} />
           </div>
         ) : null}
+      </section>
+
+      <section className={box}>
+        <h2 className="text-lg font-semibold">{t("brief.title")}</h2>
+        <p className="text-sm">{t("brief.lead")}</p>
+        <p className={briefState === "draft" ? "text-amber-800 dark:text-amber-200" : ""}>
+          {briefBusy && !briefVersion
+            ? tb(`run.${briefRun.status}`)
+            : t(`brief.state.${briefState}`)}
+        </p>
+        <div className="flex flex-wrap items-center gap-6">
+          {briefVersion || briefRun ? (
+            <TextLink href={`/app/sites/${site.id}/brief`}>{t("brief.open")}</TextLink>
+          ) : null}
+          {briefVersion ? (
+            <TextLink href={`/app/sites/${site.id}/authors`}>{t("brief.authors")}</TextLink>
+          ) : null}
+          {!briefVersion && !briefBusy && (live || isAdmin) ? (
+            <StartBriefButton
+              siteId={site.id}
+              label={live ? t("brief.start") : t("brief.adminStart")}
+              asLink={!live}
+            />
+          ) : null}
+          {!briefVersion && !briefBusy && !live && !isAdmin ? (
+            <p className="text-muted text-sm">{t("brief.connectFirst")}</p>
+          ) : null}
+        </div>
       </section>
 
       <section className={box}>

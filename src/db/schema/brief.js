@@ -25,16 +25,24 @@ export const briefRuns = pgTable(
       .references(() => sites.id, { onDelete: "restrict" }),
     request: text("request").notNull(),
     status: text("status").notNull().default("queued"),
+    // What the crawl read (pages, technical findings, skipped URLs). Field
+    // runs reuse the latest full run's pages instead of crawling again.
+    crawl: jsonb("crawl"),
     input: jsonb("input"),
     output: jsonb("output"),
     model: text("model"),
     apiCallId: uuid("api_call_id").references(() => apiCalls.id, { onDelete: "restrict" }),
     error: text("error"),
+    requestedBy: text("requested_by").references(() => authUsers.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     finishedAt: tstz("finished_at"),
   },
   (t) => [
     index("brief_runs_site_idx").on(t.siteId, t.createdAt),
+    // One run at a time per site: a second click joins the running one.
+    uniqueIndex("brief_runs_one_active")
+      .on(t.siteId)
+      .where(sql`status IN ('queued', 'crawling', 'running')`),
     check("brief_runs_request_check", sql`${t.request} = 'full' OR ${t.request} LIKE 'field:%'`),
     inCheck("brief_runs_status_check", t.status, [
       "queued",

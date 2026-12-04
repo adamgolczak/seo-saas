@@ -218,7 +218,7 @@ describe("guardedRequest", () => {
     const { port } = server.address();
     try {
       const ok = await guardedRequest(`http://localhost:${port}/`, { allowPrivate: true });
-      expect(ok).toEqual({ status: 200, body: "ok" });
+      expect(ok).toMatchObject({ status: 200, body: "ok", truncated: false });
       await expect(
         guardedRequest(`http://localhost:${port}/`, { allowPrivate: false }),
       ).rejects.toThrow(/private/);

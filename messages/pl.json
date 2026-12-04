@@ -222,6 +222,30 @@
       "status": "Stan",
       "created": "Utworzone",
       "result": "Wynik"
+    },
+    "brief": {
+      "title": "Profil firmy",
+      "lead": "Na tym profilu opieramy każdy artykuł: czym się zajmujesz, dla kogo, gdzie i jakim językiem.",
+      "open": "Otwórz profil firmy",
+      "authors": "Autorzy",
+      "start": "Utwórz profil firmy",
+      "connectFirst": "Profil powstanie automatycznie po podłączeniu strony.",
+      "adminStart": "Utwórz profil bez wtyczki (administrator)",
+      "state": {
+        "none": "Profil jeszcze nie powstał.",
+        "draft": "Profil czeka na Twoje sprawdzenie i zatwierdzenie.",
+        "approved": "Profil zatwierdzony."
+      }
+    },
+    "adminAdd": {
+      "title": "Dodaj stronę bez wtyczki (administrator)",
+      "lead": "Do testów onboardingu na prawdziwych stronach klientów. Nie wlicza się do limitu stron. Autorzy pojawią się dopiero po podłączeniu wtyczki.",
+      "url": "Adres strony",
+      "submit": "Dodaj i utwórz profil",
+      "errors": {
+        "invalid_url": "Nieprawidłowy adres strony.",
+        "generic": "Coś poszło nie tak. Spróbuj ponownie."
+      }
     }
   },
   "Connect": {
@@ -278,5 +302,266 @@
     "imageAlt": "Grafika testowa: połączenie strony z aplikacją Artykuły SEO",
     "authorJob": "Autor treści",
     "authorKnows": "marketing internetowy"
+  },
+  "Brief": {
+    "title": "Profil firmy",
+    "lead": "Na tym profilu opieramy każdy artykuł. Sprawdź pola zaznaczone kolorem, popraw to, co się nie zgadza, i zatwierdź. Twoje zmiany zawsze mają pierwszeństwo.",
+    "back": "Wróć do strony",
+    "authorsLink": "Autorzy artykułów",
+    "versionInfo": "Wersja {no}, {when}",
+    "status": {
+      "draft": "do zatwierdzenia",
+      "approved": "zatwierdzony",
+      "superseded": "poprzednia wersja"
+    },
+    "approve": "Zatwierdź profil",
+    "approved": "Profil zatwierdzony. Artykuły będą pisane na jego podstawie.",
+    "draftNotice": "Sprawdź profil i zatwierdź go. Dopiero zatwierdzony profil trafia do planowania artykułów.",
+    "newDraftNotice": "Jest nowa wersja profilu. Sprawdź ją i zatwierdź; do tego czasu używamy poprzedniej.",
+    "refresh": "Odczytaj stronę ponownie",
+    "refreshConfirm": "Odczytać stronę ponownie i odświeżyć profil? Twoje zmiany zostaną zachowane.",
+    "start": "Utwórz profil firmy",
+    "run": {
+      "queued": "Czekamy w kolejce…",
+      "crawling": "Czytamy Twoją stronę…",
+      "running": "Przygotowujemy profil firmy. To zwykle trwa około minuty.",
+      "field": "Uzupełniamy pole „{field}”…",
+      "failed": "Nie udało się przygotować profilu. Spróbuj ponownie za chwilę.",
+      "failedDetail": "Szczegóły: {error}"
+    },
+    "empty": "Profil firmy jeszcze nie powstał.",
+    "questions": {
+      "title": "Kilka pytań do Ciebie",
+      "lead": "Odpowiedz, edytując wskazane pole. Każda odpowiedź poprawia artykuły.",
+      "goTo": "Przejdź do pola"
+    },
+    "legend": "Pola z kolorowym paskiem warto sprawdzić: zostały odgadnięte, są niepewne albo ich brakuje.",
+    "more": "Więcej szczegółów",
+    "source": {
+      "site": "ze strony",
+      "customer": "Twoja wersja",
+      "inferred": "odgadnięte",
+      "missing": "brak danych"
+    },
+    "confidence": {
+      "high": "pewne",
+      "medium": "średnio pewne",
+      "low": "niepewne"
+    },
+    "evidence": "Źródło: {evidence}",
+    "noValue": "brak",
+    "edit": "Edytuj",
+    "cancel": "Anuluj",
+    "save": "Zapisz",
+    "saved": "Zapisano.",
+    "regenerate": "Uzupełnij ponownie (AI)",
+    "regenerateConfirm": "Twoja wersja tego pola zostanie zastąpiona propozycją AI. Kontynuować?",
+    "regenerateQueued": "Zlecone. Pole uzupełni się za chwilę.",
+    "addItem": "Dodaj",
+    "removeItem": "Usuń",
+    "listHint": "Jedna pozycja w wierszu.",
+    "urlsHint": "Jeden adres w wierszu, z https://.",
+    "notSet": "nie wybrano",
+    "conflict": "Strona podaje różne wartości: {values}",
+    "findings": {
+      "title": "Uwagi techniczne",
+      "no_schema": "Strona główna nie ma danych strukturalnych (schema.org). Do naszych artykułów dodamy je automatycznie.",
+      "sitemap_missing": "Nie znaleźliśmy mapy strony (sitemap). Bez niej Google wolniej znajduje nowe wpisy.",
+      "sitemap_html": "Adres mapy strony zwraca zwykłą stronę zamiast pliku XML. Sprawdź ustawienia wtyczki SEO.",
+      "home_noindex": "Strona główna ma ustawione „noindex”, więc Google jej nie pokazuje."
+    },
+    "guidelines": {
+      "title": "Wytyczne (opcjonalnie)",
+      "lead": "Co chcesz, a czego nie chcesz w artykułach? Na przykład: „Nie wspominamy o konkurencji”, „Zawsze podajemy ceny brutto”. Każdy plan i artykuł będzie się tego trzymać.",
+      "saved": "Wytyczne zapisane."
+    },
+    "sections": {
+      "business": "Firma",
+      "market": "Rynek i lokalizacja",
+      "audience": "Klienci",
+      "tone": "Styl i język",
+      "services": "Usługi i produkty",
+      "topics": "Tematy",
+      "experience": "Doświadczenie i dowody",
+      "brand": "Marka i słownictwo",
+      "competitors": "Konkurencja",
+      "goal": "Cel artykułów",
+      "publishing": "Publikacja",
+      "extra": "Dodatkowe informacje"
+    },
+    "fields": {
+      "business": {
+        "name": "Nazwa firmy",
+        "summary": "Czym się zajmujecie",
+        "money_pages": "Najważniejsze podstrony (usługi, kontakt, sklep)",
+        "phone": "Telefon",
+        "founded": "Rok założenia",
+        "price_positioning": "Poziom cen",
+        "will_not_do": "Czego nie robicie"
+      },
+      "location": {
+        "scope": "Zasięg działalności",
+        "areas": "Obsługiwane miejscowości i regiony",
+        "address": "Adres"
+      },
+      "search": {
+        "country": "Kraj, w którym szukają Was klienci (kod, np. PL)",
+        "language": "Język wyszukiwania (kod, np. pl)",
+        "location": "Miasto lub region do wyszukiwań lokalnych"
+      },
+      "audience": {
+        "primary": "Kim są Wasi klienci",
+        "problems": "Z czym do Was przychodzą",
+        "knowledge_level": "Co już wiedzą, czego nie trzeba tłumaczyć",
+        "dislikes": "Czego nie lubią w tekstach"
+      },
+      "tone": {
+        "address_form": "Jak zwracamy się do czytelnika",
+        "style": "Styl",
+        "say_dont_say": "Mówimy / nie mówimy",
+        "person": "Jak piszemy o sobie",
+        "sentence_length": "Długość zdań",
+        "phrases_used": "Zwroty, których używacie",
+        "phrases_avoided": "Zwroty, których unikacie",
+        "own_words": "Wasze własne słowa (cytaty ze strony)",
+        "sample_paragraph": "Przykładowy akapit z Waszej strony"
+      },
+      "services": {
+        "items": "Usługi i produkty",
+        "edge_cases": "Ograniczenia (np. zasięg dojazdu)",
+        "faq": "Najczęstsze pytania klientów"
+      },
+      "topics": {
+        "in_scope": "Tematy, o których możemy pisać",
+        "out_of_scope": "Tematy, których unikamy",
+        "already_covered": "Tematy już opisane na stronie"
+      },
+      "experience": {
+        "proof": "Certyfikaty, nagrody, lata doświadczenia",
+        "stories": "Prawdziwe historie z Waszej pracy",
+        "wins": "Wyniki z liczbami",
+        "origin_story": "Historia firmy",
+        "opinions": "Wasze zdanie w ważnych sprawach branży"
+      },
+      "brand": {
+        "banned_phrases": "Zakazane zwroty",
+        "competitor_names_forbidden": "Konkurenci, których nie wymieniamy",
+        "spellings": "Pisownia nazw",
+        "regulated_claims": "Obietnice, których nie wolno składać",
+        "formatting": "Zasady zapisu (np. ceny brutto)"
+      },
+      "competitors": {
+        "direct": "Główni konkurenci",
+        "notes": "Uwagi o konkurencji"
+      },
+      "goal": {
+        "primary_action": "Co czytelnik ma zrobić po lekturze",
+        "cta_url": "Strona, na którą kierujemy czytelnika",
+        "cta_text": "Tekst wezwania do działania",
+        "cta_outcome": "Co się dzieje po kliknięciu"
+      },
+      "publishing": {
+        "approval": "Publikacja artykułów",
+        "auto_after_days": "Publikuj automatycznie po tylu dniach",
+        "default_category": "Domyślna kategoria"
+      },
+      "industry": {
+        "preset_inputs": "Dodatkowe informacje"
+      }
+    },
+    "itemFields": {
+      "name": "Nazwa",
+      "description": "Opis",
+      "price": "Cena",
+      "includes": "W cenie (jedna pozycja w wierszu)",
+      "question": "Pytanie",
+      "answer": "Odpowiedź",
+      "title": "Tytuł",
+      "text": "Treść",
+      "topics": "Tematy (jeden w wierszu)",
+      "always": "Mówimy",
+      "never": "Nie mówimy"
+    },
+    "presetInputs": {
+      "statement_of_faith": "Wyznanie wiary"
+    },
+    "enums": {
+      "price_positioning": {
+        "budget": "niskie ceny",
+        "mid": "średnie ceny",
+        "premium": "wysoka półka"
+      },
+      "scope": {
+        "local": "lokalnie (miasto i okolice)",
+        "regional": "regionalnie",
+        "national": "cała Polska",
+        "online": "tylko online"
+      },
+      "address_form": {
+        "formal": "per Pan/Pani (Państwo)",
+        "informal": "na ty",
+        "impersonal": "bezosobowo"
+      },
+      "person": {
+        "we": "my (firma)",
+        "i": "ja (jedna osoba)",
+        "impersonal": "bezosobowo"
+      },
+      "sentence_length": {
+        "short": "krótkie",
+        "medium": "średnie",
+        "long": "długie"
+      },
+      "primary_action": {
+        "call": "zadzwonić",
+        "booking": "zarezerwować termin",
+        "form": "wypełnić formularz",
+        "purchase": "kupić",
+        "visit": "odwiedzić nas",
+        "newsletter": "zapisać się na newsletter"
+      },
+      "approval": {
+        "auto_after_days": "automatycznie, jeśli nie zgłosisz uwag",
+        "always_manual": "zawsze czekaj na moją akceptację"
+      }
+    },
+    "errors": {
+      "invalid_value": "Ta wartość ma zły format.",
+      "bad_field": "Tego pola nie można edytować.",
+      "no_brief": "Najpierw musi powstać profil.",
+      "no_crawl": "Najpierw odczytaj stronę.",
+      "stale": "W międzyczasie powstała nowsza wersja profilu. Sprawdź ją i zatwierdź.",
+      "connectFirst": "Najpierw podłącz stronę wtyczką.",
+      "generic": "Coś poszło nie tak. Spróbuj ponownie."
+    }
+  },
+  "Authors": {
+    "title": "Autorzy artykułów",
+    "lead": "Artykuły podpisuje prawdziwa osoba z Twojej firmy. Wpisz, na czym zna się każdy autor: do każdego tematu dobierzemy najlepszego.",
+    "back": "Wróć do profilu firmy",
+    "none": "Nie ma jeszcze autorów. Utwórz w WordPressie konto z rolą Autor (Użytkownicy → Dodaj nowego), kliknij „Synchronizuj teraz” na stronie i wróć tutaj.",
+    "role": "Rola w firmie",
+    "expertise": "Na czym się zna",
+    "expertiseHint": "Jeden temat w wierszu.",
+    "style": "Styl pisania (opcjonalnie)",
+    "isDefault": "Domyślny autor",
+    "makeDefault": "Ustaw jako domyślnego",
+    "inactive": "Nie podpisuje artykułów",
+    "deactivate": "Wyłącz",
+    "activate": "Włącz ponownie",
+    "save": "Zapisz",
+    "saved": "Zapisano.",
+    "aiFilled": "Uzupełnione przez AI, sprawdź.",
+    "add": {
+      "title": "Inni użytkownicy WordPressa",
+      "button": "Dodaj jako autora"
+    },
+    "skipped": "Pominięci przez AI",
+    "errors": {
+      "no_author": "Nie znaleziono autora.",
+      "bad_user": "Ten użytkownik nie może podpisywać wpisów.",
+      "inactive_author": "Najpierw włącz tego autora.",
+      "generic": "Coś poszło nie tak. Spróbuj ponownie."
+    }
   }
 }

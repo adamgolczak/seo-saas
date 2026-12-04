@@ -280,8 +280,12 @@ App-owned; the brief's `authors` array is rendered from it.
 One AI run of `site-brief-builder`.
 - `id`, `site_id`, `request` (`full` | `field:<path>`), `status` (`queued` |
   `crawling` | `running` | `done` | `failed`)
-- `input jsonb` (exactly what was sent), `output jsonb` (raw), `model`,
-  `api_call_id`, `error`, `created_at`, `finished_at`
+- `crawl jsonb` (pages read, technical findings, skipped URLs; field runs
+  reuse the latest full run's crawl), `input jsonb` (exactly what was
+  sent), `output jsonb` (raw), `model`, `api_call_id`, `error`,
+  `requested_by → auth_users NULL`, `created_at`, `finished_at`
+- Partial unique `(site_id) WHERE status IN ('queued','crawling','running')`:
+  one run at a time per site; a second request joins the running one (M3)
 
 ### `brief_versions` [C13, C14]
 - `id`, `site_id`, `version_no`, `UNIQUE(site_id, version_no)`

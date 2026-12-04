@@ -5,6 +5,7 @@ import { Notice } from "@/components/ui.js";
 import { requireCustomer } from "@/lib/session.js";
 import { listCustomerSites } from "@/lib/sites.js";
 import { ConnectionBadge } from "@/components/app/connection-badge.js";
+import { AdminAddSiteForm } from "@/components/app/brief-forms.js";
 
 export default async function SitesPage() {
   const t = await getTranslations("Common");
@@ -18,7 +19,7 @@ export default async function SitesPage() {
 }
 
 async function Sites() {
-  const { customerId, access } = await requireCustomer();
+  const { user, customerId, access } = await requireCustomer();
   const t = await getTranslations("Sites");
   const format = await getFormatter();
   const rows = await listCustomerSites(customerId);
@@ -66,6 +67,13 @@ async function Sites() {
           <li>{t("howTo.confirm")}</li>
         </ol>
       </section>
+      {user.role === "admin" && access?.hasAccess ? (
+        <section className="grid gap-3 rounded-md border border-dashed border-neutral-400 p-4 dark:border-neutral-600">
+          <h2 className="text-lg font-semibold">{t("adminAdd.title")}</h2>
+          <p className="text-muted text-sm">{t("adminAdd.lead")}</p>
+          <AdminAddSiteForm />
+        </section>
+      ) : null}
     </>
   );
 }

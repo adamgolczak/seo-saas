@@ -86,9 +86,13 @@ export function endpointAllowed(homeUrlKey, target, file) {
 
 /**
  * Minimal HTTP request with a validating DNS lookup. Resolves
- * { status, body (string, first 4 KB) }.
+ * { status, headers, body (string, first `maxBytes`, default 4 KB), bytes
+ * (Buffer), truncated }. Redirects are not followed.
  */
-export function guardedRequest(url, { method = "GET", headers = {}, body, allowPrivate }) {
+export function guardedRequest(
+  url,
+  { method = "GET", headers = {}, body, allowPrivate, maxBytes = 4096, timeoutMs = TIMEOUT_MS },
+) {
   const u = new URL(url);
   const lib = u.protocol === "https:" ? https : http;
   // Node skips `lookup` for IP literals, so check those here.
@@ -120,15 +124,33 @@ export function guardedRequest(url, { method = "GET", headers = {}, body, allowP
         headers: { "user-agent": "seo-articles-app/1", ...headers },
         lookup,
         agent: false, // a fresh socket each time: a reused one would skip the lookup check
-        timeout: TIMEOUT_MS,
+        timeout: timeoutMs,
       },
       (res) => {
-        let data = "";
-        res.setEncoding("utf8");
+        const chunks = [];
+        let size = 0;
+        let truncated = false;
+        const done = () => {
+          const bytes = Buffer.concat(chunks).subarray(0, maxBytes);
+          resolve({
+            status: res.statusCode,
+            headers: res.headers,
+            body: bytes.toString("utf8"),
+            bytes,
+            truncated,
+          });
+        };
         res.on("data", (c) => {
-          if (data.length < 4096) data += c;
+          if (size >= maxBytes) {
+            truncated = true;
+            res.destroy(); // enough read: stop downloading the rest
+            return;
+          }
+          chunks.push(c);
+          size += c.length;
         });
-        res.on("end", () => resolve({ status: res.statusCode, body: data.slice(0, 4096) }));
+        res.on("end", done);
+        res.on("close", () => truncated && done());
       },
     );
     req.on("timeout", () =>

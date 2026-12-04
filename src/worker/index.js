@@ -10,6 +10,7 @@ import { emailSend } from "../jobs/handlers/email-send.js";
 import { maintenance } from "../jobs/handlers/maintenance.js";
 import { polarWebhook } from "../jobs/handlers/polar-webhook.js";
 import { wpWakeup } from "../jobs/handlers/wp-wakeup.js";
+import { briefCrawl, briefGenerate } from "../jobs/handlers/brief.js";
 
 const log = logger.child({ proc: "worker" });
 
@@ -28,6 +29,16 @@ async function main() {
     QUEUES.WP_WAKEUP,
     { batchSize: 1, localConcurrency: 4 },
     wpWakeup(log.child({ queue: QUEUES.WP_WAKEUP })),
+  );
+  await boss.work(
+    QUEUES.BRIEF_CRAWL,
+    { batchSize: 1, localConcurrency: 2 },
+    briefCrawl(log.child({ queue: QUEUES.BRIEF_CRAWL })),
+  );
+  await boss.work(
+    QUEUES.BRIEF_GENERATE,
+    { batchSize: 1, localConcurrency: 2 },
+    briefGenerate(log.child({ queue: QUEUES.BRIEF_GENERATE })),
   );
   await boss.schedule(QUEUES.MAINTENANCE, "*/10 * * * *");
 

@@ -12,7 +12,7 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
 | 0 | Setup | done | high | none |
 | 1 | Data model, accounts, Polar billing | waiting for test (Polar sandbox test postponed) | high | none |
 | 2 | WordPress plugin and connect flow | waiting for test (re-test A–D postponed to before launch, 2026-12-04) | xhigh | none |
-| 3 | Onboarding (site brief) | todo | high | Haiku 5.5 |
+| 3 | Onboarding (site brief) | waiting for test | high | Haiku 5.5 |
 | 4 | Keyword planning and calendar | todo | high | Haiku 5.5 or Sonnet 5.5 (decision D6) |
 | 5 | Article pipeline | todo | xhigh | Sonnet 5.5 (writer), Haiku 5.5 (summaries, fact check), Batch API |
 | 6 | Presets (verses, church) | todo | high | none new |
@@ -35,9 +35,11 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
   later).
 
 Model IDs and prices must be re-checked in the official Anthropic docs at the
-start of milestones 3 and 5 (rule in `CLAUDE.md`). As of the last check:
-`claude-haiku-5-5` ($0.10 / $0.50 per MTok in/out, prompts up to 100K tokens),
-`claude-sonnet-5-5` ($2 / $10 per MTok); Batch API at 50% off.
+start of milestones 3 and 5 (rule in `CLAUDE.md`). Last check 2026-12-04
+(platform.claude.com pricing page): `claude-haiku-5-5` $0.10 / $0.50 per MTok
+in/out for prompts up to 100K tokens, **$0.50 / $2.50 above 100K** (whole
+request), cache write 5 min $0.125, cache read $0.01; `claude-sonnet-5-5`
+$2 / $10 per MTok; Batch API at 50% off. SDK `@anthropic-ai/sdk` 1.17.0.
 
 ---
 
@@ -375,18 +377,79 @@ key before launch. Adam is on a budget: keep a $5/month workspace spend limit
 and estimate costs before each milestone (M3 estimate: about $0.01 per brief
 on Haiku 5.5, around $1 in total).
 
-- [ ] Crawl homepage, service, about, contact pages and posts (up to ~15)
-- [ ] `site-brief-builder` job (Haiku), cost logged
-- [ ] Review screen: highlights low-confidence and inferred fields, shows the questions
-- [ ] Save brief as a new version; customer edits set `source: "customer"`
-- [ ] Deterministic merge after every AI run: customer values always win
-- [ ] Regenerate one field (`field:<path>`)
-- [ ] Authors screen: expertise, style notes, default author
-- [ ] Optional site-wide guidelines field ("what we want / don't want"), customer-only (D19)
-- [ ] Tests: brief merging (customer values always win)
+- [x] Crawl homepage, service, about, contact pages and posts (up to ~15)
+      (D44; `src/lib/crawl/`; pages from homepage links, synced posts and the
+      sitemap; text capped at 110K characters ≈ 30–40K tokens)
+- [x] `site-brief-builder` job (Haiku), cost logged (`brief-crawl` →
+      `brief-generate` jobs, `src/lib/brief/runs.js`, `src/lib/ai/claude.js`)
+- [x] Review screen: highlights low-confidence and inferred fields, shows the questions
+      (`/app/sites/[id]/brief`)
+- [x] Save brief as a new version; customer edits set `source: "customer"`
+- [x] Deterministic merge after every AI run: customer values always win
+      (`src/lib/brief/merge.js`)
+- [x] Regenerate one field (`field:<path>`)
+- [x] Authors screen: expertise, style notes, default author (`/app/sites/[id]/authors`)
+- [x] Optional site-wide guidelines field ("what we want / don't want"), customer-only (D19)
+- [x] Tests: brief merging (customer values always win) (`tests/brief-merge.test.js`,
+      `tests/db/brief-runs.test.js`, `tests/crawl.test.js`, `tests/brief-i18n.test.js`)
+- [x] Prompt edit approved (D46): one `guidelines` row in `brief-schema.md`
 
 **You test:** onboard 2 or 3 of your client sites, check the brief is
 accurate, edit fields, regenerate, confirm your edits survive.
+
+Notes (M3):
+
+- Flow: the plugin's first full sync (posts part, `last`) starts onboarding
+  once per site (`maybeStartOnboarding`); "Utwórz profil firmy" on the site
+  page does the same. `brief-crawl` reads the site, `brief-generate` calls
+  Haiku 5.5 (effort `medium`, streaming), normalises the reply against the
+  field registry (`src/lib/brief/fields.js`, also the edit allow-list),
+  applies `brief_customer_fields` last, renders guidelines and preset flags,
+  and stores a `draft` version. "Zatwierdź profil" makes it active (sets
+  `sites.active_brief_version_id`, approval mode and days, `onboarding` →
+  `active`). Customer edits on an approved brief stay approved; new AI runs
+  are drafts until approved. Regenerating a field the customer set removes
+  their value first (they asked for it; logged in `audit_log`).
+- Only the app writes `source: "customer"`; the model's own "customer"
+  labels become "inferred". The model's remarks about the sitemap and
+  structured data are dropped: the crawl checks those itself
+  (`no_schema`, `sitemap_missing`, `sitemap_html`, `home_noindex`).
+- Presets: AI detection only switches flags on (industry code also implies
+  its flags); `bible_translation_code` stays NULL until UBG is loaded in M6.
+- Authors: only WordPress users with administrator/editor/author/contributor
+  roles; AI fills expertise and style only while they are still AI-owned.
+- Migration 0004: `brief_runs.crawl`, `requested_by`, one active run per
+  site; Haiku 5.5 rows in `price_book` (normal and `:long` > 100K prompt).
+- New dependencies: `@anthropic-ai/sdk` 1.17.0, `node-html-parser` 9.0.7.
+  `ANTHROPIC_API_KEY` is now in the config schema (required in production).
+- Agent's real run on 2026-12-04 (test WordPress, 8 pages): 10,978 input +
+  6,063 output tokens (1,855 thinking), $0.0041, 24 s. Page fetches are
+  logged at $0. Agent left a test login `e2e-m3@example.test` (admin, free
+  access) with a test site "E2E M3 test"; delete it if you like.
+
+M3 test steps (built 2026-12-04, waiting for your test):
+
+- [ ] 1. Restart `npm run worker` (and `npm run dev`): the running worker
+      predates M3 and doesn't know the `brief-crawl` / `brief-generate` queues.
+- [ ] 2. Your connected test site: site page → "Utwórz profil firmy" (it
+      had its first sync before M3, so it doesn't start by itself). Within
+      about a minute "Otwórz profil firmy" shows the draft: coloured fields,
+      questions at the top, technical notes at the bottom.
+- [ ] 3. Edit a few fields (a text, a list, a choice, "Usługi"), check the
+      field says "Twoja wersja" and its question disappears. "Zatwierdź profil".
+- [ ] 4. "Odczytaj stronę ponownie", wait, and check your edits are unchanged.
+      "Uzupełnij ponownie (AI)" on one field: only that field changes.
+- [ ] 5. Write guidelines ("Wytyczne"), save. Authors page: edit expertise,
+      set the default author.
+- [ ] 6. Real client sites: `/app/sites` → "Dodaj stronę bez wtyczki
+      (administrator)" → enter the URL. Read the brief: accurate? Polish
+      questions sensible? Any wrong guess marked "pewne"? (No authors without
+      the plugin.) Each run costs about $0.005–0.01; see `/admin` later (M7)
+      or the `api_calls` table.
+- [ ] 7. Optional: a fresh connect (e.g. after "Archiwizuj" in `/admin` and
+      reconnecting) starts onboarding by itself after the first sync.
+
+Test findings (M3):
 
 ## 4. Keyword planning
 
@@ -526,3 +589,6 @@ All decided 2026-12-01.
 | D41 | Push over a WordPress edit | Plugin refuses (`changed_in_wp`), reports the edit, keeps it. Command fails without an incident (expected, D23). Agent's call, 2026-12-02 |
 | D42 | Site health timings | Nudge quiet sites after 30 min; `stale` + `site_offline` incident after 6 h without check-in; daily full sync. Agent's call, 2026-12-02 |
 | D43 | Connecting a URL that another customer's site holds | Refuse (`url_taken`) whatever that site's connection status; never archive another customer's site automatically. Adam checks who owns it and archives the old site in `/admin`. Same customer: unchanged. Replaces "proof of control wins" (R14), which any paying customer could abuse (`M2_REVIEW.md` #1) (decided 2026-12-02) |
+| D44 | How onboarding reads the site | The worker fetches the public pages over HTTP (private-address guard as in the wake-up job) and keeps the visible text; no plugin change. AI cost is the same either way (it depends on the capped text) (decided 2026-12-04) |
+| D45 | When onboarding starts | Customers: automatically after the first full plugin sync (authors in the same run), or "Utwórz profil" on the site page. Admins can also start it on a site that isn't connected (admin-only "add site without the plugin", not counted against the site limit) to test on live client sites (decided 2026-12-04) |
+| D46 | `guidelines` in the brief | One row in `brief-schema.md`: customer-only, added by the app after each run, never output by the model; stripped from `existing_brief` before sending (decided 2026-12-04) |

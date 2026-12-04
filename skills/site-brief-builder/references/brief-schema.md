@@ -30,6 +30,7 @@ The brief is one JSON object. Every leaf marked **(F)** is a *field object*:
 | `skipped_users` | array | WordPress users not used as authors, `{id, reason}` |
 | `publishing` | object | below |
 | `industry` | object | below |
+| `guidelines` | string or null | Customer-only "what we want / don't want" for the whole site. The app adds it after your run, from the customer's settings. Never output this key. |
 | `site_findings` | array | technical problems noticed while crawling, `{finding, url}` (e.g. sitemap missing or returns HTML, no schema, no author pages) |
 | `conflicts` | array | `{field, values: [...], note}` when the site contradicts itself |
 | `questions` | array | `{field, question}`, max 7, in the site language |

@@ -7,6 +7,8 @@ export const QUEUES = {
   MAINTENANCE: "maintenance",
   POLAR_WEBHOOK: "polar-webhook",
   WP_WAKEUP: "wp-wakeup",
+  BRIEF_CRAWL: "brief-crawl",
+  BRIEF_GENERATE: "brief-generate",
 };
 
 export const QUEUE_OPTIONS = {
@@ -23,6 +25,10 @@ export const QUEUE_OPTIONS = {
   // One queued nudge per site (singletonKey = site ID); a failed nudge isn't
   // worth retrying, the next command or maintenance run sends another.
   [QUEUES.WP_WAKEUP]: { policy: "short", retryLimit: 1, retryDelay: 60 },
+  // Onboarding (M3). A crawl retry re-reads the site (free); a generate
+  // retry is one more Haiku call (about $0.01), so only one.
+  [QUEUES.BRIEF_CRAWL]: { retryLimit: 2, retryDelay: 30, retryBackoff: true },
+  [QUEUES.BRIEF_GENERATE]: { retryLimit: 1, retryDelay: 30 },
 };
 
 /** Create every queue (idempotent). Run at worker and producer start. */

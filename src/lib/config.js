@@ -17,6 +17,7 @@ const schema = z
       .regex(/^postgres(ql)?:\/\//, "must be a postgres:// connection string"),
     LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
     BETTER_AUTH_SECRET: z.string().min(32, "must be at least 32 characters"),
+    ANTHROPIC_API_KEY: optional,
     RESEND_API_KEY: optional,
     EMAIL_FROM: optional,
     POLAR_ACCESS_TOKEN: optional,
@@ -30,6 +31,7 @@ const schema = z
   .superRefine((e, ctx) => {
     if (e.NODE_ENV !== "production") return;
     for (const key of [
+      "ANTHROPIC_API_KEY",
       "RESEND_API_KEY",
       "EMAIL_FROM",
       "POLAR_ACCESS_TOKEN",
@@ -61,6 +63,7 @@ export function parseConfig(env) {
     databaseUrl: e.DATABASE_URL,
     logLevel: e.LOG_LEVEL,
     authSecret: e.BETTER_AUTH_SECRET,
+    anthropicApiKey: e.ANTHROPIC_API_KEY,
     resendApiKey: e.RESEND_API_KEY,
     emailFrom: e.EMAIL_FROM,
     polar: Object.freeze({
