@@ -440,11 +440,12 @@ Notes (M3):
 
 M3 test steps (built 2026-12-04, waiting for your test):
 
-- [ ] 1. Restart `npm run worker` and `npm run dev`: both predate M3 (the
-      worker doesn't know the `brief-crawl` / `brief-generate` queues; the
-      dev server dropped post authors in the agent's sync test). The test
-      WordPress already runs plugin 0.1.2 (`npm run wp:sync`); click
-      "Synchronizuj teraz" on the site page so post authors are stored.
+- [x] 1. Restart `npm run worker` and `npm run dev` (done by the agent on
+      2026-12-04: both run detached, logs in `storage/logs/dev.log` and
+      `storage/logs/worker.log`, e.g. `tail -f storage/logs/worker.log` for
+      sign-up links; stop them with `pkill -f "seo-saas/node_modules/.bin/next dev"`
+      and `pkill -f src/worker/index.js`). The test WordPress runs plugin
+      0.1.2 and a sync after the restart stored the post authors.
 - [ ] 2. Your connected test site: site page → "Utwórz profil firmy" (it
       had its first sync before M3, so it doesn't start by itself). Within
       about a minute "Otwórz profil firmy" shows the draft: coloured fields,
