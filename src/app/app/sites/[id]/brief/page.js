@@ -18,8 +18,14 @@ import { LiveRefresh } from "@/components/app/live-refresh.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { FIELD_BY_PATH, SECTIONS, isEmptyValue } from "@/lib/brief/fields.js";
+
 import { getPath, guidelinesProposal, needsReview } from "@/lib/brief/merge.js";
-import { ACTIVE_STATUSES, getLatestRun, getLatestVersion } from "@/lib/brief/runs.js";
+import {
+  ACTIVE_STATUSES,
+  SETTINGS_FIELDS,
+  getLatestRun,
+  getLatestVersion,
+} from "@/lib/brief/runs.js";
 import { briefProgress, progressProps } from "@/lib/progress.js";
 
 export default async function BriefPage({ params }) {
@@ -122,7 +128,10 @@ async function Brief({ params }) {
 
   const objFor = (path) =>
     path === "industry.preset_inputs" ? { ...presetObj, value: presetValue } : getPath(brief, path);
-  const visible = (f) => !f.onlyWhenRelevant || !isEmptyValue(presetValue);
+  // Approval mode and window are edited in Ustawienia once the profile is
+  // approved (the first approval copies them to the site).
+  const inSettings = (path) => Boolean(site.activeBriefVersionId) && SETTINGS_FIELDS.includes(path);
+  const visible = (f) => !inSettings(f.path) && (!f.onlyWhenRelevant || !isEmptyValue(presetValue));
 
   const fieldEl = (f) => {
     const obj = objFor(f.path);
@@ -170,8 +179,15 @@ async function Brief({ params }) {
             {questions.map((q, i) => (
               <li key={i}>
                 {q.question}{" "}
-                {q.target &&
-                (!FIELD_BY_PATH.get(q.target).onlyWhenRelevant || !isEmptyValue(presetValue)) ? (
+                {q.target && inSettings(q.target) ? (
+                  <Link
+                    href={`/app/sites/${site.id}/settings`}
+                    className="text-accent-hover decoration-accent/40 hover:decoration-accent text-sm underline underline-offset-4"
+                  >
+                    {t("settingsLink")}
+                  </Link>
+                ) : q.target &&
+                  (!FIELD_BY_PATH.get(q.target).onlyWhenRelevant || !isEmptyValue(presetValue)) ? (
                   <a
                     href={`#f-${q.target}`}
                     className="text-accent-hover decoration-accent/40 hover:decoration-accent text-sm underline underline-offset-4"
@@ -202,6 +218,12 @@ async function Brief({ params }) {
         return (
           <Panel key={section.key} title={t(`sections.${section.key}`)}>
             <div className="divide-line divide-y">{main.map(fieldEl)}</div>
+            {section.key === "publishing" && site.activeBriefVersionId ? (
+              <p className="text-muted text-sm">
+                {t("approvalInSettings")}{" "}
+                <TextLink href={`/app/sites/${site.id}/settings`}>{t("settingsLink")}</TextLink>
+              </p>
+            ) : null}
             {more.length ? (
               <details open={more.some((f) => questionFor.has(f.path))}>
                 <summary className="cursor-pointer text-sm font-medium">{t("more")}</summary>

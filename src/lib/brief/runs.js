@@ -407,6 +407,9 @@ async function insertVersion(
   return v;
 }
 
+/** Brief fields Ustawienia owns once the profile is approved. */
+export const SETTINGS_FIELDS = ["publishing.approval", "publishing.auto_after_days"];
+
 /** Make `version` the active brief: supersede the old one, copy settings to the site. */
 async function activate(tx, siteId, version) {
   await tx
@@ -420,12 +423,22 @@ async function activate(tx, siteId, version) {
       ),
     );
   const changes = { activeBriefVersionId: version.id };
-  const approval = getPath(version.content, "publishing.approval")?.value;
-  const days = getPath(version.content, "publishing.auto_after_days")?.value;
-  if (approval === "auto_after_days" || approval === "always_manual")
-    changes.approvalMode = approval;
-  if (Number.isInteger(days) && days >= 1 && days <= 7) changes.autoAfterDays = days;
-  const [site] = await tx.select({ status: sites.status }).from(sites).where(eq(sites.id, siteId));
+  const [site] = await tx
+    .select({ status: sites.status, activeBriefVersionId: sites.activeBriefVersionId })
+    .from(sites)
+    .where(eq(sites.id, siteId));
+  // Approval mode and window come from the profile only on the first
+  // approval (no calendar yet); after that Ustawienia owns them, so a new
+  // profile run never changes them behind the customer's back.
+  if (!site?.activeBriefVersionId) {
+    const own = new Map((await listCustomerFields(siteId, tx)).map((f) => [f.jsonPath, f.value]));
+    const pick = (path) => (own.has(path) ? own.get(path) : getPath(version.content, path)?.value);
+    const approval = pick("publishing.approval");
+    const days = pick("publishing.auto_after_days");
+    if (approval === "auto_after_days" || approval === "always_manual")
+      changes.approvalMode = approval;
+    if (Number.isInteger(days) && days >= 1 && days <= 7) changes.autoAfterDays = days;
+  }
   if (site?.status === "onboarding") changes.status = "active";
   await tx.update(sites).set(changes).where(eq(sites.id, siteId));
 }
@@ -563,6 +576,10 @@ export async function saveCustomerField({ siteId, path, value, userId }, db = ge
   return db.transaction(async (tx) => {
     const [site] = await tx.select().from(sites).where(eq(sites.id, siteId)).for("update");
     if (!site || site.archivedAt) throw new BriefError("no_site");
+    // After the first approval these are edited in Ustawienia (`activate`).
+    if (site.activeBriefVersionId && SETTINGS_FIELDS.includes(path)) {
+      throw new BriefError("bad_field");
+    }
     const latest = await getLatestVersion(siteId, tx);
     if (!latest) throw new BriefError("no_brief");
     const [before] = await tx

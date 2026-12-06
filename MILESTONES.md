@@ -561,7 +561,7 @@ Notes (M4):
     are part of the write scheduler.
   - When the approval window changes (approval mode or days in the brief),
     recompute `write_start_at` of editable items (`reslot()` does it for day
-    changes).
+    changes). Done in step 5c: Ustawienia's `saveApprovalSettings` reslots.
   - Own sources (D18): `customer_sources` UI; `source_mode` is stored but
     not shown yet.
   - Own titles whose manual plan failed have `job = NULL`: never write them
@@ -790,7 +790,8 @@ and Pixabay docs check.
       phone layout with foldable checks, inline approve / revision)
 - [ ] Topic page "Dlaczego ten temat": reasons built from stored data (no
       AI), top 10 from `serp_snapshots`, PAA, phrases, notes and sources
-- [ ] Ustawienia page (publish days and hour, approval mode, topic approval)
+- [x] Ustawienia page (publish days and hour, approval mode, topic approval;
+      built step 5c)
 - [ ] End of M5 (D68): dashboard "Przegląd", Mapa tematów, Dziennik pracy
       (`site_events` table, D67), keyword scatter (`dataviz` skill), ⌘K search
 - [ ] Store the planner's `money_page_opportunities` (today only in
@@ -1071,7 +1072,8 @@ Agent's notes on the pipeline, step 3: image and schema (2026-12-06):
       app editor opens; never overwrite them silently (D23)
 - [ ] Auto-publish after the approval window; manual-only sites never auto-publish
 - [ ] Publish at the chosen hour + random 0–30 min, never earlier, and say so
-      under "Dni i godzina publikacji" (D60)
+      under "Dni i godzina publikacji" (D60). The sentence is on Ustawienia
+      (step 5c); the random minute comes with the publish step
 - [ ] Sitemap / indexing check after publishing
 - [x] Tests: lint gate integration (`tests/article-writer.test.js`,
       `tests/db/article-writer.test.js`)
@@ -1221,6 +1223,30 @@ Agent's notes on step 5b, calendar drag and drop (2026-12-06):
 - Not opened in a browser (needs your login).
 - Next, step 5c: Ustawienia (publish days and hour, approval mode, topic
   approval move off the calendar; a link stays there).
+
+Agent's notes on step 5c, Ustawienia (2026-12-06):
+- New page `/app/sites/[id]/settings` (sidebar item no longer "wkrótce"),
+  two forms: "Dni i godzina publikacji" (moved from the calendar, with the
+  D60 sentence "między 9:00 a 9:30…") and "Akceptacja" (articles: automatic
+  after 1–7 days or always wait; topics: approve before writing). Sites
+  with an approval preset only see the "w Twojej branży…" line. The
+  calendar keeps a "Dni i godzina publikacji" link in its header.
+- `saveApprovalSettings` in `calendar.js`, one transaction: a changed
+  window reslots the topics not being written (new write starts, D33);
+  topic approval on → AI topics wait, off → the waiting ones are freed
+  (same for the days form); switching to manual sets
+  `requires_manual_approval` and clears `approval_due_at` on articles in
+  review, so nothing waiting auto-publishes; switching back to automatic
+  never lowers it (R8), it applies to articles written from then on.
+- Ustawienia owns approval mode and days once the profile is approved:
+  the values are saved as the customer's brief fields too, `activate()`
+  copies them from the profile only on the first approval, and Profil
+  firmy hides the two fields after that (a line links to Ustawienia;
+  saving them there is refused). Before: a later profile approval could
+  silently change the mode, and never moved write starts.
+- Not opened in a browser (needs your login). Tests: `tests/db/settings.test.js`.
+- Next, step 6: dashboard, Mapa tematów, Dziennik pracy, keyword chart,
+  ⌘K search (D68).
 
 **You test:** generate articles for a test site, read them for Polish
 quality, request a revision, let one auto-publish, check the post, image and

@@ -7,7 +7,6 @@ import {
   editItemAction,
   itemAction,
   planNowAction,
-  scheduleSettingsAction,
 } from "@/app/app/sites/calendar-actions.js";
 import { ui } from "@/components/ui.js";
 
@@ -184,46 +183,6 @@ export function AddTitleForm({ siteId, minDate }) {
 }
 
 /** Publishing days, hour and topic approval (D9, D20). */
-export function ScheduleSettingsForm({ siteId, days, time, topicApproval, forced }) {
-  const t = useTranslations("Calendar");
-  const [state, action, pending] = useActionState(scheduleSettingsAction, null);
-  return (
-    <form action={action} className="grid gap-3">
-      <input type="hidden" name="siteId" value={siteId} />
-      <fieldset className="grid gap-2">
-        <legend className="mb-1 text-sm font-medium">{t("settings.days")}</legend>
-        <div className="flex flex-wrap gap-x-4 gap-y-2">
-          {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-            <label key={d} className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="days" value={d} defaultChecked={days.includes(d)} />
-              {t(`settings.dayNames.${d}`)}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <label className="grid max-w-40 gap-1 text-sm">
-        <span className="font-medium">{t("settings.time")}</span>
-        <input name="time" type="time" defaultValue={time} className={input} required />
-      </label>
-      {forced ? (
-        <p className="text-muted text-sm">{t("settings.topicApprovalForced")}</p>
-      ) : (
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="topicApproval" defaultChecked={topicApproval} />
-          {t("settings.topicApproval")}
-        </label>
-      )}
-      <p className="text-muted text-xs">{t("settings.hint")}</p>
-      <div className="flex flex-wrap items-center gap-3">
-        <button className={primary} disabled={pending}>
-          {t("settings.save")}
-        </button>
-        <CalendarResult state={state} />
-      </div>
-    </form>
-  );
-}
-
 export function PlanNowButton({ siteId }) {
   const t = useTranslations("Calendar");
   const [state, action, pending] = useActionState(planNowAction, null);

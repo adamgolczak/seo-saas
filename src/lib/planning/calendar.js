@@ -11,7 +11,9 @@
 import { and, asc, desc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
 import {
+  articles,
   auditLog,
+  briefCustomerFields,
   calendarItems,
   keywordClusters,
   keywords,
@@ -25,6 +27,7 @@ import {
   editable,
   freeSlots,
   nextFreeSlots,
+  manualApproval,
   scheduleOf,
   slotOnDate,
   spreadTopics,
@@ -751,6 +754,27 @@ export async function addCustomerTitle(
 }
 
 /**
+ * Topic approval switched (D20): on, AI topics not yet approved wait; off,
+ * the ones waiting no longer need it. Own titles are always approved.
+ */
+async function applyTopicApproval(tx, siteId, before, after) {
+  const was = topicApprovalRequired(before);
+  const now = topicApprovalRequired(after);
+  if (was === now) return;
+  await tx
+    .update(calendarItems)
+    .set({ topicApproval: now ? "pending" : "not_required", updatedAt: new Date() })
+    .where(
+      and(
+        eq(calendarItems.siteId, siteId),
+        eq(calendarItems.origin, "planner"),
+        eq(calendarItems.topicApproval, now ? "not_required" : "pending"),
+        inArray(calendarItems.status, ["scheduled", "reserve"]),
+      ),
+    );
+}
+
+/**
  * Publishing days, hour and topic approval (D9, D20). Items not being
  * written keep their order and move onto the new days; then top-up fills
  * whatever is free.
@@ -772,20 +796,7 @@ export async function saveScheduleSettings(
     await tx.update(sites).set(changes).where(eq(sites.id, siteId));
     const updated = { ...site, ...changes };
     const moved = await reslot(tx, updated);
-    // Turning topic approval on: AI topics not yet approved wait (D20).
-    if (topicApprovalRequired(updated) && !topicApprovalRequired(site)) {
-      await tx
-        .update(calendarItems)
-        .set({ topicApproval: "pending", updatedAt: new Date() })
-        .where(
-          and(
-            eq(calendarItems.siteId, siteId),
-            eq(calendarItems.origin, "planner"),
-            eq(calendarItems.topicApproval, "not_required"),
-            inArray(calendarItems.status, ["scheduled", "reserve"]),
-          ),
-        );
-    }
+    await applyTopicApproval(tx, siteId, site, updated);
     await audit(tx, site, userId, "site.schedule_saved", {
       days,
       publishTime,
@@ -793,6 +804,71 @@ export async function saveScheduleSettings(
       moved,
     });
     return { moved };
+  });
+}
+
+const REVIEW_STATUSES = ["needs_review", "in_review", "revising"];
+
+/**
+ * Approval (Ustawienia): article approval mode and window, topic approval
+ * (D20, D33). Sites with an approval preset keep manual approval and topic
+ * approval whatever is sent (R8). The values are also stored as the
+ * customer's brief fields, so a later profile run can't change them back.
+ * A new window moves the write start of items not being written (`reslot`).
+ * Switching to manual stops auto-publishing of articles waiting for review
+ * now; switching to automatic only applies to articles written from now on
+ * (the manual flag is never lowered).
+ */
+export async function saveApprovalSettings(
+  { siteId, approvalMode, autoAfterDays, topicApproval, userId },
+  db = getDb(),
+) {
+  if (approvalMode !== "auto_after_days" && approvalMode !== "always_manual") {
+    throw new CalendarError("bad_request");
+  }
+  const days = Number(autoAfterDays);
+  if (approvalMode === "auto_after_days" && !(Number.isInteger(days) && days >= 1 && days <= 7)) {
+    throw new CalendarError("bad_request");
+  }
+  return db.transaction(async (tx) => {
+    const site = await lockSite(tx, siteId);
+    const changes = { approvalMode, updatedAt: new Date() };
+    if (approvalMode === "auto_after_days") changes.autoAfterDays = days;
+    if (typeof topicApproval === "boolean") changes.topicApprovalRequired = topicApproval;
+    await tx.update(sites).set(changes).where(eq(sites.id, siteId));
+    const updated = { ...site, ...changes };
+    const windowChanged = scheduleOf(updated).windowDays !== scheduleOf(site).windowDays;
+    const moved = windowChanged ? await reslot(tx, updated) : 0;
+    await applyTopicApproval(tx, siteId, site, updated);
+    let held = 0;
+    if (manualApproval(updated) && !manualApproval(site)) {
+      const rows = await tx
+        .update(articles)
+        .set({ requiresManualApproval: true, approvalDueAt: null, updatedAt: new Date() })
+        .where(and(eq(articles.siteId, siteId), inArray(articles.status, REVIEW_STATUSES)))
+        .returning({ id: articles.id });
+      held = rows.length;
+    }
+    const fields = [["publishing.approval", approvalMode]];
+    if (approvalMode === "auto_after_days") fields.push(["publishing.auto_after_days", days]);
+    for (const [jsonPath, value] of fields) {
+      await tx
+        .insert(briefCustomerFields)
+        .values({ siteId, jsonPath, value, setBy: userId, setAt: new Date() })
+        .onConflictDoUpdate({
+          target: [briefCustomerFields.siteId, briefCustomerFields.jsonPath],
+          set: { value, setBy: userId, setAt: new Date() },
+        });
+    }
+    await audit(tx, site, userId, "site.approval_saved", {
+      before: { approvalMode: site.approvalMode, autoAfterDays: site.autoAfterDays },
+      approvalMode,
+      autoAfterDays: approvalMode === "auto_after_days" ? days : site.autoAfterDays,
+      topicApproval,
+      moved,
+      held,
+    });
+    return { moved, held };
   });
 }
 

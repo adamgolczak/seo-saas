@@ -618,7 +618,9 @@
       "stale": "W międzyczasie powstała nowsza wersja profilu. Sprawdź ją i zatwierdź.",
       "connectFirst": "Najpierw podłącz stronę wtyczką.",
       "generic": "Coś poszło nie tak. Spróbuj ponownie."
-    }
+    },
+    "settingsLink": "Przejdź do ustawień",
+    "approvalInSettings": "Akceptację artykułów i tematów zmienisz w Ustawieniach."
   },
   "Authors": {
     "title": "Autorzy artykułów",
@@ -765,24 +767,6 @@
       "notes": "Uwagi dla autora (opcjonalnie)",
       "submit": "Dodaj temat"
     },
-    "settings": {
-      "title": "Dni i godzina publikacji",
-      "days": "Dni publikacji",
-      "time": "Godzina",
-      "dayNames": {
-        "1": "poniedziałek",
-        "2": "wtorek",
-        "3": "środa",
-        "4": "czwartek",
-        "5": "piątek",
-        "6": "sobota",
-        "7": "niedziela"
-      },
-      "topicApproval": "Chcę akceptować tematy przed napisaniem artykułu",
-      "topicApprovalForced": "W Twojej branży zawsze akceptujesz tematy i artykuły przed publikacją.",
-      "hint": "Po zmianie tematy, których jeszcze nie piszemy, przejdą na nowe dni w tej samej kolejności.",
-      "save": "Zapisz ustawienia"
-    },
     "admin": {
       "title": "Planowanie (administrator)",
       "run": "{when}: {mode} {seed}, {status}",
@@ -841,7 +825,8 @@
       "over": "Nad terminem: {date}.",
       "end": "Temat „{title}” przeniesiony na termin: {date}.",
       "canceled": "Przenoszenie anulowane."
-    }
+    },
+    "settingsLink": "Dni i godzina publikacji"
   },
   "Keywords": {
     "title": "Bank słów kluczowych",
@@ -1318,6 +1303,42 @@
       "pasted": "Wklejony tekst",
       "chars": "{count} znaków",
       "count": "{count} z {max}"
+    }
+  },
+  "Settings": {
+    "title": "Ustawienia",
+    "lead": "Kiedy publikujemy artykuły i co chcesz zobaczyć przed publikacją.",
+    "save": "Zapisz",
+    "calendarLink": "Zobacz kalendarz",
+    "schedule": {
+      "title": "Dni i godzina publikacji",
+      "days": "Dni publikacji",
+      "dayNames": {
+        "1": "poniedziałek",
+        "2": "wtorek",
+        "3": "środa",
+        "4": "czwartek",
+        "5": "piątek",
+        "6": "sobota",
+        "7": "niedziela"
+      },
+      "time": "Godzina",
+      "window": "Artykuły ukazują się między {from} a {to}, o losowej minucie, żeby wyglądały naturalnie.",
+      "hint": "Po zmianie tematy, których jeszcze nie piszemy, przejdą na nowe dni w tej samej kolejności."
+    },
+    "approval": {
+      "title": "Akceptacja",
+      "articles": "Artykuły",
+      "auto": "Publikuj automatycznie, jeśli nie zgłosisz uwag, po",
+      "daysLabel": "Po ilu dniach publikować",
+      "days": "{count, plural, one {# dniu} other {# dniach}}",
+      "autoHint": "Artykuł jest gotowy do przejrzenia tyle dni przed datą publikacji. Możesz go zaakceptować, poprawić albo poprosić o zmiany.",
+      "manual": "Zawsze czekaj na moją akceptację",
+      "manualHint": "Nic nie ukaże się bez Twojej zgody. Po zmianie dotyczy to też artykułów, które już na Ciebie czekają.",
+      "topics": "Tematy",
+      "topicApproval": "Chcę akceptować tematy przed napisaniem artykułu",
+      "topicHint": "Temat, którego nie zaakceptujesz do rozpoczęcia pisania, nie zostanie napisany. Na jego termin wejdzie inny zaakceptowany temat.",
+      "forced": "W Twojej branży zawsze akceptujesz tematy i artykuły przed publikacją."
     }
   }
 }

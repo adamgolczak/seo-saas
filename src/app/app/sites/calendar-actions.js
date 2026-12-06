@@ -13,6 +13,7 @@ import {
   removeItem,
   reorderItem,
   restoreItem,
+  saveApprovalSettings,
   saveScheduleSettings,
   scheduleReserveItem,
 } from "@/lib/planning/calendar.js";
@@ -120,7 +121,7 @@ export async function addTitleAction(_prev, formData) {
   return { ok: true, message: "titleAdded", at: Date.now() };
 }
 
-/** Publishing days and hour (D9), topic approval (D20). */
+/** Ustawienia: publishing days and hour (D9). */
 export async function scheduleSettingsAction(_prev, formData) {
   const { user, site } = await ownSite(formData);
   try {
@@ -129,14 +130,31 @@ export async function scheduleSettingsAction(_prev, formData) {
       userId: user.id,
       publishDays: formData.getAll("days").map(Number),
       publishTime: String(formData.get("time") ?? ""),
-      // Sites with an approval preset can't switch it off (D20).
-      topicApproval: site.presetForceManualApproval
-        ? undefined
-        : formData.get("topicApproval") === "on",
     });
     await requestTopUp(site.id, "settings");
   } catch (err) {
     return fail(err, "schedule");
+  }
+  refresh();
+  return { ok: true, message: "saved" };
+}
+
+/** Ustawienia: article approval mode and window, topic approval (D20, D33). */
+export async function approvalSettingsAction(_prev, formData) {
+  const { user, site } = await ownSite(formData);
+  // Sites with an approval preset can't switch either off (D20, R8).
+  if (site.presetForceManualApproval) return { ok: false, error: "bad_request" };
+  try {
+    await saveApprovalSettings({
+      siteId: site.id,
+      userId: user.id,
+      approvalMode: String(formData.get("approvalMode") ?? ""),
+      autoAfterDays: Number(formData.get("autoAfterDays") ?? site.autoAfterDays),
+      topicApproval: formData.get("topicApproval") === "on",
+    });
+    await requestTopUp(site.id, "settings");
+  } catch (err) {
+    return fail(err, "approval");
   }
   refresh();
   return { ok: true, message: "saved" };

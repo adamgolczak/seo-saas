@@ -443,15 +443,25 @@ describe("approval, guidelines and authors", () => {
       autoAfterDays: 5,
     });
 
+    // Once approved, the approval mode is edited in Ustawienia, not here.
+    await expect(
+      saveCustomerField({
+        siteId: site.id,
+        path: "publishing.approval",
+        value: "always_manual",
+        userId: user.id,
+      }),
+    ).rejects.toMatchObject({ code: "bad_field" });
+
     const v2 = await saveCustomerField({
       siteId: site.id,
-      path: "publishing.approval",
-      value: "always_manual",
+      path: "publishing.default_category",
+      value: "Porady",
       userId: user.id,
     });
     expect(v2.status).toBe("approved");
     [s] = await getDb().select().from(sites).where(eq(sites.id, site.id));
-    expect(s).toMatchObject({ activeBriefVersionId: v2.id, approvalMode: "always_manual" });
+    expect(s).toMatchObject({ activeBriefVersionId: v2.id, approvalMode: "auto_after_days" });
     const old = await getDb().select().from(briefVersions).where(eq(briefVersions.id, v1.id));
     expect(old[0].status).toBe("superseded");
 

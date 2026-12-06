@@ -41,7 +41,7 @@ export const NAV_GROUPS = [
       { key: "brief", icon: Building2, path: "/brief" },
       { key: "authors", icon: Users, path: "/authors" },
       { key: "connection", icon: Plug, path: "/connection" },
-      { key: "settings", icon: SlidersHorizontal, path: "/settings", soon: true },
+      { key: "settings", icon: SlidersHorizontal, path: "/settings" },
     ],
   },
 ];

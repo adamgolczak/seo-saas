@@ -20,7 +20,6 @@ import {
   EditItem,
   ItemButtons,
   PlanNowButton,
-  ScheduleSettingsForm,
 } from "@/components/app/calendar-forms.js";
 import { SortableSchedule } from "@/components/app/sortable-schedule.js";
 import { requireCustomer } from "@/lib/session.js";
@@ -210,7 +209,11 @@ async function Calendar({ params }) {
   return (
     <>
       <LiveRefresh active={busy} />
-      <PageHeader title={t("title")} sub={t("lead")} />
+      <PageHeader
+        title={t("title")}
+        sub={t("lead")}
+        actions={<TextLink href={`/app/sites/${site.id}/settings`}>{t("settingsLink")}</TextLink>}
+      />
 
       {!hasBrief ? (
         <Notice tone="warn">
@@ -310,16 +313,6 @@ async function Calendar({ params }) {
           </ul>
         </Panel>
       ) : null}
-
-      <Panel title={t("settings.title")}>
-        <ScheduleSettingsForm
-          siteId={site.id}
-          days={site.publishDays}
-          time={String(site.publishTime).slice(0, 5)}
-          topicApproval={site.topicApprovalRequired}
-          forced={site.presetForceManualApproval}
-        />
-      </Panel>
 
       {isAdmin ? (
         <Panel title={t("admin.title")}>
