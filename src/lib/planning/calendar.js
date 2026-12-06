@@ -381,6 +381,57 @@ export async function moveItem({ siteId, itemId, direction, userId }, db = getDb
 }
 
 /**
+ * Drag and drop (ux-plan §3.9): put `itemId` on the date of `targetId`; the
+ * topics in between shift by one slot. The slots themselves stay where they
+ * are, only the order of topics on them changes. Every topic in the range
+ * must still be editable (D24), and each one counts as moved by the
+ * customer (D61: planning never moves it back).
+ */
+export async function reorderItem({ siteId, itemId, targetId, userId }, db = getDb()) {
+  if (itemId === targetId) return { moved: 0 };
+  return db.transaction(async (tx) => {
+    const site = await lockSite(tx, siteId);
+    const items = await tx
+      .select()
+      .from(calendarItems)
+      .where(and(eq(calendarItems.siteId, siteId), eq(calendarItems.status, "scheduled")))
+      .orderBy(asc(calendarItems.scheduledPublishAt))
+      .for("update");
+    const from = items.findIndex((i) => i.id === itemId);
+    const to = items.findIndex((i) => i.id === targetId);
+    if (from < 0 || to < 0) throw new CalendarError("not_scheduled");
+    const lo = Math.min(from, to);
+    const hi = Math.max(from, to);
+    const range = items.slice(lo, hi + 1);
+    const now = new Date();
+    for (const i of range) {
+      if (!editable(i, now)) throw new CalendarError("locked");
+    }
+    const slots = range.map((i) => ({ publishAt: i.scheduledPublishAt, writeAt: i.writeStartAt }));
+    const order = [...range];
+    const [moved] = order.splice(from - lo, 1);
+    order.splice(to - lo, 0, moved);
+    for (let k = 0; k < order.length; k += 1) {
+      await tx
+        .update(calendarItems)
+        .set({
+          scheduledPublishAt: slots[k].publishAt,
+          writeStartAt: slots[k].writeAt,
+          customerEditedAt: now,
+          updatedAt: now,
+        })
+        .where(eq(calendarItems.id, order[k].id));
+    }
+    await audit(tx, site, userId, "calendar.reordered", {
+      item: itemId,
+      target: targetId,
+      shifted: range.length - 1,
+    });
+    return { moved: range.length };
+  });
+}
+
+/**
  * Take an item off the calendar.
  *   skip   ("Pomiń"): later planner items move up one slot each; the free
  *          slot at the end is filled from reserve or the next planning

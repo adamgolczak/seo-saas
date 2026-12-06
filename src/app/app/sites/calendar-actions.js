@@ -11,6 +11,7 @@ import {
   editItem,
   moveItem,
   removeItem,
+  reorderItem,
   restoreItem,
   saveScheduleSettings,
   scheduleReserveItem,
@@ -57,6 +58,23 @@ export async function itemAction(_prev, formData) {
   }
   refresh();
   return { ok: true, message: intent };
+}
+
+/** Drag and drop on the calendar: put an item on another item's date. */
+export async function reorderAction(_prev, formData) {
+  const { user, site } = await ownSite(formData);
+  try {
+    await reorderItem({
+      siteId: site.id,
+      itemId: String(formData.get("itemId")),
+      targetId: String(formData.get("targetId")),
+      userId: user.id,
+    });
+  } catch (err) {
+    return fail(err, "reorder");
+  }
+  refresh();
+  return { ok: true, message: "reorder" };
 }
 
 /** Edit title, notes, sources mode (and the keyword of an own title). */

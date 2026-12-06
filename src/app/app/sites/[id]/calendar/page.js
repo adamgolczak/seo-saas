@@ -22,6 +22,7 @@ import {
   PlanNowButton,
   ScheduleSettingsForm,
 } from "@/components/app/calendar-forms.js";
+import { SortableSchedule } from "@/components/app/sortable-schedule.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { getAccess } from "@/lib/customers.js";
@@ -105,7 +106,7 @@ async function Calendar({ params }) {
   function Item({ it, actions }) {
     const customer = it.origin === "customer";
     return (
-      <li className="border-line grid gap-2 border-t py-3.5 first:border-t-0 first:pt-0 last:pb-0">
+      <div className="grid gap-2">
         {it.scheduledPublishAt ? (
           <p className="text-muted text-xs">{date(it.scheduledPublishAt)}</p>
         ) : null}
@@ -183,9 +184,10 @@ async function Calendar({ params }) {
             <EditItem siteId={site.id} item={it} customer={customer} />
           ) : null}
         </div>
-      </li>
+      </div>
     );
   }
+  const row = "border-line border-t py-3.5 first:border-t-0 first:pt-0 last:pb-0";
 
   const scheduledActions = (it, i, list) => {
     if (!it.editable) return [];
@@ -246,11 +248,18 @@ async function Calendar({ params }) {
           }
         >
           {cal.scheduled.length ? (
-            <ol className="grid gap-3">
-              {cal.scheduled.map((it, i, list) => (
+            <SortableSchedule
+              siteId={site.id}
+              items={cal.scheduled.map((it) => ({
+                id: it.id,
+                title: it.title,
+                date: date(it.scheduledPublishAt),
+                editable: it.editable,
+              }))}
+              rows={cal.scheduled.map((it, i, list) => (
                 <Item key={it.id} it={it} actions={scheduledActions(it, i, list)} />
               ))}
-            </ol>
+            />
           ) : (
             <p className="text-muted text-sm">{t("empty")}</p>
           )}
@@ -262,15 +271,16 @@ async function Calendar({ params }) {
           <p className="text-muted text-sm">{t("reserve.lead")}</p>
           <ul className="grid gap-3">
             {cal.reserve.map((it) => (
-              <Item
-                key={it.id}
-                it={it}
-                actions={
-                  it.topicApproval === "pending"
-                    ? ["schedule", "approve", "reject"]
-                    : ["schedule", "skip"]
-                }
-              />
+              <li key={it.id} className={row}>
+                <Item
+                  it={it}
+                  actions={
+                    it.topicApproval === "pending"
+                      ? ["schedule", "approve", "reject"]
+                      : ["schedule", "skip"]
+                  }
+                />
+              </li>
             ))}
           </ul>
         </Panel>

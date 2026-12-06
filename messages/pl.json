@@ -805,7 +805,8 @@
       "schedule": "Zaplanowano.",
       "replan": "Przygotowujemy temat ponownie.",
       "sourceAdded": "Dodano źródło.",
-      "sourceRemoved": "Usunięto źródło."
+      "sourceRemoved": "Usunięto źródło.",
+      "reorder": "Przesunięto. Daty pozostałych tematów przesunęły się o jeden termin."
     },
     "errors": {
       "generic": "Coś poszło nie tak. Spróbuj ponownie.",
@@ -830,6 +831,16 @@
       "duplicate": "To źródło jest już na liście.",
       "no_source": "Tego źródła już nie ma.",
       "no_sources": "Najpierw dodaj co najmniej jedno źródło."
+    },
+    "drag": {
+      "lead": "Przeciągnij temat za uchwyt na inny termin albo użyj przycisków „Wyżej” i „Niżej”.",
+      "label": "Przenieś temat: {title}",
+      "hint": "Przeciągnij na inny termin",
+      "instructions": "Aby przenieść temat, naciśnij spację lub Enter, potem strzałki w górę i w dół. Spacja lub Enter upuszcza, Escape anuluje.",
+      "start": "Przenosisz temat „{title}”.",
+      "over": "Nad terminem: {date}.",
+      "end": "Temat „{title}” przeniesiony na termin: {date}.",
+      "canceled": "Przenoszenie anulowane."
     }
   },
   "Keywords": {

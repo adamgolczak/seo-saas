@@ -11,6 +11,7 @@ import {
   editItem,
   moveItem,
   removeItem,
+  reorderItem,
   restoreItem,
   saveScheduleSettings,
   scheduleReserveItem,
@@ -237,6 +238,65 @@ describe("calendar actions", () => {
     });
     expect(e.job.suggested_title).toBe("Mój nowy tytuł");
     expect(e.customerEditedAt).not.toBeNull();
+  });
+
+  it("drag and drop: the item takes the target's date, the ones between shift", async () => {
+    const { site, user } = await plannedSite();
+    await seedItems(site, ["alfa", "beta", "gamma", "delta"]);
+    const before = await all(site.id);
+    const dates = before.map((r) => r.scheduledPublishAt.getTime());
+    const writes = before.map((r) => r.writeStartAt.getTime());
+    // Down: alfa onto gamma's date; beta and gamma move up one slot.
+    await reorderItem({
+      siteId: site.id,
+      itemId: byName(before, "alfa").id,
+      targetId: byName(before, "gamma").id,
+      userId: user.id,
+    });
+    let after = await all(site.id);
+    expect(after.map((r) => r.primaryKeyword)).toEqual(["beta", "gamma", "alfa", "delta"]);
+    expect(after.map((r) => r.scheduledPublishAt.getTime())).toEqual(dates);
+    expect(after.map((r) => r.writeStartAt.getTime())).toEqual(writes);
+    expect(after.slice(0, 3).every((r) => r.customerEditedAt)).toBe(true);
+    expect(byName(after, "delta").customerEditedAt).toBeNull();
+    // Up: delta onto beta's date (the first slot).
+    await reorderItem({
+      siteId: site.id,
+      itemId: byName(after, "delta").id,
+      targetId: byName(after, "beta").id,
+      userId: user.id,
+    });
+    after = await all(site.id);
+    expect(after.map((r) => r.primaryKeyword)).toEqual(["delta", "beta", "gamma", "alfa"]);
+    expect(after.map((r) => r.scheduledPublishAt.getTime())).toEqual(dates);
+    // Same place: nothing happens.
+    expect(
+      await reorderItem({ siteId: site.id, itemId: after[0].id, targetId: after[0].id }),
+    ).toEqual({ moved: 0 });
+  });
+
+  it("drag and drop never moves a topic whose writing has started", async () => {
+    const { site, user } = await plannedSite();
+    await seedItems(site, ["alfa", "beta", "gamma"]);
+    const rows = await all(site.id);
+    await db()
+      .update(calendarItems)
+      .set({ writeStartAt: new Date(Date.now() - 60_000) })
+      .where(eq(calendarItems.id, byName(rows, "beta").id));
+    await expectCode(
+      reorderItem({
+        siteId: site.id,
+        itemId: byName(rows, "alfa").id,
+        targetId: byName(rows, "gamma").id,
+        userId: user.id,
+      }),
+      "locked",
+    );
+    expect((await all(site.id)).map((r) => r.primaryKeyword)).toEqual(["alfa", "beta", "gamma"]);
+    await expectCode(
+      reorderItem({ siteId: site.id, itemId: rows[0].id, targetId: crypto.randomUUID() }),
+      "not_scheduled",
+    );
   });
 
   it("locks items whose writing has started (D24)", async () => {

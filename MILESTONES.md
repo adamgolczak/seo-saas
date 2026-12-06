@@ -863,7 +863,7 @@ and Pixabay docs check.
   - [ ] 5. Optional, stuck run: stop the worker, start a profile refresh,
         wait 5 min: the line turns amber ("Trwa to dłużej niż zwykle").
         Start the worker again: the run continues and finishes.
-- [ ] Calendar reorder by drag and drop (asked 2026-12-06): drag a topic
+- [x] Calendar reorder by drag and drop (asked 2026-12-06, built step 5b): drag a topic
       onto another date; topics in between shift by one slot. "Wyżej" /
       "Niżej" stay as the keyboard and screen-reader fallback (and on
       touch, if dragging is awkward there). Only editable items can be
@@ -1205,6 +1205,22 @@ Agent's notes on step 5a, topic page (2026-12-06):
   shows "Sprawdzimy wyniki Google, zanim zaczniemy pisać". Not opened in a
   browser (needs your login).
 - Next, step 5b: calendar drag and drop.
+
+Agent's notes on step 5b, calendar drag and drop (2026-12-06):
+- `@dnd-kit/react` and `@dnd-kit/dom` 0.5.3 (the current packages; the old
+  `@dnd-kit/core` / `sortable` are legacy). Drag by the grip handle on the
+  left of each scheduled topic; locked topics (writing started, D24) have
+  no handle and can't be dropped on. Keyboard: Space or Enter on the
+  handle, arrows, Space or Enter to drop, Escape to cancel; Polish
+  screen-reader announcements. "Wyżej" / "Niżej" stay on every item.
+- `reorderItem` in `calendar.js`: one transaction, site row locked; the
+  topic takes the target's slot and the topics in between shift one slot
+  (the slots themselves don't change). Any locked topic in the range
+  rejects the move ("locked"). Every topic whose date changed gets
+  `customerEditedAt` (D61), like "Wyżej" / "Niżej" already did.
+- Not opened in a browser (needs your login).
+- Next, step 5c: Ustawienia (publish days and hour, approval mode, topic
+  approval move off the calendar; a link stays there).
 
 **You test:** generate articles for a test site, read them for Polish
 quality, request a revision, let one auto-publish, check the post, image and
