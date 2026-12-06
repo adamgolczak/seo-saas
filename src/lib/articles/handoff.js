@@ -18,6 +18,7 @@ import { getConfig } from "../config.js";
 import { manualApproval } from "../planning/schedule.js";
 import { sendJob } from "../../jobs/producer.js";
 import { QUEUES } from "../../jobs/queues.js";
+import { itemTitle, logEvent } from "../events.js";
 
 const APPROVED = ["approved", "not_required"];
 
@@ -133,6 +134,13 @@ export async function handOffItem(itemId, { db = getDb(), now = new Date(), send
           .set({ status: "reserve", scheduledPublishAt: null, writeStartAt: null, updatedAt: now })
           .where(eq(calendarItems.id, item.id));
         await audit(tx, site, "calendar.unapproved_to_reserve", { item: item.id });
+        await logEvent(tx, {
+          siteId: site.id,
+          code: "topic_to_reserve_unapproved",
+          calendarItemId: item.id,
+          params: { title: itemTitle(item) },
+          at: now,
+        });
         return { outcome: "to_reserve" };
       }
       if (!other.job) return { outcome: "no_job" };
@@ -160,6 +168,13 @@ export async function handOffItem(itemId, { db = getDb(), now = new Date(), send
         })
         .where(eq(calendarItems.id, other.id));
       await audit(tx, site, "calendar.unapproved_swapped", { item: item.id, written: other.id });
+      await logEvent(tx, {
+        siteId: site.id,
+        code: "topic_swapped_unapproved",
+        calendarItemId: item.id,
+        params: { title: itemTitle(item), written: itemTitle(other) },
+        at: now,
+      });
       const articleId = await createArticle(tx, site, moved, send);
       return { outcome: "swapped", articleId };
     }

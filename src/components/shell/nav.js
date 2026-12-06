@@ -32,7 +32,7 @@ export const NAV_GROUPS = [
     items: [
       { key: "keywords", icon: Search, path: "/keywords" },
       { key: "topics", icon: Network, path: "/topics", soon: true },
-      { key: "activity", icon: ListChecks, path: "/activity", soon: true },
+      { key: "activity", icon: ListChecks, path: "/activity" },
     ],
   },
   {

@@ -1,0 +1,114 @@
+// Dziennik pracy texts (D67): every event code reads as a full Polish
+// sentence, with no unfilled {placeholder} and no ICU error.
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { createFormatter, createTranslator } from "use-intl/core";
+import { SITE_EVENT_CODES } from "@/db/schema/index.js";
+import { detailOf, hrefOf, titleOf } from "@/lib/activity-text.js";
+import { planParams } from "@/lib/events.js";
+
+const messages = JSON.parse(readFileSync(new URL("../messages/pl.json", import.meta.url), "utf8"));
+const errors = [];
+const t = createTranslator({
+  locale: "pl",
+  messages,
+  namespace: "Activity.events",
+  onError: (e) => errors.push(e.message),
+});
+const format = createFormatter({ locale: "pl", timeZone: "Europe/Warsaw" });
+
+const plan = {
+  summary: { fetched: 64, dropped_filtered: 21, dropped_duplicates: 7, new_in_bank: 36 },
+  clusters: [
+    {
+      keywords: [
+        { keyword: "a", role: "skip" },
+        { keyword: "b", role: "primary" },
+      ],
+    },
+  ],
+};
+const SAMPLES = {
+  brief_ready: [{ versionNo: 2 }],
+  plan_done: [
+    planParams({
+      seed: "piec gazowy",
+      plan,
+      planned: 2,
+      alreadyPlanned: ["x"],
+      clashes: [
+        { code: "same_intent", keyword: "awaria pieca", with: "Przegląd pieca" },
+        { code: "covered", keyword: "serwis pieca", url: "https://hydro.pl/serwis" },
+      ],
+    }),
+  ],
+  plan_no_fit: [planParams({ seed: "piec", plan, planned: 0 })],
+  plan_failed: [
+    { seed: "piec", reason: "check", manual: false },
+    { seed: "piec", reason: "market", manual: false },
+    { title: "Jak wybrać piec?", reason: "check", manual: true },
+  ],
+  own_title_checked: [
+    { title: "Jak wybrać piec?", keyword: "jaki piec", volume: 1300 },
+    { title: "Jak wybrać piec?", keyword: "jaki piec", volume: null },
+  ],
+  topic_swapped_unapproved: [{ title: "A", written: "B" }],
+  topic_to_reserve_unapproved: [{ title: "A" }],
+  article_ready: [
+    { title: "A", manual: true, dueAt: null },
+    { title: "A", manual: false, dueAt: "2026-12-10T08:00:00.000Z" },
+  ],
+  article_swapped: [
+    { title: "A", duplicate: false, written: "B", toReserve: true },
+    { title: "A", duplicate: true, written: null, toReserve: false },
+  ],
+  revision_done: [
+    { title: "A", pending: false },
+    { title: "A", pending: true },
+  ],
+  revision_failed: [{ title: "A" }],
+};
+
+describe("Dziennik pracy texts", () => {
+  it("has samples for every event code", () => {
+    expect(Object.keys(SAMPLES).sort()).toEqual([...SITE_EVENT_CODES].sort());
+  });
+
+  it("renders every code without errors or leftover placeholders", () => {
+    for (const code of SITE_EVENT_CODES) {
+      for (const params of SAMPLES[code]) {
+        const ev = { code, params };
+        const title = titleOf(t, ev);
+        const detail = detailOf(t, ev, format);
+        expect(title, code).not.toMatch(/[{}]|Activity\./);
+        expect(detail, code).not.toMatch(/[{}]|Activity\./);
+        expect(title.length, code).toBeGreaterThan(5);
+        expect(detail.length, code).toBeGreaterThan(5);
+      }
+    }
+    expect(errors).toEqual([]);
+  });
+
+  it("plan texts carry the counts and an example of each reason", () => {
+    const ev = { code: "plan_done", params: SAMPLES.plan_done[0] };
+    expect(titleOf(t, ev)).toBe("Zaplanowaliśmy 2 nowe tematy z frazy „piec gazowy”");
+    const d = detailOf(t, ev, format);
+    expect(d).toContain("Sprawdziliśmy 64 frazy. Do banku słów kluczowych: 36, odrzucone: 21");
+    expect(d).toContain("(np. „awaria pieca” i „Przegląd pieca”)");
+    expect(d).toContain("(np. „serwis pieca”)");
+    expect(d).toContain("1 temat był już w kalendarzu.");
+    expect(d).toContain("Słowa kluczowe): 1.");
+    expect(titleOf(t, { code: "plan_done", params: { planned: 5, seed: "x" } })).toBe(
+      "Zaplanowaliśmy 5 nowych tematów z frazy „x”",
+    );
+  });
+
+  it("links to the article, the topic or the profile", () => {
+    expect(hrefOf("s", { code: "article_ready", articleId: "a" })).toBe("/app/sites/s/articles/a");
+    expect(hrefOf("s", { code: "plan_failed", calendarItemId: "i" })).toBe(
+      "/app/sites/s/calendar/i",
+    );
+    expect(hrefOf("s", { code: "brief_ready" })).toBe("/app/sites/s/brief");
+    expect(hrefOf("s", { code: "plan_done" })).toBeNull();
+  });
+});

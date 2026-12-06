@@ -37,6 +37,7 @@ import { marketFromBrief } from "../dataforseo/market.js";
 import { researchSeed } from "../dataforseo/research.js";
 import { checkPlan, fold, queryKey } from "../gates.js";
 import { LIMITS, lastLimitReset } from "../limits.js";
+import { itemTitle, logEvent, planParams } from "../events.js";
 import { logger } from "../logger.js";
 import { clashWarnings, countFreeSlots, fillFromReserve, placeNewItems } from "./calendar.js";
 import { topicApprovalRequired } from "./schedule.js";
@@ -657,6 +658,7 @@ export async function runPlan(runId, { pgbossJobId, sdk, research, serp, db = ge
       })
       .where(eq(planRuns.id, runId));
     await markSeedResearched(db, run);
+    await planFailedEvent(db, run, "check");
     if (run.mode === "manual")
       await addItemWarning(db, run.calendarItemId, { code: "plan_failed" });
     return { status: "failed_check" };
@@ -668,6 +670,7 @@ export async function runPlan(runId, { pgbossJobId, sdk, research, serp, db = ge
       .set({ status: "wrong_market", acceptedAttemptId: result.attempt.id, finishedAt: new Date() })
       .where(eq(planRuns.id, runId));
     await markSeedResearched(db, run);
+    await planFailedEvent(db, run, "market");
     if (run.mode === "manual")
       await addItemWarning(db, run.calendarItemId, { code: "plan_failed" });
     return { status: "wrong_market" };
@@ -684,6 +687,24 @@ export async function runPlan(runId, { pgbossJobId, sdk, research, serp, db = ge
     serp,
   });
   return applyPlan({ run, site, input, ...result, clashes }, db);
+}
+
+/** A run that put nothing on the calendar because the plan failed. */
+async function planFailedEvent(db, run, reason) {
+  let title = null;
+  if (run.calendarItemId) {
+    const [item] = await db
+      .select()
+      .from(calendarItems)
+      .where(eq(calendarItems.id, run.calendarItemId));
+    title = item ? itemTitle(item) : null;
+  }
+  await logEvent(db, {
+    siteId: run.siteId,
+    code: "plan_failed",
+    calendarItemId: run.calendarItemId ?? null,
+    params: { seed: run.seed ?? null, title, reason, manual: run.mode === "manual" },
+  });
 }
 
 function asInt(v) {
@@ -795,6 +816,7 @@ async function applyPlan({ run, site, input, attempt, plan, gate, clashes = new 
     let placed = [];
     const skippedDup = [];
     const sameIntent = [];
+    const dropped = [];
     if (run.mode === "manual") {
       const it = items[0];
       const [item] = await tx
@@ -862,6 +884,12 @@ async function applyPlan({ run, site, input, attempt, plan, gate, clashes = new 
         }
         const clash = clashes.get(fold(primary));
         if (clash) {
+          dropped.push({
+            code: clash.code,
+            keyword: primary,
+            with: clash.title ?? clash.keyword ?? null,
+            url: clash.url ?? null,
+          });
           sameIntent.push(
             clash.code === "covered"
               ? `${primary} (site ranks: ${clash.url})`
@@ -908,8 +936,36 @@ async function applyPlan({ run, site, input, attempt, plan, gate, clashes = new 
         finishedAt: now,
       })
       .where(eq(planRuns.id, run.id));
-    if (run.mode !== "manual")
+    if (run.mode === "manual") {
+      if (placed[0]) {
+        const job = items[0] ?? {};
+        await logEvent(tx, {
+          siteId: site.id,
+          code: "own_title_checked",
+          calendarItemId: placed[0].id,
+          params: {
+            title: itemTitle(placed[0]),
+            keyword: String(job.primary_keyword ?? placed[0].primaryKeyword ?? ""),
+            volume: asInt(job.search_volume),
+          },
+          at: now,
+        });
+      }
+    } else {
+      await logEvent(tx, {
+        siteId: site.id,
+        code: noFit ? "plan_no_fit" : "plan_done",
+        params: planParams({
+          seed: run.seed,
+          plan,
+          planned: placed.length,
+          alreadyPlanned: skippedDup,
+          clashes: dropped,
+        }),
+        at: now,
+      });
       await requestTopUp(site.id, noFit ? "after_no_fit" : "after_plan", tx);
+    }
     return {
       status: noFit ? "no_fit" : "ok",
       items: placed.length,

@@ -1,0 +1,98 @@
+// Text of a Dziennik pracy entry (D67) from its code and params. Pure: `t`
+// is the translator for `Activity.events`, `format` next-intl's formatter.
+
+/** The muted line: one sentence per fact the event carries. */
+export function detailOf(t, ev, format) {
+  const p = ev.params ?? {};
+  const out = [];
+  switch (ev.code) {
+    case "plan_done":
+    case "plan_no_fit":
+      if (p.fetched != null)
+        out.push(
+          t("parts.counts", {
+            fetched: p.fetched,
+            bank: p.newInBank ?? 0,
+            filtered: p.filtered ?? 0,
+            duplicates: p.duplicates ?? 0,
+          }),
+        );
+      if (p.sameIntent) {
+        const ex = p.sameIntentExamples?.[0];
+        out.push(
+          ex?.with
+            ? t("parts.sameIntentExample", {
+                count: p.sameIntent,
+                keyword: ex.keyword,
+                with: ex.with,
+              })
+            : t("parts.sameIntent", { count: p.sameIntent }),
+        );
+      }
+      if (p.covered) {
+        const ex = p.coveredExamples?.[0];
+        out.push(
+          ex
+            ? t("parts.coveredExample", { count: p.covered, keyword: ex.keyword })
+            : t("parts.covered", { count: p.covered }),
+        );
+      }
+      if (p.alreadyPlanned) out.push(t("parts.alreadyPlanned", { count: p.alreadyPlanned }));
+      if (p.skippedKeywords) out.push(t("parts.skippedKeywords", { count: p.skippedKeywords }));
+      if (ev.code === "plan_no_fit") out.push(t("parts.nextSeed"));
+      break;
+    case "plan_failed":
+      out.push(t(p.manual ? "parts.failedManual" : `parts.failed_${p.reason ?? "check"}`));
+      break;
+    case "own_title_checked":
+      out.push(
+        p.volume != null
+          ? t("parts.keywordVolume", { keyword: p.keyword, volume: p.volume })
+          : t("parts.keywordNoData", { keyword: p.keyword }),
+      );
+      break;
+    case "article_ready":
+      out.push(t("parts.checksPassed"));
+      out.push(
+        p.manual || !p.dueAt
+          ? t("parts.waitsForYou")
+          : t("parts.autoPublish", {
+              date: format.dateTime(new Date(p.dueAt), {
+                weekday: "short",
+                day: "numeric",
+                month: "short",
+              }),
+            }),
+      );
+      break;
+    case "article_swapped":
+      out.push(t(p.duplicate ? "parts.duplicate" : "parts.qualityFailed"));
+      if (p.written) out.push(t("parts.writtenInstead", { title: p.written }));
+      if (p.toReserve) out.push(t("parts.backToReserve"));
+      break;
+    case "revision_done":
+      out.push(t(p.pending ? "parts.revisionPending" : "parts.revisionReady"));
+      break;
+    default:
+      out.push(t(`${ev.code}.detail`, p));
+  }
+  return out.join(" ");
+}
+
+export function titleOf(t, ev) {
+  const p = ev.params ?? {};
+  if (ev.code === "plan_failed")
+    return p.manual
+      ? t("plan_failed.titleManual", { title: p.title ?? "" })
+      : t("plan_failed.title", { seed: p.seed ?? "" });
+  if (ev.code === "plan_done")
+    return t("plan_done.title", { count: p.planned ?? 0, seed: p.seed ?? "" });
+  return t(`${ev.code}.title`, p);
+}
+
+export function hrefOf(siteId, ev) {
+  if (ev.articleId) return `/app/sites/${siteId}/articles/${ev.articleId}`;
+  if (ev.calendarItemId) return `/app/sites/${siteId}/calendar/${ev.calendarItemId}`;
+  if (ev.code === "brief_ready") return `/app/sites/${siteId}/brief`;
+  return null;
+}

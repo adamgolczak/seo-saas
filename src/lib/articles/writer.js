@@ -45,6 +45,7 @@ import { QUEUES } from "../../jobs/queues.js";
 import { fold, keywordStems } from "../../../skills/content-writer/scripts/lint-article.mjs";
 import { fixMechanical } from "./fixes.js";
 import { swapPartner } from "./handoff.js";
+import { itemTitle, logEvent } from "../events.js";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -644,6 +645,19 @@ export async function swapOut(tx, row, reason, { now = new Date() } = {}, opts =
       reserveId = await toReserve(tx, item, { reason, failures, now });
     }
   }
+  await logEvent(tx, {
+    siteId: site.id,
+    code: "article_swapped",
+    articleId: article.id,
+    calendarItemId: item?.id ?? null,
+    params: {
+      title: itemTitle(item ?? { job: article.job }),
+      duplicate: status === "rejected_duplicate",
+      written: partner ? itemTitle(partner) : null,
+      toReserve: Boolean(reserveId),
+    },
+    at: now,
+  });
   await tx.insert(auditLog).values({
     actorKind: "system",
     customerId: site.customerId,
@@ -963,5 +977,16 @@ export async function passToCustomer(tx, { article }, version, now) {
     )
     .returning({ id: articles.id });
   if (!moved.length) throw new WriteError("status_changed");
+  await logEvent(tx, {
+    siteId: article.siteId,
+    code: "article_ready",
+    articleId: article.id,
+    params: {
+      title: version.title,
+      manual,
+      dueAt: manual || !article.publishAt ? null : new Date(article.publishAt).toISOString(),
+    },
+    at: now,
+  });
   return { outcome: "in_review", versionId: version.id };
 }

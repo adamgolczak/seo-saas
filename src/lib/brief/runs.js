@@ -39,6 +39,7 @@ import {
 } from "./merge.js";
 import { applyDetectedPresets, presetFlagsFromSite } from "./presets.js";
 import { requestTopUp } from "../planning/topup.js";
+import { logEvent } from "../events.js";
 
 export const ACTIVE_STATUSES = ["queued", "crawling", "running"];
 
@@ -555,6 +556,12 @@ export async function runGenerate(runId, { pgbossJobId, sdk, db = getDb() } = {}
       .update(briefRuns)
       .set({ status: "done", output: json, apiCallId, finishedAt: new Date() })
       .where(eq(briefRuns.id, runId));
+    if (!path)
+      await logEvent(tx, {
+        siteId: site.id,
+        code: "brief_ready",
+        params: { versionNo: version.versionNo },
+      });
     return { versionId: version.id, versionNo: version.versionNo };
   });
 }

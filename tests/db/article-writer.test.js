@@ -16,6 +16,7 @@ import {
   priceBook,
   providerBatches,
   researchPacks,
+  siteEvents,
   sites,
 } from "@/db/schema/index.js";
 import { handOffItem } from "@/lib/articles/handoff.js";
@@ -266,6 +267,16 @@ describe("writing through the Batch API", () => {
     expect((await reload(articleVersions, v.id)).gateStatus).toBe("passed");
     const [fact] = await checksOf(v.id, "fact_check");
     expect(fact).toMatchObject({ ok: true, blocking: false, warnings: ["Wstęp: Można krócej."] });
+
+    // Dziennik pracy (D67)
+    const evs = await db().select().from(siteEvents).where(eq(siteEvents.siteId, site.id));
+    expect(evs.map((e) => e.code)).toEqual(["article_ready"]);
+    expect(evs[0]).toMatchObject({ articleId: article.id });
+    expect(evs[0].params).toEqual({
+      title: v.title,
+      manual: false,
+      dueAt: a.publishAt.toISOString(),
+    });
   });
 
   it("resubmits an expired request from the stored input, then fails after three tries", async () => {
@@ -382,6 +393,14 @@ describe("lint gate and D70 recovery", () => {
       reason: "lint",
       written_instead: partner.id,
       reserve: copy.id,
+    });
+    const [ev] = await db().select().from(siteEvents).where(eq(siteEvents.siteId, site.id));
+    expect(ev).toMatchObject({ code: "article_swapped", articleId: article.id });
+    expect(ev.params).toEqual({
+      title: expect.any(String),
+      duplicate: false,
+      written: expect.any(String),
+      toReserve: true,
     });
 
     expect(await writeArticle(article.id, { sdk: writer.sdk, send })).toEqual({

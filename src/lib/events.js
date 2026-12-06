@@ -1,0 +1,85 @@
+// "Dziennik pracy" (docs/ux-plan.md 3.7, D67). Jobs call `logEvent` inside
+// the transaction that makes the change, so a rolled-back job leaves no
+// event and a retried one writes it once. Params hold what the customer
+// reads (titles, counts, reasons as codes), never costs or limits (D58).
+import { and, desc, eq, lt } from "drizzle-orm";
+import { getDb } from "../db/index.js";
+import { articleVersions, SITE_EVENT_CODES, siteEvents } from "../db/schema/index.js";
+
+const MAX_LIST = 5;
+
+export async function logEvent(
+  tx,
+  { siteId, code, params = {}, articleId = null, calendarItemId = null, at },
+) {
+  if (!SITE_EVENT_CODES.includes(code)) throw new Error(`unknown site event: ${code}`);
+  await tx.insert(siteEvents).values({
+    siteId,
+    code,
+    params,
+    articleId,
+    calendarItemId,
+    ...(at ? { at } : {}),
+  });
+}
+
+/** The title a customer knows a calendar item by. */
+export function itemTitle(item) {
+  return item?.customerTitle ?? item?.job?.suggested_title ?? item?.primaryKeyword ?? "";
+}
+
+/** The current title of an article (its current version, else the topic's). */
+export async function articleTitle(tx, article) {
+  if (article.currentVersionId) {
+    const [v] = await tx
+      .select({ title: articleVersions.title })
+      .from(articleVersions)
+      .where(eq(articleVersions.id, article.currentVersionId));
+    if (v?.title) return v.title;
+  }
+  return article.job?.suggested_title ?? "";
+}
+
+const int = (v) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : null);
+
+/**
+ * Params of a planning event from the accepted plan: the planner's own
+ * counts (fetched, filtered, duplicates), what reached the calendar, and
+ * the topics we dropped with the reason (a few examples, the rest counted).
+ */
+export function planParams({ seed, plan, planned, alreadyPlanned = [], clashes = [] }) {
+  const s = plan?.summary ?? {};
+  const skipped = (plan?.clusters ?? []).flatMap((c) =>
+    (c?.keywords ?? []).filter((k) => k?.role === "skip" || k?.covered_by),
+  );
+  const covered = clashes.filter((c) => c.code === "covered");
+  const same = clashes.filter((c) => c.code !== "covered");
+  return {
+    seed: seed ?? null,
+    fetched: int(s.fetched),
+    filtered: int(s.dropped_filtered),
+    duplicates: int(s.dropped_duplicates),
+    newInBank: int(s.new_in_bank),
+    planned,
+    skippedKeywords: skipped.length,
+    alreadyPlanned: alreadyPlanned.length,
+    sameIntent: same.length,
+    sameIntentExamples: same
+      .slice(0, MAX_LIST)
+      .map((c) => ({ keyword: c.keyword, with: c.with ?? null })),
+    covered: covered.length,
+    coveredExamples: covered.slice(0, MAX_LIST).map((c) => ({ keyword: c.keyword, url: c.url })),
+  };
+}
+
+/** Newest first, `before` (an event's `at`) pages back. */
+export async function listEvents(siteId, { limit = 50, before = null } = {}, db = getDb()) {
+  return db
+    .select()
+    .from(siteEvents)
+    .where(
+      and(eq(siteEvents.siteId, siteId), before ? lt(siteEvents.at, new Date(before)) : undefined),
+    )
+    .orderBy(desc(siteEvents.at), desc(siteEvents.id))
+    .limit(limit);
+}

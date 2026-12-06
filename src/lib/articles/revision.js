@@ -43,6 +43,7 @@ import {
   writerInputOf,
 } from "./writer.js";
 import { ReviewError } from "./review.js";
+import { articleTitle, logEvent } from "../events.js";
 
 export const REVISION_TEXT_MIN = 3;
 export const REVISION_TEXT_MAX = 2000;
@@ -565,6 +566,13 @@ async function endRevision(tx, row, req, reason, { now = new Date() } = {}) {
       updatedAt: now,
     })
     .where(and(eq(articles.id, article.id), eq(articles.status, "revising")));
+  await logEvent(tx, {
+    siteId: site.id,
+    code: "revision_failed",
+    articleId: article.id,
+    params: { title: await articleTitle(tx, article) },
+    at: now,
+  });
   await tx.insert(auditLog).values({
     actorKind: "system",
     customerId: site.customerId,
@@ -625,6 +633,13 @@ async function finishRevision(tx, row, req, version, { now = new Date() } = {}) 
     siteId: site.id,
     action: "article.revised",
     data: { article: article.id, request: req.id, version: version.id, pending },
+  });
+  await logEvent(tx, {
+    siteId: site.id,
+    code: "revision_done",
+    articleId: article.id,
+    params: { title: version.title, pending },
+    at: now,
   });
   return { outcome: pending ? "pending" : "revised", versionId: version.id };
 }

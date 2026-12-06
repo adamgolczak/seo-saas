@@ -794,6 +794,13 @@ and Pixabay docs check.
       built step 5c)
 - [ ] End of M5 (D68): dashboard "Przegląd", Mapa tematów, Dziennik pracy
       (`site_events` table, D67), keyword scatter (`dataviz` skill), ⌘K search
+  - [x] 6a Dziennik pracy: `site_events` table, events from the jobs, page
+  - [ ] 6b Mapa tematów + stored money-page phrases
+  - [ ] 6c Przegląd dashboard + keyword scatter (also on Słowa kluczowe)
+  - [ ] 6d ⌘K search
+  - [ ] Later with publishing: events `article_published` (with the
+        indexing check) and connection problems (new codes need a migration:
+        `site_events_code_check`)
 - [ ] Store the planner's `money_page_opportunities` (today only in
       `plan_attempts.output`) for "Frazy dla Twoich stron"
 - [x] Together with the UX plan (asked 2026-12-06): nobody waits forever,
@@ -1247,6 +1254,30 @@ Agent's notes on step 5c, Ustawienia (2026-12-06):
 - Not opened in a browser (needs your login). Tests: `tests/db/settings.test.js`.
 - Next, step 6: dashboard, Mapa tematów, Dziennik pracy, keyword chart,
   ⌘K search (D68).
+
+Agent's notes on step 6a, Dziennik pracy (2026-12-06):
+- Step 6 is split: 6a Dziennik pracy, 6b Mapa tematów (+ money-page
+  phrases), 6c Przegląd + keyword chart, 6d ⌘K search.
+- New table `site_events` (migration 0014): site, time, `code` (checked
+  list in `SITE_EVENT_CODES`), `params` jsonb, optional article / calendar
+  item. `logEvent(tx, …)` in `src/lib/events.js` runs inside the
+  transaction that makes the change, so a rolled-back or retried job
+  writes it once.
+- Events written today: profile ready (full runs only), planning done /
+  nothing new / failed (with the planner's counts and up to 5 examples of
+  dropped topics: same intent as a live article, site already in top 10,
+  already planned; skipped keywords counted), own title checked, D30 swap
+  or back to reserve, article ready for review (with the auto-publish
+  date), topic swapped out after failed checks (D70), revision done /
+  failed. No costs or limits (D58).
+- Page `/app/sites/[id]/activity` (sidebar item no longer "wkrótce"):
+  grouped by day in the site's time zone, each entry links to its article,
+  topic or the profile; 50 per page with "Starsze wpisy". Texts in
+  `Activity.events`, built by `src/lib/activity-text.js` (tested for every
+  code). `ActivityList` is ready for the dashboard's last 5.
+- Older runs have no events (the table starts empty; no backfill).
+- Not opened in a browser (needs your login).
+- Next, step 6b: Mapa tematów and storing `money_page_opportunities`.
 
 **You test:** generate articles for a test site, read them for Polish
 quality, request a revision, let one auto-publish, check the post, image and

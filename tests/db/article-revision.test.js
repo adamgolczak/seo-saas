@@ -11,6 +11,7 @@ import {
   media,
   revisionQuota,
   revisionRequests,
+  siteEvents,
 } from "@/db/schema/index.js";
 import {
   applyPendingVersion,
@@ -70,6 +71,8 @@ const runsOf = (articleId) =>
     .from(articleRuns)
     .where(eq(articleRuns.articleId, articleId))
     .orderBy(asc(articleRuns.createdAt));
+
+const eventsOf = (site) => getDb().select().from(siteEvents).where(eq(siteEvents.siteId, site.id));
 
 describe("requesting a revision", () => {
   it("takes a unit of the quota, pauses the window and queues the job", async () => {
@@ -260,6 +263,9 @@ describe("the revision run", () => {
     expect(await quotaOf(site)).toMatchObject({ used: 1 });
     state = await revisionState(a);
     expect(state).toMatchObject({ active: null, failed: null, pending: null });
+    const [ev] = await eventsOf(site);
+    expect(ev).toMatchObject({ code: "revision_done", articleId: article.id });
+    expect(ev.params).toEqual({ title: expect.any(String), pending: false });
   });
 
   it("gives the customer a day to read it when the publish date is close", async () => {
@@ -323,6 +329,10 @@ describe("the revision run", () => {
     expect(await quotaOf(site)).toMatchObject({ used: 0 });
     expect(await failRevision(requestId, "again")).toEqual({ skipped: "settled" });
     expect(await quotaOf(site)).toMatchObject({ used: 0 });
+    // One event, not one per call.
+    const evs = await eventsOf(site);
+    expect(evs.map((e) => e.code)).toEqual(["revision_failed"]);
+    expect(evs[0].params.title).toBe(version.title);
   });
 });
 

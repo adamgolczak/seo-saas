@@ -11,6 +11,7 @@ import {
   customerSources,
   researchPacks,
   serpSnapshots,
+  siteEvents,
   sites,
 } from "@/db/schema/index.js";
 import { handOffDue, handOffItem } from "@/lib/articles/handoff.js";
@@ -145,6 +146,13 @@ describe("handoff", () => {
     expect(a.calendarItemId).toBe(next.id);
     expect(a.publishAt.getTime()).toBe(pending.scheduledPublishAt.getTime());
     expect(sent).toHaveLength(1);
+    const evs = await db().select().from(siteEvents).where(eq(siteEvents.siteId, site.id));
+    expect(evs).toHaveLength(1);
+    expect(evs[0]).toMatchObject({
+      code: "topic_swapped_unapproved",
+      calendarItemId: pending.id,
+      params: { title: expect.any(String), written: expect.any(String) },
+    });
   });
 
   it("D30: with nothing to swap, the unapproved topic goes back to reserve", async () => {
@@ -160,6 +168,8 @@ describe("handoff", () => {
       .from(auditLog)
       .where(eq(auditLog.action, "calendar.unapproved_to_reserve"));
     expect(logs).toHaveLength(1);
+    const evs = await db().select().from(siteEvents).where(eq(siteEvents.siteId, site.id));
+    expect(evs.map((e) => e.code)).toEqual(["topic_to_reserve_unapproved"]);
   });
 });
 

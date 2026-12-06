@@ -13,6 +13,7 @@ import {
   planRuns,
   priceBook,
   seeds,
+  siteEvents,
   sites,
 } from "@/db/schema/index.js";
 import {
@@ -97,6 +98,9 @@ async function planOnce(
   const result = await runPlan(t.runId, { sdk: planner.sdk, research, serp });
   return { ...result, runId: t.runId, planner };
 }
+
+const eventsOf = (siteId) =>
+  db().select().from(siteEvents).where(eq(siteEvents.siteId, siteId)).orderBy(asc(siteEvents.at));
 
 describe("top-up, seeds and plan runs", () => {
   it("church sites get the evangelical preset in every planner call; others don't (D62)", async () => {
@@ -187,6 +191,12 @@ describe("top-up, seeds and plan runs", () => {
     const calls2 = await db().select().from(apiCalls).where(eq(apiCalls.siteId, site.id));
     expect(calls2.map((c) => c.purpose).sort()).toEqual(["plan", "seeds"]);
     expect(calls2.every((c) => c.customerId === site.customerId && c.costUsd !== null)).toBe(true);
+
+    // Dziennik pracy (D67): one event with the run's counts.
+    const evs = await eventsOf(site.id);
+    expect(evs).toHaveLength(1);
+    expect(evs[0]).toMatchObject({ code: "plan_done" });
+    expect(evs[0].params).toMatchObject({ seed: run.seed, planned: 2, sameIntent: 0, covered: 0 });
   });
 
   it("puts jobs beyond the free slots into reserve and fills skipped slots from it", async () => {
@@ -390,6 +400,12 @@ describe("top-up, seeds and plan runs", () => {
       "same intent or covered: awaria pieca gazowego ~ przegląd pieca gazowego (4/10)",
     );
     expect(calls.sort()).toEqual(["awaria pieca gazowego", "wymiana pieca gazowego koszt"]);
+    const last = (await eventsOf(site.id)).at(-1);
+    expect(last.code).toBe("plan_done");
+    expect(last.params).toMatchObject({ planned: 1, sameIntent: 1 });
+    expect(last.params.sameIntentExamples).toEqual([
+      { keyword: "awaria pieca gazowego", with: expect.any(String) },
+    ]);
   });
 
   it("a topic the site already ranks for is dropped; a run with nothing new is no_fit (D64)", async () => {
@@ -404,6 +420,11 @@ describe("top-up, seeds and plan runs", () => {
     expect(res.status).toBe("no_fit");
     expect(await items(site.id)).toHaveLength(0);
     expect((await runOf(res.runId)).error).toContain("site ranks");
+    const [ev] = await eventsOf(site.id);
+    expect(ev.code).toBe("plan_no_fit");
+    expect(ev.params.coveredExamples).toEqual([
+      { keyword: "przegląd pieca gazowego", url: `${site.url}/przeglad-pieca` },
+    ]);
   });
 
   it("an own title with the same intent is kept with a warning (D17, D64)", async () => {
@@ -668,6 +689,9 @@ describe("manual mode (customer titles, D17)", () => {
     const [fresh] = await db().select().from(calendarItems).where(eq(calendarItems.id, item.id));
     expect(fresh.job).toBeNull();
     expect(fresh.warnings.map((w) => w.code)).toContain("plan_failed");
+    const [ev] = await eventsOf(site.id);
+    expect(ev).toMatchObject({ code: "plan_failed", calendarItemId: item.id });
+    expect(ev.params).toMatchObject({ title: "Jak wybrać piec?", reason: "check", manual: true });
   });
 
   it("monthly planning never changes customer items (D24)", async () => {

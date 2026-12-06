@@ -6,6 +6,8 @@ import { createdAt, id, inCheck, tstz } from "./_helpers.js";
 import { authUsers } from "./auth.js";
 import { customers } from "./billing.js";
 import { sites } from "./sites.js";
+import { calendarItems } from "./planning.js";
+import { articles } from "./articles.js";
 
 export const incidents = pgTable(
   "incidents",
@@ -64,5 +66,44 @@ export const auditLog = pgTable(
     index("audit_log_customer_idx").on(t.customerId, t.at),
     index("audit_log_site_idx").on(t.siteId, t.at),
     inCheck("audit_log_actor_kind_check", t.actorKind, ["user", "admin", "system", "ai"]),
+  ],
+);
+
+// "Dziennik pracy" (docs/ux-plan.md 3.7, D67): one row per thing the app did
+// for a site, written in the same transaction as the change, so the reason
+// is kept as it was at that moment. `code` + `params` are shown via i18n
+// (`Activity.events.<code>`); never costs or limits (D58).
+export const SITE_EVENT_CODES = [
+  "brief_ready",
+  "plan_done",
+  "plan_no_fit",
+  "plan_failed",
+  "own_title_checked",
+  "topic_swapped_unapproved",
+  "topic_to_reserve_unapproved",
+  "article_ready",
+  "article_swapped",
+  "revision_done",
+  "revision_failed",
+];
+
+export const siteEvents = pgTable(
+  "site_events",
+  {
+    id: id(),
+    siteId: uuid("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "restrict" }),
+    at: tstz("at").notNull().defaultNow(),
+    code: text("code").notNull(),
+    params: jsonb("params").notNull().default({}),
+    articleId: uuid("article_id").references(() => articles.id, { onDelete: "set null" }),
+    calendarItemId: uuid("calendar_item_id").references(() => calendarItems.id, {
+      onDelete: "set null",
+    }),
+  },
+  (t) => [
+    index("site_events_site_at_idx").on(t.siteId, t.at),
+    inCheck("site_events_code_check", t.code, SITE_EVENT_CODES),
   ],
 );

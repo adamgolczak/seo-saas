@@ -1340,5 +1340,79 @@
       "topicHint": "Temat, którego nie zaakceptujesz do rozpoczęcia pisania, nie zostanie napisany. Na jego termin wejdzie inny zaakceptowany temat.",
       "forced": "W Twojej branży zawsze akceptujesz tematy i artykuły przed publikacją."
     }
+  },
+  "Activity": {
+    "title": "Dziennik pracy",
+    "lead": "Co zrobiliśmy dla Twojej strony i dlaczego.",
+    "empty": "Nic się jeszcze nie wydarzyło. Gdy przygotujemy profil, zaplanujemy tematy albo napiszemy artykuł, zobaczysz to tutaj.",
+    "noOlder": "Nie ma starszych wpisów.",
+    "older": "Starsze wpisy",
+    "newest": "Wróć do najnowszych",
+    "today": "Dziś",
+    "yesterday": "Wczoraj",
+    "events": {
+      "brief_ready": {
+        "title": "Przygotowaliśmy profil firmy",
+        "detail": "Przeczytaliśmy Twoją stronę i zapisaliśmy wersję {versionNo} profilu. Sprawdź ją w zakładce Profil firmy."
+      },
+      "plan_done": {
+        "title": "{count, plural, one {Zaplanowaliśmy # nowy temat} few {Zaplanowaliśmy # nowe tematy} many {Zaplanowaliśmy # nowych tematów} other {Zaplanowaliśmy # nowego tematu}} z frazy „{seed}”"
+      },
+      "plan_no_fit": {
+        "title": "Z frazy „{seed}” nie dodaliśmy nowych tematów"
+      },
+      "plan_failed": {
+        "title": "Nie zaplanowaliśmy tematów z frazy „{seed}”",
+        "titleManual": "Nie udało się sprawdzić frazy dla tematu „{title}”"
+      },
+      "own_title_checked": {
+        "title": "Sprawdziliśmy frazę dla Twojego tematu „{title}”"
+      },
+      "topic_swapped_unapproved": {
+        "title": "Najpierw piszemy „{written}”",
+        "detail": "Temat „{title}” nie był zatwierdzony, gdy trzeba było zacząć pisać, więc zamieniliśmy je terminami."
+      },
+      "topic_to_reserve_unapproved": {
+        "title": "Przenieśliśmy „{title}” do rezerwy",
+        "detail": "Temat nie był zatwierdzony, gdy trzeba było zacząć pisać, a żaden zatwierdzony temat nie mógł zająć jego terminu."
+      },
+      "article_ready": {
+        "title": "Napisaliśmy „{title}”"
+      },
+      "article_swapped": {
+        "title": "Odłożyliśmy temat „{title}”"
+      },
+      "revision_done": {
+        "title": "Poprawiliśmy „{title}”"
+      },
+      "revision_failed": {
+        "title": "Nie udało się poprawić „{title}”",
+        "detail": "Poprawka nie przeszła naszej kontroli jakości. Tekst został bez zmian; możesz poprosić o poprawkę jeszcze raz."
+      },
+      "parts": {
+        "counts": "Sprawdziliśmy {fetched, plural, one {# frazę} few {# frazy} many {# fraz} other {# frazy}}. Do banku słów kluczowych: {bank}, odrzucone: {filtered}, duplikaty: {duplicates}.",
+        "sameIntent": "Odpuściliśmy {count, plural, one {# temat} few {# tematy} many {# tematów} other {# tematu}}, bo Google pokazuje dla nich te same wyniki co dla Twoich artykułów.",
+        "sameIntentExample": "Odpuściliśmy {count, plural, one {# temat} few {# tematy} many {# tematów} other {# tematu}}, bo Google pokazuje dla nich te same wyniki co dla Twoich artykułów (np. „{keyword}” i „{with}”).",
+        "covered": "Odpuściliśmy {count, plural, one {# temat} few {# tematy} many {# tematów} other {# tematu}}, bo Twoja strona jest już w top 10 Google.",
+        "coveredExample": "Odpuściliśmy {count, plural, one {# temat} few {# tematy} many {# tematów} other {# tematu}}, bo Twoja strona jest już w top 10 Google (np. „{keyword}”).",
+        "alreadyPlanned": "{count, plural, one {# temat był} few {# tematy były} many {# tematów było} other {# tematu było}} już w kalendarzu.",
+        "skippedKeywords": "Frazy pominięte z podanym powodem (zobaczysz je w zakładce Słowa kluczowe): {count}.",
+        "nextSeed": "Spróbujemy z następną frazą.",
+        "failed_check": "Plan nie przeszedł naszej kontroli jakości, więc nic nie trafiło do kalendarza. Spróbujemy z inną frazą.",
+        "failed_market": "Dane wyszukiwań nie pasowały do Twojego kraju lub języka, więc ich nie użyliśmy.",
+        "failedManual": "Temat został w kalendarzu. Zmień tytuł albo frazę, a sprawdzimy ją ponownie.",
+        "keywordVolume": "Fraza: „{keyword}”, {volume, number} wyszukiwań/mies.",
+        "keywordNoData": "Fraza: „{keyword}”. Google nie podaje dla niej liczby wyszukiwań.",
+        "checksPassed": "Przeszedł kontrolę jakości i sprawdzenie faktów.",
+        "waitsForYou": "Czeka na Twoją akceptację.",
+        "autoPublish": "Opublikujemy go {date}, chyba że wcześniej poprosisz o poprawkę albo coś zmienisz.",
+        "duplicate": "Okazało się, że na Twojej stronie jest już artykuł na ten temat.",
+        "qualityFailed": "Tekst nie przeszedł naszej kontroli jakości mimo poprawek, więc go nie pokażemy.",
+        "writtenInstead": "W jego terminie ukaże się „{title}”.",
+        "backToReserve": "Temat wraca do rezerwy; spróbujemy napisać go ponownie.",
+        "revisionReady": "Nowa wersja przeszła kontrolę jakości i czeka na Twoją akceptację.",
+        "revisionPending": "Tekst zmienił się w międzyczasie, więc nowa wersja czeka obok Twojej. Wybierz, którą zostawić."
+      }
+    }
   }
 }

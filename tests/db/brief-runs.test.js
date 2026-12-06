@@ -10,6 +10,7 @@ import {
   briefVersions,
   priceBook,
   siteAuthors,
+  siteEvents,
   sites,
   wpPosts,
   wpUsers,
@@ -238,6 +239,8 @@ describe("full run", () => {
       .where(and(eq(apiCalls.briefRunId, run.id), eq(apiCalls.purpose, "page_fetch")));
     expect(fetches.length).toBe(web.calls.length);
     expect(fetches.every((f) => Number(f.costUsd) === 0)).toBe(true);
+    const evs = await getDb().select().from(siteEvents).where(eq(siteEvents.siteId, run.siteId));
+    expect(evs.map((e) => e.code)).toEqual(["brief_ready"]);
   });
 
   it("switches detected presets on (never off) and builds authors from real WordPress authors", async () => {
