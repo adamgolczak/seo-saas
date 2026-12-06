@@ -1,7 +1,8 @@
 // Sidebar structure (DESIGN.md Navigation, docs/ux-plan.md section 2).
 // `soon: true` = the screen is planned in M5 but not built yet: shown as a
 // muted, non-clickable item so the layout is complete. Flip it when the
-// route exists.
+// route exists. `children`: a sub-menu shown while the item is open
+// (profile pages D80, connections D81); `dot` names the status it shows.
 import {
   Building2,
   CalendarDays,
@@ -14,6 +15,10 @@ import {
   SlidersHorizontal,
   Users,
 } from "lucide-react";
+
+// Same keys as PROFILE_PAGES in src/lib/brief/status.js (a test checks);
+// not imported so the client bundle stays free of the brief schema.
+export const PROFILE_PAGE_KEYS = ["company", "market", "audience", "tone", "topics"];
 
 export const NAV_GROUPS = [
   {
@@ -38,13 +43,66 @@ export const NAV_GROUPS = [
   {
     key: "site",
     items: [
-      { key: "brief", icon: Building2, path: "/brief" },
+      {
+        key: "brief",
+        icon: Building2,
+        path: "/brief",
+        dot: "profile",
+        children: [
+          { key: "briefOverview", path: "/brief", exact: true, dot: "profile" },
+          ...PROFILE_PAGE_KEYS.map((k) => ({
+            key: `briefPages.${k}`,
+            path: `/brief/${k}`,
+            dot: `profile.${k}`,
+          })),
+        ],
+      },
       { key: "authors", icon: Users, path: "/authors" },
-      { key: "connection", icon: Plug, path: "/connection" },
+      {
+        key: "connections",
+        icon: Plug,
+        path: "/connections",
+        dot: "connection",
+        children: [
+          { key: "connectionsOverview", path: "/connections", exact: true },
+          { key: "connectionsWordpress", path: "/connections/wordpress", dot: "connection" },
+        ],
+      },
       { key: "settings", icon: SlidersHorizontal, path: "/settings" },
     ],
   },
 ];
+
+/** Status of a nav item's `dot` for a site: ok | check | empty | bad | null. */
+export function navDot(dot, site) {
+  if (!dot || !site) return null;
+  if (dot === "connection") {
+    return (
+      { connected: "ok", stale: "check", disconnected: "bad" }[site.connectionStatus] ?? "empty"
+    );
+  }
+  if (dot === "profile") {
+    if (!site.profile) return "empty";
+    return site.profile.draft ? "check" : site.profile.status;
+  }
+  if (dot.startsWith("profile.")) return site.profile?.pages?.[dot.slice(8)] ?? "empty";
+  return null;
+}
+
+/** Every page of the nav (items and sub-items, once each), for the search. */
+export function navPages() {
+  const out = [];
+  const seen = new Set();
+  for (const item of NAV_GROUPS.flatMap((g) => g.items)) {
+    if (item.soon) continue;
+    for (const p of [item, ...(item.children ?? [])]) {
+      if (seen.has(p.path)) continue;
+      seen.add(p.path);
+      out.push({ ...p, icon: p.icon ?? item.icon });
+    }
+  }
+  return out;
+}
 
 export const siteHref = (siteId, path) => `/app/sites/${siteId}${path}`;
 

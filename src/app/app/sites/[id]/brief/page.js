@@ -1,96 +1,36 @@
-// Brief review screen (M3): the customer checks the AI-drafted business
-// profile, answers its questions, edits any field and approves.
+// "Profil firmy" → "Przegląd profilu" (M3, split into pages in D80): the
+// state of every part of the profile, all open AI questions in one list
+// (each links to its field), guidelines and the approve button. The
+// fields themselves live on the section pages (./[section]).
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import {
-  Notice,
-  PageHeader,
-  PageSkeleton,
-  Panel,
-  TextLink,
-  WorkProgress,
-} from "@/components/ui.js";
-import { BriefField } from "@/components/app/brief-field.js";
+import { ChevronRight } from "lucide-react";
+import { Notice, PageSkeleton, Panel, StatusDot, TextLink, ui } from "@/components/ui.js";
+import { BriefSection } from "@/components/app/brief-section.js";
 import { ApproveButton, GuidelinesForm, StartBriefButton } from "@/components/app/brief-forms.js";
-import { LiveRefresh } from "@/components/app/live-refresh.js";
-import { requireCustomer } from "@/lib/session.js";
-import { getCustomerSite } from "@/lib/sites.js";
-import { FIELD_BY_PATH, SECTIONS, isEmptyValue } from "@/lib/brief/fields.js";
-
-import { getPath, guidelinesProposal, needsReview } from "@/lib/brief/merge.js";
-import {
-  ACTIVE_STATUSES,
-  SETTINGS_FIELDS,
-  getLatestRun,
-  getLatestVersion,
-} from "@/lib/brief/runs.js";
-import { briefProgress, progressProps } from "@/lib/progress.js";
+import { guidelinesProposal } from "@/lib/brief/merge.js";
+import { BriefHeader, loadBrief } from "./load.js";
 
 export default async function BriefPage({ params }) {
   const t = await getTranslations("Common");
   return (
-    <div className="grid w-full max-w-3xl content-start gap-5">
+    <div className="max-w-form grid w-full content-start gap-5">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
-        <Brief params={params} />
+        <Overview params={params} />
       </Suspense>
     </div>
   );
 }
 
-/** Registry field a question or conflict path belongs to (itself or a parent). */
-function fieldFor(path) {
-  if (FIELD_BY_PATH.has(path)) return path;
-  const parts = path.replace(/\[.*$/, "").split(".");
-  while (parts.length > 1) {
-    parts.pop();
-    if (FIELD_BY_PATH.has(parts.join("."))) return parts.join(".");
-  }
-  return null;
-}
-
-async function Brief({ params }) {
-  const { id } = await params;
-  const { user, customerId } = await requireCustomer();
-  const site = await getCustomerSite(customerId, id);
-  if (!site) notFound();
+async function Overview({ params }) {
+  const data = await loadBrief(params);
+  const { site, version, run, busy, brief, view, canStart } = data;
   const t = await getTranslations("Brief");
-  const tp = await getTranslations("Progress");
+  const tn = await getTranslations("Shell.nav.briefPages");
   const format = await getFormatter();
-  const [version, run] = await Promise.all([getLatestVersion(site.id), getLatestRun(site.id)]);
-  const busy = Boolean(run && ACTIVE_STATUSES.includes(run.status));
-  const connected = site.connectionStatus === "connected" || site.connectionStatus === "stale";
-  const canStart = connected || user.role === "admin";
-  const brief = version?.content;
-
-  const runPath = run?.request?.startsWith("field:") ? run.request.slice(6) : null;
-  const runNotice = busy ? (
-    <WorkProgress
-      title={
-        runPath
-          ? t("run.field", {
-              field: FIELD_BY_PATH.has(runPath) ? t(`fields.${runPath}`) : t("authorsLink"),
-            })
-          : t("run.working")
-      }
-      away={tp("away")}
-      {...progressProps(tp, briefProgress(run), run.updatedAt)}
-    />
-  ) : run?.status === "failed" ? (
-    <Notice tone="error">
-      {t("run.failed")}
-      {user.role === "admin" && run.error ? ` ${t("run.failedDetail", { error: run.error })}` : ""}
-    </Notice>
-  ) : null;
-
-  const header = (
-    <>
-      <LiveRefresh active={busy} />
-      <PageHeader title={t("title")} sub={site.name} />
-      {runNotice}
-    </>
-  );
+  const base = `/app/sites/${site.id}/brief`;
+  const header = <BriefHeader data={data} title={t("title")} sub={site.name} />;
 
   if (!brief) {
     return (
@@ -105,161 +45,163 @@ async function Brief({ params }) {
     );
   }
 
-  // Questions and conflicts, attached to the field they are about.
-  const questions = (brief.questions ?? []).map((q) => ({ ...q, target: fieldFor(q.field) }));
-  const questionFor = new Map();
-  for (const q of questions)
-    if (q.target && !questionFor.has(q.target)) questionFor.set(q.target, q.question);
-  const conflictsFor = (path) => (brief.conflicts ?? []).filter((c) => fieldFor(c.field) === path);
-
-  // Preset inputs the model asked for get an empty slot to type into.
-  const presetObj = getPath(brief, "industry.preset_inputs") ?? {
-    value: null,
-    source: "missing",
-    confidence: "low",
-  };
-  const askedKeys = questions
-    .filter((q) => q.field.startsWith("industry.preset_inputs."))
-    .map((q) => q.field.split(".")[2]);
-  const presetValue = {
-    ...Object.fromEntries(askedKeys.map((k) => [k, ""])),
-    ...(presetObj.value ?? {}),
-  };
-
-  const objFor = (path) =>
-    path === "industry.preset_inputs" ? { ...presetObj, value: presetValue } : getPath(brief, path);
-  // Approval mode and window are edited in Ustawienia once the profile is
-  // approved (the first approval copies them to the site).
-  const inSettings = (path) => Boolean(site.activeBriefVersionId) && SETTINGS_FIELDS.includes(path);
-  const visible = (f) => !inSettings(f.path) && (!f.onlyWhenRelevant || !isEmptyValue(presetValue));
-
-  const fieldEl = (f) => {
-    const obj = objFor(f.path);
-    return (
-      <BriefField
-        key={f.path}
-        siteId={site.id}
-        field={f}
-        obj={obj}
-        highlight={needsReview(obj) || questionFor.has(f.path)}
-        question={questionFor.get(f.path) ?? null}
-        conflicts={conflictsFor(f.path)}
-        busy={busy}
-      />
-    );
-  };
-
-  const findings = brief.site_findings ?? [];
   const isDraft = version.status === "draft";
+  const findings = brief.site_findings ?? [];
+  const publishing = view.sections.get("publishing");
+
+  // Where "Odpowiedz" takes the customer for each question.
+  const answerHref = (q) => {
+    if (q.inSettings) return { href: `/app/sites/${site.id}/settings`, label: t("settingsLink") };
+    if (q.target && !q.hidden)
+      return {
+        href: q.page === "overview" ? `#f-${q.target}` : `${base}/${q.page}#f-${q.target}`,
+        label: t("questions.goTo"),
+      };
+    if (q.field?.startsWith?.("authors"))
+      return { href: `/app/sites/${site.id}/authors`, label: t("authorsLink") };
+    return null;
+  };
+  const whereLabel = (q) => {
+    if (!q.target || q.hidden) return null;
+    const field = t(`fields.${q.target}`);
+    return q.page && q.page !== "overview" ? `${tn(q.page)} · ${field}` : field;
+  };
 
   return (
     <>
       {header}
-      <p className="text-muted text-sm">
+      <p className="text-muted -mt-2 text-[0.8125rem]">
         {t("versionInfo", {
           no: version.versionNo,
           when: format.dateTime(version.createdAt, { dateStyle: "medium", timeStyle: "short" }),
         })}{" "}
         · {t(`status.${version.status}`)}
       </p>
-      <p>{t("lead")}</p>
 
       {isDraft ? (
-        <section className="border-status-review/50 bg-warn-soft/40 grid justify-items-start gap-3 rounded-lg border p-4">
-          <p>{site.activeBriefVersionId ? t("newDraftNotice") : t("draftNotice")}</p>
+        <section className="bg-warn-soft grid justify-items-start gap-3 rounded-lg p-4">
+          <p className="text-ink">
+            {site.activeBriefVersionId ? t("newDraftNotice") : t("draftNotice")}
+          </p>
           <ApproveButton siteId={site.id} versionId={version.id} />
         </section>
       ) : null}
 
-      {questions.length ? (
-        <section className="border-status-review/50 bg-warn-soft/40 grid gap-3 rounded-lg border p-4">
-          <h2 className="panel-title">{t("questions.title")}</h2>
-          <p className="text-muted text-sm">{t("questions.lead")}</p>
-          <ol className="grid list-decimal gap-2 pl-5">
-            {questions.map((q, i) => (
-              <li key={i}>
-                {q.question}{" "}
-                {q.target && inSettings(q.target) ? (
-                  <Link
-                    href={`/app/sites/${site.id}/settings`}
-                    className="text-accent-hover decoration-accent/40 hover:decoration-accent text-sm underline underline-offset-4"
-                  >
-                    {t("settingsLink")}
-                  </Link>
-                ) : q.target &&
-                  (!FIELD_BY_PATH.get(q.target).onlyWhenRelevant || !isEmptyValue(presetValue)) ? (
-                  <a
-                    href={`#f-${q.target}`}
-                    className="text-accent-hover decoration-accent/40 hover:decoration-accent text-sm underline underline-offset-4"
-                  >
-                    {t("questions.goTo")}
-                  </a>
-                ) : q.field.startsWith("authors") ? (
-                  <Link
-                    href={`/app/sites/${site.id}/authors`}
-                    className="text-accent-hover decoration-accent/40 hover:decoration-accent text-sm underline underline-offset-4"
-                  >
-                    {t("authorsLink")}
-                  </Link>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="grid min-w-0 gap-5">
+          {view.questions.length ? (
+            <Panel
+              title={t("questions.title")}
+              context={t("questions.count", { count: view.questions.length })}
+              padded={false}
+            >
+              <p className="text-muted px-4 pt-3 text-sm">{t("questions.lead")}</p>
+              <ol className="divide-line grid divide-y">
+                {view.questions.map((q, i) => {
+                  const go = answerHref(q);
+                  const where = whereLabel(q);
+                  return (
+                    <li key={i} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2 px-4 py-3">
+                      <span className="text-muted pt-px text-sm tabular-nums">{i + 1}.</span>
+                      <div className="grid gap-1">
+                        <p className="text-sm leading-relaxed">{q.question}</p>
+                        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                          {where ? <span className="text-muted">{where}</span> : null}
+                          {go ? (
+                            <Link href={go.href} className={`${ui.link} text-[0.8125rem]`}>
+                              {go.label}
+                            </Link>
+                          ) : null}
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </Panel>
+          ) : null}
 
-      <p className="text-muted text-sm">{t("legend")}</p>
-
-      {SECTIONS.map((section) => {
-        const fields = section.fields.filter(visible);
-        if (!fields.length) return null;
-        const main = fields.filter((f) => f.main);
-        const more = fields.filter((f) => !f.main);
-        return (
-          <Panel key={section.key} title={t(`sections.${section.key}`)}>
-            <div className="divide-line divide-y">{main.map(fieldEl)}</div>
-            {section.key === "publishing" && site.activeBriefVersionId ? (
-              <p className="text-muted text-sm">
-                {t("approvalInSettings")}{" "}
-                <TextLink href={`/app/sites/${site.id}/settings`}>{t("settingsLink")}</TextLink>
-              </p>
-            ) : null}
-            {more.length ? (
-              <details open={more.some((f) => questionFor.has(f.path))}>
-                <summary className="cursor-pointer text-sm font-medium">{t("more")}</summary>
-                <div className="divide-line divide-y">{more.map(fieldEl)}</div>
-              </details>
-            ) : null}
+          <Panel title={t("guidelines.title")}>
+            <p className="text-muted text-sm">{t("guidelines.lead")}</p>
+            <GuidelinesForm
+              siteId={site.id}
+              value={site.guidelines}
+              proposal={guidelinesProposal(brief, site.guidelines)}
+            />
           </Panel>
-        );
-      })}
 
-      <Panel title={t("guidelines.title")}>
-        <p className="text-muted text-sm">{t("guidelines.lead")}</p>
-        <GuidelinesForm
-          siteId={site.id}
-          value={site.guidelines}
-          proposal={guidelinesProposal(brief, site.guidelines)}
-        />
-      </Panel>
+          {publishing?.fields.length ? (
+            <BriefSection section={publishing} siteId={site.id} busy={busy}>
+              {site.activeBriefVersionId ? (
+                <p className="text-muted text-sm">
+                  {t("approvalInSettings")}{" "}
+                  <TextLink href={`/app/sites/${site.id}/settings`}>{t("settingsLink")}</TextLink>
+                </p>
+              ) : null}
+            </BriefSection>
+          ) : null}
+        </div>
 
-      {findings.length ? (
-        <Panel title={t("findings.title")}>
-          <ul className="grid list-disc gap-1 pl-5 text-sm">
-            {findings.map((f, i) => (
-              <li key={i}>{f.code ? t(`findings.${f.code}`) : f.finding}</li>
-            ))}
-          </ul>
-        </Panel>
-      ) : null}
+        <aside className="grid min-w-0 gap-5">
+          <Panel title={t("overview.sectionsTitle")} padded={false}>
+            <ul className="divide-line grid divide-y">
+              {view.pages.map((p) => (
+                <li key={p.key}>
+                  <Link
+                    href={`${base}/${p.key}`}
+                    className="hover:bg-ground group flex items-center gap-3 px-4 py-3 transition-colors last:rounded-b-lg"
+                  >
+                    <StatusDot status={p.status} />
+                    <span className="grid min-w-0 flex-1 gap-0.5">
+                      <span className="font-medium">{tn(p.key)}</span>
+                      <span
+                        className={`text-xs ${p.check ? "text-warn font-medium" : "text-muted"}`}
+                      >
+                        {p.check
+                          ? t("overview.check", { count: p.check })
+                          : p.empty
+                            ? t("overview.empty", { count: p.empty })
+                            : t("state.ok")}
+                      </span>
+                    </span>
+                    <ChevronRight
+                      size={16}
+                      strokeWidth={1.7}
+                      aria-hidden="true"
+                      className="text-muted group-hover:text-accent flex-none transition-colors"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Panel>
 
-      <div className="flex flex-wrap items-center gap-6">
-        <TextLink href={`/app/sites/${site.id}/authors`}>{t("authorsLink")}</TextLink>
-        {canStart ? (
-          <StartBriefButton siteId={site.id} label={t("refresh")} confirm asLink disabled={busy} />
-        ) : null}
+          {findings.length ? (
+            <Panel title={t("findings.title")}>
+              <ul className="grid list-disc gap-1.5 pl-5 text-sm">
+                {findings.map((f, i) => (
+                  <li key={i}>
+                    {f.code && t.has(`findings.${f.code}`) ? t(`findings.${f.code}`) : f.finding}
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          ) : null}
+
+          <div className="grid justify-items-start gap-2 px-1">
+            <TextLink href={`/app/sites/${site.id}/authors`}>{t("authorsLink")}</TextLink>
+            {canStart ? (
+              <StartBriefButton
+                siteId={site.id}
+                label={t("refresh")}
+                confirm
+                asLink
+                disabled={busy}
+              />
+            ) : null}
+          </div>
+        </aside>
       </div>
-      {isDraft ? <ApproveButton siteId={site.id} versionId={version.id} /> : null}
     </>
   );
 }

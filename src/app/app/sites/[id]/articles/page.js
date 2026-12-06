@@ -7,7 +7,7 @@ import {
   kdBand,
   PageHeader,
   PageSkeleton,
-  Pill,
+  StateTag,
   ProgressSteps,
   ui,
 } from "@/components/ui.js";
@@ -21,7 +21,7 @@ import { PREP_STEPS, prepStep, TABS, WORKING } from "@/lib/articles/status.js";
 export default async function ArticlesPage({ params, searchParams }) {
   const t = await getTranslations("Common");
   return (
-    <div className="grid w-full max-w-6xl content-start gap-5">
+    <div className="max-w-page grid w-full content-start gap-5">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Articles params={params} searchParams={searchParams} />
       </Suspense>
@@ -60,9 +60,9 @@ async function Articles({ params, searchParams }) {
   function State({ r }) {
     if (r.status === "in_review") {
       return r.tkCount ? (
-        <Pill tone="warn">{t("state.tk", { count: r.tkCount })}</Pill>
+        <StateTag status="check">{t("state.tk", { count: r.tkCount })}</StateTag>
       ) : (
-        <Pill tone="ok">{t("state.allPassed")}</Pill>
+        <StateTag status="ok">{t("state.allPassed")}</StateTag>
       );
     }
     if (r.status === "researching" || r.status === "writing") {
@@ -76,17 +76,17 @@ async function Articles({ params, searchParams }) {
       );
     }
     const map = {
-      revising: ["info", "revising"],
-      needs_review: ["info", "needsReview"],
-      failed: ["neutral", "failed"],
-      rejected_duplicate: ["neutral", "failed"],
+      revising: ["progress", "revising"],
+      needs_review: ["progress", "needsReview"],
+      failed: ["empty", "failed"],
+      rejected_duplicate: ["empty", "failed"],
       approved: ["ok", "approved"],
-      publishing: ["info", "publishing"],
+      publishing: ["progress", "publishing"],
       published: ["ok", "published"],
-      unpublished: ["neutral", "unpublished"],
+      unpublished: ["empty", "unpublished"],
     };
-    const [tone, key] = map[r.status] ?? ["neutral", "failed"];
-    const pill = <Pill tone={tone}>{t(`state.${key}`)}</Pill>;
+    const [tone, key] = map[r.status] ?? ["empty", "failed"];
+    const pill = <StateTag status={tone}>{t(`state.${key}`)}</StateTag>;
     // Indexing check (D10) under a live article.
     const idx = r.indexing && r.indexing !== "none" ? r.indexing : null;
     if (!idx) return pill;
@@ -94,7 +94,7 @@ async function Articles({ params, searchParams }) {
     return (
       <div className="grid justify-items-start gap-1">
         {pill}
-        <span className={`${color} text-xs`}>{t(`indexing.${idx}`)}</span>
+        <span className={`${color} pl-3.5 text-xs`}>{t(`indexing.${idx}`)}</span>
       </div>
     );
   }

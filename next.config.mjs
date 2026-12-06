@@ -10,6 +10,16 @@ const nextConfig = {
   agentRules: false,
   // Lets phones and other computers on the home network open `next dev`.
   allowedDevOrigins: ["192.168.*.*"],
+  async redirects() {
+    return [
+      // The WordPress connection page moved under "Połączenia" (D81).
+      {
+        source: "/app/sites/:id/connection",
+        destination: "/app/sites/:id/connections/wordpress",
+        permanent: false,
+      },
+    ];
+  },
   experimental: {
     // The editor's photo upload (10 MB, image-change.js) plus form overhead.
     serverActions: { bodySizeLimit: "11mb" },

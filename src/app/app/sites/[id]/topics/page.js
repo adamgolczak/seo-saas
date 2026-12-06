@@ -6,7 +6,16 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { kdBand, KdBadge, PageHeader, PageSkeleton, Panel, Pill, ui } from "@/components/ui.js";
+import {
+  kdBand,
+  KdBadge,
+  PageHeader,
+  PageSkeleton,
+  Panel,
+  Pill,
+  StateTag,
+  ui,
+} from "@/components/ui.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { getTopicMap, listMoneyPagePhrases } from "@/lib/planning/topic-map.js";
@@ -15,17 +24,17 @@ const FILTERS = ["all", "gaps"];
 const STATE_TONE = {
   published: "ok",
   approved: "ok",
-  review: "warn",
-  writing: "info",
-  planned: "neutral",
-  reserve: "neutral",
+  review: "check",
+  writing: "progress",
+  planned: "progress",
+  reserve: "empty",
   unpublished: "bad",
 };
 
 export default async function TopicsPage({ params, searchParams }) {
   const t = await getTranslations("Common");
   return (
-    <div className="grid w-full max-w-5xl content-start gap-5">
+    <div className="max-w-page grid w-full content-start gap-5">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Topics params={params} searchParams={searchParams} />
       </Suspense>
@@ -129,7 +138,7 @@ async function Topics({ params, searchParams }) {
                     >
                       {tp.title}
                     </Link>
-                    <Pill tone={STATE_TONE[tp.state]}>{t(`state.${tp.state}`)}</Pill>
+                    <StateTag status={STATE_TONE[tp.state]}>{t(`state.${tp.state}`)}</StateTag>
                     {tp.at && tp.state !== "reserve" ? (
                       <span className="text-muted text-xs tabular-nums">{date(tp.at)}</span>
                     ) : null}

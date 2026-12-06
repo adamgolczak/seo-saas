@@ -5,6 +5,7 @@ import { setComplimentary } from "@/lib/customers.js";
 import { endOfDayWarsaw } from "@/lib/dates.js";
 import { archiveSite } from "@/lib/sites.js";
 import { resetPlanLimits } from "@/lib/limits.js";
+import { restartPlanning } from "@/lib/planning/restart.js";
 
 /** D21: admin "complimentary until <date>" switch. Date is end of that day, Warsaw time. */
 export async function setComplimentaryAction(_prev, formData) {
@@ -54,4 +55,17 @@ export async function resetLimitAction(_prev, formData) {
   if (!row) return { ok: false, error: "resetFailed", siteId };
   refresh();
   return { ok: true, siteId };
+}
+
+/** "Zacznij planowanie od nowa" for one site. Reason required, logged. */
+export async function restartPlanningAction(_prev, formData) {
+  const admin = await requireAdmin();
+  const siteId = String(formData.get("siteId") ?? "");
+  if (!/^[0-9a-f-]{36}$/.test(siteId)) return { ok: false, error: "restartFailed", siteId };
+  const reason = String(formData.get("reason") ?? "");
+  if (!reason.trim()) return { ok: false, error: "resetReasonRequired", siteId };
+  const res = await restartPlanning({ siteId, adminUserId: admin.id, reason });
+  if (!res) return { ok: false, error: "restartFailed", siteId };
+  refresh();
+  return { ok: true, siteId, counts: { topics: res.counts.topics, keywords: res.counts.keywords } };
 }

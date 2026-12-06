@@ -5,7 +5,8 @@ import "server-only";
 import { cache } from "react";
 import { and, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { getDb } from "../db/index.js";
-import { articles, plans, revisionQuota, sites } from "../db/schema/index.js";
+import { articles, briefVersions, plans, revisionQuota, sites } from "../db/schema/index.js";
+import { briefView } from "./brief/status.js";
 import { getConfig } from "./config.js";
 import { planLimits } from "./limits.js";
 import { requireCustomer } from "./session.js";
@@ -23,13 +24,14 @@ export const getShellData = cache(async () => {
       url: sites.url,
       connectionStatus: sites.connectionStatus,
       timezone: sites.timezone,
+      activeBriefVersionId: sites.activeBriefVersionId,
     })
     .from(sites)
     .where(and(eq(sites.customerId, customerId), isNull(sites.archivedAt)))
     .orderBy(sites.createdAt);
   const ids = siteRows.map((s) => s.id);
 
-  const [limits, planRow, articleCounts, revisionRows, waitingRows] = await Promise.all([
+  const [limits, planRow, articleCounts, revisionRows, waitingRows, briefRows] = await Promise.all([
     planLimits(customerId, db),
     access?.planCode
       ? db
@@ -76,6 +78,18 @@ export const getShellData = cache(async () => {
           .where(and(inArray(articles.siteId, ids), eq(articles.status, "in_review")))
           .groupBy(articles.siteId)
       : [],
+    // Newest profile version per site, for the profile dots in the sidebar.
+    ids.length
+      ? db
+          .selectDistinctOn([briefVersions.siteId], {
+            siteId: briefVersions.siteId,
+            status: briefVersions.status,
+            content: briefVersions.content,
+          })
+          .from(briefVersions)
+          .where(inArray(briefVersions.siteId, ids))
+          .orderBy(briefVersions.siteId, sql`${briefVersions.versionNo} DESC`)
+      : [],
   ]);
 
   const byId = (rows, key = "n") => Object.fromEntries(rows.map((r) => [r.siteId, r[key]]));
@@ -83,6 +97,17 @@ export const getShellData = cache(async () => {
   const revised = byId(revisionRows, "used");
   const revisedAllowed = byId(revisionRows, "allowed");
   const waiting = byId(waitingRows);
+  const briefs = Object.fromEntries(briefRows.map((r) => [r.siteId, r]));
+  const profileOf = (s) => {
+    const v = briefs[s.id];
+    if (!v?.content) return null;
+    const view = briefView(v.content, { settingsMoved: Boolean(s.activeBriefVersionId) });
+    return {
+      draft: v.status === "draft",
+      status: view.status,
+      pages: Object.fromEntries(view.pages.map((p) => [p.key, p.status])),
+    };
+  };
 
   return {
     user: {
@@ -105,6 +130,7 @@ export const getShellData = cache(async () => {
         revisionsAllowed: revisedAllowed[s.id] ?? limits.revisionsPerSiteMonth,
       },
       waiting: waiting[s.id] ?? 0,
+      profile: profileOf(s),
     })),
   };
 });

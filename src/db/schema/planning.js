@@ -99,6 +99,28 @@ export const planLimitResets = pgTable(
   (t) => [index("plan_limit_resets_site_idx").on(t.siteId, t.createdAt)],
 );
 
+/**
+ * Admin "Zacznij planowanie od nowa": what a restart took out of the live
+ * plan (keyword bank, clusters, seeds, money-page phrases, the ids of the
+ * unwritten planner topics), kept here instead of deleted. Topics stay in
+ * `calendar_items` as skipped with `skip_reason = 'archived'`.
+ */
+export const planningArchives = pgTable(
+  "planning_archives",
+  {
+    id: id(),
+    siteId: uuid("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "restrict" }),
+    archivedBy: text("archived_by").references(() => authUsers.id, { onDelete: "set null" }),
+    reason: text("reason").notNull(),
+    counts: jsonb("counts").notNull(),
+    content: jsonb("content").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("planning_archives_site_idx").on(t.siteId, t.createdAt)],
+);
+
 export const planAttempts = pgTable(
   "plan_attempts",
   {

@@ -1,0 +1,113 @@
+// Company profile pages and status dots (D80, D81).
+import { describe, expect, it } from "vitest";
+import { FIELDS, SECTIONS } from "@/lib/brief/fields.js";
+import {
+  PROFILE_PAGES,
+  briefView,
+  fieldFor,
+  fieldStatus,
+  pageOfField,
+} from "@/lib/brief/status.js";
+import { PROFILE_PAGE_KEYS, navDot, navPages } from "@/components/shell/nav.js";
+
+const F = (value, source = "site", confidence = "high") => ({ value, source, confidence });
+
+describe("profile pages", () => {
+  it("every section except publishing is on exactly one page; nav uses the same keys", () => {
+    const placed = PROFILE_PAGES.flatMap((p) => p.sections);
+    expect(new Set(placed).size).toBe(placed.length);
+    expect(
+      SECTIONS.map((s) => s.key)
+        .filter((k) => !placed.includes(k))
+        .sort(),
+    ).toEqual(["publishing"]);
+    expect(PROFILE_PAGE_KEYS).toEqual(PROFILE_PAGES.map((p) => p.key));
+    expect(pageOfField("business.name")).toBe("company");
+    expect(pageOfField("tone.style")).toBe("tone");
+    expect(pageOfField("publishing.approval")).toBe("overview");
+  });
+
+  it("question paths map to their field (or a parent field)", () => {
+    expect(fieldFor("services.items[0].price")).toBe("services.items");
+    expect(fieldFor("industry.preset_inputs.statement_of_faith")).toBe("industry.preset_inputs");
+    expect(fieldFor("authors")).toBeNull();
+  });
+});
+
+describe("status dots", () => {
+  it("amber for a question, conflict or low confidence; grey when empty; else green", () => {
+    expect(fieldStatus({ obj: F("Firma"), question: "Czy to dobra nazwa?" })).toBe("check");
+    expect(fieldStatus({ obj: F("x"), conflicts: [{ values: ["a", "b"] }] })).toBe("check");
+    expect(fieldStatus({ obj: F("x", "inferred", "low") })).toBe("check");
+    expect(fieldStatus({ obj: F("x", "site", "medium") })).toBe("ok");
+    expect(fieldStatus({ obj: F("x", "customer", "low") })).toBe("ok");
+    expect(fieldStatus({ obj: F([], "missing", "low") })).toBe("empty");
+    expect(fieldStatus({ obj: undefined })).toBe("empty");
+  });
+
+  it("pages: amber beats grey, grey only for empty main fields", () => {
+    const brief = {
+      business: {
+        name: F("Firma Testowa"),
+        summary: F("Pompy ciepła", "site", "low"),
+        money_pages: F(["https://x.pl/uslugi"]),
+        phone: F(null, "missing", "low"),
+      },
+      audience: { primary: F(null, "missing", "low"), problems: F(["koszty"]) },
+      tone: {
+        address_form: F("informal"),
+        style: F("prosto"),
+        say_dont_say: F([{ always: "my", never: "klient" }]),
+      },
+      questions: [{ field: "tone.style", question: "Jak piszecie?" }],
+    };
+    const v = briefView(brief);
+    const page = (k) => v.pages.find((p) => p.key === k);
+    expect(page("company")).toMatchObject({ status: "check", check: 1 });
+    expect(page("audience")).toMatchObject({ status: "empty", check: 0, empty: 1 });
+    expect(page("tone")).toMatchObject({ status: "check", check: 1 });
+    expect(v.status).toBe("check");
+    expect(v.questions[0]).toMatchObject({ target: "tone.style", page: "tone", hidden: false });
+    // Secondary empty fields never turn a page grey.
+    const company = v.sections.get("business");
+    expect(company.fields.find((f) => f.field.path === "business.phone").status).toBe("empty");
+  });
+
+  it("hides approval settings once the profile was approved", () => {
+    const brief = { publishing: { approval: F("always_manual") } };
+    const before = briefView(brief)
+      .sections.get("publishing")
+      .fields.map((f) => f.field.path);
+    const after = briefView(brief, { settingsMoved: true })
+      .sections.get("publishing")
+      .fields.map((f) => f.field.path);
+    expect(before).toContain("publishing.approval");
+    expect(after).not.toContain("publishing.approval");
+  });
+
+  it("every registry field is reachable from the view", () => {
+    const v = briefView({ industry: { preset_inputs: F({ statement_of_faith: "x" }) } });
+    const shown = [...v.sections.values()].flatMap((s) => s.fields.map((f) => f.field.path));
+    expect(shown.sort()).toEqual(FIELDS.map((f) => f.path).sort());
+  });
+});
+
+describe("sidebar dots", () => {
+  it("connection and profile dots", () => {
+    expect(navDot("connection", { connectionStatus: "connected" })).toBe("ok");
+    expect(navDot("connection", { connectionStatus: "stale" })).toBe("check");
+    expect(navDot("connection", { connectionStatus: "disconnected" })).toBe("bad");
+    expect(navDot("connection", { connectionStatus: "pending" })).toBe("empty");
+    expect(navDot("profile", { profile: null })).toBe("empty");
+    expect(navDot("profile", { profile: { draft: true, status: "ok" } })).toBe("check");
+    expect(navDot("profile.tone", { profile: { pages: { tone: "ok" } } })).toBe("ok");
+  });
+
+  it("search lists each page once, sub-pages included", () => {
+    const paths = navPages().map((p) => p.path);
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(paths).toEqual(
+      expect.arrayContaining(["/brief", "/brief/tone", "/connections/wordpress"]),
+    );
+  });
+});

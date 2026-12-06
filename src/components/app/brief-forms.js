@@ -91,7 +91,7 @@ export function GuidelinesForm({ siteId, value, proposal = null }) {
       <textarea
         ref={box}
         name="guidelines"
-        className={input}
+        className={ui.textarea}
         rows={4}
         maxLength={5000}
         defaultValue={value ?? ""}
@@ -136,7 +136,7 @@ export function AuthorForm({ siteId, author }) {
         <span className="font-medium">{t("expertise")}</span>
         <textarea
           name="expertise"
-          className={input}
+          className={ui.textarea}
           rows={4}
           defaultValue={author.expertise.join("\n")}
         />
@@ -147,7 +147,7 @@ export function AuthorForm({ siteId, author }) {
           <span className="font-medium">{t("bio")}</span>
           <textarea
             name="bio"
-            className={input}
+            className={ui.textarea}
             rows={3}
             maxLength={2000}
             defaultValue={author.wpBio ?? ""}
@@ -159,7 +159,7 @@ export function AuthorForm({ siteId, author }) {
         <span className="font-medium">{t("style")}</span>
         <textarea
           name="styleNotes"
-          className={input}
+          className={ui.textarea}
           rows={2}
           maxLength={2000}
           defaultValue={author.styleNotes ?? ""}
@@ -249,12 +249,12 @@ export function NewAuthorForm({ siteId }) {
       </label>
       <label className="grid gap-1 text-sm">
         <span className="font-medium">{t("expertise")}</span>
-        <textarea name="expertise" className={input} rows={3} />
+        <textarea name="expertise" className={ui.textarea} rows={3} />
         <span className="text-muted text-xs">{t("expertiseHint")}</span>
       </label>
       <label className="grid gap-1 text-sm">
         <span className="font-medium">{t("bio")}</span>
-        <textarea name="bio" className={input} rows={3} maxLength={2000} />
+        <textarea name="bio" className={ui.textarea} rows={3} maxLength={2000} />
         <span className="text-muted text-xs">{t("bioHint")}</span>
       </label>
       <label className="grid gap-1 text-sm">

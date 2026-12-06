@@ -14,10 +14,12 @@ import {
   PageSkeleton,
   Panel,
   Pill,
+  StateTag,
   ui,
 } from "@/components/ui.js";
 import { EditItem, ItemButtons } from "@/components/app/calendar-forms.js";
 import { TopicSources } from "@/components/app/topic-sources.js";
+import { InfoTip } from "@/components/app/info-tip.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { getTopic, MAX_SOURCES } from "@/lib/planning/topic.js";
@@ -101,9 +103,14 @@ async function Topic({ params }) {
     });
   };
 
-  const Metric = ({ label, children }) => (
+  const Metric = ({ label, info, children }) => (
     <div className="border-line grid min-w-[9rem] flex-1 content-start gap-1 border-b px-4 py-3 sm:border-r sm:border-b-0 sm:last:border-r-0">
-      <dt className="text-muted text-xs">{label}</dt>
+      <dt className="text-muted flex items-center gap-0.5 text-xs">
+        {label}
+        {info ? (
+          <InfoTip label={tk("info.label", { column: label })}>{tk(`info.${info}`)}</InfoTip>
+        ) : null}
+      </dt>
       <dd className="flex items-center gap-1.5 text-[0.9375rem] font-semibold">{children}</dd>
     </div>
   );
@@ -135,9 +142,11 @@ async function Topic({ params }) {
         }
       >
         {item.topicApproval === "pending" ? (
-          <Pill tone="warn">{tc("item.badge.pending")}</Pill>
+          <StateTag status="check">{tc("item.badge.pending")}</StateTag>
         ) : null}
-        {!customer && item.customerEditedAt ? <Pill>{tc("item.badge.edited")}</Pill> : null}
+        {!customer && item.customerEditedAt ? (
+          <span className="text-muted text-xs">{tc("item.badge.edited")}</span>
+        ) : null}
       </PageHeader>
 
       {data.article ? (
@@ -157,7 +166,7 @@ async function Topic({ params }) {
       <section aria-label={t("metrics.label")} className={ui.panel}>
         <dl className="flex flex-col sm:flex-row sm:flex-wrap">
           <Metric label={t("metrics.keyword")}>{metrics.keyword}</Metric>
-          <Metric label={t("metrics.volume")}>
+          <Metric label={t("metrics.volume")} info="volume">
             {metrics.volume != null ? num(metrics.volume) : noData}
           </Metric>
           {metrics.groupVolume != null ? (
@@ -165,7 +174,7 @@ async function Topic({ params }) {
               {t("metrics.perMonth", { volume: num(metrics.groupVolume) })}
             </Metric>
           ) : null}
-          <Metric label={t("metrics.kd")}>
+          <Metric label={t("metrics.kd")} info="kd">
             {metrics.kd != null ? (
               <KdBadge value={metrics.kd} label={kdLabel(metrics.kd)} />
             ) : (
@@ -177,7 +186,7 @@ async function Topic({ params }) {
               ? t(`intent.${metrics.intent}`)
               : noData}
           </Metric>
-          <Metric label={t("metrics.cpc")}>
+          <Metric label={t("metrics.cpc")} info="cpc">
             {metrics.cpc != null
               ? format.number(metrics.cpc, { style: "currency", currency: "USD" })
               : noData}

@@ -1594,8 +1594,10 @@ polish and the new requests first, then the M5 review fixes. Until the
 fixes land, `ARTICLE_PIPELINE` stays 0, so step 2 can be built but its
 articles are only tested after step 3.
 
-1. [ ] UI polish pass (B below) and keyword data / topic map check (A
-       below). Use the `impeccable` skill. Effort high
+1. [x] UI polish pass (B below) and keyword data / topic map check (A
+       below). Use the `impeccable` skill. Effort high. Built 2026-12-06
+       (D82 to D87); your test steps are in "Step 1: you test" under B;
+       two A boxes are yours (numbers check, fresh start test)
 2. [ ] "Artykuł z Twoich materiałów" (C below, D78 to D80). Prompt edits
        shown to you first. Effort high
 3. [ ] M5 review fixes. First answer the 4 questions at the end of
@@ -1626,7 +1628,7 @@ Seen on lifehousepoznan.pl (2026-12-06): pillars "Podstawy modlitwy",
 "Łaska Boża", "Biblia", "Psalmy", and prayer basics a second time under
 another pillar, next to "modlitwa za kogoś" and "codzienna modlitwa".
 
-- [ ] Same phrase under two pillars (Adam: the pillars are distinct, the
+- [x] Same phrase under two pillars (Adam: the pillars are distinct, the
       prayer-basics keywords show up again under a second pillar). The
       bank is unique per `query_key` and the newest run sets its cluster
       (`applyPlan` in `src/lib/planning/runs.js`), so these are likely near
@@ -1636,27 +1638,43 @@ another pillar, next to "modlitwa za kogoś" and "codzienna modlitwa".
       keywords and puts new phrases into a matching one (prompt edit shown
       to you first); the app merges phrases with the same stems into one
       cluster and keeps one topic per intent (D64)
+      Found (read only, 2026-12-06): no duplicate phrases. The second plan
+      run made a second "modlitwa podstawy" and "Duch Święty i dary"
+      cluster (other pillar query, same name) and the app ignored the
+      planner's `attach_to_existing: "modlitwa podstawy"`. Fixed (D82):
+      `applyPlan` joins a cluster by `attach_to_existing` or by name;
+      migration 0020 merged the duplicates (lifehouse: 15 → 13 clusters,
+      "modlitwa podstawy" now holds 17 phrases); the planner sees each bank
+      phrase's cluster (prompt edit approved)
 - [ ] Check the keyword numbers: take 10 phrases from Słowa kluczowe and
       compare volume and difficulty with the DataForSEO panel (same
       location and language) and one outside tool. Confirm volumes are
-      for Poland, not Poznań. Write down how far they differ
-- [ ] Show where each number comes from (tooltip: "DataForSEO, Polska,
+      for Poland, not Poznań. Write down how far they differ. Code check
+      done: keyword data uses location 2616 (Poland, `market.js`); only
+      SERPs use the city. The comparison itself is yours
+- [x] Show where each number comes from (tooltip: "DataForSEO, Polska,
       średnia miesięczna z 12 miesięcy", wording checked against the docs)
-      so SEO people can trust or question it
+      so SEO people can trust or question it. Done (D85): "i" next to
+      volume, difficulty and CPC in Słowa kluczowe and on the topic page.
+      The docs don't say "12 months" for `search_volume` (only "average
+      monthly"), so the text says "szacowana średnia miesięczna"
 - [ ] Fresh start test: a second real site from zero (connect → profile
-      → planning) to see the first plan without old data mixed in
-- [ ] Admin "Zacznij planowanie od nowa" for a site: unwritten planner
+      → planning) to see the first plan without old data mixed in. Cost:
+      about $0.10–0.20 for the first day (Haiku profile ~$0.01, two plan
+      runs with keyword data and SERP checks ~$0.05 each)
+- [x] Admin "Zacznij planowanie od nowa" for a site: unwritten planner
       topics and the keyword bank go to an archive (kept, not deleted),
-      customer titles stay; logged like the limit reset (D58)
+      customer titles stay; logged like the limit reset (D58). Done (D83):
+      `/admin` → Strony → "Limit planowania" column
 
 ### B. UI polish pass
 
-- [ ] Wide screens: `Page` caps content at `max-w-5xl` / `max-w-3xl`
+- [x] Wide screens: `Page` caps content at `max-w-5xl` / `max-w-3xl`
       (`src/components/ui.js:127`). Tables, calendar, keyword bank, topic
       map and `/admin` use the full width (with a sensible cap, e.g.
       1600px); forms keep a readable line length but use two columns on
       wide screens
-- [ ] Company profile split into pages, with a sub-menu under "Profil
+- [x] Company profile split into pages, with a sub-menu under "Profil
       firmy" in the sidebar:
       - "Przegląd profilu": every section with a status dot, all open AI
         questions in one list (each links to its field), guidelines, the
@@ -1666,16 +1684,16 @@ another pillar, next to "modlitwa za kogoś" and "codzienna modlitwa".
         Tematy (topics, experience)
       - No "Więcej szczegółów" fold: secondary fields are shown under the
         main ones, indented in a lighter "Szczegóły" group
-- [ ] Status dots (sidebar sub-menu, overview, each field): green =
+- [x] Status dots (sidebar sub-menu, overview, each field): green =
       confirmed, amber = to check (low confidence, open question,
       conflict), grey = empty. Computed from the data the screen already
       uses (`needsReview`, questions, empty main fields)
-- [ ] Field cards instead of the current pills: one status dot and a
+- [x] Field cards instead of the current pills: one status dot and a
       short state ("Do sprawdzenia"), the source as quiet text under the
       label ("ze strony", "wpisane przez Ciebie", "propozycja AI"), the
       question shown inside the card, edit in place
-- [ ] Same review of pills elsewhere (calendar, articles list)
-- [ ] Connections split into pages the same way as the profile (D81):
+- [x] Same review of pills elsewhere (calendar, articles list)
+- [x] Connections split into pages the same way as the profile (D81):
       "Połączenia" in the sidebar with a sub-menu and dots
       - "Przegląd połączeń": one card per connector with its dot, state
         and last check-in; room for more connectors later (PrestaShop,
@@ -1689,6 +1707,36 @@ another pillar, next to "modlitwa za kogoś" and "codzienna modlitwa".
         model (one table of connections per site) waits until a second
         connector is actually built; today the plugin fields live on
         `sites`
+
+Built 2026-12-06 (D84 to D87). Notes for later: the article review and
+editor pages keep their width (`max-w-6xl`); Dziennik pracy, Autorzy,
+Ustawienia and Płatności stay narrow (reading and short forms).
+
+**Step 1: you test** (log in, open a site):
+
+- [ ] Profil firmy: the sidebar opens a sub-menu (Przegląd profilu, Firma,
+      Rynek, Klienci, Ton i styl, Tematy) with dots. The overview lists the
+      parts with counts, all AI questions ("Odpowiedz" jumps to the field
+      and tints it), guidelines and, on a draft, "Zatwierdź profil"
+- [ ] A section page: each field shows a dot, "Gotowe" / "Do sprawdzenia" /
+      "Do uzupełnienia", the source ("ze strony", "wpisane przez Ciebie",
+      "propozycja AI"), the question inside the card. Edit a field, save,
+      see its dot and the sidebar dot change. "Szczegóły" fields sit under
+      the main ones, no fold. "Dalej: …" walks through the pages
+- [ ] On a wide screen (≥1280px): label left, value right; on the phone
+      one column
+- [ ] Połączenia: overview card (dot, state, last check-in) → WordPress
+      page as before. The old address `/connection` lands on the new one
+- [ ] Wide screen: Przegląd, Artykuły, Kalendarz, Słowa kluczowe, Mapa
+      tematów and `/admin` use the width (up to 1600px); in Kalendarz the
+      buttons sit right of each topic; states are a dot and a word
+- [ ] Słowa kluczowe: the "i" next to Wyszukiwania/mies., Trudność and CPC
+      opens on hover, keyboard focus and tap
+- [ ] Mapa tematów on lifehouse: one "modlitwa podstawy" pillar
+- [ ] `/admin` → "Zacznij planowanie od nowa" with a reason (try it on
+      the E2E test site first): the calendar loses unwritten planner
+      topics, own titles stay, Słowa kluczowe is empty, and a new plan
+      starts within minutes (costs as one normal planning run)
 
 ### C. Article from your own material ("Artykuł z Twoich materiałów")
 
@@ -1853,3 +1901,9 @@ All decided 2026-12-01.
 | D79 | How material gets in | A plain notes field (pasted text or a .txt / .docx file) plus "links to include": pages on the customer's own site, e.g. the page listing the sermon videos. Not called a YouTube feature, and nothing is fetched from YouTube (decided 2026-12-06) |
 | D80 | Company profile split into pages | Overview page plus section pages (Firma, Rynek, Klienci, Ton i styl, Tematy) with a sidebar sub-menu; green / amber / grey dots computed from the data; one "Zatwierdź profil" on the overview, as today; no "więcej szczegółów" fold, secondary fields indented (decided 2026-12-06) |
 | D81 | Connections split into pages | Like the profile (D80): "Połączenia" overview with a card per connector, "WordPress" as its own page, so PrestaShop and other connectors can be added later. Dots: green connected, amber stale, grey never connected, red disconnected. UI and routes now; data-model connector layer only when a second connector is built (decided 2026-12-06) |
+| D82 | Clusters across plan runs | A new plan's cluster joins an existing one when the planner names it in `attach_to_existing` or uses the same name (case and Polish letters folded); otherwise one row per pillar query as before. The planner's `keyword_bank` now carries each phrase's cluster name, and SKILL.md step 5 says to attach to an existing cluster and never create a second one for a topic (prompt edit approved 2026-12-06). Migration 0020 merged same-name clusters per site (oldest kept) |
+| D83 | Admin "Zacznij planowanie od nowa" | Reason required. Keyword bank, clusters, seeds and money-page phrases go into `planning_archives` (jsonb snapshot) and leave the live plan; unwritten planner topics (scheduled or reserve, no article) become skipped with `skip_reason = 'archived'`, hidden from the customer and not restorable. Customer titles, articles, plan runs, costs and SERP snapshots stay; clusters still used by kept topics stay. Also writes a limit reset (D58) and queues a top-up, so seeds and a new plan start at once. Audit log `site.planning_restarted`. Agent's call, 2026-12-06 |
+| D84 | Profile status dots | Green = filled and not low confidence (medium confidence from the site counts as fine), amber = open question, conflict, or a low-confidence value the customer hasn't confirmed, grey = empty. A page is amber if any field is, grey if a main field is empty. Medium confidence was amber in the first build: nearly every field lit up, against "Warn means you" (DESIGN.md). `src/lib/brief/status.js`. Agent's call, 2026-12-06 |
+| D85 | Where keyword numbers come from | An "i" tooltip (hover, focus, tap) next to volume, difficulty and CPC: volume = "szacowana średnia miesięczna liczba wyszukiwań … w całej Polsce", difficulty = 0–100 chance of the top 10, from link profiles of the current top 10 (DataForSEO docs read 2026-12-06), CPC = average ad click cost in USD. Texts in `Keywords.info` |
+| D86 | Page widths | Two tokens: `max-w-page` (1600px) for data pages (overview, articles, calendar, keywords, topic map, sites, admin), `max-w-form` (1152px) for profile and connection pages, whose fields go label | value from 1280px. Calendar actions move right of each topic from 1280px. Agent's call, 2026-12-06 |
+| D87 | States in lists | Status pills in lists became a dot and a word (`StateTag`): articles list, calendar, topic page, topic map. Plain tags ("Twój temat", "Zmieniony przez Ciebie") are quiet text. Kept as pills: count and label chips ("w planie", "filar", the review header). Agent's call, 2026-12-06 |

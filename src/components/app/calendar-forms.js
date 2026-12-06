@@ -35,7 +35,7 @@ export function CalendarResult({ state }) {
 }
 
 /** The action buttons of one calendar item. `actions` lists the intents to show. */
-export function ItemButtons({ siteId, itemId, actions }) {
+export function ItemButtons({ siteId, itemId, actions, className = "" }) {
   const t = useTranslations("Calendar");
   const [state, action, pending] = useActionState(itemAction, null);
   const confirmFor = { skip: "item.skipConfirm", swap: "item.swapConfirm" };
@@ -51,7 +51,7 @@ export function ItemButtons({ siteId, itemId, actions }) {
     replan: "item.replan",
   };
   return (
-    <form action={action} className="flex flex-wrap items-center gap-2">
+    <form action={action} className={`flex flex-wrap items-center gap-2 ${className}`}>
       <input type="hidden" name="siteId" value={siteId} />
       <input type="hidden" name="itemId" value={itemId} />
       {actions.map((a) => (
@@ -127,7 +127,7 @@ export function EditItem({ siteId, item, customer }) {
         <textarea
           name="notes"
           defaultValue={item.notes ?? ""}
-          className={input}
+          className={ui.textarea}
           rows={3}
           maxLength={2000}
         />
@@ -170,7 +170,7 @@ export function AddTitleForm({ siteId, minDate }) {
       </div>
       <label className="grid gap-1 text-sm">
         <span className="font-medium">{t("add.notes")}</span>
-        <textarea name="notes" className={input} rows={3} maxLength={2000} />
+        <textarea name="notes" className={ui.textarea} rows={3} maxLength={2000} />
       </label>
       <div className="flex flex-wrap items-center gap-3">
         <button className={primary} disabled={pending}>

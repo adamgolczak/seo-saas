@@ -71,7 +71,8 @@ Input from the app:
   difficulty, search intent and AI keyword data. Any number may be null.
 - `paa_questions`: People Also Ask and related questions from the SERP
 - `serp_top`: `[{position, url, domain, title}]` for the seed
-- `keyword_bank`: keywords already researched for this site (`[{keyword}]`)
+- `keyword_bank`: keywords already researched for this site (`[{keyword, cluster}]`;
+  `cluster` is the name of the cluster the keyword sits in, or null)
 - `queue`: planned, written and published articles (`[{id, primary_keyword, status, cluster, title, secondary_keywords}]`)
 - `site_pages`: `[{url, title}]` from the site's sitemap or plugin sync
 - `settings`: `{max_new_items, min_volume, max_kd}` (defaults 4, 20, 35)
@@ -164,8 +165,10 @@ comparison articles). Transactional keywords ("hydraulik poznań cena",
 
 Group keywords into topic clusters. Each cluster gets a `pillar_keyword` (the
 broad topic a pillar article would cover) and its supporting keywords. Attach
-new clusters to existing ones from `queue` when the topic matches, so
-articles link to each other.
+new keywords to an existing cluster from `queue` or `keyword_bank` when the
+topic matches: set `attach_to_existing` to that cluster's exact name, so
+articles link to each other. Never create a second cluster for a topic that
+already has one.
 
 ### 6. Score priority
 

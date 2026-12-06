@@ -4,6 +4,7 @@ import { ArchiveSiteForm } from "@/components/app/archive-site-form.js";
 import { ComplimentaryForm } from "@/components/app/complimentary-form.js";
 import { ConnectionBadge } from "@/components/app/connection-badge.js";
 import { ResetLimitForm } from "@/components/app/reset-limit-form.js";
+import { RestartPlanningForm } from "@/components/app/restart-planning-form.js";
 import { listCustomersForAdmin } from "@/lib/customers.js";
 import { listSitesForAdmin } from "@/lib/sites.js";
 import { qualityStats } from "@/lib/articles/stats.js";
@@ -13,7 +14,7 @@ import { PageSkeleton, ui } from "@/components/ui.js";
 export default async function AdminPage() {
   const t = await getTranslations("Common");
   return (
-    <div className="grid w-full content-start gap-5">
+    <div className="max-w-page grid w-full content-start gap-5">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Customers />
         <Sites />
@@ -137,6 +138,9 @@ async function Sites() {
                         })}
                       </div>
                     ) : null}
+                    <div className="mt-2">
+                      <RestartPlanningForm siteId={s.id} url={s.home_url_key ?? s.url} />
+                    </div>
                   </td>
                   <td className={ui.td}>
                     <ArchiveSiteForm siteId={s.id} url={s.home_url_key ?? s.url} />

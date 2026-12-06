@@ -10,6 +10,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { kdBand, KdBadge, PageHeader, PageSkeleton, Panel, Pill, ui } from "@/components/ui.js";
 import { KeywordChart } from "@/components/app/keyword-chart.js";
 import { KeywordFilters } from "@/components/app/keyword-filters.js";
+import { InfoTip } from "@/components/app/info-tip.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { listKeywordBank } from "@/lib/planning/calendar.js";
@@ -26,7 +27,7 @@ import {
 export default async function KeywordsPage({ params, searchParams }) {
   const t = await getTranslations("Common");
   return (
-    <div className="grid w-full max-w-5xl content-start gap-5">
+    <div className="max-w-page grid w-full content-start gap-5">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Keywords params={params} searchParams={searchParams} />
       </Suspense>
@@ -146,18 +147,24 @@ async function Keywords({ params, searchParams }) {
                   col="volume"
                   label={t("col.volume")}
                   sortLabel={t("sortBy", { column: t("col.volume") })}
+                  info={t("info.volume")}
+                  infoLabel={t("info.label", { column: t("col.volume") })}
                   {...sortProps}
                 />
                 <SortHeader
                   col="kd"
                   label={t("col.kd")}
                   sortLabel={t("sortBy", { column: t("col.kd") })}
+                  info={t("info.kd")}
+                  infoLabel={t("info.label", { column: t("col.kd") })}
                   {...sortProps}
                 />
                 <SortHeader
                   col="cpc"
                   label={t("col.cpc")}
                   sortLabel={t("sortBy", { column: t("col.cpc") })}
+                  info={t("info.cpc")}
+                  infoLabel={t("info.label", { column: t("col.cpc") })}
                   {...sortProps}
                 />
                 <th className={ui.th}>{t("col.intent")}</th>
@@ -213,7 +220,7 @@ async function Keywords({ params, searchParams }) {
 }
 
 /** Sortable column header: link toggles desc → asc; aria-sort on the active one. */
-function SortHeader({ col, label, query, sortHref, sortLabel }) {
+function SortHeader({ col, label, query, sortHref, sortLabel, info, infoLabel }) {
   const on = query.sort === col;
   const dir = on && query.dir === "desc" ? "asc" : "desc";
   const Icon = !on ? ArrowUpDown : query.dir === "asc" ? ArrowUp : ArrowDown;
@@ -231,6 +238,11 @@ function SortHeader({ col, label, query, sortHref, sortLabel }) {
         {label}
         <Icon className={`size-3.5 ${on ? "text-ink" : ""}`} aria-hidden="true" />
       </Link>
+      {info ? (
+        <span className="ml-0.5">
+          <InfoTip label={infoLabel}>{info}</InfoTip>
+        </span>
+      ) : null}
     </th>
   );
 }

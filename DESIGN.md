@@ -206,7 +206,10 @@ next-intl's number formatter.
 
 - Desktop shell: 52px dark top bar (product name, site switcher, avatar
   menu) + 240px white sidebar + content on the ground colour, padding
-  24px / 32px. Content max width: none for tables and dashboards; the
+  24px / 32px. Content max width (D86): `max-w-page` 1600px for data
+  pages (overview, articles, calendar, keywords, topic map, admin),
+  `max-w-form` 1152px for profile and connection pages, whose fields go
+  label | value from 1280px; reading pages and short forms ~768px; the
   article column stays ~720px.
 - Spacing on a 4px grid (tokens above). Panels have 14–16px inner padding;
   more space above a heading than below it.
@@ -237,13 +240,30 @@ button has hover, focus (2px teal ring, 2px offset), active, disabled
 (50% opacity, no hover) and loading (label stays, small spinner replaces the
 icon, button disabled).
 
-### Status pills and badges
+### Status dots, states, pills and badges
 
-- Status pill: 22px, soft background + state text, e.g. "Czeka na
-  akceptację", "Wszystko zaliczone", "Sprawdź 1 rzecz".
+- Status dot (`StatusDot`, 8px): green ok / confirmed / connected, amber
+  needs the customer, light teal in progress, grey empty or not yet, red
+  broken. Never alone: always next to a word, or with an aria-label.
+- State in lists (`StateTag`, D87): dot + short word ("Do akceptacji",
+  "Opublikowany"); amber text only when it needs the customer. Replaces
+  status pills in tables and lists. Plain tags ("Twój temat") are quiet
+  muted text.
+- Pill: 22px, soft background + text, only for counts and label chips
+  ("w planie", "filar") and the review header ("1 do sprawdzenia").
 - Difficulty badge: 28×22px, white number on the band colour.
 - Count badge in the sidebar: amber soft, only for things waiting for the
   customer.
+
+### Field cards (company profile, D80)
+
+One row per field inside a section panel: dot, label and a short state
+("Gotowe", "Do sprawdzenia", "Do uzupełnienia") with the source as quiet
+text ("ze strony", "wpisane przez Ciebie", "propozycja AI"); the AI's
+question inside the card on amber soft; value, evidence, "Edytuj" (or
+"Uzupełnij") edits in place. Secondary fields follow in a lighter
+`surface-subtle` "Szczegóły" group, indented, never folded. A field
+reached by its `#f-` link is tinted accent soft.
 
 ### Panels and tables
 
@@ -263,9 +283,14 @@ the field (no placeholder-only labels).
 
 - Sidebar groups: Przegląd; **Treści** (Artykuły, Kalendarz); **SEO**
   (Słowa kluczowe, Mapa tematów, Dziennik pracy); **Twoja strona** (Profil
-  firmy, Autorzy, Połączenie z WordPress, Ustawienia). Group headers 12px /
+  firmy, Autorzy, Połączenia, Ustawienia). Group headers 12px /
   600 muted; items 36px with an 18px outline icon (one icon library, 1.7px
   stroke, e.g. Lucide); active item teal soft background and teal icon.
+- Sub-menus (D80, D81): Profil firmy (Przegląd profilu, Firma, Rynek,
+  Klienci, Ton i styl, Tematy) and Połączenia (Przegląd połączeń,
+  WordPress) open under their item while it is active: 32px rows, 13px
+  text, indented to the label, a status dot on the right. Closed, the
+  parent shows its dot only when it isn't green.
 - Search in the top bar, left of the avatar (also on phones, where the
   sidebar is a drawer): "Szukaj" with a ⌘K / Ctrl K hint, an icon only
   below 640px. Opens a command list over the page (640px wide, 12vh from

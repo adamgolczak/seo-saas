@@ -3,7 +3,10 @@ import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Plug } from "lucide-react";
-import { NAV_GROUPS, currentSite, siteHref } from "./nav.js";
+import { NAV_GROUPS, currentSite, navDot, siteHref } from "./nav.js";
+import { StatusDot } from "@/components/ui.js";
+
+const dotLabel = (dot) => (dot === "connection" ? "connectionDot" : "profileDot");
 
 const itemBase =
   "flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium transition-colors";
@@ -44,31 +47,72 @@ export function SidebarNav({ sites, planName, monthLabel, onNavigate }) {
                   </span>
                 );
               }
+              const dot = navDot(item.dot, site);
+              const open = item.children && pathname.startsWith(href);
               return (
-                <Link
-                  key={item.key}
-                  href={href}
-                  onClick={onNavigate}
-                  aria-current={active ? "page" : undefined}
-                  className={`${itemBase} ${
-                    active
-                      ? "bg-accent-soft text-accent-hover font-semibold"
-                      : "text-ink hover:bg-ground"
-                  }`}
-                >
-                  <Icon
-                    size={18}
-                    strokeWidth={1.7}
-                    className={`flex-none ${active ? "text-accent" : "text-muted"}`}
-                  />
-                  <span className="truncate">{t(`nav.${item.key}`)}</span>
-                  {count ? (
-                    <span className="bg-warn-soft text-warn ml-auto rounded-full px-1.5 text-xs font-semibold">
-                      {count}
-                      <span className="sr-only"> {t("nav.waiting", { count })}</span>
-                    </span>
+                <div key={item.key} className="grid gap-px">
+                  <Link
+                    href={item.children ? siteHref(site.id, item.children[0].path) : href}
+                    onClick={onNavigate}
+                    aria-current={active && !item.children ? "page" : undefined}
+                    className={`${itemBase} ${
+                      active
+                        ? "bg-accent-soft text-accent-hover font-semibold"
+                        : "text-ink hover:bg-ground"
+                    }`}
+                  >
+                    <Icon
+                      size={18}
+                      strokeWidth={1.7}
+                      className={`flex-none ${active ? "text-accent" : "text-muted"}`}
+                    />
+                    <span className="truncate">{t(`nav.${item.key}`)}</span>
+                    {count ? (
+                      <span className="bg-warn-soft text-warn ml-auto rounded-full px-1.5 text-xs font-semibold">
+                        {count}
+                        <span className="sr-only"> {t("nav.waiting", { count })}</span>
+                      </span>
+                    ) : dot && dot !== "ok" && !open ? (
+                      <StatusDot
+                        status={dot}
+                        label={t(`nav.${dotLabel(item.dot)}.${dot}`)}
+                        className="mr-1 ml-auto"
+                      />
+                    ) : null}
+                  </Link>
+                  {open ? (
+                    <ul className="grid gap-px pb-1">
+                      {item.children.map((c) => {
+                        const cHref = siteHref(site.id, c.path);
+                        const cActive = c.exact ? pathname === cHref : pathname.startsWith(cHref);
+                        const cDot = navDot(c.dot, site);
+                        return (
+                          <li key={c.key}>
+                            <Link
+                              href={cHref}
+                              onClick={onNavigate}
+                              aria-current={cActive ? "page" : undefined}
+                              className={`flex h-8 items-center gap-2 rounded-md pr-2.5 pl-[2.375rem] text-[0.8125rem] transition-colors ${
+                                cActive
+                                  ? "text-accent-hover bg-ground font-semibold"
+                                  : "text-muted hover:bg-ground hover:text-ink"
+                              }`}
+                            >
+                              <span className="truncate">{t(`nav.${c.key}`)}</span>
+                              {cDot ? (
+                                <StatusDot
+                                  status={cDot}
+                                  label={t(`nav.${dotLabel(c.dot)}.${cDot}`)}
+                                  className="mr-1 ml-auto"
+                                />
+                              ) : null}
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   ) : null}
-                </Link>
+                </div>
               );
             })}
           </div>

@@ -9,7 +9,7 @@ import {
   PageHeader,
   PageSkeleton,
   Panel,
-  Pill,
+  StateTag,
   ProgressSteps,
   TextLink,
   WorkProgress,
@@ -34,7 +34,7 @@ import { queuedTopUpSince } from "@/jobs/live.js";
 export default async function CalendarPage({ params }) {
   const t = await getTranslations("Common");
   return (
-    <div className="grid w-full max-w-5xl content-start gap-5">
+    <div className="max-w-page grid w-full content-start gap-5">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Calendar params={params} />
       </Suspense>
@@ -104,80 +104,94 @@ async function Calendar({ params }) {
 
   function Item({ it, actions }) {
     const customer = it.origin === "customer";
+    // From 1280px the actions sit right of the topic, not under it, so the
+    // full-width list stays short; the edit form opens in that column.
     return (
-      <div className="grid gap-2">
-        {it.scheduledPublishAt ? (
-          <p className="text-muted text-xs">{date(it.scheduledPublishAt)}</p>
-        ) : null}
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={`/app/sites/${site.id}/calendar/${it.id}`}
-            className="hover:text-accent-hover text-[0.9375rem] font-semibold underline-offset-4 hover:underline"
-          >
-            {it.title}
-          </Link>
-          {customer ? <Pill tone="ok">{t("item.badge.customer")}</Pill> : null}
-          {it.topicApproval === "pending" ? (
-            <Pill tone="warn">{t("item.badge.pending")}</Pill>
+      <div className="grid gap-x-8 gap-y-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]">
+        <div className="grid min-w-0 content-start gap-2">
+          {it.scheduledPublishAt ? (
+            <p className="text-muted text-xs">{date(it.scheduledPublishAt)}</p>
           ) : null}
-          {it.status === "scheduled" && !it.editable ? <Pill>{t("item.badge.locked")}</Pill> : null}
-          {!customer && it.customerEditedAt ? <Pill>{t("item.badge.edited")}</Pill> : null}
-        </div>
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span>{t("item.keyword", { keyword: it.primaryKeyword })}</span>
-          <span className="text-muted" aria-hidden="true">
-            ·
-          </span>
-          <span className="text-muted">
-            {it.searchVolume == null
-              ? t("item.noData")
-              : t("item.volume", {
-                  volume: format.number(it.searchVolume, { useGrouping: "always" }),
-                })}
-          </span>
-          {kdBand(it.keywordDifficulty) ? (
-            <>
-              <span className="text-muted" aria-hidden="true">
-                ·
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/app/sites/${site.id}/calendar/${it.id}`}
+              className="hover:text-accent-hover text-[0.9375rem] font-semibold underline-offset-4 hover:underline"
+            >
+              {it.title}
+            </Link>
+            {it.topicApproval === "pending" ? (
+              <StateTag status="check">{t("item.badge.pending")}</StateTag>
+            ) : null}
+            {it.status === "scheduled" && !it.editable ? (
+              <StateTag status="progress">{t("item.badge.locked")}</StateTag>
+            ) : null}
+            {customer || it.customerEditedAt ? (
+              <span className="text-muted text-xs">
+                {t(customer ? "item.badge.customer" : "item.badge.edited")}
               </span>
-              <span className="text-muted">{t("item.kd")}</span>
-              <KdBadge
-                value={it.keywordDifficulty}
-                label={tk(`kdBand.${kdBand(it.keywordDifficulty)}`)}
-              />
-            </>
-          ) : null}
-        </p>
-        {preparing.has(it.id) ? (
-          <ProgressSteps
-            className="max-w-sm"
-            {...progressProps(
-              tp,
-              manualProgress(preparing.get(it.id)),
-              preparing.get(it.id).updatedAt,
-            )}
-          />
-        ) : null}
-        {it.cluster ? (
-          <p className="text-muted text-sm">{t("item.cluster", { cluster: it.cluster })}</p>
-        ) : null}
-        {it.notes ? <p className="text-sm">{t("item.notes", { notes: it.notes })}</p> : null}
-        {it.status === "scheduled" ? (
-          <p className="text-muted text-xs">
-            {t("item.writeStart", { date: shortDate(it.writeStartAt) })}
+            ) : null}
+          </div>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>{t("item.keyword", { keyword: it.primaryKeyword })}</span>
+            <span className="text-muted" aria-hidden="true">
+              ·
+            </span>
+            <span className="text-muted">
+              {it.searchVolume == null
+                ? t("item.noData")
+                : t("item.volume", {
+                    volume: format.number(it.searchVolume, { useGrouping: "always" }),
+                  })}
+            </span>
+            {kdBand(it.keywordDifficulty) ? (
+              <>
+                <span className="text-muted" aria-hidden="true">
+                  ·
+                </span>
+                <span className="text-muted">{t("item.kd")}</span>
+                <KdBadge
+                  value={it.keywordDifficulty}
+                  label={tk(`kdBand.${kdBand(it.keywordDifficulty)}`)}
+                />
+              </>
+            ) : null}
           </p>
-        ) : null}
-        {(it.warnings ?? []).map((w, i) => {
-          const text = warningText(w);
-          return text ? (
-            <p key={i} className="text-warn text-sm">
-              {text}
+          {preparing.has(it.id) ? (
+            <ProgressSteps
+              className="max-w-sm"
+              {...progressProps(
+                tp,
+                manualProgress(preparing.get(it.id)),
+                preparing.get(it.id).updatedAt,
+              )}
+            />
+          ) : null}
+          {it.cluster ? (
+            <p className="text-muted text-sm">{t("item.cluster", { cluster: it.cluster })}</p>
+          ) : null}
+          {it.notes ? <p className="text-sm">{t("item.notes", { notes: it.notes })}</p> : null}
+          {it.status === "scheduled" ? (
+            <p className="text-muted text-xs">
+              {t("item.writeStart", { date: shortDate(it.writeStartAt) })}
             </p>
-          ) : null;
-        })}
-        <div className="flex flex-wrap items-start gap-2">
+          ) : null}
+          {(it.warnings ?? []).map((w, i) => {
+            const text = warningText(w);
+            return text ? (
+              <p key={i} className="text-warn text-sm">
+                {text}
+              </p>
+            ) : null;
+          })}
+        </div>
+        <div className="flex flex-wrap items-start gap-2 xl:content-start xl:justify-end">
           {actions.length ? (
-            <ItemButtons siteId={site.id} itemId={it.id} actions={actions} />
+            <ItemButtons
+              siteId={site.id}
+              itemId={it.id}
+              actions={actions}
+              className="xl:justify-end"
+            />
           ) : null}
           {it.editable && it.status === "scheduled" ? (
             <EditItem siteId={site.id} item={it} customer={customer} />

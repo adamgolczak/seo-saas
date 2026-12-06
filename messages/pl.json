@@ -32,8 +32,18 @@
       "topics": "Mapa tematów",
       "activity": "Dziennik pracy",
       "brief": "Profil firmy",
+      "briefOverview": "Przegląd profilu",
+      "briefPages": {
+        "company": "Firma",
+        "market": "Rynek",
+        "audience": "Klienci",
+        "tone": "Ton i styl",
+        "topics": "Tematy"
+      },
       "authors": "Autorzy",
-      "connection": "Połączenie z WordPress",
+      "connections": "Połączenia",
+      "connectionsOverview": "Przegląd połączeń",
+      "connectionsWordpress": "WordPress",
       "settings": "Ustawienia",
       "soon": "wkrótce",
       "groups": {
@@ -41,7 +51,19 @@
         "seo": "SEO",
         "site": "Twoja strona"
       },
-      "waiting": "{count, plural, one {artykuł czeka na Ciebie} few {artykuły czekają na Ciebie} other {artykułów czeka na Ciebie}}"
+      "waiting": "{count, plural, one {artykuł czeka na Ciebie} few {artykuły czekają na Ciebie} other {artykułów czeka na Ciebie}}",
+      "profileDot": {
+        "ok": "gotowe",
+        "check": "do sprawdzenia",
+        "empty": "do uzupełnienia",
+        "bad": "błąd"
+      },
+      "connectionDot": {
+        "ok": "połączona",
+        "check": "brak kontaktu",
+        "empty": "niepołączona",
+        "bad": "rozłączona"
+      }
     },
     "site": {
       "switch": "Zmień stronę",
@@ -197,7 +219,12 @@
     "resetReasonRequired": "Podaj powód resetu.",
     "resetFailed": "Nie udało się zresetować limitu (strona nie istnieje).",
     "resetDone": "Limit zresetowany. Liczymy od teraz.",
-    "lastReset": "Ostatni reset: {when}"
+    "lastReset": "Ostatni reset: {when}",
+    "restart": "Zacznij planowanie od nowa",
+    "restartReason": "Powód nowego planu (wymagany)",
+    "restartConfirm": "Zacząć planowanie od nowa dla {url}? Nienapisane jeszcze tematy planera i bank słów kluczowych trafią do archiwum (nie są usuwane). Tytuły klienta i pisane artykuły zostają. Nowy plan powstanie w ciągu kilku minut.",
+    "restartDone": "Zarchiwizowano: {topics, plural, one {# temat} few {# tematy} other {# tematów}}, {keywords, plural, one {# frazę} few {# frazy} other {# fraz}}. Nowy plan już powstaje.",
+    "restartFailed": "Nie udało się zacząć od nowa (strona nie istnieje)."
   },
   "Emails": {
     "VerifyEmail": {
@@ -389,7 +416,7 @@
   },
   "Brief": {
     "title": "Profil firmy",
-    "lead": "Na tym profilu opieramy każdy artykuł. Sprawdź pola zaznaczone kolorem, popraw to, co się nie zgadza, i zatwierdź. Twoje zmiany zawsze mają pierwszeństwo.",
+    "lead": "Na tym profilu opieramy każdy artykuł. Przejdź przez części profilu, popraw to, co się nie zgadza, i zatwierdź. Twoje zmiany zawsze mają pierwszeństwo.",
     "authorsLink": "Autorzy artykułów",
     "versionInfo": "Wersja {no}, {when}",
     "status": {
@@ -414,10 +441,9 @@
     "questions": {
       "title": "Kilka pytań do Ciebie",
       "lead": "Odpowiedz, edytując wskazane pole. Każda odpowiedź poprawia artykuły.",
-      "goTo": "Przejdź do pola"
+      "goTo": "Odpowiedz",
+      "count": "{count, plural, one {# pytanie} few {# pytania} other {# pytań}}"
     },
-    "legend": "Pola z kolorowym paskiem warto sprawdzić: zostały odgadnięte, są niepewne albo ich brakuje.",
-    "more": "Więcej szczegółów",
     "source": {
       "site": "ze strony",
       "customer": "Twoja wersja",
@@ -620,7 +646,39 @@
       "generic": "Coś poszło nie tak. Spróbuj ponownie."
     },
     "settingsLink": "Przejdź do ustawień",
-    "approvalInSettings": "Akceptację artykułów i tematów zmienisz w Ustawieniach."
+    "approvalInSettings": "Akceptację artykułów i tematów zmienisz w Ustawieniach.",
+    "sourceText": {
+      "site": "ze strony",
+      "customer": "wpisane przez Ciebie",
+      "inferred": "propozycja AI",
+      "missing": ""
+    },
+    "state": {
+      "ok": "Gotowe",
+      "check": "Do sprawdzenia",
+      "empty": "Do uzupełnienia"
+    },
+    "questionLabel": "Pytanie:",
+    "fill": "Uzupełnij",
+    "details": "Szczegóły",
+    "crumb": "Ścieżka",
+    "pagesNav": "Części profilu",
+    "next": "Dalej: {page}",
+    "toOverview": "Przejdź do przeglądu profilu",
+    "draftOnSection": "Ta wersja profilu czeka na zatwierdzenie. Zatwierdzisz ją w przeglądzie profilu.",
+    "pageEmpty": "Na tej stronie nie ma jeszcze pól do sprawdzenia.",
+    "pages": {
+      "company": "Czym się zajmujecie, co oferujecie i dokąd kierujemy czytelnika.",
+      "market": "Gdzie działacie, dla jakiego rynku sprawdzamy wyszukiwania i kto z Wami konkuruje.",
+      "audience": "Dla kogo piszemy i z czym ci ludzie do Was przychodzą.",
+      "tone": "Jak brzmią Wasze teksty: zwracanie się do czytelnika, zwroty, długość zdań.",
+      "topics": "O czym piszemy, czego unikamy i co pokazuje Wasze doświadczenie."
+    },
+    "overview": {
+      "sectionsTitle": "Części profilu",
+      "check": "{count, plural, one {# pole do sprawdzenia} few {# pola do sprawdzenia} other {# pól do sprawdzenia}}",
+      "empty": "{count, plural, one {# pole do uzupełnienia} few {# pola do uzupełnienia} other {# pól do uzupełnienia}}"
+    }
   },
   "Authors": {
     "title": "Autorzy artykułów",
@@ -878,6 +936,12 @@
       "planNo": "poza planem",
       "apply": "Pokaż",
       "reset": "Wyczyść filtry"
+    },
+    "info": {
+      "label": "Skąd ta liczba: {column}",
+      "volume": "Szacowana średnia miesięczna liczba wyszukiwań tej frazy w Google w całej Polsce (nie tylko w Twoim mieście). Źródło: DataForSEO.",
+      "kd": "Trudność od 0 do 100: jak trudno wejść z tą frazą do pierwszej dziesiątki wyników Google. DataForSEO liczy ją między innymi z linków prowadzących do 10 stron, które są tam teraz. Do 29 niska, 30–59 średnia, od 60 wysoka.",
+      "cpc": "Średni koszt kliknięcia w reklamę Google na tę frazę, w dolarach (szacunek DataForSEO). Im wyższy, tym bardziej firmy walczą o ten ruch."
     }
   },
   "Progress": {
@@ -1685,5 +1749,16 @@
     "note": "Każda kropka to fraza. Na turkusowe już piszemy. Najlepsze szanse są w zacienionym rogu: łatwe frazy (trudność poniżej 30), których szuka się częściej niż połowy pozostałych (od {volume} / mies.).",
     "noteShort": "Każda kropka to fraza. Na turkusowe już piszemy.",
     "missing": "Poza wykresem (brak danych): {count, plural, one {# fraza} few {# frazy} many {# fraz} other {# frazy}}."
+  },
+  "Connections": {
+    "title": "Połączenia",
+    "sub": "Usługi, z którymi łączy się panel, żeby publikować i sprawdzać Twoje artykuły.",
+    "wordpress": {
+      "name": "WordPress",
+      "lastCheckin": "Ostatni kontakt wtyczki: {when}",
+      "pending": "Zainstaluj wtyczkę i kliknij „Połącz”. Instrukcja jest w szczegółach."
+    },
+    "never": "jeszcze nie było",
+    "more": "Kolejne połączenia, na przykład z Google Search Console, pojawią się tutaj."
   }
 }

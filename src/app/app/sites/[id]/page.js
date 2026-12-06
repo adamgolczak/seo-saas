@@ -2,7 +2,7 @@
 // topic map, keyword scatter, last 5 log entries, phrases for the
 // customer's pages and an honest "Wkrótce" box. Until the site is set up
 // (connected, profile approved, first plan) a three-step checklist takes
-// the panels' place. Connection details live on ./connection.
+// the panels' place. Connection details live on ./connections/wordpress.
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -58,7 +58,7 @@ const MONEY_ROWS = 5;
 export default async function SitePage({ params }) {
   const t = await getTranslations("Common");
   return (
-    <div className="grid w-full max-w-6xl content-start gap-5">
+    <div className="max-w-page grid w-full content-start gap-5">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Site params={params} />
       </Suspense>
@@ -117,7 +117,9 @@ async function Site({ params }) {
       {status === "pending" && !setup ? <Notice>{t("pendingNotice")}</Notice> : null}
       {status !== "connected" && !setup ? (
         <p>
-          <TextLink href={`${base}/connection`}>{t("overview.connectionDetails")}</TextLink>
+          <TextLink href={`${base}/connections/wordpress`}>
+            {t("overview.connectionDetails")}
+          </TextLink>
         </p>
       ) : null}
 
@@ -465,7 +467,7 @@ function SetupChecklist({
   function body(key) {
     if (key === "connect") {
       return live ? null : (
-        <TextLink href={`${base}/connection`}>{to("setup.connect.action")}</TextLink>
+        <TextLink href={`${base}/connections/wordpress`}>{to("setup.connect.action")}</TextLink>
       );
     }
     if (key === "profile") {

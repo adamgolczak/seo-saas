@@ -275,6 +275,8 @@ export async function listCalendar(siteId, db = getDb()) {
       and(
         eq(calendarItems.siteId, siteId),
         sql`(${calendarItems.status} <> 'skipped' OR ${calendarItems.updatedAt} > now() - interval '30 days')`,
+        // Topics an admin restart archived are gone for the customer.
+        sql`${calendarItems.skipReason} IS DISTINCT FROM 'archived'`,
       ),
     )
     .orderBy(sql`${calendarItems.scheduledPublishAt} ASC NULLS LAST`, asc(calendarItems.id));
@@ -521,7 +523,8 @@ export async function restoreItem({ siteId, itemId, userId }, db = getDb()) {
   return db.transaction(async (tx) => {
     const site = await lockSite(tx, siteId);
     const item = await lockItem(tx, siteId, itemId);
-    if (item.status !== "skipped") throw new CalendarError("bad_request");
+    if (item.status !== "skipped" || item.skipReason === "archived")
+      throw new CalendarError("bad_request");
     const now = new Date();
     if (item.origin === "planner") {
       const [clash] = await tx

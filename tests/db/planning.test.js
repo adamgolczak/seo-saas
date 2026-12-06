@@ -12,6 +12,7 @@ import {
   moneyPagePhrases,
   planAttempts,
   planRuns,
+  planningArchives,
   priceBook,
   seeds,
   siteEvents,
@@ -27,7 +28,8 @@ import {
   startManualRun,
 } from "@/lib/planning/runs.js";
 import { LIMITS, resetPlanLimits } from "@/lib/limits.js";
-import { addCustomerTitle } from "@/lib/planning/calendar.js";
+import { addCustomerTitle, listCalendar, restoreItem } from "@/lib/planning/calendar.js";
+import { restartPlanning } from "@/lib/planning/restart.js";
 import { getTopicMap } from "@/lib/planning/topic-map.js";
 import { getOverview } from "@/lib/overview.js";
 import { closeDb, getDb, resetDb } from "../helpers/db.js";
@@ -744,6 +746,104 @@ describe("gatePlan", () => {
   it("fails clashes in plan mode", () => {
     const plan = validPlan(input, ["awaria pieca gazowego"]);
     expect(gatePlan(plan, { ...input, mode: "plan" }).ok).toBe(false);
+  });
+});
+
+describe("clusters across plan runs", () => {
+  it("a later run that names or attaches to an existing cluster joins it (no second pillar)", async () => {
+    const { site } = await plannedSite();
+    await planOnce(site, ["przegląd pieca gazowego"]);
+
+    // Second run: same cluster name with another pillar, plus a cluster
+    // attached to the first one under a new name (lifehouse, 2026-12-06).
+    let bank = null;
+    const planner = fakePlanner((input) => {
+      bank = input.keyword_bank;
+      const plan = validPlan(input, ["jak często serwis pieca", "awaria pieca gazowego"]);
+      plan.clusters[0].name = "Klaster przegląd pieca gazowego";
+      plan.new_items[0].cluster = plan.clusters[0].name;
+      plan.clusters[1].name = "awarie";
+      plan.clusters[1].attach_to_existing = "klaster przegląd pieca gazowego";
+      plan.new_items[1].cluster = "awarie";
+      return plan;
+    });
+    const t = await runTopUp(site.id);
+    expect(t.started).toBe("plan");
+    await runPlan(t.runId, {
+      sdk: planner.sdk,
+      research: fakeResearch().research,
+      serp: fakeSerp().serp,
+    });
+
+    // The planner sees which cluster each researched phrase sits in.
+    expect(bank).toContainEqual({
+      keyword: "przegląd pieca gazowego",
+      cluster: "klaster przegląd pieca gazowego",
+    });
+
+    const map = await getTopicMap(site.id);
+    const named = map.filter((c) => c.name);
+    expect(named).toHaveLength(1);
+    expect(named[0].pillarKeyword).toBe("przegląd pieca gazowego");
+    expect(named[0].keywords.map((k) => k.keyword).sort()).toEqual(
+      ["awaria pieca gazowego", "jak często serwis pieca", "przegląd pieca gazowego"].sort(),
+    );
+    const its = (await items(site.id)).filter((i) => i.status !== "skipped");
+    expect(new Set(its.map((i) => i.clusterId))).toEqual(new Set([named[0].id]));
+  });
+});
+
+describe("admin restart of planning", () => {
+  it("archives the bank and unwritten planner topics, keeps own titles, plans afresh", async () => {
+    const { site, user } = await plannedSite();
+    await planOnce(site, ["przegląd pieca gazowego", "jak często serwis pieca"]);
+    const own = await addCustomerTitle({
+      siteId: site.id,
+      userId: user.id,
+      title: "Nasz własny tytuł o piecach",
+      keyword: "piec kondensacyjny czy tradycyjny",
+    });
+    const before = await items(site.id);
+    const plannerIds = before.filter((i) => i.origin === "planner").map((i) => i.id);
+    expect(plannerIds.length).toBeGreaterThan(0);
+
+    await expect(
+      restartPlanning({ siteId: site.id, adminUserId: user.id, reason: " " }),
+    ).rejects.toThrow(/reason/);
+    const res = await restartPlanning({
+      siteId: site.id,
+      adminUserId: user.id,
+      reason: "Stare dane pomieszane",
+    });
+    expect(res.counts).toMatchObject({ topics: plannerIds.length, seeds: 2 });
+    expect(res.counts.keywords).toBeGreaterThan(0);
+
+    // Kept in the archive, gone from the live plan.
+    const [arch] = await db()
+      .select()
+      .from(planningArchives)
+      .where(eq(planningArchives.siteId, site.id));
+    expect(arch.content.topics.map((t) => t.id).sort()).toEqual([...plannerIds].sort());
+    expect(arch.content.keywords.length).toBe(res.counts.keywords);
+    expect(await db().select().from(keywords).where(eq(keywords.siteId, site.id))).toHaveLength(0);
+    expect(await db().select().from(seeds).where(eq(seeds.siteId, site.id))).toHaveLength(0);
+
+    const after = await items(site.id);
+    for (const i of after.filter((x) => plannerIds.includes(x.id))) {
+      expect(i).toMatchObject({ status: "skipped", skipReason: "archived" });
+      expect(i.scheduledPublishAt).toBeNull();
+    }
+    expect(after.find((i) => i.id === own.id).status).not.toBe("skipped");
+    // Hidden from the customer's calendar and can't be restored.
+    const cal = await listCalendar(site.id);
+    expect(cal.skipped.map((i) => i.id)).not.toEqual(expect.arrayContaining([plannerIds[0]]));
+    await expect(restoreItem({ siteId: site.id, itemId: plannerIds[0] })).rejects.toThrow();
+
+    // Logged, caps restart, and the next top-up starts with seeds again.
+    const log = await db().select().from(auditLog).where(eq(auditLog.siteId, site.id));
+    expect(log.map((l) => l.action)).toContain("site.planning_restarted");
+    const t = await runTopUp(site.id);
+    expect(t.started).toBe("seeds");
   });
 });
 

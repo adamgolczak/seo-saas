@@ -42,9 +42,9 @@ steps 1–6d).
   | Słowa kluczowe | `/app/sites/[id]/keywords` | yes (upgraded) |
   | Mapa tematów | `/app/sites/[id]/topics` | new |
   | Dziennik pracy | `/app/sites/[id]/activity` | new |
-  | Profil firmy | `/app/sites/[id]/brief` | yes |
+  | Profil firmy | `/app/sites/[id]/brief` (overview) and `/brief/[company, market, audience, tone, topics]` (D80) | yes |
   | Autorzy | `/app/sites/[id]/authors` | yes |
-  | Połączenie z WordPress | `/app/connect` | yes |
+  | Połączenia | `/app/sites/[id]/connections` (overview) and `/connections/wordpress` (D81; old `/connection` redirects) | yes |
   | Ustawienia | `/app/sites/[id]/settings` | new (publish days and hour move here from the calendar, approval mode, topic approval) |
 
 - **Search (⌘K / Ctrl K):** opens a command list over the page. Finds

@@ -4,7 +4,7 @@
 import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import { saveFieldAction, startBriefAction } from "@/app/app/sites/brief-actions.js";
-import { ui } from "@/components/ui.js";
+import { Button, StatusDot, ui } from "@/components/ui.js";
 
 const input = ui.input;
 const linkButton = ui.link;
@@ -154,7 +154,7 @@ function Editor({ field, draft, setDraft }) {
     case "longtext":
       return (
         <textarea
-          className={input}
+          className={ui.textarea}
           rows={5}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -165,7 +165,7 @@ function Editor({ field, draft, setDraft }) {
       return (
         <>
           <textarea
-            className={input}
+            className={ui.textarea}
             rows={6}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -217,7 +217,7 @@ function Editor({ field, draft, setDraft }) {
                     />
                   ) : (
                     <textarea
-                      className={input}
+                      className={ui.textarea}
                       rows={sub.type === "list" ? 3 : 4}
                       value={it[sub.key]}
                       onChange={(e) =>
@@ -256,7 +256,7 @@ function Editor({ field, draft, setDraft }) {
             <label key={k} className="grid gap-1 text-sm">
               <span>{t.has(`presetInputs.${k}`) ? t(`presetInputs.${k}`) : k}</span>
               <textarea
-                className={input}
+                className={ui.textarea}
                 rows={6}
                 value={draft[k]}
                 onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
@@ -297,14 +297,34 @@ export function Result({ state }) {
   return null;
 }
 
-const badgeTone = {
-  site: "bg-neutral-soft text-muted",
-  customer: "bg-ok-soft text-ok",
-  inferred: "bg-warn-soft text-warn",
-  missing: "bg-bad-soft text-bad",
-};
+const STATE_TONE = { check: "text-warn", empty: "text-muted", ok: "text-ok" };
 
-export function BriefField({ siteId, field, obj, highlight, question, conflicts, busy }) {
+/** Quiet line under the label: where the value came from (and how sure). */
+function sourceLine(t, obj, status) {
+  const source = obj?.source ?? "missing";
+  if (status === "empty" || source === "missing") return null;
+  const sure = source === "site" && obj?.confidence && obj.confidence !== "high";
+  return sure
+    ? `${t(`sourceText.${source}`)}, ${t(`confidence.${obj.confidence}`)}`
+    : t(`sourceText.${source}`);
+}
+
+/**
+ * One field of the company profile (D80): status dot and short state,
+ * the source as quiet text, the AI's question inside the card, the value
+ * and an editor in place. Two columns from 1280px (label | value).
+ * `secondary`: shown in the lighter "Szczegóły" group under the main fields.
+ */
+export function BriefField({
+  siteId,
+  field,
+  obj,
+  status,
+  question,
+  conflicts,
+  busy,
+  secondary = false,
+}) {
   const t = useTranslations("Brief");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(() => toDraft(field, obj?.value));
@@ -315,92 +335,109 @@ export function BriefField({ siteId, field, obj, highlight, question, conflicts,
   }, null);
   const [regenState, regen, regenerating] = useActionState(startBriefAction, null);
   const source = obj?.source ?? "missing";
+  const label = t(`fields.${field.path}`);
+  const from = sourceLine(t, obj, status);
 
   return (
     <div
       id={`f-${field.path}`}
-      className={`grid scroll-mt-20 gap-2 py-3 pr-1 ${highlight ? "border-status-review border-l-4 pl-3" : "pl-4"}`}
+      // The "Szczegóły" group is indented 1rem: its label column is 1rem
+      // narrower so every value starts on the same line.
+      className={`target:bg-accent-soft/40 grid scroll-mt-20 gap-x-8 gap-y-2.5 px-4 py-4 ${
+        secondary ? "xl:grid-cols-[15rem_minmax(0,1fr)]" : "xl:grid-cols-[16rem_minmax(0,1fr)]"
+      }`}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">{t(`fields.${field.path}`)}</span>
-        <span
-          className={`inline-flex h-[22px] items-center rounded-full px-2 text-xs font-semibold ${badgeTone[source] ?? badgeTone.missing}`}
-        >
-          {t(`source.${source}`)}
-          {source !== "missing" && source !== "customer" && obj?.confidence
-            ? `, ${t(`confidence.${obj.confidence}`)}`
-            : ""}
-        </span>
-      </div>
-      {question ? <p className="text-warn text-sm">{question}</p> : null}
-      {conflicts.map((c, i) => (
-        <p key={i} className="text-warn text-sm">
-          {t("conflict", { values: c.values.join(" / ") })}
-          {c.note ? ` ${c.note}` : ""}
+      <div className="grid content-start gap-0.5">
+        <p className="flex items-center gap-2">
+          <StatusDot status={status} />
+          <span className={secondary ? "text-[0.8125rem] font-medium" : "font-semibold"}>
+            {label}
+          </span>
         </p>
-      ))}
+        <p className="pl-4 text-xs">
+          <span className={`font-medium ${STATE_TONE[status] ?? "text-muted"}`}>
+            {t(`state.${status}`)}
+          </span>
+          {from ? <span className="text-muted"> · {from}</span> : null}
+        </p>
+      </div>
 
-      {editing ? (
-        <form action={save} className="grid gap-2">
-          <input type="hidden" name="siteId" value={siteId} />
-          <input type="hidden" name="path" value={field.path} />
-          <input type="hidden" name="value" value={JSON.stringify(fromDraft(field, draft))} />
-          <Editor field={field} draft={draft} setDraft={setDraft} />
-          <div className="flex flex-wrap items-center gap-4">
-            <button className={ui.primary} disabled={saving}>
-              {t("save")}
-            </button>
-            <button
-              type="button"
-              className={linkButton}
-              onClick={() => {
-                setDraft(toDraft(field, obj?.value));
-                setEditing(false);
-              }}
-            >
-              {t("cancel")}
-            </button>
-            <Result state={saveState} />
-          </div>
-        </form>
-      ) : (
-        <>
-          <div className="text-sm">
-            <Display field={field} value={obj?.value} />
-          </div>
-          {obj?.evidence ? (
-            <p className="text-muted text-xs break-all">
-              {t("evidence", { evidence: obj.evidence })}
-            </p>
-          ) : null}
-          <div className="flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              className={linkButton}
-              onClick={() => {
-                setDraft(toDraft(field, obj?.value));
-                setEditing(true);
-              }}
-            >
-              {t("edit")}
-            </button>
-            <form
-              action={regen}
-              onSubmit={(e) => {
-                if (source === "customer" && !window.confirm(t("regenerateConfirm")))
-                  e.preventDefault();
-              }}
-            >
-              <input type="hidden" name="siteId" value={siteId} />
-              <input type="hidden" name="request" value={`field:${field.path}`} />
-              <button className={linkButton} disabled={busy || regenerating}>
-                {t("regenerate")}
+      <div className="grid min-w-0 content-start gap-2.5 max-xl:pl-4">
+        {question ? (
+          <p className="bg-warn-soft text-ink rounded-md px-3 py-2 text-sm">
+            <span className="text-warn font-semibold">{t("questionLabel")} </span>
+            {question}
+          </p>
+        ) : null}
+        {conflicts.map((c, i) => (
+          <p key={i} className="bg-warn-soft text-ink rounded-md px-3 py-2 text-sm">
+            {t("conflict", { values: c.values.join(" / ") })}
+            {c.note ? ` ${c.note}` : ""}
+          </p>
+        ))}
+
+        {editing ? (
+          <form action={save} className="grid gap-2">
+            <input type="hidden" name="siteId" value={siteId} />
+            <input type="hidden" name="path" value={field.path} />
+            <input type="hidden" name="value" value={JSON.stringify(fromDraft(field, draft))} />
+            <Editor field={field} draft={draft} setDraft={setDraft} />
+            <div className="flex flex-wrap items-center gap-4">
+              <Button loading={saving}>{t("save")}</Button>
+              <button
+                type="button"
+                className={linkButton}
+                onClick={() => {
+                  setDraft(toDraft(field, obj?.value));
+                  setEditing(false);
+                }}
+              >
+                {t("cancel")}
               </button>
-            </form>
-            <Result state={saveState?.ok ? saveState : regenState} />
-          </div>
-        </>
-      )}
+              <Result state={saveState} />
+            </div>
+          </form>
+        ) : (
+          <>
+            {status === "empty" ? null : (
+              <div className="text-sm leading-relaxed">
+                <Display field={field} value={obj?.value} />
+              </div>
+            )}
+            {obj?.evidence ? (
+              <p className="text-muted text-xs break-all">
+                {t("evidence", { evidence: obj.evidence })}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <button
+                type="button"
+                className={linkButton}
+                onClick={() => {
+                  setDraft(toDraft(field, obj?.value));
+                  setEditing(true);
+                }}
+              >
+                {t(status === "empty" ? "fill" : "edit")}
+              </button>
+              <form
+                action={regen}
+                onSubmit={(e) => {
+                  if (source === "customer" && !window.confirm(t("regenerateConfirm")))
+                    e.preventDefault();
+                }}
+              >
+                <input type="hidden" name="siteId" value={siteId} />
+                <input type="hidden" name="request" value={`field:${field.path}`} />
+                <button className={linkButton} disabled={busy || regenerating}>
+                  {t("regenerate")}
+                </button>
+              </form>
+              <Result state={saveState?.ok ? saveState : regenState} />
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }

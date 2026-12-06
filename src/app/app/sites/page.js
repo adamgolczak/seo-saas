@@ -10,7 +10,7 @@ import { AdminAddSiteForm } from "@/components/app/brief-forms.js";
 export default async function SitesPage() {
   const t = await getTranslations("Common");
   return (
-    <div className="grid w-full max-w-5xl content-start gap-5">
+    <div className="max-w-page grid w-full content-start gap-5">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Sites />
       </Suspense>

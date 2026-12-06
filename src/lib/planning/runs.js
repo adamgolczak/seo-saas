@@ -350,12 +350,13 @@ export async function sitePages(db, siteId) {
 
 async function bankFor(db, siteId) {
   const rows = await db
-    .select({ keyword: keywords.keyword })
+    .select({ keyword: keywords.keyword, cluster: keywordClusters.name })
     .from(keywords)
+    .leftJoin(keywordClusters, eq(keywordClusters.id, keywords.clusterId))
     .where(eq(keywords.siteId, siteId))
     .orderBy(desc(keywords.updatedAt))
     .limit(BANK_LIMIT);
-  return rows.map((r) => ({ keyword: r.keyword }));
+  return rows.map((r) => ({ keyword: r.keyword, cluster: r.cluster ?? null }));
 }
 
 // ---------------------------------------------------------------------------
@@ -787,26 +788,42 @@ async function applyPlan({ run, site, input, attempt, plan, gate, clashes = new 
     const [locked] = await tx.select().from(sites).where(eq(sites.id, site.id)).for("update");
     const now = new Date();
 
-    // Clusters: one row per pillar query per site.
+    // Clusters: one per topic per site. A cluster the planner attaches to
+    // an existing one (`attach_to_existing`), or one with the name of an
+    // existing cluster, joins it; otherwise one row per pillar query.
     const clusterIds = new Map();
+    const byName = new Map();
+    for (const c of await tx
+      .select({ id: keywordClusters.id, name: keywordClusters.name })
+      .from(keywordClusters)
+      .where(eq(keywordClusters.siteId, site.id))
+      .orderBy(asc(keywordClusters.createdAt))) {
+      if (!byName.has(fold(c.name))) byName.set(fold(c.name), c.id);
+    }
     for (const c of plan.clusters ?? []) {
       const name = String(c?.name ?? c?.pillar_keyword ?? "")
         .trim()
         .slice(0, 200);
       if (!name) continue;
-      const pillar = String(c.pillar_keyword ?? name)
-        .trim()
-        .slice(0, 200);
-      const key = queryKey(pillar) || queryKey(name);
-      const [row] = await tx
-        .insert(keywordClusters)
-        .values({ siteId: site.id, name, pillarKeyword: pillar, pillarQueryKey: key })
-        .onConflictDoUpdate({
-          target: [keywordClusters.siteId, keywordClusters.pillarQueryKey],
-          set: { name: sql`keyword_clusters.name` },
-        })
-        .returning({ id: keywordClusters.id });
-      clusterIds.set(fold(name), row.id);
+      const attach = typeof c.attach_to_existing === "string" ? fold(c.attach_to_existing) : "";
+      let id = (attach && byName.get(attach)) || byName.get(fold(name)) || null;
+      if (!id) {
+        const pillar = String(c.pillar_keyword ?? name)
+          .trim()
+          .slice(0, 200);
+        const key = queryKey(pillar) || queryKey(name);
+        const [row] = await tx
+          .insert(keywordClusters)
+          .values({ siteId: site.id, name, pillarKeyword: pillar, pillarQueryKey: key })
+          .onConflictDoUpdate({
+            target: [keywordClusters.siteId, keywordClusters.pillarQueryKey],
+            set: { name: sql`keyword_clusters.name` },
+          })
+          .returning({ id: keywordClusters.id });
+        id = row.id;
+        byName.set(fold(name), id);
+      }
+      clusterIds.set(fold(name), id);
     }
 
     // Keyword bank, deduplicated on queryKey (newest judgement wins; the

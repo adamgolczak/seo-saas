@@ -27,7 +27,7 @@ import { requestWakeup } from "../plugin/nudge.js";
 import { QUEUES } from "../../jobs/queues.js";
 import { MODELS, runSkill } from "../ai/claude.js";
 import { crawlSite } from "../crawl/site.js";
-import { FIELD_BY_PATH, valueSchema } from "./fields.js";
+import { FIELD_BY_PATH, SETTINGS_FIELDS, valueSchema } from "./fields.js";
 import {
   applyCustomerFields,
   briefForModel,
@@ -409,7 +409,7 @@ async function insertVersion(
 }
 
 /** Brief fields Ustawienia owns once the profile is approved. */
-export const SETTINGS_FIELDS = ["publishing.approval", "publishing.auto_after_days"];
+export { SETTINGS_FIELDS };
 
 /** Make `version` the active brief: supersede the old one, copy settings to the site. */
 async function activate(tx, siteId, version) {

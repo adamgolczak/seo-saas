@@ -122,9 +122,14 @@ export function Card({ title, children }) {
   );
 }
 
-/** Page content wrapper inside the shell. width: full | wide | narrow. */
+/**
+ * Page content wrapper inside the shell. width: full (data pages, up to
+ * 1600px) | wide (forms and detail pages, two columns on wide screens) |
+ * narrow (one-column reading and short forms).
+ */
 export function Page({ width = "wide", children }) {
-  const max = { full: "", wide: "max-w-5xl", narrow: "max-w-3xl" }[width] ?? "max-w-5xl";
+  const max =
+    { full: "max-w-page", wide: "max-w-form", narrow: "max-w-3xl" }[width] ?? "max-w-form";
   return <div className={cx("grid w-full content-start gap-5", max)}>{children}</div>;
 }
 
@@ -178,6 +183,53 @@ export function Pill({ tone = "neutral", children, className }) {
         className,
       )}
     >
+      {children}
+    </span>
+  );
+}
+
+const dotTones = {
+  ok: "bg-ok",
+  check: "bg-status-review",
+  progress: "bg-status-upcoming",
+  empty: "bg-status-reserve",
+  bad: "bg-bad",
+};
+
+/**
+ * Status dot (D80, D81): ok = confirmed / connected (green), check = needs
+ * the customer (amber), empty = nothing yet (grey), bad = broken (red).
+ * Never alone: pass `label` when no visible text says the same.
+ */
+export function StatusDot({ status, label, className }) {
+  return (
+    <span
+      className={cx(
+        "inline-block size-2 flex-none rounded-full",
+        dotTones[status] ?? dotTones.empty,
+        className,
+      )}
+      {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": "true" })}
+    />
+  );
+}
+
+const stateText = { check: "text-warn", bad: "text-bad" };
+
+/**
+ * A state as a dot and a short word (replaces status pills in lists, D80):
+ * ok, check (needs the customer, amber text), progress, empty, bad.
+ */
+export function StateTag({ status, children, className }) {
+  return (
+    <span
+      className={cx(
+        "inline-flex items-center gap-1.5 text-[0.8125rem] font-medium whitespace-nowrap",
+        stateText[status] ?? "text-ink",
+        className,
+      )}
+    >
+      <StatusDot status={status} />
       {children}
     </span>
   );
@@ -277,7 +329,7 @@ export function Skeleton({ className = "h-4 w-full" }) {
 /** Default page skeleton: a title line and two panels. */
 export function PageSkeleton({ label }) {
   return (
-    <div className="grid max-w-5xl gap-5" aria-busy="true">
+    <div className="max-w-form grid w-full gap-5" aria-busy="true">
       <span className="sr-only">{label}</span>
       <Skeleton className="h-7 w-64" />
       <Skeleton className="h-4 w-96 max-w-full" />

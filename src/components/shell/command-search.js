@@ -9,7 +9,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { CalendarDays, FileText, Search } from "lucide-react";
 import { searchAction } from "@/app/app/sites/search-actions.js";
 import { MIN_QUERY, matchPages, matchRange, normalizeQuery } from "@/lib/search-query.js";
-import { NAV_GROUPS, currentSite, siteHref } from "./nav.js";
+import { currentSite, navPages, siteHref } from "./nav.js";
 
 const DEBOUNCE_MS = 180;
 const noop = () => () => {};
@@ -67,9 +67,12 @@ function CommandSearch({ siteId }) {
     };
   }, [open]);
 
-  const pages = NAV_GROUPS.flatMap((g) => g.items)
-    .filter((i) => !i.soon)
-    .map((i) => ({ key: i.key, label: tn(i.key), icon: i.icon, href: siteHref(siteId, i.path) }));
+  const pages = navPages().map((i) => ({
+    key: i.key,
+    label: tn(i.key),
+    icon: i.icon,
+    href: siteHref(siteId, i.path),
+  }));
 
   const q = normalizeQuery(query);
   const searched = result && result.query === q ? result : null;
@@ -240,9 +243,9 @@ function CommandSearch({ siteId }) {
             autoComplete="off"
             spellCheck={false}
             maxLength={100}
-            // The row's border shows focus; the global ring would be clipped here.
-            style={{ outline: "none" }}
-            className="h-12 min-w-0 flex-1 bg-transparent text-[0.9375rem]"
+            // The row's border shows focus; the global ring would be clipped
+            // here (rule in globals.css; an inline style broke hydration).
+            className="search-input h-12 min-w-0 flex-1 bg-transparent text-[0.9375rem]"
           />
         </div>
         <div

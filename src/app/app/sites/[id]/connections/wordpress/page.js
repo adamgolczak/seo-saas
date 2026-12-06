@@ -1,7 +1,9 @@
-// "Połączenie z WordPress": plugin connection, sync, data read from the
-// site, and the admin test post. Moved here from the site page (M5 shell).
+// "Połączenia" → "WordPress" (D81): plugin connection, sync, data read
+// from the site, and the admin test post. Was /connection until D81.
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ChevronRight } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Notice, PageHeader, PageSkeleton, Panel, ui } from "@/components/ui.js";
 import { DisconnectButton, SyncButton, TestPostForm } from "@/components/app/site-forms.js";
@@ -28,6 +30,8 @@ async function Connection({ params }) {
   if (!site) notFound();
   const t = await getTranslations("Sites");
   const ts = await getTranslations("Shell.site");
+  const tc = await getTranslations("Connections");
+  const tb = await getTranslations("Brief");
   const format = await getFormatter();
   const data = await getSyncedData(site.id);
   const isAdmin = user.role === "admin";
@@ -39,7 +43,14 @@ async function Connection({ params }) {
     : "pending";
 
   return (
-    <div className="grid w-full max-w-5xl content-start gap-5">
+    <div className="max-w-form grid w-full content-start gap-5">
+      <nav aria-label={tb("crumb")} className="text-muted flex items-center gap-1 text-[0.8125rem]">
+        <Link href={`/app/sites/${site.id}/connections`} className={`${ui.link} text-muted`}>
+          {tc("title")}
+        </Link>
+        <ChevronRight size={14} strokeWidth={1.7} aria-hidden="true" />
+        <span aria-current="page">{tc("wordpress.name")}</span>
+      </nav>
       <PageHeader
         title={t("connectionPage.title")}
         sub={t("connectionPage.sub", {

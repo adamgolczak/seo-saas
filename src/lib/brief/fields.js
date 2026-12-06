@@ -159,6 +159,9 @@ export const SECTIONS = [
   },
 ];
 
+/** Edited in Ustawienia once the profile is approved (copied to the site). */
+export const SETTINGS_FIELDS = ["publishing.approval", "publishing.auto_after_days"];
+
 export const FIELDS = SECTIONS.flatMap((s) => s.fields.map((x) => ({ ...x, section: s.key })));
 export const FIELD_BY_PATH = new Map(FIELDS.map((x) => [x.path, x]));
 
