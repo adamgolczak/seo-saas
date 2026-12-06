@@ -282,6 +282,7 @@ Notes (M2):
 - For M5: article status changes on ack (`published` / `unpublished`) and
   importing `wp_change_reports` as `wordpress_import` versions are still to
   build; the ack already sets `wp_*` fields and `published_version_id`.
+  (Done in M5 steps 7a and 7c.)
 - For M7: alerts for `site_offline` and `publish_failed` incidents.
 - Review fixes (2026-12-02, `M2_REVIEW.md`): plugin is now 0.1.1 (the zip
   in `storage/plugin/` is still 0.1.0; build a new one on the VPS before
@@ -1071,12 +1072,12 @@ Agent's notes on the pipeline, step 3: image and schema (2026-12-06):
       title, meta description, slug, excerpt, category, tags, author, FAQ;
       saves a new version; doesn't use revision quota; history with restore
   - [x] Featured image: other Pixabay pick or upload, alt text (step 4d)
-  - [ ] After publishing: editing pushes the update (with the publish step),
-        including a changed alt text of an image already in WordPress
+  - [x] After publishing: editing pushes the update (with the publish step),
+        including a changed alt text of an image already in WordPress (step 7c)
 - [x] Editor checks: `lintArticle` on every save shown as warnings; only
       broken verse placeholders block publishing
-- [ ] Edits made in WordPress are imported as the latest version before the
-      app editor opens; never overwrite them silently (D23)
+- [x] Edits made in WordPress are imported as the latest version before the
+      app editor opens; never overwrite them silently (D23, step 7c)
 - [x] Auto-publish after the approval window; manual-only sites never auto-publish
       (step 7a)
 - [x] Publish at the chosen hour + random 0–30 min, never earlier, and say so
@@ -1088,7 +1089,7 @@ Agent's notes on the pipeline, step 3: image and schema (2026-12-06):
         offline / back online)
   - [x] 7b D74: auto-publish date with `[TK]` markers left → automatic
         Sonnet repair, then publish (manual sites wait); fallback D75
-  - [ ] 7c After publishing: editing pushes the update (incl. a changed alt
+  - [x] 7c After publishing: editing pushes the update (incl. a changed alt
         text of an image already in WordPress; plugin `ensure_media` reuses
         the attachment and must update its alt); D23 import of WordPress
         edits before the editor opens
@@ -1454,7 +1455,65 @@ Agent's notes on step 7b, [TK] repair (2026-12-06):
   when it ends waiting, a notice asks to fill in and approve.
 - Tests: `tests/db/article-tk-repair.test.js`.
 - Next, step 7c: pushing edits after publishing, alt text of an image
-  already in WordPress, and the D23 import of WordPress edits.
+  already in WordPress, and the D23 import of WordPress edits. Done, below.
+
+Agent's notes on step 7c, after publishing (2026-12-06, D76):
+- Editing a published article: it stays `published` (and editable). Saving
+  in the editor, "Przywróć jako nową wersję", or a new alt text alone
+  queues an `upsert_post` at once (`queueUpdate` in `publish.js`); the ack
+  moves `published_version_id` and writes "Zaktualizowaliśmy „…” na Twojej
+  stronie". The review screen says "Wysyłamy Twoje zmiany na stronę" until
+  then. A version with a broken verse placeholder (or `[TK]`, or verses
+  before M6) is saved but not sent; the old text stays on the site and the
+  screen says why. A failed update retries by itself (30 min, 2 h, 6 h,
+  daily; admin incident as before). The command waits in the outbox while
+  the site doesn't pull or the customer has no access.
+- Alt text: the payload's `featured_image.update_alt` is true only when the
+  alt changed in the app since the last accepted push; plugin 0.1.3 then
+  writes it onto the attachment it already has. An alt edited in the
+  WordPress media library stays otherwise.
+- D23 import (`src/lib/articles/wp-import.js`): each report is imported
+  when the pull stores it (the publish sweep and opening the review or
+  editor retry a failed one). The WordPress state becomes the newest
+  version (`wordpress_import`, "WordPress" in the history), current, and
+  published while live; it is the new baseline for pushes. An app edit not
+  yet in WordPress is not pushed over it: its command is superseded, the
+  version stays in the history, and the review screen and the log say so
+  ("Przywróć jako nową wersję" sends it on purpose). Banner: "Ten artykuł
+  zmieniono w WordPressie [data]. Pokazujemy tę wersję."
+- Body (D29, `src/lib/articles/wp-html.js`): the HTML is converted to
+  Markdown and kept as Markdown only if it renders back to the same post
+  (canonical compare). Our own text, small edits, the block editor's core
+  text blocks (paragraph, heading, list, quote, table, separator, code) and
+  classic-editor text without `<p>` round-trip. Images, galleries, embeds,
+  other blocks, shortcodes, `<!--more-->`, styles, alignment classes and
+  anchors keep the HTML untouched and lock the body in the editor. Note:
+  after an app push, core blocks come back as one "Classic" block in
+  WordPress (same text).
+- Status follows WordPress: draft, private, bin or deleted → `unpublished`
+  ("zdjęto ze strony w WordPressie"; the app never puts it back);
+  published again → `published`. A status change alone makes no version.
+- A featured image set in WordPress that isn't one of ours is kept as
+  `article_versions.wp_featured_media_id` (migration `0018_wp_edits`):
+  pushes leave WordPress's image alone; the editor and review say so, and
+  picking a new image replaces it.
+- WordPress HTML shown in the panel (review, editor, old versions) is now
+  cleaned (`previewHtml`: fixed tags, safe links only, no scripts, styles,
+  frames or images). Before this it was printed raw.
+- Fixed on the way (R26 echo filter): a report counted as our own push when
+  it matched any earlier ack, so a post restored from the bin, or an edit
+  undone in WordPress, was ignored. Now it must match the state we last
+  pushed (the article's baseline; test posts: the latest ack).
+- A first push refused with `changed_in_wp` (its ack was lost and someone
+  edited the post) waits for the import instead of counting as a failure.
+- A copy of our post made in WordPress ("Duplicate post" plugins copy our
+  ref) is ignored: only reports from the article's own post ID count.
+- Plugin 0.1.3 (`update_alt`). The local test WordPress gets it with
+  `npm run wp:sync`; build a new zip (`npm run plugin:build`) on the VPS
+  before step 10.
+- Tests: `tests/wp-html.test.js`, `tests/db/article-wp-edits.test.js`.
+  Not tried against the local WordPress yet.
+- Next, step 7d: the indexing check after publishing (D10).
 
 **You test:** generate articles for a test site, read them for Polish
 quality, request a revision, let one auto-publish, check the post, image and
@@ -1580,3 +1639,4 @@ All decided 2026-12-01.
 | D73 | Editor library for the visual Markdown editor | Tiptap 3 (`@tiptap/react`, `@tiptap/starter-kit`, the official `@tiptap/markdown`; MIT). Verse placeholders are an inline atom node with a custom Markdown tokenizer; a test checks an unedited article saves back to the same Markdown. Milkdown 7 was the alternative (decided 2026-12-06) |
 | D74 | `[TK: …]` markers (facts only the customer knows) | Block approval and auto-publish until none are left: the review highlights each in amber with a field to fill it in or remove the sentence. If an auto-publish date arrives with markers left, an automatic Sonnet repair writes around the missing fact and publishes (no manual work). Manual-approval sites just wait (decided 2026-12-06) |
 | D75 | [TK] repair that fails (D74) | Sonnet repair first; if it fails its checks or leaves markers, the app removes each sentence holding a marker, re-runs `lintArticle` and publishes if it passes; only if that also fails does the article wait for the customer (log entry, no approval window). One repair per article; manual sites never get one (decided 2026-12-06) |
+| D76 | Edits after publishing (step 7c, with D23 / D29) | A published article stays editable; a saved edit or new alt text is pushed at once and the article stays `published`. A WordPress edit becomes the newest, current and published version; an app edit not yet sent isn't pushed over it (kept in the history, said on the review screen). Body stays Markdown only if it renders back the same, else HTML. Status follows WordPress (bin/draft/deleted → `unpublished`, the app never republishes by itself). A WordPress-chosen featured image is kept. Alt text is written to WordPress only when changed in the app. Agent's call, 2026-12-06 |

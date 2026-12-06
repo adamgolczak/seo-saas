@@ -1014,7 +1014,10 @@
       "passedImage": "Zdjęcie z opisem alternatywnym",
       "google": "W Google",
       "googleNote": "Tak może wyglądać wynik wyszukiwania.",
-      "why": "Dlaczego ten temat"
+      "why": "Dlaczego ten temat",
+      "published": "Jest na Twojej stronie. Zmiany zapisane w edytorze od razu wyślemy do WordPressa.",
+      "unpublished": "Zdjęty ze strony w WordPressie. Sami go nie przywrócimy.",
+      "viewPost": "Zobacz na stronie"
     },
     "revision": {
       "label": "Co zmienić?",
@@ -1047,7 +1050,15 @@
       "back": "Wróć do swojej wersji",
       "apply": "Zastosuj wersję AI",
       "discard": "Odrzuć"
-    }
+    },
+    "wpEdited": "Ten artykuł zmieniono w WordPressie {date}. Pokazujemy tę wersję.",
+    "wpEditedUnsent": "Twoich wcześniejszych zmian z aplikacji nie wysłaliśmy, żeby nie nadpisać tej edycji. Znajdziesz je w edytorze, w historii wersji.",
+    "update": {
+      "sending": "Wysyłamy Twoje zmiany na stronę.",
+      "retrying": "Strona nie przyjęła jeszcze Twoich zmian. Ponowimy próbę sami, nic nie musisz robić.",
+      "blocked": "Tej wersji nie wyślemy na stronę, dopóki nie poprawisz błędów zaznaczonych w edytorze. Na stronie jest poprzednia wersja."
+    },
+    "wpImage": "Zdjęcie główne wybrano w WordPressie. Zobaczysz je na stronie."
   },
   "Editor": {
     "back": "Wróć do podglądu",
@@ -1139,7 +1150,8 @@
       "uploading": "Wgrywamy zdjęcie…",
       "pickedNote": "Zapisz artykuł, aby użyć tego zdjęcia.",
       "slow": "To trwa dłużej niż zwykle. Spróbuj ponownie za chwilę.",
-      "creditLink": "Pixabay"
+      "creditLink": "Pixabay",
+      "wordpress": "Zdjęcie główne wybrano w WordPressie. Możesz je zmienić tutaj albo w WordPressie."
     },
     "faq": {
       "title": "Pytania (FAQ)",
@@ -1225,7 +1237,11 @@
       "expired": "Wyniki wyszukiwania są nieaktualne. Wyszukaj jeszcze raz.",
       "image_failed": "Nie udało się pobrać zdjęć. Spróbuj ponownie za chwilę."
     },
-    "altSaved": "Zapisano opis zdjęcia."
+    "altSaved": "Zapisano opis zdjęcia.",
+    "publishedNote": "Ten artykuł jest na Twojej stronie. Zapisane zmiany od razu wyślemy do WordPressa.",
+    "pushed": "Wysyłamy zmiany na Twoją stronę.",
+    "notPushed": "Tej wersji nie wyślemy na stronę, dopóki ma błędy. Na stronie zostaje poprzednia wersja.",
+    "altPushed": "Zapisano opis zdjęcia. Wysyłamy go na Twoją stronę."
   },
   "Topic": {
     "crumb": "Kalendarz",
@@ -1457,7 +1473,22 @@
         "revisionReady": "Nowa wersja przeszła kontrolę jakości i czeka na Twoją akceptację.",
         "revisionPending": "Tekst zmienił się w międzyczasie, więc nowa wersja czeka obok Twojej. Wybierz, którą zostawić.",
         "tkRepaired": "Brakowało informacji, które znasz tylko Ty, więc napisaliśmy te fragmenty bez nich. Artykuł ukaże się za chwilę; możesz go później zmienić w edytorze.",
-        "tkRepairedManual": "Brakowało informacji, które znasz tylko Ty, więc napisaliśmy te fragmenty bez nich. Artykuł czeka na Twoją akceptację."
+        "tkRepairedManual": "Brakowało informacji, które znasz tylko Ty, więc napisaliśmy te fragmenty bez nich. Artykuł czeka na Twoją akceptację.",
+        "wpEdited": "Ktoś zmienił ten artykuł w WordPressie. To teraz najnowsza wersja w aplikacji, niczego nie nadpisaliśmy.",
+        "wpEditedUnsent": "Twoich zmian z aplikacji, których nie zdążyliśmy wysłać, nie nałożyliśmy na tę edycję. Są w historii wersji.",
+        "wpOff": "Artykuł nie jest już publiczny. Sami go nie przywrócimy.",
+        "wpLive": "Opublikowano go ponownie w WordPressie."
+      },
+      "article_updated": {
+        "title": "Zaktualizowaliśmy „{title}” na Twojej stronie",
+        "detail": "Twoje zmiany z aplikacji są już widoczne w WordPressie."
+      },
+      "article_wp_edited": {
+        "title": "Zmiany z WordPressa w „{title}”"
+      },
+      "article_wp_status": {
+        "titleOff": "„{title}” zdjęto ze strony w WordPressie",
+        "titleLive": "„{title}” znów jest na Twojej stronie"
       }
     }
   },

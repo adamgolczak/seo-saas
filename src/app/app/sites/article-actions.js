@@ -141,6 +141,7 @@ export async function editorAction({ siteId, articleId, baseVersionId, fields })
       ok: true,
       unchanged: Boolean(out.unchanged),
       altOnly: Boolean(out.altOnly),
+      push: out.push ?? null,
       versionId: out.version.id,
       versionNo: out.version.versionNo,
       broken: out.broken ?? [],

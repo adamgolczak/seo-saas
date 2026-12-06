@@ -472,6 +472,7 @@ export function ArticleEditor({
   editable,
   version,
   lockedHtml,
+  wpImage = false,
   lint,
   options,
   authorName,
@@ -601,14 +602,22 @@ export function ArticleEditor({
 
   let message = null;
   if (result?.ok && result.unchanged) message = <Notice>{t("unchanged")}</Notice>;
-  else if (result?.ok && result.altOnly) message = <Notice tone="ok">{t("altSaved")}</Notice>;
-  else if (result?.ok && result.broken?.length) {
+  else if (result?.ok && result.altOnly) {
+    message = (
+      <Notice tone="ok">{result.push === "queued" ? t("altPushed") : t("altSaved")}</Notice>
+    );
+  } else if (result?.ok && result.broken?.length) {
     message = <Notice tone="error">{t("broken", { refs: result.broken.join(", ") })}</Notice>;
   } else if (result?.ok) {
     message = (
       <Notice tone="ok">
         {t("saved", { no: result.versionNo })}
         {status === "approved" ? ` ${t("approvalKept")}` : ""}
+        {result.push === "queued"
+          ? ` ${t("pushed")}`
+          : result.push && result.push !== "status"
+            ? ` ${t("notPushed")}`
+            : ""}
       </Notice>
     );
   } else if (conflict) {
@@ -655,6 +664,7 @@ export function ArticleEditor({
       </div>
       {message}
       {status === "revising" && editable ? <Notice>{t("revising")}</Notice> : null}
+      {status === "published" && editable ? <Notice>{t("publishedNote")}</Notice> : null}
 
       <fieldset
         disabled={!editable}
@@ -860,6 +870,7 @@ export function ArticleEditor({
               siteId={siteId}
               articleId={articleId}
               image={image}
+              wpImage={wpImage}
               query={imageQuery}
               form={form}
               setForm={setForm}

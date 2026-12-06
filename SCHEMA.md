@@ -495,7 +495,9 @@ The exact input and output of every AI call in the pipeline.
   current_version_id = $base`. If it fails for an AI result, the version goes
   to `pending_ai_version_id` instead (R10).
 - Fields: `title`, `slug`, `meta_title`, `meta_description`, `excerpt`,
-  `author_wp_user_id`, `faq jsonb`, `featured_media_id → media NULL`
+  `author_wp_user_id`, `faq jsonb`, `featured_media_id → media NULL`,
+  `wp_featured_media_id NULL` (an image the customer set in WordPress that
+  isn't one of ours; pushes leave it there, M5 step 7c)
 - Terms by WordPress ID (R6): `category_wp_term_id NULL`, `tag_wp_term_ids
   bigint[]`, plus `new_category_name NULL`, `new_tag_names text[]` for terms
   to create on push (the ack returns their IDs)
@@ -610,9 +612,14 @@ The exact input and output of every AI call in the pipeline.
 - `received_at`, `processed_at`, `result_version_id NULL`, `ignored_reason
   NULL`
 - `UNIQUE(site_id, wp_post_id, modified_gmt, content_hash)` (R26)
-- Echo filter (R26): a report whose `content_hash` matches the
-  `rendered_hash` of an in-flight or acked command for that article is our
-  own push, recorded with `ignored_reason = 'own_push'`.
+- Echo filter (R26): a report whose `content_hash` matches the state we
+  last pushed (the article's `wp_content_hash`; for test posts the latest
+  ack) is our own push, recorded with `ignored_reason = 'own_push'`. An
+  older push doesn't count: a post restored from the bin can match it.
+- Import (M5 step 7c): the newest unprocessed report of an article becomes a
+  `wordpress_import` version (`result_version_id`); older ones get
+  `ignored_reason = 'superseded'`, ones that bring nothing new `stale` or
+  `same`.
 
 ## 8. Cost ledger [A4, C20, D22]
 

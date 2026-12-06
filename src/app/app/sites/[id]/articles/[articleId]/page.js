@@ -26,6 +26,7 @@ import { getShellData } from "@/lib/shell.js";
 import { EDITABLE, getReview } from "@/lib/articles/review.js";
 import { periodOf, REVISABLE, REVISION_STEPS, revisionState } from "@/lib/articles/revision.js";
 import { renderMarkdown } from "@/lib/articles/markdown.js";
+import { previewHtml } from "@/lib/articles/wp-html.js";
 import { PREP_STEPS, prepStep, WORKING } from "@/lib/articles/status.js";
 
 export default async function ReviewPage({ params, searchParams }) {
@@ -116,7 +117,7 @@ async function Review({ params, searchParams }) {
   // The app's own [TK] repair at the publish date (D74): not the customer's request.
   const tkRepair = rev.active?.kind === "tk_repair";
   const markdown = shown.bodyFormat === "markdown";
-  const html = markdown ? renderMarkdown(shown.bodyMarkdown) : shown.bodyHtml;
+  const html = markdown ? renderMarkdown(shown.bodyMarkdown) : previewHtml(shown.bodyHtml);
   const faq = Array.isArray(shown.faq) ? shown.faq.filter((q) => q?.question && q?.answer) : [];
   const [tone, pillKey] = STATE_PILL[article.status] ?? ["neutral", "state.failed"];
   const revisionsLeft = usage ? Math.max(0, usage.revisionsAllowed - usage.revisions) : 0;
@@ -146,7 +147,10 @@ async function Review({ params, searchParams }) {
 
   return (
     <>
-      <LiveRefresh active={revising} everyMs={5_000} />
+      <LiveRefresh
+        active={revising || Boolean(data.update && !data.update.block)}
+        everyMs={revising ? 5_000 : 10_000}
+      />
       <header className="grid gap-3">
         {back}
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -241,6 +245,21 @@ async function Review({ params, searchParams }) {
         </Notice>
       ) : null}
       {revisionNote ? <Notice>{t("revision.note", { note: revisionNote })}</Notice> : null}
+      {data.wpEdit && !showPending ? (
+        <Notice>
+          {t("wpEdited", { date: date(data.wpEdit.at) })}
+          {data.wpEdit.unsent ? ` ${t("wpEditedUnsent")}` : ""}
+        </Notice>
+      ) : null}
+      {data.update ? (
+        <Notice tone={data.update.block ? "warn" : "info"}>
+          {data.update.block
+            ? t("update.blocked")
+            : data.update.retrying
+              ? t("update.retrying")
+              : t("update.sending")}
+        </Notice>
+      ) : null}
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <article className={`${ui.panel} grid gap-5 p-5 sm:p-8`}>
@@ -255,7 +274,7 @@ async function Review({ params, searchParams }) {
             />
           ) : (
             <p className="text-muted border-line rounded-md border border-dashed p-4 text-sm">
-              {t("noImage")}
+              {shown.wpFeaturedMediaId ? t("wpImage") : t("noImage")}
             </p>
           )}
           <div className="grid gap-2">
@@ -324,12 +343,26 @@ async function Review({ params, searchParams }) {
               ) : null}
             </dl>
             <p className="text-muted text-xs">
-              {article.status === "approved"
-                ? t("rail.approvedAt", { date: date(article.publishAt) })
-                : article.requiresManualApproval || !article.approvalDueAt
-                  ? t("rail.manual")
-                  : t("rail.auto", { date: date(article.approvalDueAt) })}
+              {article.status === "published"
+                ? t("rail.published")
+                : article.status === "unpublished"
+                  ? t("rail.unpublished")
+                  : article.status === "approved"
+                    ? t("rail.approvedAt", { date: date(article.publishAt) })
+                    : article.requiresManualApproval || !article.approvalDueAt
+                      ? t("rail.manual")
+                      : t("rail.auto", { date: date(article.approvalDueAt) })}
             </p>
+            {article.status === "published" && /^https?:\/\//i.test(article.wpPermalink ?? "") ? (
+              <a
+                href={article.wpPermalink}
+                target="_blank"
+                rel="noopener"
+                className={`${ui.link} justify-self-start`}
+              >
+                {t("rail.viewPost")}
+              </a>
+            ) : null}
           </Panel>
 
           <Panel title={t("rail.keyword")}>
@@ -374,7 +407,7 @@ async function Review({ params, searchParams }) {
 
           <Panel title={data.tk.length ? t("rail.passed") : t("rail.quality")}>
             <ul className="grid gap-1.5 text-sm">
-              {checks.lint?.ok || version.origin === "customer_edit" ? (
+              {checks.lint?.ok || ["customer_edit", "wordpress_import"].includes(version.origin) ? (
                 <li className="text-ok">✓ {t("rail.passedLint")}</li>
               ) : null}
               {checks.fact_check?.ok ? (

@@ -5,6 +5,11 @@
 //
 // [TK: …] markers block approval (D74): the customer fills each one in or
 // removes its sentence, which is a customer edit like any other.
+//
+// A published article stays editable: a saved edit goes to WordPress at once
+// (publish.js `queueUpdate`, step 7c). Edits made in WordPress are imported
+// as the newest version before the review screen or the editor opens (D23,
+// wp-import.js).
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
 import {
@@ -19,7 +24,9 @@ import {
 } from "../../db/schema/index.js";
 import { lintArticle } from "../gates.js";
 import { brokenVerses, countWords, findTk, resolveTk, VERSE_RE } from "./markdown.js";
+import { queueUpdate, updateBlock } from "./publish.js";
 import { approvalBlock, tabOf } from "./status.js";
+import { importIfChanged } from "./wp-import.js";
 
 export class ReviewError extends Error {
   constructor(code, details = {}) {
@@ -31,9 +38,10 @@ export class ReviewError extends Error {
 
 /**
  * Statuses in which the customer can change the text in the app. While a
- * revision runs too: the AI version then waits for them (R10).
+ * revision runs too: the AI version then waits for them (R10). Published:
+ * the edit is pushed to WordPress at once (step 7c).
  */
-export const EDITABLE = ["in_review", "approved", "revising"];
+export const EDITABLE = ["in_review", "approved", "revising", "published"];
 const PUBLISHED_SHOWN = 100;
 
 const textOf = (v) =>
@@ -118,12 +126,16 @@ async function latestChecks(db, versionId) {
 
 /** Everything the review screen shows, or null when it isn't this site's. */
 export async function getReview(siteId, articleId, db = getDb()) {
-  const [row] = await db
-    .select({ article: articles, item: calendarItems })
-    .from(articles)
-    .innerJoin(calendarItems, eq(calendarItems.id, articles.calendarItemId))
-    .where(and(eq(articles.id, articleId), eq(articles.siteId, siteId)));
+  const load = () =>
+    db
+      .select({ article: articles, item: calendarItems })
+      .from(articles)
+      .innerJoin(calendarItems, eq(calendarItems.id, articles.calendarItemId))
+      .where(and(eq(articles.id, articleId), eq(articles.siteId, siteId)));
+  let [row] = await load();
   if (!row) return null;
+  // An edit made in WordPress is shown, never hidden behind an older text (D23).
+  if (row.article.wpChangedAt && (await importIfChanged(row.article.id, db))) [row] = await load();
   const { article } = row;
   let version = null;
   if (article.currentVersionId) {
@@ -179,6 +191,25 @@ export async function getReview(siteId, articleId, db = getDb()) {
       tkCount: tk.length,
     }),
     nextInQueue: queue.map((q) => q.id).filter((id) => id !== article.id),
+    wpEdit: wpEditOf(version),
+    // A live article whose newest text isn't in WordPress yet (step 7c).
+    update:
+      article.status === "published" && version && article.publishedVersionId !== version.id
+        ? { block: updateBlock(version), retrying: article.publishAttempts > 0 }
+        : null,
+  };
+}
+
+/**
+ * The version came from WordPress (D23): when, and whether app edits that
+ * never reached WordPress were set aside for it (its parent is the app's
+ * text, its base what WordPress had before the edit).
+ */
+export function wpEditOf(version) {
+  if (version?.origin !== "wordpress_import") return null;
+  return {
+    at: version.createdAt,
+    unsent: Boolean(version.baseVersionId) && version.parentVersionId !== version.baseVersionId,
   };
 }
 
@@ -273,6 +304,7 @@ export const COPY = [
   "authorWpUserId",
   "faq",
   "featuredMediaId",
+  "wpFeaturedMediaId",
   "categoryWpTermId",
   "tagWpTermIds",
   "newCategoryName",
@@ -328,11 +360,13 @@ export function lintShape(v) {
  * `baseVersionId` is still current (compare-and-set; `conflict` otherwise).
  * Lint results are stored as warnings; only broken verse placeholders block
  * (gate `blocked`). Their own approved article stays approved with the new
- * text unless the change blocks it.
+ * text unless the change blocks it. A published article's new version goes
+ * to WordPress at once (`push`: the `queueUpdate` outcome). `alt`: a new alt
+ * text of the image, saved in the same transaction (before the push).
  */
 export async function saveCustomerVersion(
-  { siteId, articleId, baseVersionId, changes, userId, reason = "editor" },
-  { now = new Date(), db = getDb() } = {},
+  { siteId, articleId, baseVersionId, changes, userId, reason = "editor", alt = null },
+  { now = new Date(), db = getDb(), wakeup } = {},
 ) {
   return db.transaction(async (tx) => {
     const a = await lockArticle(tx, siteId, articleId);
@@ -406,7 +440,18 @@ export async function saveCustomerVersion(
       })
       .where(and(eq(articles.id, a.id), eq(articles.currentVersionId, base.id)));
     await audit(tx, a, userId, "article.customer_edit", { version: version.id, reason });
-    return { version, broken, lint };
+    if (alt) await tx.update(media).set({ altText: alt.text }).where(eq(media.id, alt.mediaId));
+    const push =
+      a.status === "published"
+        ? (
+            await queueUpdate(
+              tx,
+              { ...a, currentVersionId: version.id },
+              { now, ...(wakeup ? { wakeup } : {}) },
+            )
+          ).outcome
+        : null;
+    return { version, broken, lint, push };
   });
 }
 

@@ -10,6 +10,7 @@ import { getCustomerSite } from "@/lib/sites.js";
 import { getEditor, versionAuthor } from "@/lib/articles/editor.js";
 import { lintMessages } from "@/lib/articles/lint-messages.js";
 import { renderMarkdown } from "@/lib/articles/markdown.js";
+import { previewHtml } from "@/lib/articles/wp-html.js";
 
 export default async function EditPage({ params, searchParams }) {
   const t = await getTranslations("Common");
@@ -98,7 +99,9 @@ async function Edit({ params, searchParams }) {
   // An older version: read-only, with "Przywróć jako nową wersję".
   if (!data.current) {
     const html =
-      version.bodyFormat === "markdown" ? renderMarkdown(version.bodyMarkdown) : version.bodyHtml;
+      version.bodyFormat === "markdown"
+        ? renderMarkdown(version.bodyMarkdown)
+        : previewHtml(version.bodyHtml);
     const faq = Array.isArray(version.faq) ? version.faq.filter((q) => q?.question) : [];
     return (
       <>
@@ -184,7 +187,8 @@ async function Edit({ params, searchParams }) {
           authorWpUserId: version.authorWpUserId,
           featuredMediaId: version.featuredMediaId,
         }}
-        lockedHtml={version.bodyFormat === "markdown" ? null : version.bodyHtml}
+        lockedHtml={version.bodyFormat === "markdown" ? null : previewHtml(version.bodyHtml)}
+        wpImage={data.wpImage}
         lint={data.lint ? lintMessages(data.lint) : null}
         options={options}
         authorName={author?.name ?? null}

@@ -91,6 +91,9 @@ export const SITE_EVENT_CODES = [
   "site_online",
   "article_tk_repaired",
   "article_tk_waiting",
+  "article_updated",
+  "article_wp_edited",
+  "article_wp_status",
 ];
 
 export const siteEvents = pgTable(

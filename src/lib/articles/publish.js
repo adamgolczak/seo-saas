@@ -25,8 +25,13 @@
 //
 // The minute is derived from the article ID (sha256), so it stays the same
 // across sweeps and restarts without storing it.
+//
+// After publishing (step 7c): the article stays `published` and an edit
+// saved in the app, or a new alt text of its image, is pushed at once
+// (`queueUpdate`); a failed update retries by itself like a first push.
+// Edits made in WordPress come back through wp-import.js (D23).
 import { createHash } from "node:crypto";
-import { and, eq, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
 import {
   articles,
@@ -34,6 +39,7 @@ import {
   auditLog,
   customerAccess,
   media,
+  outboxCommands,
   revisionRequests,
   siteAuthors,
   sites,
@@ -48,6 +54,7 @@ import { findTk, VERSE_RE } from "./markdown.js";
 import { renderPublishHtml, sha256 } from "./publish-html.js";
 import { periodOf } from "./revision.js";
 import { startTkRepair } from "./tk-repair.js";
+import { importPendingReports } from "./wp-import.js";
 import { sendJob } from "../../jobs/producer.js";
 
 /** Spread after the chosen hour (D60): 0 to 30 minutes, in seconds. */
@@ -161,6 +168,7 @@ export async function buildPostPayload(db, { article, version, site }) {
         sha256: m.sha256,
         file_name: m.fileName,
         alt: m.altText ?? "",
+        update_alt: await altChanged(db, article.id, m),
         title: version.title,
         mime: "image/webp",
       };
@@ -189,7 +197,8 @@ export async function buildPostPayload(db, { article, version, site }) {
       author: version.authorWpUserId ?? null,
     },
     terms: { category, tags },
-    featured_image: featuredImage,
+    // An image the customer set in WordPress (D23 import): leave it there.
+    ...(featuredImage || !version.wpFeaturedMediaId ? { featured_image: featuredImage } : {}),
     seo: {
       title: version.metaTitle || version.title,
       description: version.metaDescription || version.excerpt || "",
@@ -198,6 +207,29 @@ export async function buildPostPayload(db, { article, version, site }) {
     schema: articleSchema({ version, author, keyword, language: site.language }),
   };
   return { payload, html };
+}
+
+/**
+ * Whether the plugin should write the alt text onto an attachment it already
+ * has: not when the last accepted push sent this image with the same text,
+ * so an alt text changed in WordPress's media library stays until the
+ * customer changes it in the app.
+ */
+async function altChanged(db, articleId, m) {
+  const [last] = await db
+    .select({ payload: outboxCommands.payload })
+    .from(outboxCommands)
+    .where(
+      and(
+        eq(outboxCommands.articleId, articleId),
+        eq(outboxCommands.kind, "upsert_post"),
+        eq(outboxCommands.status, "acked"),
+      ),
+    )
+    .orderBy(desc(outboxCommands.seq))
+    .limit(1);
+  const sent = last?.payload?.featured_image;
+  return !(sent?.media_id === m.id && (sent.alt ?? "") === (m.altText ?? ""));
 }
 
 const audit = (tx, a, action, data) =>
@@ -220,6 +252,7 @@ export async function startPublish(
   return db.transaction(async (tx) => {
     const [a] = await tx.select().from(articles).where(eq(articles.id, articleId)).for("update");
     if (!a) return { outcome: "status" };
+    if (a.status === "published") return retryUpdate(tx, a, { now, wakeup });
     const [site] = await tx.select().from(sites).where(eq(sites.id, a.siteId));
     const [access] = await tx
       .select({ hasAccess: customerAccess.hasAccess })
@@ -302,6 +335,8 @@ export async function publishCandidates(db, now) {
             eq(articles.requiresManualApproval, false),
             lte(articles.approvalDueAt, latest),
           ),
+          // A failed update of a live post (step 7c).
+          and(eq(articles.status, "published"), isNotNull(articles.publishRetryAt)),
         ),
       ),
     )
@@ -309,8 +344,13 @@ export async function publishCandidates(db, now) {
     .limit(200);
 }
 
-/** `article-publish` job (every minute): start every due article. */
+/**
+ * `article-publish` job (every minute): import WordPress edits that are
+ * still waiting (D23; normally imported on arrival), then start every due
+ * article.
+ */
 export async function publishDue({ db = getDb(), now = new Date(), wakeup, send } = {}) {
+  await importPendingReports({ db, now });
   let queued = 0;
   for (const { id } of await publishCandidates(db, now)) {
     const { outcome } = await startPublish(id, {
@@ -325,12 +365,101 @@ export async function publishDue({ db = getDb(), now = new Date(), wakeup, send 
 }
 
 // ---------------------------------------------------------------------------
+// Updates of a live post (step 7c)
+
+/** Why a published article's current version can't go to WordPress, or null. */
+export function updateBlock(version) {
+  if (!version) return "no_version";
+  if (version.gateStatus !== "passed") return "gate";
+  if (findTk(textOf(version)).length) return "tk";
+  if (hasVerses(version)) return "verses";
+  return null;
+}
+
+/**
+ * Push a published article's current version to WordPress again (an edit
+ * saved in the app, or a new alt text of its image). The caller holds the
+ * article's row lock. The article stays `published`; the ack moves
+ * `published_version_id`. The command waits in the outbox while the site
+ * doesn't pull or the customer has no access (D5). Returns `{ outcome }`:
+ * `queued`, or why not (`status`, `site`, a block from `updateBlock`; such
+ * a version stays in the app until it is fixed).
+ */
+export async function queueUpdate(tx, article, { now = new Date(), wakeup = requestWakeup } = {}) {
+  if (article.status !== "published") return { outcome: "status" };
+  const [site] = await tx.select().from(sites).where(eq(sites.id, article.siteId));
+  if (!site || site.archivedAt) return { outcome: "site" };
+  const [version] = article.currentVersionId
+    ? await tx
+        .select()
+        .from(articleVersions)
+        .where(eq(articleVersions.id, article.currentVersionId))
+    : [];
+  const block = updateBlock(version);
+  if (block) return { outcome: block };
+  const { payload, html } = await buildPostPayload(tx, { article, version, site });
+  if (version.bodyFormat !== "html") {
+    await tx
+      .update(articleVersions)
+      .set({ renderedHtml: html, renderedHash: sha256(html) })
+      .where(eq(articleVersions.id, version.id));
+  }
+  const cmd = await enqueueCommand(tx, {
+    siteId: site.id,
+    kind: "upsert_post",
+    payload,
+    articleId: article.id,
+    articleVersionId: version.id,
+  });
+  await tx
+    .update(articles)
+    .set({ publishRetryAt: null, updatedAt: now })
+    .where(eq(articles.id, article.id));
+  await audit(tx, article, "article.update_started", { version: version.id, command: cmd.id });
+  await wakeup(site.id, "publish", tx);
+  return { outcome: "queued", commandId: cmd.id };
+}
+
+/** The sweep's retry of a failed update (`publish_retry_at` passed). */
+async function retryUpdate(tx, a, { now, wakeup }) {
+  if (!a.publishRetryAt || a.publishRetryAt > now) return { outcome: "not_due" };
+  const [open] = await tx
+    .select({ id: outboxCommands.id })
+    .from(outboxCommands)
+    .where(
+      and(
+        eq(outboxCommands.articleId, a.id),
+        inArray(outboxCommands.status, ["pending", "leased"]),
+      ),
+    )
+    .limit(1);
+  if (open) return { outcome: "in_flight" };
+  return queueUpdate(tx, a, { now, wakeup });
+}
+
+// ---------------------------------------------------------------------------
 // Outbox hooks (called inside ackCommand's transaction)
 
 /** The plugin published the post: the article is live (D10 check: step 7d). */
 export async function onPublishAcked(tx, cmd, result, now = new Date()) {
   if (cmd.kind !== "upsert_post" || result.status !== "publish") return;
   const [a] = await tx.select().from(articles).where(eq(articles.id, cmd.articleId)).for("update");
+  if (a?.status === "published") {
+    // An update of the live post (step 7c).
+    await tx
+      .update(articles)
+      .set({ publishAttempts: 0, publishRetryAt: null, updatedAt: now })
+      .where(eq(articles.id, a.id));
+    await audit(tx, a, "article.updated", { version: cmd.articleVersionId });
+    await logEvent(tx, {
+      siteId: a.siteId,
+      code: "article_updated",
+      articleId: a.id,
+      params: { title: await articleTitle(tx, a), url: result.permalink ?? a.wpPermalink },
+      at: now,
+    });
+    return;
+  }
   if (!a || a.status !== "publishing") return;
   await tx
     .update(articles)
@@ -357,7 +486,37 @@ export async function onPublishAcked(tx, cmd, result, now = new Date()) {
 export async function onPublishFailed(tx, cmd, error, now = new Date()) {
   if (cmd.kind !== "upsert_post" || !cmd.articleId) return;
   const [a] = await tx.select().from(articles).where(eq(articles.id, cmd.articleId)).for("update");
-  if (!a || a.status !== "publishing") return;
+  if (!a) return;
+  // Refused because a person edited the post in WordPress (D23, D41): the
+  // plugin reports the edit and its import decides what is current.
+  const wpEdit = String(error).startsWith("changed_in_wp");
+  if (a.status === "published") {
+    // A failed update: retried later, unless something newer replaced it.
+    if (wpEdit || cmd.articleVersionId !== a.currentVersionId) return;
+    const attempts = (a.publishAttempts ?? 0) + 1;
+    await tx
+      .update(articles)
+      .set({
+        publishAttempts: attempts,
+        publishRetryAt: nextRetryAt(attempts, now),
+        updatedAt: now,
+      })
+      .where(eq(articles.id, a.id));
+    await audit(tx, a, "article.update_failed", { attempts, error: String(error).slice(0, 500) });
+    return;
+  }
+  if (a.status !== "publishing") return;
+  if (wpEdit) {
+    // The post exists (its first ack was lost) and was edited since: wait
+    // for the import instead of pushing over it. A retry after the usual
+    // delay if the report never comes.
+    await tx
+      .update(articles)
+      .set({ status: "approved", publishRetryAt: nextRetryAt(1, now), updatedAt: now })
+      .where(eq(articles.id, a.id));
+    await audit(tx, a, "article.publish_refused", { error: String(error).slice(0, 500) });
+    return;
+  }
   const attempts = (a.publishAttempts ?? 0) + 1;
   await tx
     .update(articles)

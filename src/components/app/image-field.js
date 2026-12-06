@@ -20,7 +20,7 @@ const POLL_MS = 1500;
 const POLL_TRIES = 40; // about a minute
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function ImageField({ siteId, articleId, image, query, form, setForm, editable }) {
+export function ImageField({ siteId, articleId, image, wpImage, query, form, setForm, editable }) {
   const t = useTranslations("Editor");
   const [preview, setPreview] = useState(image);
   const [open, setOpen] = useState(false);
@@ -147,7 +147,9 @@ export function ImageField({ siteId, articleId, image, query, form, setForm, edi
           className="aspect-[1.91/1] w-full rounded-md object-cover"
         />
       ) : (
-        <p className="text-muted text-sm">{t("image.none")}</p>
+        <p className="text-muted text-sm">
+          {wpImage && !form.featuredMediaId ? t("image.wordpress") : t("image.none")}
+        </p>
       )}
       {picked ? <p className="text-warn text-xs font-medium">{t("image.pickedNote")}</p> : null}
 

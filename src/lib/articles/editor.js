@@ -14,10 +14,12 @@ import {
   siteAuthors,
   wpTerms,
 } from "../../db/schema/index.js";
-import { EDITABLE, ReviewError, saveCustomerVersion } from "./review.js";
+import { EDITABLE, ReviewError, saveCustomerVersion, wpEditOf } from "./review.js";
 import { ALT_MAX } from "./image.js";
 import { cleanAlt, clientMedia, suggestedQuery } from "./image-change.js";
+import { queueUpdate } from "./publish.js";
 import { slugify } from "./slug.js";
+import { importIfChanged } from "./wp-import.js";
 
 export { slugify };
 
@@ -122,11 +124,15 @@ export async function editorOptions(siteId, db = getDb()) {
  * site's. `versionId` opens an older version read-only.
  */
 export async function getEditor(siteId, articleId, { versionId = null, db = getDb() } = {}) {
-  const [article] = await db
-    .select()
-    .from(articles)
-    .where(and(eq(articles.id, articleId), eq(articles.siteId, siteId)));
+  const load = () =>
+    db
+      .select()
+      .from(articles)
+      .where(and(eq(articles.id, articleId), eq(articles.siteId, siteId)));
+  let [article] = await load();
   if (!article?.currentVersionId) return null;
+  // Edits made in WordPress first, so nobody edits an older text (D23).
+  if (article.wpChangedAt && (await importIfChanged(article.id, db))) [article] = await load();
   const [versions, options] = await Promise.all([
     db
       .select({
@@ -170,6 +176,9 @@ export async function getEditor(siteId, articleId, { versionId = null, db = getD
     editable: EDITABLE.includes(article.status) && version.id === article.currentVersionId,
     lint: lint ?? null,
     image: imageRow ? clientMedia(siteId, imageRow) : null,
+    // The featured image was set in WordPress and isn't one of ours (D23).
+    wpImage: !imageRow && Boolean(version.wpFeaturedMediaId),
+    wpEdit: wpEditOf(version),
     imageQuery: suggestedQuery(article, version),
     versions,
     options,
@@ -197,6 +206,8 @@ export function editorChanges(base, fields, options) {
   ]) {
     if (has(k)) next[k] = fields[k];
   }
+  // A picked image replaces one set in WordPress (D23).
+  if (has("featuredMediaId") && fields.featuredMediaId) next.wpFeaturedMediaId = null;
   if (has("faq")) {
     next.faq = fields.faq.filter((q) => q.question || q.answer);
     if (next.faq.some((q) => !q.question || !q.answer)) throw new ReviewError("faq_incomplete");
@@ -282,16 +293,14 @@ export async function saveEditor({ siteId, articleId, baseVersionId, fields, use
   const alt = await altChange(db, changes.featuredMediaId ?? row.base.featuredMediaId, imageAlt);
   if (!Object.keys(changes).length) {
     if (!alt) return { unchanged: true, version: row.base };
-    await saveAlt(db, alt);
-    return { version: row.base, altOnly: true };
+    const push = await saveAlt(db, articleId, alt, deps);
+    return { version: row.base, altOnly: true, push };
   }
   try {
-    const out = await saveCustomerVersion(
-      { siteId, articleId, baseVersionId, changes, userId, reason: "editor" },
+    return await saveCustomerVersion(
+      { siteId, articleId, baseVersionId, changes, userId, reason: "editor", alt },
       { ...deps, db },
     );
-    if (alt) await saveAlt(db, alt);
-    return out;
   } catch (err) {
     if (err instanceof ReviewError && err.code === "conflict") {
       const [a] = await db
@@ -325,10 +334,19 @@ async function altChange(db, mediaId, imageAlt) {
   return m && m.altText !== text ? { mediaId, text } : null;
 }
 
-// Alt text lives on the image, not the version. An image already copied to
-// WordPress gets the new text with the next push (publish step).
-const saveAlt = (db, { mediaId, text }) =>
-  db.update(media).set({ altText: text }).where(eq(media.id, mediaId));
+/**
+ * Alt text lives on the image, not the version. A published article pushes
+ * it at once (the plugin writes it onto the attachment, step 7c); otherwise
+ * it goes with the first push. Returns the push outcome or null.
+ */
+function saveAlt(db, articleId, { mediaId, text }, { now = new Date(), wakeup } = {}) {
+  return db.transaction(async (tx) => {
+    const [a] = await tx.select().from(articles).where(eq(articles.id, articleId)).for("update");
+    await tx.update(media).set({ altText: text }).where(eq(media.id, mediaId));
+    if (a?.status !== "published") return null;
+    return (await queueUpdate(tx, a, { now, ...(wakeup ? { wakeup } : {}) })).outcome;
+  });
+}
 
 /** Columns a restore copies from the old version (the rest come from the base). */
 const RESTORED = [
@@ -340,6 +358,7 @@ const RESTORED = [
   "authorWpUserId",
   "faq",
   "featuredMediaId",
+  "wpFeaturedMediaId",
   "categoryWpTermId",
   "tagWpTermIds",
   "newCategoryName",

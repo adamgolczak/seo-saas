@@ -192,6 +192,9 @@ export const articleVersions = pgTable(
     featuredMediaId: uuid("featured_media_id").references(() => media.id, {
       onDelete: "restrict",
     }),
+    // A featured image the customer set in WordPress that isn't one of ours
+    // (D23 import): pushes leave WordPress's image alone.
+    wpFeaturedMediaId: bigint("wp_featured_media_id", { mode: "number" }),
     categoryWpTermId: bigint("category_wp_term_id", { mode: "number" }),
     tagWpTermIds: bigint("tag_wp_term_ids", { mode: "number" })
       .array()

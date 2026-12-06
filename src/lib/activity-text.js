@@ -76,6 +76,13 @@ export function detailOf(t, ev, format) {
     case "article_tk_repaired":
       out.push(t(p.approved === false ? "parts.tkRepairedManual" : "parts.tkRepaired"));
       break;
+    case "article_wp_edited":
+      out.push(t("parts.wpEdited"));
+      if (p.unsent) out.push(t("parts.wpEditedUnsent"));
+      break;
+    case "article_wp_status":
+      out.push(t(p.live ? "parts.wpLive" : "parts.wpOff"));
+      break;
     default:
       out.push(t(`${ev.code}.detail`, p));
   }
@@ -90,6 +97,8 @@ export function titleOf(t, ev) {
       : t("plan_failed.title", { seed: p.seed ?? "" });
   if (ev.code === "plan_done")
     return t("plan_done.title", { count: p.planned ?? 0, seed: p.seed ?? "" });
+  if (ev.code === "article_wp_status")
+    return t(p.live ? "article_wp_status.titleLive" : "article_wp_status.titleOff", p);
   return t(`${ev.code}.title`, p);
 }
 

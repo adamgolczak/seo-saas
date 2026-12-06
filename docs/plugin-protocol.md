@@ -97,8 +97,13 @@ produce the same signature.
   `_seoa_ref` and finds the post by it, so a lost ack never creates a second
   post. Terms are set with `wp_set_object_terms`; new ones are created and
   returned. The image is downloaded with a signed `POST media`, checked
-  against `sha256`, sideloaded once (`_seoa_media_id`). SEO fields go to the
-  active SEO plugin's meta. Structured data is stored in `_seoa_schema`.
+  against `sha256`, sideloaded once (`_seoa_media_id`). A reused attachment
+  gets the app's `alt` only when `update_alt` is true (since 0.1.3: the app
+  sends it when the alt text changed in the app since the last accepted
+  push, so an alt edited in the media library stays). `featured_image: null`
+  removes the post's image; no `featured_image` key leaves it alone (an
+  image the customer set in WordPress, D23). SEO fields go to the active SEO
+  plugin's meta. Structured data is stored in `_seoa_schema`.
 - `unpublish_post { ref }` → draft.
 - `upsert_author` (D47) → `{ ref, display_name, email?, bio }` creates a user
   with the Author role (always; no other role is possible), random password,
@@ -129,9 +134,21 @@ real user, hash of title/content/excerpt/slug/status changed) with the next
 pull. Each post command is leased with the expected hash (article baseline;
 for test posts the last ack or a report received before the command was
 created). If the post's current hash differs, the plugin refuses with
-`changed_in_wp` (no incident) and reports the current state. Reports
-matching our own ack are recorded as `own_push`. Importing article edits as
-versions is M5.
+`changed_in_wp` (no incident) and reports the current state. A report
+matching the state we last pushed is recorded as `own_push` (articles: the
+article's baseline; test posts: the latest ack; an older ack doesn't count,
+since a post restored from the bin or an edit undone can match it).
+
+Article reports are imported at once (`src/lib/articles/wp-import.js`; the
+publish sweep and the editor retry a failed import): the WordPress state
+becomes the newest version (`wordpress_import`), current and, while live,
+published; it is the new baseline; pending pushes written before it are
+superseded (an app edit not yet sent stays in the history). Bodies stay
+Markdown when they render back to the same post, else HTML (D29,
+`src/lib/articles/wp-html.js`). Status: draft, private, bin or deleted →
+`unpublished`, published again → `published`; only a status change makes no
+new version. A featured image that isn't one of ours is kept as
+`wp_featured_media_id`.
 
 ## Structured data (D4)
 

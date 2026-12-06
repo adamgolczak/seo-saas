@@ -20,6 +20,8 @@ import {
   wpUsers,
 } from "../../db/schema/index.js";
 import { onPublishAcked, onPublishFailed } from "../articles/publish.js";
+import { importWpChanges } from "../articles/wp-import.js";
+import { logger } from "../logger.js";
 
 export const LEASE_SECONDS = 10 * 60;
 export const MAX_LEASES = 5;
@@ -489,11 +491,14 @@ const changeSchema = z
 
 /**
  * Store reports of our posts edited in WordPress (D23), sent with a pull.
- * A report whose hash matches an ack of ours is our own push (echo filter,
- * R26). Importing article edits as versions is M5. Returns count stored.
+ * A report whose hash matches the state we last pushed is our own push (echo
+ * filter, R26). An article's edit is then imported as its newest version
+ * (wp-import.js); if that fails, the publish sweep and the editor retry it.
+ * Returns count stored.
  */
 export async function storeChangeReports(siteId, reports, db = getDb()) {
   let stored = 0;
+  const toImport = new Set();
   for (const raw of Array.isArray(reports) ? reports.slice(0, 50) : []) {
     const r = changeSchema.safeParse(raw);
     if (!r.success) continue;
@@ -502,27 +507,37 @@ export async function storeChangeReports(siteId, reports, db = getDb()) {
     if (!modified) continue;
     const articleId = /^[0-9a-f-]{36}$/.test(report.ref) ? report.ref : null;
     await db.transaction(async (tx) => {
-      let validArticle = null;
+      let article = null;
       if (articleId) {
-        const [a] = await tx
-          .select({ id: articles.id })
+        [article] = await tx
+          .select({ id: articles.id, hash: articles.wpContentHash })
           .from(articles)
           .where(and(eq(articles.id, articleId), eq(articles.siteId, siteId)));
-        validArticle = a?.id ?? null;
       }
-      const [own] = await tx
-        .select({ id: outboxCommands.id })
-        .from(outboxCommands)
-        .where(
-          and(
-            eq(outboxCommands.siteId, siteId),
-            inArray(outboxCommands.status, ["leased", "acked"]),
-            sql`${outboxCommands.payload}->>'ref' = ${report.ref}`,
-            isNotNull(outboxCommands.ackResult),
-            sql`${outboxCommands.ackResult}->>'content_hash' = ${report.content_hash}`,
-          ),
-        )
-        .limit(1);
+      const validArticle = article?.id ?? null;
+      // Our own push echoed back: the state we last knew, not any older one
+      // (a post restored from the bin, or an edit undone in WordPress, can
+      // match an earlier push and is a real change). Articles: their
+      // baseline (moved by acks and imports); test posts: the latest ack.
+      let own = false;
+      if (article) own = article.hash === report.content_hash;
+      else {
+        const [last] = await tx
+          .select({ hash: sql`${outboxCommands.ackResult}->>'content_hash'` })
+          .from(outboxCommands)
+          .where(
+            and(
+              eq(outboxCommands.siteId, siteId),
+              inArray(outboxCommands.status, ["leased", "acked"]),
+              sql`${outboxCommands.payload}->>'ref' = ${report.ref}`,
+              isNotNull(outboxCommands.ackResult),
+              sql`${outboxCommands.ackResult}->>'content_hash' IS NOT NULL`,
+            ),
+          )
+          .orderBy(desc(outboxCommands.ackedAt))
+          .limit(1);
+        own = last?.hash === report.content_hash;
+      }
       const ignoredReason = own ? "own_push" : validArticle ? null : "not_article";
       const inserted = await tx
         .insert(wpChangeReports)
@@ -545,6 +560,7 @@ export async function storeChangeReports(siteId, reports, db = getDb()) {
           .update(articles)
           .set({ wpChangedAt: new Date() })
           .where(eq(articles.id, validArticle));
+        toImport.add(validArticle);
       }
       if (!own) {
         await tx.insert(auditLog).values({
@@ -555,6 +571,13 @@ export async function storeChangeReports(siteId, reports, db = getDb()) {
         });
       }
     });
+  }
+  for (const articleId of toImport) {
+    try {
+      await importWpChanges(articleId, { db });
+    } catch (err) {
+      logger.error("wp import failed", { siteId, articleId, err: err.message });
+    }
   }
   return stored;
 }

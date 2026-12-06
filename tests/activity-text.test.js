@@ -76,6 +76,15 @@ const SAMPLES = {
     { title: "A", approved: false },
   ],
   article_tk_waiting: [{ title: "A" }],
+  article_updated: [{ title: "A", url: "https://firma.pl/a/" }],
+  article_wp_edited: [
+    { title: "A", unsent: false },
+    { title: "A", unsent: true },
+  ],
+  article_wp_status: [
+    { title: "A", live: false },
+    { title: "A", live: true },
+  ],
 };
 
 describe("Dziennik pracy texts", () => {

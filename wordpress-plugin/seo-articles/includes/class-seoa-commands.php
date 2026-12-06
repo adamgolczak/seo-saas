@@ -458,7 +458,10 @@ final class SEOA_Commands {
 
 	/**
 	 * The attachment for an app image: reuse it, or download it (signed),
-	 * check its sha256 and sideload it into the media library.
+	 * check its sha256 and sideload it into the media library. A reused
+	 * attachment gets the app's alt text when the app says it changed
+	 * (`update_alt`, since 0.1.3), so an alt text edited in the media
+	 * library stays until the customer changes it in the app.
 	 *
 	 * @return int|WP_Error
 	 */
@@ -479,7 +482,14 @@ final class SEOA_Commands {
 			)
 		);
 		if ( $found ) {
-			return (int) $found[0];
+			$att = (int) $found[0];
+			if ( ! empty( $fi['update_alt'] ) && isset( $fi['alt'] ) && is_string( $fi['alt'] ) ) {
+				$alt = sanitize_text_field( $fi['alt'] );
+				if ( get_post_meta( $att, '_wp_attachment_image_alt', true ) !== $alt ) {
+					update_post_meta( $att, '_wp_attachment_image_alt', $alt );
+				}
+			}
+			return $att;
 		}
 		require_once ABSPATH . 'wp-admin/includes/media.php';
 		require_once ABSPATH . 'wp-admin/includes/file.php';
