@@ -3,14 +3,17 @@
 // "Zaakceptowany ✓ · Cofnij" for 10 seconds (D69), then the next article in
 // the queue or "To wszystko na dziś". Later: "Wycofaj akceptację" until
 // publishing starts. [TK] markers (D74): fill in or remove the sentence.
+// "Poproś o zmiany" (D8): an inline panel with the request and the units
+// left. An AI version after the customer's own edit (R10): apply or discard.
 import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { reviewAction, tkAction } from "@/app/app/sites/article-actions.js";
+import { reviewAction, revisionAction, tkAction } from "@/app/app/sites/article-actions.js";
 import { Button, Notice, ui } from "@/components/ui.js";
 
 const UNDO_MS = 10_000;
+const REQUEST_MAX = 2000;
 
 function Hidden({ fields }) {
   return Object.entries(fields).map(([k, v]) => (
@@ -163,11 +166,105 @@ export function TkItem({ siteId, articleId, versionId, raw, note, hint, disabled
           </button>
         </div>
         {state && !state.ok ? (
-          <Notice tone="bad" className="text-xs">
+          <Notice tone="error" className="text-xs">
             {t(`errors.${state.error}`)}
           </Notice>
         ) : null}
       </form>
     </li>
+  );
+}
+
+/**
+ * "Poproś o zmiany · N/M": opens a panel under the button with the request
+ * field. `reason`: why it can't be used now (`quota`, `status`), or null.
+ */
+export function RevisionRequest({ siteId, articleId, versionId, left, allowed, reason, renewsOn }) {
+  const t = useTranslations("Review");
+  const [open, setOpen] = useState(false);
+  const [state, act, pending] = useActionState(revisionAction, null);
+  const lastAt = useRef(null);
+  useEffect(() => {
+    if (!state?.ok || state.at === lastAt.current) return;
+    lastAt.current = state.at;
+    setOpen(false);
+  }, [state]);
+  const label = t("revise", { left, allowed });
+  const why = reason === "quota" ? t("revision.noneLeft", { date: renewsOn }) : null;
+  return (
+    <div className="relative grid justify-items-end gap-1">
+      <button
+        type="button"
+        className={ui.secondary}
+        disabled={Boolean(reason)}
+        title={why ?? undefined}
+        aria-expanded={open}
+        aria-controls="revision-panel"
+        onClick={() => setOpen((o) => !o)}
+      >
+        {label}
+      </button>
+      {why ? <p className="text-muted max-w-60 text-right text-xs">{why}</p> : null}
+      {open ? (
+        <form
+          id="revision-panel"
+          action={act}
+          className={`${ui.panel} absolute top-full right-0 z-20 mt-2 grid w-[min(28rem,calc(100vw-2rem))] gap-3 p-4 shadow-lg`}
+        >
+          <Hidden fields={{ siteId, articleId, versionId, intent: "request" }} />
+          <label className="grid gap-1.5">
+            <span className="text-sm font-semibold">{t("revision.label")}</span>
+            <textarea
+              name="text"
+              rows={4}
+              required
+              minLength={3}
+              maxLength={REQUEST_MAX}
+              className={ui.input}
+              placeholder={t("revision.placeholder")}
+              autoFocus
+            />
+          </label>
+          <p className="text-muted text-xs">{t("revision.left", { left, allowed })}</p>
+          {state && !state.ok ? (
+            <Notice tone="error" className="text-xs">
+              {t(`errors.${state.error}`, { date: renewsOn })}
+            </Notice>
+          ) : null}
+          <div className="flex justify-end gap-2">
+            <button type="button" className={ui.link} onClick={() => setOpen(false)}>
+              {t("revision.cancel")}
+            </button>
+            <Button loading={pending}>{t("revision.send")}</Button>
+          </div>
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
+/** Apply or discard the AI version that waits for the customer (R10). */
+export function PendingVersionActions({ siteId, articleId, versionId }) {
+  const t = useTranslations("Review");
+  const [state, act, pending] = useActionState(revisionAction, null);
+  const fields = { siteId, articleId, versionId };
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <form action={act}>
+        <Hidden fields={{ ...fields, intent: "apply" }} />
+        <button type="submit" className={ui.small} disabled={pending}>
+          {t("pending.apply")}
+        </button>
+      </form>
+      <form action={act}>
+        <Hidden fields={{ ...fields, intent: "discard" }} />
+        <button type="submit" className={`${ui.link} text-xs`} disabled={pending}>
+          {t("pending.discard")}
+        </button>
+      </form>
+      {state && !state.ok ? (
+        <span className="text-bad text-xs">{t(`errors.${state.error}`)}</span>
+      ) : null}
+    </div>
   );
 }

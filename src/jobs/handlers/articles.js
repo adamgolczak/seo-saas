@@ -10,6 +10,7 @@ import {
   writeArticle,
 } from "../../lib/articles/writer.js";
 import { imageArticle, passWithoutImage } from "../../lib/articles/image.js";
+import { factCheckRevision, failRevision, reviseArticle } from "../../lib/articles/revision.js";
 import { pollBatches } from "../../lib/ai/batch.js";
 
 export const articleResearch = (log) => {
@@ -32,8 +33,17 @@ export const articleResearch = (log) => {
   };
 };
 
-/** Shared shape: run, and on the last try or a permanent error fail the article. */
-function articleJob(log, queue, name, run) {
+/**
+ * Shared shape: run, and on the last try or a permanent error fail the
+ * article (or, for a revision, the revision: the text stays as it was).
+ */
+function articleJob(
+  log,
+  queue,
+  name,
+  run,
+  onLast = (job, message) => failArticle(job.data.articleId, message),
+) {
   const limit = QUEUE_OPTIONS[queue].retryLimit;
   return async ([job]) => {
     const { articleId } = job.data;
@@ -45,7 +55,7 @@ function articleJob(log, queue, name, run) {
       const last = err.permanent || (job.retryCount ?? 0) >= limit;
       log.warn(`${name} failed`, { articleId, err: err.message, code: err.code, last });
       if (last) {
-        await failArticle(articleId, `${name}: ${err.code ? `${err.code}: ` : ""}${err.message}`);
+        await onLast(job, `${name}: ${err.code ? `${err.code}: ` : ""}${err.message}`);
         return { failed: true };
       }
       throw err;
@@ -61,9 +71,37 @@ export const articleWrite = (log) =>
     }),
   );
 
+const failRevisionOf = (job, message) =>
+  failRevision(job.data.revisionRequestId ?? job.data.requestId, message);
+
 export const articleFactCheck = (log) =>
-  articleJob(log, QUEUES.ARTICLE_FACT_CHECK, "fact check", (job) =>
-    factCheckArticle(job.data.articleId, job.data.versionId, { pgbossJobId: job.id }),
+  articleJob(
+    log,
+    QUEUES.ARTICLE_FACT_CHECK,
+    "fact check",
+    (job) =>
+      job.data.revisionRequestId
+        ? factCheckRevision(job.data.articleId, job.data.versionId, job.data.revisionRequestId, {
+            pgbossJobId: job.id,
+          })
+        : factCheckArticle(job.data.articleId, job.data.versionId, { pgbossJobId: job.id }),
+    (job, message) =>
+      job.data.revisionRequestId
+        ? failRevisionOf(job, message)
+        : failArticle(job.data.articleId, message),
+  );
+
+export const articleRevise = (log) =>
+  articleJob(
+    log,
+    QUEUES.ARTICLE_REVISE,
+    "article revise",
+    (job) =>
+      reviseArticle(job.data.requestId, {
+        pgbossJobId: job.id,
+        retrying: (job.retryCount ?? 0) > 0,
+      }),
+    failRevisionOf,
   );
 
 /** Featured image. Giving up never fails the article: it goes to review without one. */

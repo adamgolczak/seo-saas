@@ -3,22 +3,37 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ChevronLeft } from "lucide-react";
-import { KdBadge, kdBand, PageSkeleton, Panel, Pill, WorkProgress, ui } from "@/components/ui.js";
+import {
+  KdBadge,
+  kdBand,
+  Notice,
+  PageSkeleton,
+  Panel,
+  Pill,
+  WorkProgress,
+  ui,
+} from "@/components/ui.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
-import { ApproveControls, TkItem } from "@/components/app/review-actions.js";
+import {
+  ApproveControls,
+  PendingVersionActions,
+  RevisionRequest,
+  TkItem,
+} from "@/components/app/review-actions.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { getShellData } from "@/lib/shell.js";
-import { getReview } from "@/lib/articles/review.js";
+import { EDITABLE, getReview } from "@/lib/articles/review.js";
+import { periodOf, REVISABLE, REVISION_STEPS, revisionState } from "@/lib/articles/revision.js";
 import { renderMarkdown } from "@/lib/articles/markdown.js";
 import { PREP_STEPS, prepStep, WORKING } from "@/lib/articles/status.js";
 
-export default async function ReviewPage({ params }) {
+export default async function ReviewPage({ params, searchParams }) {
   const t = await getTranslations("Common");
   return (
     <div className="grid w-full max-w-6xl content-start gap-5">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
-        <Review params={params} />
+        <Review params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );
@@ -33,8 +48,9 @@ const STATE_PILL = {
   revising: ["info", "state.revising"],
 };
 
-async function Review({ params }) {
+async function Review({ params, searchParams }) {
   const { id, articleId } = await params;
+  const { v: view } = await searchParams;
   const { customerId } = await requireCustomer();
   const site = await getCustomerSite(customerId, id);
   if (!site || !/^[0-9a-f-]{36}$/.test(articleId)) notFound();
@@ -92,21 +108,43 @@ async function Review({ params }) {
     );
   }
 
-  const markdown = version.bodyFormat === "markdown";
-  const html = markdown ? renderMarkdown(version.bodyMarkdown) : version.bodyHtml;
-  const faq = Array.isArray(version.faq) ? version.faq.filter((q) => q?.question && q?.answer) : [];
+  const rev = await revisionState(article);
+  // "Porównaj" (R10): the AI version that waits, read-only.
+  const showPending = view === "pending" && Boolean(rev.pending);
+  const shown = showPending ? rev.pending : version;
+  const revising = article.status === "revising";
+  const markdown = shown.bodyFormat === "markdown";
+  const html = markdown ? renderMarkdown(shown.bodyMarkdown) : shown.bodyHtml;
+  const faq = Array.isArray(shown.faq) ? shown.faq.filter((q) => q?.question && q?.answer) : [];
   const [tone, pillKey] = STATE_PILL[article.status] ?? ["neutral", "state.failed"];
   const revisionsLeft = usage ? Math.max(0, usage.revisionsAllowed - usage.revisions) : 0;
   const nextHref = data.nextInQueue[0] ? `${listHref}/${data.nextInQueue[0]}` : null;
   const tkHint = (note) =>
     data.tkNotes.find((f) => f?.note && note && f.note.toLowerCase().includes(note.toLowerCase()))
       ?.field_or_section ?? null;
-  const editable = article.status === "in_review" || article.status === "approved";
-  const snippetTitle = version.metaTitle || version.title;
-  const snippetUrl = `${site.url.replace(/\/+$/, "")}/${version.slug ?? ""}`;
+  const editable = EDITABLE.includes(article.status) && !showPending;
+  const snippetTitle = shown.metaTitle || shown.title;
+  const snippetUrl = `${site.url.replace(/\/+$/, "")}/${shown.slug ?? ""}`;
+  const [year, month] = periodOf(site.timezone).split("-").map(Number);
+  const renewsOn = format.dateTime(new Date(Date.UTC(year, month, 1, 12)), {
+    day: "numeric",
+    month: "long",
+    timeZone: site.timezone,
+  });
+  const reviseReason = !REVISABLE.includes(article.status)
+    ? "status"
+    : revisionsLeft === 0
+      ? "quota"
+      : null;
+  const reviewHref = `${listHref}/${article.id}`;
+  const revisionNote =
+    shown.origin === "ai_revision" && typeof shown.writerOutput?.revision_note === "string"
+      ? shown.writerOutput.revision_note.trim()
+      : "";
 
   return (
     <>
+      <LiveRefresh active={revising} everyMs={5_000} />
       <header className="grid gap-3">
         {back}
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -118,22 +156,78 @@ async function Review({ params }) {
             <button type="button" className={ui.secondary} disabled title={t("editSoon")}>
               {t("edit")}
             </button>
-            <button type="button" className={ui.secondary} disabled title={t("reviseSoon")}>
-              {t("revise", { left: revisionsLeft, allowed: usage?.revisionsAllowed ?? 0 })}
-            </button>
-            <ApproveControls
-              siteId={site.id}
-              articleId={article.id}
-              versionId={version.id}
-              status={article.status}
-              block={data.approvalBlock}
-              nextHref={nextHref}
-              listHref={listHref}
-              nextPublish={null}
-            />
+            {REVISABLE.includes(article.status) || revising ? (
+              <RevisionRequest
+                siteId={site.id}
+                articleId={article.id}
+                versionId={version.id}
+                left={revisionsLeft}
+                allowed={usage?.revisionsAllowed ?? 0}
+                reason={reviseReason}
+                renewsOn={renewsOn}
+              />
+            ) : null}
+            {showPending ? null : (
+              <ApproveControls
+                siteId={site.id}
+                articleId={article.id}
+                versionId={version.id}
+                status={article.status}
+                block={data.approvalBlock}
+                nextHref={nextHref}
+                listHref={listHref}
+                nextPublish={null}
+              />
+            )}
           </div>
         </div>
       </header>
+
+      {revising ? (
+        <section className="grid gap-2">
+          <WorkProgress
+            title={t("revision.workingTitle")}
+            away={t("revision.workingAway")}
+            steps={REVISION_STEPS.map((s) => t(`revision.steps.${s}`))}
+            current={rev.active?.step ?? 0}
+          />
+          {rev.active?.requestText ? (
+            <p className="text-muted text-sm">
+              {t("revision.yourRequest")} <q className="text-ink">{rev.active.requestText}</q>
+            </p>
+          ) : null}
+          <p className="text-muted text-xs">
+            {article.requiresManualApproval ? t("revision.manual") : t("revision.paused")}
+          </p>
+        </section>
+      ) : null}
+
+      {rev.pending && !revising ? (
+        <div className="bg-warn-soft grid gap-2 rounded-md px-4 py-3 text-sm" role="status">
+          <p className="text-ink">{showPending ? t("pending.viewing") : t("pending.text")}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            {showPending ? (
+              <Link href={reviewHref} className={`${ui.link} text-xs`}>
+                {t("pending.back")}
+              </Link>
+            ) : (
+              <Link href={`${reviewHref}?v=pending`} className={`${ui.link} text-xs`}>
+                {t("pending.compare")}
+              </Link>
+            )}
+            <PendingVersionActions
+              siteId={site.id}
+              articleId={article.id}
+              versionId={rev.pending.id}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {rev.failed && article.status === "in_review" && !rev.pending ? (
+        <Notice tone="warn">{t("revision.failed")}</Notice>
+      ) : null}
+      {revisionNote ? <Notice>{t("revision.note", { note: revisionNote })}</Notice> : null}
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <article className={`${ui.panel} grid gap-5 p-5 sm:p-8`}>
@@ -153,7 +247,7 @@ async function Review({ params }) {
           )}
           <div className="grid gap-2">
             <h1 className="text-ink text-2xl leading-tight font-semibold sm:text-[1.75rem]">
-              {version.title}
+              {shown.title}
             </h1>
             {author ? (
               <p className="text-muted text-sm">
@@ -183,7 +277,7 @@ async function Review({ params }) {
         </article>
 
         <aside className="grid gap-4">
-          {data.tk.length ? (
+          {data.tk.length && !showPending ? (
             <Panel title={t("rail.quality")} className="border-warn/40">
               <p className="text-warn text-sm">{t("rail.tkIntro", { count: data.tk.length })}</p>
               <ul className="grid gap-3">
@@ -275,10 +369,8 @@ async function Review({ params }) {
             <div className="grid gap-0.5">
               <p className="text-muted truncate text-xs">{snippetUrl}</p>
               <p className="line-clamp-2 text-base leading-snug text-[#1a0dab]">{snippetTitle}</p>
-              {version.metaDescription ? (
-                <p className="text-muted line-clamp-3 text-[0.8125rem]">
-                  {version.metaDescription}
-                </p>
+              {shown.metaDescription ? (
+                <p className="text-muted line-clamp-3 text-[0.8125rem]">{shown.metaDescription}</p>
               ) : null}
             </div>
             <p className="text-muted text-xs">{t("rail.googleNote")}</p>

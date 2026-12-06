@@ -29,8 +29,11 @@ export class ReviewError extends Error {
   }
 }
 
-/** Statuses in which the customer can change the text in the app. */
-export const EDITABLE = ["in_review", "approved"];
+/**
+ * Statuses in which the customer can change the text in the app. While a
+ * revision runs too: the AI version then waits for them (R10).
+ */
+export const EDITABLE = ["in_review", "approved", "revising"];
 const PUBLISHED_SHOWN = 100;
 
 const textOf = (v) =>

@@ -16,6 +16,7 @@ export const QUEUES = {
   ARTICLE_WRITE: "article-write",
   ARTICLE_FACT_CHECK: "article-fact-check",
   ARTICLE_IMAGE: "article-image",
+  ARTICLE_REVISE: "article-revise",
   BATCH_POLL: "batch-poll",
 };
 
@@ -63,6 +64,11 @@ export const QUEUE_OPTIONS = {
   // Featured image (Pixabay, free; 100 requests a minute per key). After the
   // last try the article goes to review without an image instead of failing.
   [QUEUES.ARTICLE_IMAGE]: { retryLimit: 3, retryDelay: 60, retryBackoff: true },
+  // Customer revision (M5): one direct Sonnet call (about $0.12; the
+  // customer waits, so no batch). The run's input is stored first; content
+  // problems go through one targeted repair, not job retries. After the
+  // last try the revision fails and its unit goes back to the quota.
+  [QUEUES.ARTICLE_REVISE]: { retryLimit: 2, retryDelay: 60, retryBackoff: true },
   // Every 5 minutes; a failed poll is simply done again by the next one.
   [QUEUES.BATCH_POLL]: { policy: "short", retryLimit: 0 },
 };

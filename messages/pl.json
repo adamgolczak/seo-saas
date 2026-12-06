@@ -941,7 +941,6 @@
     "edit": "Popraw sam",
     "editSoon": "Edytor będzie dostępny wkrótce",
     "revise": "Poproś o zmiany · {left}/{allowed}",
-    "reviseSoon": "Prośby o zmiany będą dostępne wkrótce",
     "doneForToday": "To wszystko na dziś.",
     "nextPublish": "Następna publikacja: {date}.",
     "backToList": "Wróć do listy",
@@ -962,7 +961,10 @@
       "empty": "Wpisz treść albo usuń zdanie.",
       "not_found": "Nie znaleźliśmy tego artykułu.",
       "bad_request": "Coś poszło nie tak. Spróbuj ponownie.",
-      "generic": "Coś poszło nie tak. Spróbuj ponownie."
+      "generic": "Coś poszło nie tak. Spróbuj ponownie.",
+      "quota": "Limit poprawek na ten miesiąc wykorzystany. Odnowi się {date}.",
+      "empty_request": "Opisz, co zmienić (choć kilka słów).",
+      "too_long": "Prośba jest za długa (do 2000 znaków)."
     },
     "rail": {
       "publish": "Publikacja",
@@ -988,6 +990,35 @@
       "passedImage": "Zdjęcie z opisem alternatywnym",
       "google": "W Google",
       "googleNote": "Tak może wyglądać wynik wyszukiwania."
+    },
+    "revision": {
+      "label": "Co zmienić?",
+      "placeholder": "Np. krócej, mniej formalnie, dodaj nasze godziny otwarcia",
+      "left": "Poprawki w tym miesiącu: zostało {left} z {allowed}.",
+      "send": "Wyślij",
+      "cancel": "Anuluj",
+      "noneLeft": "Limit poprawek na ten miesiąc wykorzystany. Odnowi się {date}. Tekst możesz też poprawić sam.",
+      "workingTitle": "Poprawiamy artykuł według Twoich uwag",
+      "workingAway": "Zwykle trwa to kilka minut. Możesz zamknąć tę stronę, poprawiona wersja pojawi się tutaj.",
+      "steps": {
+        "read": "Czytamy uwagi",
+        "revise": "Poprawiamy",
+        "check": "Sprawdzamy",
+        "ready": "Gotowe"
+      },
+      "yourRequest": "Twoja prośba:",
+      "paused": "Automatyczna publikacja czeka, aż skończymy. Potem dostaniesz co najmniej dobę na przeczytanie nowej wersji.",
+      "manual": "Opublikujemy dopiero po Twojej akceptacji.",
+      "failed": "Nie udało się wprowadzić ostatnich poprawek tak, żeby tekst przeszedł nasze kontrole. Tekst jest bez zmian, a poprawka nie została policzona. Spróbuj opisać zmianę inaczej albo popraw tekst sam.",
+      "note": "Uwaga do poprawek: {note}"
+    },
+    "pending": {
+      "text": "Mamy nową wersję od AI, ale w międzyczasie tekst się zmienił. Niczego nie podmieniliśmy bez Twojej zgody.",
+      "viewing": "Oglądasz nową wersję od AI. Aktualna jest nadal Twoja wersja.",
+      "compare": "Porównaj",
+      "back": "Wróć do swojej wersji",
+      "apply": "Zastosuj wersję AI",
+      "discard": "Odrzuć"
     }
   }
 }

@@ -3,14 +3,7 @@
 // and only broken verse placeholders blocking (D22), compare-and-set (R10).
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { desc, eq } from "drizzle-orm";
-import {
-  articleChecks,
-  articles,
-  articleVersions,
-  calendarItems,
-  sites,
-} from "@/db/schema/index.js";
-import { handOffItem } from "@/lib/articles/handoff.js";
+import { articleChecks, articles, articleVersions } from "@/db/schema/index.js";
 import {
   approveArticle,
   getReview,
@@ -19,73 +12,16 @@ import {
   saveCustomerVersion,
   withdrawApproval,
 } from "@/lib/articles/review.js";
-import { queryKey } from "@/lib/gates.js";
 import { closeDb, getDb, resetDb } from "../helpers/db.js";
 import { plannedSite } from "../helpers/planning.js";
+import { reviewArticle } from "../helpers/review.js";
 import { goodArticle } from "../helpers/writer.js";
 
 beforeEach(resetDb);
 afterAll(closeDb);
 
 const db = () => getDb();
-const DAY = 24 * 60 * 60 * 1000;
-const now = new Date();
 const reload = async (table, id) => (await db().select().from(table).where(eq(table.id, id)))[0];
-
-/** An article in review with one passed AI version. */
-async function reviewArticle({ manual = false, body } = {}) {
-  const ctx = await plannedSite();
-  await db().update(sites).set({ status: "active" }).where(eq(sites.id, ctx.site.id));
-  const [it] = await db()
-    .insert(calendarItems)
-    .values({
-      siteId: ctx.site.id,
-      customerId: ctx.site.customerId,
-      origin: "planner",
-      primaryKeyword: "przegląd pieca",
-      primaryQueryKey: queryKey("przegląd pieca"),
-      job: {
-        id: "x",
-        primary_keyword: "przegląd pieca",
-        suggested_title: "Przegląd pieca: poradnik",
-        search_volume: 590,
-        keyword_difficulty: 18,
-      },
-      status: "scheduled",
-      scheduledPublishAt: new Date(now.getTime() + 3 * DAY),
-      writeStartAt: new Date(now.getTime() - 0.1 * DAY),
-    })
-    .returning();
-  await handOffItem(it.id, { send: async () => {} });
-  const [a] = await db().select().from(articles).where(eq(articles.calendarItemId, it.id));
-  const g = goodArticle();
-  const [v] = await db()
-    .insert(articleVersions)
-    .values({
-      articleId: a.id,
-      versionNo: 1,
-      origin: "ai_draft",
-      title: g.title,
-      slug: g.slug,
-      metaTitle: g.meta_title,
-      metaDescription: g.meta_description,
-      faq: g.faq,
-      bodyMarkdown: body ?? g.body_markdown,
-      writerOutput: g,
-      gateStatus: "passed",
-    })
-    .returning();
-  await db()
-    .update(articles)
-    .set({
-      status: "in_review",
-      currentVersionId: v.id,
-      requiresManualApproval: manual,
-      approvalDueAt: manual ? null : a.publishAt,
-    })
-    .where(eq(articles.id, a.id));
-  return { ...ctx, article: await reload(articles, a.id), version: v };
-}
 
 describe("articles list", () => {
   it("puts an article in the review tab with its keyword data and TK count", async () => {

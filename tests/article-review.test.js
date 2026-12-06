@@ -1,5 +1,6 @@
 // Review screen, pure parts: the preview renderer (escaping, links, TK and
-// verse chips), TK markers (D74), verse placeholder checks (D22), statuses.
+// verse chips), TK markers (D74), verse placeholder checks (D22), statuses,
+// revision helpers (quota month, approval window, previous_article).
 import { describe, expect, it } from "vitest";
 import {
   brokenVerses,
@@ -10,6 +11,7 @@ import {
 } from "@/lib/articles/markdown.js";
 import { approvalBlock, prepStep, tabOf } from "@/lib/articles/status.js";
 import { lintShape } from "@/lib/articles/review.js";
+import { periodOf, previousArticle, resumeDue, REVIEW_GRACE_MS } from "@/lib/articles/revision.js";
 import { lintArticle } from "@/lib/gates.js";
 import { goodArticle, lintCtx } from "./helpers/writer.js";
 
@@ -117,5 +119,55 @@ describe("lintShape", () => {
       verseRefs: [],
     };
     expect(lintArticle(lintShape(v), lintCtx())).toEqual(lintArticle(g, lintCtx()));
+  });
+});
+
+describe("revision helpers", () => {
+  it("counts the quota month in the site's time zone", () => {
+    // 23:30 UTC on 31 January is already 1 February in Warsaw.
+    const at = new Date("2027-01-31T23:30:00Z");
+    expect(periodOf("Europe/Warsaw", at)).toBe("2027-02-01");
+    expect(periodOf("UTC", at)).toBe("2027-01-01");
+  });
+
+  it("resumes the window at the publish date, but never less than a day away", () => {
+    const now = new Date("2027-01-10T12:00:00Z");
+    const far = new Date("2027-01-14T08:00:00Z");
+    const near = new Date("2027-01-10T18:00:00Z");
+    expect(resumeDue({ publishAt: far, manual: false }, now)).toEqual(far);
+    expect(resumeDue({ publishAt: near, manual: false }, now).getTime()).toBe(
+      now.getTime() + REVIEW_GRACE_MS,
+    );
+    expect(resumeDue({ publishAt: far, manual: true }, now)).toBeNull();
+  });
+
+  it("gives the writer the version as its own output, without the old self-review", () => {
+    const g = goodArticle();
+    const prev = previousArticle(
+      {
+        title: "Nowy tytuł",
+        slug: g.slug,
+        metaTitle: g.meta_title,
+        metaDescription: g.meta_description,
+        excerpt: g.excerpt,
+        authorWpUserId: 3,
+        bodyMarkdown: "Tekst klienta.",
+        faq: g.faq,
+        newTagNames: ["nowy"],
+        verseRefs: [],
+        writerOutput: { ...g, self_review: [{ check: "tldr", pass: true }] },
+      },
+      { category: "Porady", tags: ["piec"] },
+    );
+    expect(prev).toMatchObject({
+      title: "Nowy tytuł",
+      body_markdown: "Tekst klienta.",
+      author_wp_user_id: 3,
+      category: "Porady",
+      tags: ["piec", "nowy"],
+      sources_cited: g.sources_cited,
+    });
+    expect(prev).not.toHaveProperty("self_review");
+    expect(prev).not.toHaveProperty("quality_score");
   });
 });

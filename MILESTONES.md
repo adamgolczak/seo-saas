@@ -1056,7 +1056,7 @@ Agent's notes on the pipeline, step 3: image and schema (2026-12-06):
         version that changed meanwhile is refused (`conflict`)
   - [x] `[TK: …]` markers block approval (D74): fill in or remove the
         sentence from the rail; every copy changes (FAQ, excerpt)
-  - [ ] Request revision (quota, `revising` progress, R10 pending AI version)
+  - [x] Request revision (quota, `revising` progress, R10 pending AI version)
   - [ ] "Dlaczego ten temat" in the rail (with the topic page, step 5)
 - [ ] Article editor (D22): title, body (visual editor over Markdown), SEO
       title, meta description, slug, excerpt, category, tags, author,
@@ -1094,6 +1094,34 @@ Agent's notes on step 4a, list and review (2026-12-06):
   Manual sites wait.
 - Not checked in a browser yet: no article exists in the dev database while
   `ARTICLE_PIPELINE=0`.
+
+Agent's notes on step 4b, revision requests (2026-12-06):
+- `src/lib/articles/revision.js`: `requestRevision` takes a unit of
+  `revision_quota` (month in the site's time zone, `allowed` from the plan)
+  in the same transaction as the request, moves the article to `revising`
+  and clears `approval_due_at`. Allowed from `in_review` and `approved` (the
+  approval ends). New queue `article-revise`: one direct Sonnet call
+  (content-writer, effort medium, `revision: {previous_article,
+  customer_request}` on top of the frozen write input), about $0.12. Then
+  the same gates as a new article: fixes, `lintArticle`, fact check
+  (`checkFacts` in writer.js, shared). The photo stays.
+- A failing revision gets one targeted repair, then fails: the unit goes
+  back, the text stays and the customer sees a calm note. The same happens
+  after the job's last retry (`failRevision`).
+- After a revision, auto-publish resumes at `publish_at`, but never less
+  than 24 h from the end of the revision, so the customer can read the new
+  text (`resumeDue`). Say if you want a different rule.
+- R10: the customer can edit (or fill `[TK]`) while the AI works. If the
+  text changed since the request, the AI version waits in
+  `pending_ai_version_id`: banner with "Porównaj" (shows the AI version
+  read-only), "Zastosuj wersję AI" and "Odrzuć". A new request drops a
+  waiting AI version.
+- The writer's `revision_note` (a request it could only partly follow) is
+  shown above the article.
+- Still to do with the publish step: the auto-publish `UPDATE` must also
+  require no `queued`/`running` revision request (R9). With the pipeline
+  e-mails: "Poprawki gotowe". The progress text doesn't promise an e-mail
+  until then.
 
 **You test:** generate articles for a test site, read them for Polish
 quality, request a revision, let one auto-publish, check the post, image and

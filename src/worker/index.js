@@ -16,6 +16,7 @@ import {
   articleFactCheck,
   articleImage,
   articleResearch,
+  articleRevise,
   articleWrite,
   batchPoll,
 } from "../jobs/handlers/articles.js";
@@ -85,6 +86,11 @@ async function main() {
     QUEUES.ARTICLE_IMAGE,
     { batchSize: 1, localConcurrency: 2 },
     articleImage(log.child({ queue: QUEUES.ARTICLE_IMAGE })),
+  );
+  await boss.work(
+    QUEUES.ARTICLE_REVISE,
+    { batchSize: 1, localConcurrency: 2 },
+    articleRevise(log.child({ queue: QUEUES.ARTICLE_REVISE })),
   );
   await boss.work(QUEUES.BATCH_POLL, batchPoll(log.child({ queue: QUEUES.BATCH_POLL })));
   await boss.schedule(QUEUES.MAINTENANCE, "*/10 * * * *");

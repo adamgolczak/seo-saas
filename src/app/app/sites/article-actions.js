@@ -1,6 +1,7 @@
 "use server";
 // Article review (M5): approve, withdraw an approval (D69), fill in or remove
-// a [TK] marker (D74).
+// a [TK] marker (D74), ask for a revision (D8) and apply or discard an AI
+// version that arrived after the customer's own edit (R10).
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireCustomer } from "@/lib/session.js";
@@ -11,6 +12,11 @@ import {
   resolveTkMarker,
   withdrawApproval,
 } from "@/lib/articles/review.js";
+import {
+  applyPendingVersion,
+  discardPendingVersion,
+  requestRevision,
+} from "@/lib/articles/revision.js";
 import { logger } from "@/lib/logger.js";
 
 async function ownSite(formData) {
@@ -68,4 +74,36 @@ export async function tkAction(_prev, formData) {
   }
   refresh();
   return { ok: true, intent };
+}
+
+/**
+ * `intent=request` (the version shown, `text`), `intent=apply` or
+ * `intent=discard` (the waiting AI version, `versionId`).
+ */
+export async function revisionAction(_prev, formData) {
+  const { user, site } = await ownSite(formData);
+  const intent = String(formData.get("intent"));
+  const args = {
+    siteId: site.id,
+    articleId: String(formData.get("articleId")),
+    userId: user.id,
+  };
+  const versionId = String(formData.get("versionId"));
+  try {
+    if (intent === "request") {
+      await requestRevision({
+        ...args,
+        baseVersionId: versionId,
+        text: String(formData.get("text") ?? ""),
+      });
+    } else if (intent === "apply") {
+      await applyPendingVersion({ ...args, versionId });
+    } else if (intent === "discard") {
+      await discardPendingVersion({ ...args, versionId });
+    } else return { ok: false, error: "bad_request" };
+  } catch (err) {
+    return fail(err, `revision_${intent}`);
+  }
+  refresh();
+  return { ok: true, intent, at: Date.now() };
 }

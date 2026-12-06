@@ -58,14 +58,14 @@ export const MAX_SUBMITS = 3;
 export const BATCH_SLACK_MS = 12 * HOUR;
 const LINK_TARGETS = 15;
 /** Writer replies that are the content's fault: recovery, not a job retry. */
-const CONTENT_ERRORS = new Set(["bad_json", "refusal", "max_tokens"]);
+export const CONTENT_ERRORS = new Set(["bad_json", "refusal", "max_tokens"]);
 
 export const REPAIR_INSTRUCTION =
   "Make the smallest changes that fix each failure above and keep everything else word for " +
   "word. For a claim without a supporting source: remove it, or rewrite it so it says only " +
   "what its source says; never add a new source or URL. Return the complete corrected JSON " +
   "object for the same input.";
-const BAD_JSON_FAILURE =
+export const BAD_JSON_FAILURE =
   "The reply was not one valid JSON object. Return only the JSON object described in " +
   "references/output-format.md.";
 
@@ -160,10 +160,12 @@ async function writerInput(db, { article, site }) {
   };
 }
 
-const writerInputOf = (run) => (run.kind === "write" ? run.input : run.input?.writer_input);
+/** The content-writer input of a run (a fix run carries it in `writer_input`). */
+export const writerInputOf = (run) =>
+  run.kind === "write" || run.kind === "revision" ? run.input : run.input?.writer_input;
 
-/** runSkill / skillRequest arguments for a write or fix run. */
-function skillArgs(run, site) {
+/** runSkill / skillRequest arguments for a write, revision or fix run. */
+export function skillArgs(run, site) {
   const base = {
     skill: "content-writer",
     model: run.model ?? MODELS.writer,
@@ -171,6 +173,8 @@ function skillArgs(run, site) {
     presets: promptPresetsFor(site),
   };
   if (run.kind === "write") return { ...base, input: run.input, effort: "high" };
+  // A revision changes only what the customer asked for (SKILL.md "Revision mode").
+  if (run.kind === "revision") return { ...base, input: run.input, effort: "medium" };
   return {
     ...base,
     input: run.input.writer_input,
@@ -291,7 +295,7 @@ async function inBatch(db, run) {
   return !!call?.providerBatchId && call.outcome === "pending";
 }
 
-const errorOf = (err) => ({
+export const errorOf = (err) => ({
   code: err.code,
   message: err.message,
   permanent: !!err.permanent,
@@ -416,30 +420,7 @@ export async function acceptWriterResult(
         duplicateOf: reply.duplicate_of ?? null,
       });
     }
-    const ctx = {
-      brief: writer.brief,
-      job: writer.job,
-      research: writer.research,
-      internalLinkTargets: writer.internal_link_targets ?? [],
-    };
-    const { article: fixed, fixes } = fixMechanical(reply, ctx);
-    const lint = lintArticle(fixed, ctx);
-    const version = await insertVersion(tx, row, run, fixed, lint);
-    await tx.insert(articleChecks).values({
-      articleVersionId: version.id,
-      kind: "lint",
-      ok: lint.ok,
-      blocking: !lint.ok,
-      failures: lint.failures,
-      warnings: [
-        ...lint.warnings,
-        ...fixes.map(
-          (f) =>
-            `auto-fix ${f.fix}${f.reason ? ` (${f.reason})` : ""}${f.url ? `: ${f.url}` : ""}${f.count ? ` x${f.count}` : ""}`,
-        ),
-      ],
-      articleRunId: run.id,
-    });
+    const { version, lint, fixed } = await storeReply(tx, row, run, reply, writer);
     if (lint.ok) {
       await send(
         QUEUES.ARTICLE_FACT_CHECK,
@@ -466,6 +447,39 @@ export async function acceptWriterResult(
       deps,
     );
   });
+}
+
+/**
+ * A writer reply → mechanical fixes (fixes.js) → a new version with its lint
+ * row. Lint failures don't block here: the caller recovers. `extra`: more
+ * version columns (insertVersion).
+ */
+export async function storeReply(tx, row, run, reply, writer, extra = {}) {
+  const ctx = {
+    brief: writer.brief,
+    job: writer.job,
+    research: writer.research,
+    internalLinkTargets: writer.internal_link_targets ?? [],
+  };
+  const { article: fixed, fixes } = fixMechanical(reply, ctx);
+  const lint = lintArticle(fixed, ctx);
+  const version = await insertVersion(tx, row, run, fixed, lint, extra);
+  await tx.insert(articleChecks).values({
+    articleVersionId: version.id,
+    kind: "lint",
+    ok: lint.ok,
+    blocking: !lint.ok,
+    failures: lint.failures,
+    warnings: [
+      ...lint.warnings,
+      ...fixes.map(
+        (f) =>
+          `auto-fix ${f.fix}${f.reason ? ` (${f.reason})` : ""}${f.url ? `: ${f.url}` : ""}${f.count ? ` x${f.count}` : ""}`,
+      ),
+    ],
+    articleRunId: run.id,
+  });
+  return { version, lint, fixed };
 }
 
 /** Category and tags by WordPress term ID when they exist, else as new names. */
@@ -507,7 +521,10 @@ async function authorFor(tx, siteId, wanted) {
   return hit?.wpUserId ?? rows.find((r) => r.isDefault)?.wpUserId ?? null;
 }
 
-async function insertVersion(tx, row, run, reply, lint) {
+const ORIGIN = { write: "ai_draft", lint_retry: "ai_lint_retry", revision: "ai_revision" };
+
+/** A new AI version from a writer reply. `extra`: more columns (revisions). */
+export async function insertVersion(tx, row, run, reply, lint, extra = {}) {
   const [last] = await tx
     .select({ n: articleVersions.versionNo })
     .from(articleVersions)
@@ -519,7 +536,7 @@ async function insertVersion(tx, row, run, reply, lint) {
     .values({
       articleId: row.article.id,
       versionNo: (last?.n ?? 0) + 1,
-      origin: run.kind === "write" ? "ai_draft" : "ai_lint_retry",
+      origin: run.revisionRequestId ? "ai_revision" : ORIGIN[run.kind],
       parentVersionId: run.baseVersionId,
       articleRunId: run.id,
       title:
@@ -542,6 +559,8 @@ async function insertVersion(tx, row, run, reply, lint) {
       tkFlags: reply.tk_flags ?? [],
       verseRefs: (Array.isArray(reply.verse_refs) ? reply.verse_refs : []).map(String),
       wordCount: lint.word_count ?? null,
+      revisionRequestId: run.revisionRequestId ?? null,
+      ...extra,
     })
     .returning();
   return version;
@@ -780,13 +799,53 @@ export function readFactCheck(reply) {
 }
 
 /** Check one lint-passed version; pass it to the customer or recover. */
-export async function factCheckArticle(
+export function factCheckArticle(articleId, versionId, opts = {}) {
+  return checkFacts(
+    articleId,
+    versionId,
+    {
+      status: "writing",
+      onPass: async (tx, locked, version, { send }) => {
+        await send(
+          QUEUES.ARTICLE_IMAGE,
+          { articleId, versionId: version.id },
+          { singletonKey: version.id },
+          tx,
+        );
+        return { outcome: "fact_check_passed", versionId: version.id };
+      },
+      onFail: (tx, locked, version, failures, writer, deps) =>
+        recover(
+          tx,
+          locked,
+          {
+            cause: "fact_check",
+            failures,
+            previousText: JSON.stringify(version.writerOutput),
+            baseVersionId: version.id,
+            writer,
+          },
+          deps,
+        ),
+    },
+    opts,
+  );
+}
+
+/**
+ * The fact check of one version while the article is `status` (writing, or
+ * revising for a revision). Stores the run and the check row, then hands
+ * over: `onPass(tx, locked, version, deps)` or, with red flags (the version
+ * is then blocked), `onFail(tx, locked, version, failures, writer, deps)`.
+ */
+export async function checkFacts(
   articleId,
   versionId,
+  { status, onPass, onFail },
   { pgbossJobId, sdk, send = sendJob, now = new Date(), db = getDb() } = {},
 ) {
   const row = await loadArticle(db, articleId);
-  if (row.article.status !== "writing") return { skipped: row.article.status };
+  if (row.article.status !== status) return { skipped: row.article.status };
   const [version] = await db
     .select()
     .from(articleVersions)
@@ -855,7 +914,7 @@ export async function factCheckArticle(
       .update(articleRuns)
       .set({ status: "done", output: reply.json, apiCallId: reply.apiCallId, finishedAt: now })
       .where(eq(articleRuns.id, run.id));
-    if (locked.article.status !== "writing") return { skipped: locked.article.status };
+    if (locked.article.status !== status) return { skipped: locked.article.status };
     await tx.insert(articleChecks).values({
       articleVersionId: version.id,
       kind: "fact_check",
@@ -865,31 +924,12 @@ export async function factCheckArticle(
       warnings: result.notes,
       articleRunId: run.id,
     });
-    if (result.ok) {
-      await send(
-        QUEUES.ARTICLE_IMAGE,
-        { articleId, versionId: version.id },
-        { singletonKey: version.id },
-        tx,
-      );
-      return { outcome: "fact_check_passed", versionId: version.id };
-    }
+    if (result.ok) return onPass(tx, locked, version, { send, now });
     await tx
       .update(articleVersions)
       .set({ gateStatus: "blocked", gateUpdatedAt: now })
       .where(eq(articleVersions.id, version.id));
-    return recover(
-      tx,
-      locked,
-      {
-        cause: "fact_check",
-        failures: result.failures,
-        previousText: JSON.stringify(version.writerOutput),
-        baseVersionId: version.id,
-        writer,
-      },
-      { send, now },
-    );
+    return onFail(tx, locked, version, result.failures, writer, { send, now });
   });
 }
 
