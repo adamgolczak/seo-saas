@@ -99,7 +99,9 @@ the business's own menu.
   pierwszej wizyty u dentysty", "przegląd pieca gazowego"), never as page
   names or in-house programme names ("Baby Room", "Strefa Malucha", "Pakiet
   Premium"). Add the city only where searchers would type it (looking for a
-  provider nearby); questions about a subject stay without a city.
+  provider nearby); questions about a subject stay without a city. Values
+  are the topic only: no labels or notes in brackets such as "(lokalne)".
+  Never a topic nobody searches, such as directions to the venue.
 - Existing subpages are not topics to write about again. List every service,
   programme or information page in `topics.already_covered`, and put the ones
   that earn money or bring people in (services, booking, contact, "first

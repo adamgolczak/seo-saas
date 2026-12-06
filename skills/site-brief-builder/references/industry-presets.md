@@ -47,6 +47,14 @@ pastor, kazanie, ewangeliczny, baptystyczny, zielonoświątkowy, chrześcijańsk
   Szkoła Liderów, chrzest) go to `topics.already_covered`; pages for
   newcomers ("Pierwsza wizyta", nabożeństwa, kontakt) go to
   `business.money_pages`.
+- At least 9 of every 13 `in_scope` entries are about the Bible, prayer,
+  faith and everyday Christian life, not about this church's activities. A
+  question that one of the church's own pages already answers (a first
+  visit with a child, who can be baptised, how small groups work,
+  volunteering, leadership courses) counts as that page: put the page in
+  `already_covered`, not the question in `in_scope`. Exception: adult
+  baptism as a Bible topic ("chrzest dorosłych", "co Biblia mówi o
+  chrzcie").
 - `proposed_guidelines`: suggest that articles are mainly about the Bible
   and faith, don't repeat the ministry pages, and link to them.
 
