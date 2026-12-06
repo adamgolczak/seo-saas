@@ -415,6 +415,14 @@ starts belongs to the article (R4).
   'skipped') DEFERRABLE`. Customer titles that clash only get a warning (D17).
 - Indexes `(status, write_start_at)`, `(site_id, scheduled_publish_at)`
 
+### `money_page_phrases` (M5 step 6b)
+- `id`, `site_id`, `keyword`, `query_key`, `search_volume NULL` (from the
+  run's keyword data), `money_page` (a URL on the site's own host), `note`
+  (planner's short Polish note), `plan_run_id`, `created_at`, `updated_at`
+- `UNIQUE(site_id, query_key)`: the planner's `money_page_opportunities`
+  from every accepted plan; the newest plan wins. Shown as "Frazy dla
+  Twoich stron" and on Mapa tematów
+
 ### `serp_snapshots` (D64)
 - `id`, `site_id`, `query_key`, `keyword`, `location_code`, `language_code`,
   `top jsonb` (organic top 10: position, url, domain, title; URLs resolved

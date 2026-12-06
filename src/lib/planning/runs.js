@@ -20,6 +20,7 @@ import {
   calendarItems,
   keywordClusters,
   keywords,
+  moneyPagePhrases,
   planAttempts,
   planRuns,
   seeds,
@@ -738,6 +739,47 @@ async function markSeedResearched(db, run) {
     });
 }
 
+const hostOf = (u) => {
+  try {
+    const url = new URL(u);
+    if (!/^https?:$/.test(url.protocol)) return null;
+    return url.hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Rows for `money_page_phrases` from a plan's `money_page_opportunities`:
+ * the volume from the fetched data (as in the keyword bank), the page only
+ * when it is on the site's host, one row per query.
+ */
+export function moneyPageRows(plan, { site, byFold = new Map() }) {
+  const host = hostOf(site.url);
+  const seen = new Set();
+  const out = [];
+  for (const o of Array.isArray(plan?.money_page_opportunities)
+    ? plan.money_page_opportunities
+    : []) {
+    const keyword = String(o?.keyword ?? "")
+      .trim()
+      .slice(0, 200);
+    const key = queryKey(keyword);
+    const page = typeof o?.money_page === "string" ? o.money_page.trim().slice(0, 500) : "";
+    if (!keyword || !key || seen.has(key) || !host || hostOf(page) !== host) continue;
+    seen.add(key);
+    const src = byFold.get(fold(keyword));
+    out.push({
+      keyword,
+      queryKey: key,
+      searchVolume: asInt(src ? src.search_volume : o.search_volume),
+      moneyPage: page,
+      note: typeof o.note === "string" && o.note.trim() ? o.note.trim().slice(0, 300) : null,
+    });
+  }
+  return out;
+}
+
 /** Store an accepted plan: clusters, keyword bank, calendar items (or the manual item's job). */
 async function applyPlan({ run, site, input, attempt, plan, gate, clashes = new Map() }, db) {
   const byFold = new Map((input.keyword_data ?? []).map((k) => [fold(k.keyword), k]));
@@ -810,6 +852,24 @@ async function applyPlan({ run, site, input, attempt, plan, gate, clashes = new 
             set: { ...update, updatedAt: now },
           });
       }
+    }
+
+    // "Frazy dla Twoich stron": only pages on the site's own host.
+    for (const o of moneyPageRows(plan, { site, byFold })) {
+      await tx
+        .insert(moneyPagePhrases)
+        .values({ ...o, siteId: site.id, planRunId: run.id })
+        .onConflictDoUpdate({
+          target: [moneyPagePhrases.siteId, moneyPagePhrases.queryKey],
+          set: {
+            keyword: o.keyword,
+            searchVolume: o.searchVolume,
+            moneyPage: o.moneyPage,
+            note: o.note,
+            planRunId: run.id,
+            updatedAt: now,
+          },
+        });
     }
 
     const items = Array.isArray(plan.new_items) ? plan.new_items : [];

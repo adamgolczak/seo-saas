@@ -9,6 +9,7 @@ import {
   briefVersions,
   calendarItems,
   keywords,
+  moneyPagePhrases,
   planAttempts,
   planRuns,
   priceBook,
@@ -27,6 +28,7 @@ import {
 } from "@/lib/planning/runs.js";
 import { LIMITS, resetPlanLimits } from "@/lib/limits.js";
 import { addCustomerTitle } from "@/lib/planning/calendar.js";
+import { getTopicMap } from "@/lib/planning/topic-map.js";
 import { closeDb, getDb, resetDb } from "../helpers/db.js";
 import {
   KEYWORDS,
@@ -741,5 +743,68 @@ describe("gatePlan", () => {
   it("fails clashes in plan mode", () => {
     const plan = validPlan(input, ["awaria pieca gazowego"]);
     expect(gatePlan(plan, { ...input, mode: "plan" }).ok).toBe(false);
+  });
+});
+
+describe("Mapa tematów and money-page phrases (step 6b)", () => {
+  it("stores the plan's money-page phrases (own host only) and maps clusters to topics", async () => {
+    const { site } = await plannedSite();
+    const planner = fakePlanner((input) => {
+      if (input.mode === "seeds") return SEEDS_REPLY;
+      const plan = validPlan(input, ["przegląd pieca gazowego"]);
+      plan.clusters[0].keywords.push({
+        keyword: "jak często serwis pieca",
+        variants: [],
+        intent: "informational",
+        role: "primary",
+        priority: 2,
+        search_volume: 90,
+        ai_search_volume: null,
+        keyword_difficulty: 10,
+        cpc: null,
+        covered_by: null,
+        skip_reason: null,
+      });
+      plan.money_page_opportunities = [
+        {
+          keyword: "hydraulik poznań cena",
+          search_volume: 70,
+          money_page: `${site.url.replace("https://", "https://www.")}/uslugi`,
+          note: "fraza zakupowa",
+        },
+        { keyword: "awaria pieca gazowego", search_volume: 140, money_page: "https://obca.pl/x" },
+      ];
+      return plan;
+    });
+    let t = await runTopUp(site.id);
+    await runSeeds(t.runId, { sdk: planner.sdk });
+    t = await runTopUp(site.id);
+    await runPlan(t.runId, {
+      sdk: planner.sdk,
+      research: fakeResearch().research,
+      serp: fakeSerp().serp,
+    });
+
+    const phrases = await db()
+      .select()
+      .from(moneyPagePhrases)
+      .where(eq(moneyPagePhrases.siteId, site.id));
+    expect(phrases).toHaveLength(1);
+    expect(phrases[0]).toMatchObject({
+      keyword: "hydraulik poznań cena",
+      searchVolume: 70,
+      note: "fraza zakupowa",
+      planRunId: t.runId,
+    });
+
+    const map = await getTopicMap(site.id);
+    const c = map.find((x) => x.pillarKeyword === "przegląd pieca gazowego");
+    expect(c).toMatchObject({ pillarVolume: 590, totalVolume: 680, gaps: 1 });
+    expect(c.topics).toHaveLength(1);
+    expect(c.topics[0].state).toBe("planned");
+    expect(c.keywords.map((k) => [k.keyword, k.pillar, k.planned, k.gap])).toEqual([
+      ["przegląd pieca gazowego", true, true, false],
+      ["jak często serwis pieca", false, false, true],
+    ]);
   });
 });

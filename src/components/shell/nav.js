@@ -31,7 +31,7 @@ export const NAV_GROUPS = [
     key: "seo",
     items: [
       { key: "keywords", icon: Search, path: "/keywords" },
-      { key: "topics", icon: Network, path: "/topics", soon: true },
+      { key: "topics", icon: Network, path: "/topics" },
       { key: "activity", icon: ListChecks, path: "/activity" },
     ],
   },

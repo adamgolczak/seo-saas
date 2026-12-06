@@ -1414,5 +1414,41 @@
         "revisionPending": "Tekst zmienił się w międzyczasie, więc nowa wersja czeka obok Twojej. Wybierz, którą zostawić."
       }
     }
+  },
+  "TopicMap": {
+    "title": "Mapa tematów",
+    "lead": "Grupy fraz, które budujemy na Twojej stronie: tematy artykułów, ich etap i strona Twojej oferty, którą wspierają.",
+    "filter": "Pokaż grupy",
+    "filters": {
+      "all": "Wszystkie",
+      "gaps": "Z lukami"
+    },
+    "empty": "Mapa pojawi się po pierwszym planowaniu tematów.",
+    "noGaps": "Każda grupa ma już tematy na wszystkie frazy główne.",
+    "other": "Pozostałe frazy",
+    "pillar": "fraza główna: {keyword} ({volume} / mies.)",
+    "total": "{volume} wyszukiwań / mies. we wszystkich frazach",
+    "gaps": "{count, plural, one {# fraza bez tematu} few {# frazy bez tematu} many {# fraz bez tematu} other {# frazy bez tematu}}",
+    "moneyPage": "Artykuły z tej grupy wspierają stronę:",
+    "topicsHeading": "Tematy ({count})",
+    "noTopics": "Planujemy tematy dla tej grupy.",
+    "keywordsCaption": "Frazy w grupie {cluster}",
+    "pillarTag": "główna",
+    "plannedTag": "w planie",
+    "gapTag": "bez tematu",
+    "state": {
+      "published": "opublikowany",
+      "approved": "zaakceptowany",
+      "review": "czeka na Ciebie",
+      "writing": "w przygotowaniu",
+      "planned": "zaplanowany",
+      "reserve": "w rezerwie",
+      "unpublished": "wycofany"
+    },
+    "money": {
+      "title": "Frazy dla Twoich stron",
+      "lead": "Frazy zakupowe, na które może się pozycjonować strona Twojej oferty, a nie artykuł.",
+      "page": "Twoja strona"
+    }
   }
 }

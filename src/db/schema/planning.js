@@ -198,6 +198,28 @@ export const keywords = pgTable(
   (t) => [unique("keywords_site_query_key_unique").on(t.siteId, t.queryKey)],
 );
 
+// Planner `money_page_opportunities` from accepted plans (ux-plan §3.1
+// "Frazy dla Twoich stron"): phrases the customer's own offer pages could
+// rank for. One row per query per site; the newest plan wins.
+export const moneyPagePhrases = pgTable(
+  "money_page_phrases",
+  {
+    id: id(),
+    siteId: uuid("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "restrict" }),
+    keyword: text("keyword").notNull(),
+    queryKey: text("query_key").notNull(),
+    searchVolume: integer("search_volume"),
+    moneyPage: text("money_page").notNull(),
+    note: text("note"),
+    planRunId: uuid("plan_run_id").references(() => planRuns.id, { onDelete: "restrict" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [unique("money_page_phrases_site_query_key_unique").on(t.siteId, t.queryKey)],
+);
+
 export const calendarItems = pgTable(
   "calendar_items",
   {

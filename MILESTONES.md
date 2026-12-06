@@ -795,14 +795,14 @@ and Pixabay docs check.
 - [ ] End of M5 (D68): dashboard "Przegląd", Mapa tematów, Dziennik pracy
       (`site_events` table, D67), keyword scatter (`dataviz` skill), ⌘K search
   - [x] 6a Dziennik pracy: `site_events` table, events from the jobs, page
-  - [ ] 6b Mapa tematów + stored money-page phrases
+  - [x] 6b Mapa tematów + stored money-page phrases
   - [ ] 6c Przegląd dashboard + keyword scatter (also on Słowa kluczowe)
   - [ ] 6d ⌘K search
   - [ ] Later with publishing: events `article_published` (with the
         indexing check) and connection problems (new codes need a migration:
         `site_events_code_check`)
-- [ ] Store the planner's `money_page_opportunities` (today only in
-      `plan_attempts.output`) for "Frazy dla Twoich stron"
+- [x] Store the planner's `money_page_opportunities` (today only in
+      `plan_attempts.output`) for "Frazy dla Twoich stron" (step 6b)
 - [x] Together with the UX plan (asked 2026-12-06): nobody waits forever,
       no manual refresh needed. Found in M4 code:
       - Calendar: "Uzupełnij kalendarz teraz" only queues a top-up job; the
@@ -1278,6 +1278,29 @@ Agent's notes on step 6a, Dziennik pracy (2026-12-06):
 - Older runs have no events (the table starts empty; no backfill).
 - Not opened in a browser (needs your login).
 - Next, step 6b: Mapa tematów and storing `money_page_opportunities`.
+
+Agent's notes on step 6b, Mapa tematów (2026-12-06):
+- New table `money_page_phrases` (migration 0015): every accepted plan
+  (plan and manual mode) upserts its `money_page_opportunities` per query;
+  the volume comes from the run's fetched data, the page is kept only when
+  it is on the site's own host (www ignored). `moneyPageRows()` in
+  `runs.js`. Older plans are not backfilled: phrases appear after the next
+  planning.
+- `src/lib/planning/topic-map.js`: `getTopicMap(siteId)` → clusters
+  (biggest demand first, then "Pozostałe frazy" without a cluster) with
+  pillar and its volume, total volume (skipped phrases not counted), all
+  phrases, topics with a customer stage (`topicState`: published,
+  approved, review, writing, planned, reserve, unpublished; skipped items
+  left out) and the money page: the page the planner named for one of the
+  cluster's phrases, else the brief's money page sharing word stems with
+  the cluster (none when nothing matches). A gap = a `primary` phrase, not
+  skipped or covered, with no live topic. The dashboard (6c) reuses it.
+- Page `/app/sites/[id]/topics` (sidebar item no longer "wkrótce"): filter
+  Wszystkie / Z lukami, each cluster a panel (topics link to the topic
+  page, phrase table with tags główna / w planie / bez tematu), then
+  "Frazy dla Twoich stron". Texts in `TopicMap`.
+- Not opened in a browser (needs your login).
+- Next, step 6c: Przegląd dashboard + keyword scatter (`dataviz` skill).
 
 **You test:** generate articles for a test site, read them for Polish
 quality, request a revision, let one auto-publish, check the post, image and
