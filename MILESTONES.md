@@ -661,10 +661,17 @@ Test findings (M4):
     added a church rule (at least 9 of 13 about Bible / faith; questions a
     church page answers go to `already_covered`; no "(lokalne)" labels or
     venue directions). Re-read by the agent (v7, $0.014): 11 of 13 Bible /
-    faith, good `proposed_guidelines`. Still for you on the review screen:
-    the CTA link points to Spotkania Hej! while your text says "w
-    niedzielę"; delete the odd third `say_dont_say` pair (low confidence);
-    re-add your line about the Catholic church to the guidelines.
+    faith, good `proposed_guidelines`. Two AI errors left: a nonsense
+    `say_dont_say` pair inferred from doctrine, and a CTA link (Spotkania
+    Hej!) not matching the customer's CTA text ("dołącz do nas w niedzielę",
+    saved from your account 2026-12-04 in the M3 test). With your OK added
+    to `brief-schema.md`: `say_dont_say` only real substitution pairs from
+    the site or the customer (else empty + question), and the three goal
+    fields must agree (a customer `cta_text` decides the page). Re-read v8
+    ($0.015): `say_dont_say` empty with a question, CTA → Spotkania
+    niedzielne with a concrete outcome, 12 of 13 topics Bible / faith.
+    For you: re-add your line about the Catholic church to the guidelines,
+    then approve.
 
   M4 fix test steps (2026-12-06). Costs: brief refresh about $0.01 (Haiku),
   planning about $0.03 per seed, at most about $0.20 a day for this site.
