@@ -72,7 +72,9 @@ const s = (v, max) => (typeof v === "string" ? v.slice(0, max) : null);
 /**
  * Turn the model's reply into a brief the app can store: every registry
  * field present and well-formed, the non-field parts sanitised, and the
- * customer-only `guidelines` key dropped (D46).
+ * customer-only `guidelines` key dropped (D46). `proposed_guidelines` is the
+ * model's draft for the customer (D57): stored, shown as a suggestion, never
+ * sent to a skill (see stripDrafts).
  */
 export function normalizeAiBrief(raw, { siteUrl, language = "pl" } = {}) {
   const input = stripEmDashes(raw && typeof raw === "object" ? raw : {});
@@ -135,7 +137,33 @@ export function normalizeAiBrief(raw, { siteUrl, language = "pl" } = {}) {
     .filter((q) => q && typeof q.field === "string" && typeof q.question === "string")
     .slice(0, 7)
     .map((q) => ({ field: q.field.slice(0, 100), question: q.question.slice(0, 500) }));
+  const proposal =
+    typeof input.proposed_guidelines === "string" ? input.proposed_guidelines.trim() : "";
+  brief.proposed_guidelines = proposal ? proposal.slice(0, 1000) : null;
   return brief;
+}
+
+/**
+ * Parts of a stored brief no skill may read: the guidelines draft is used
+ * only once the customer accepts it into `guidelines` (D57).
+ */
+export function stripDrafts(brief) {
+  if (!brief) return brief;
+  const out = clone(brief);
+  delete out.proposed_guidelines;
+  return out;
+}
+
+/** Show the draft only while it says something the saved guidelines don't. */
+export function guidelinesProposal(brief, guidelines) {
+  const p = typeof brief?.proposed_guidelines === "string" ? brief.proposed_guidelines.trim() : "";
+  if (!p) return null;
+  const norm = (v) =>
+    String(v ?? "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  return norm(guidelines).includes(norm(p)) ? null : p;
 }
 
 /** Does a question or conflict path concern this field path (or a child of it)? */
@@ -200,10 +228,10 @@ export function needsReview(fieldObj) {
   return !(["site", "customer"].includes(fieldObj.source) && fieldObj.confidence === "high");
 }
 
-/** The brief as sent back to the model in `existing_brief` (no guidelines). */
+/** The brief as sent back to the model in `existing_brief` (no guidelines, no draft). */
 export function briefForModel(brief) {
   if (!brief) return null;
-  const out = clone(brief);
+  const out = stripDrafts(brief);
   delete out.guidelines;
   return out;
 }

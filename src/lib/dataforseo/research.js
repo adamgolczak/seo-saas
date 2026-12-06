@@ -1,17 +1,25 @@
 // The DataForSEO data the keyword planner needs for one seed (D49 call set):
 //
-//   Labs keyword_ideas/live  → keyword, volume, CPC, competition, difficulty
-//                              and intent in one call ($0.012 + $0.00012/row)
+//   Labs keyword_suggestions/live → searches that contain the seed phrase,
+//                              with volume, CPC, competition, difficulty and
+//                              intent in one call ($0.012 + $0.00012/row)
+//   Labs keyword_ideas/live  → only when suggestions return fewer than
+//                              SUGGESTIONS_MIN rows; it matches by category,
+//                              so rows sharing no topic word with the seed
+//                              are dropped (D59)
 //   SERP organic/live/advanced → top 10 and People Also Ask ($0.002)
 //   AI keyword search volume  → only with DATAFORSEO_AI_VOLUME=1
 //
 // Separate difficulty, intent and Google Ads volume calls would repeat what
-// keyword_ideas already returns (checked in the docs 2026-12-04).
-import { fold } from "../gates.js";
+// the Labs calls already return (checked in the docs 2026-12-04). Suggestions
+// endpoint and its item shape checked in the docs 2026-12-06: `keyword` is a
+// single string, items have the same fields as keyword_ideas.
+import { fold, queryKey } from "../gates.js";
 import { getConfig } from "../config.js";
 import { dfsLive } from "./client.js";
 
 export const PATHS = Object.freeze({
+  suggestions: "dataforseo_labs/google/keyword_suggestions/live",
   ideas: "dataforseo_labs/google/keyword_ideas/live",
   serp: "serp/google/organic/live/advanced",
   aiVolume: "ai_optimization/ai_keyword_data/keywords_search_volume/live",
@@ -32,6 +40,60 @@ export function ideaRow(item) {
   };
 }
 
+/** Fewer phrase-matching rows than this and keyword_ideas fills in (D59). */
+export const SUGGESTIONS_MIN = 10;
+
+function addRows(seen, items) {
+  for (const item of items) {
+    const row = ideaRow(item);
+    if (!row.keyword) continue;
+    const key = fold(row.keyword);
+    if (!seen.has(key)) seen.set(key, row);
+  }
+}
+
+/** Searches containing the seed phrase, deduplicated by folded keyword. */
+export async function keywordSuggestions({ seed, market, limit = 100, meta, aiVolume, opts }) {
+  const task = {
+    keyword: seed,
+    location_code: market.locationCode,
+    language_code: market.languageCode,
+    limit,
+    include_seed_keyword: true,
+  };
+  if (!aiVolume) task.filters = [["keyword_info.search_volume", ">", 0]];
+  const result = await dfsLive(PATHS.suggestions, task, { ...meta, purpose: "keyword_data" }, opts);
+  const seen = new Map();
+  const seedData = result?.[0]?.seed_keyword_data;
+  const seedHasVolume = num(seedData?.keyword_info?.search_volume) > 0;
+  if (seedData?.keyword && (aiVolume || seedHasVolume)) addRows(seen, [seedData]);
+  addRows(seen, result?.[0]?.items ?? []);
+  return [...seen.values()];
+}
+
+/** First 4 letters of each word stem: "kościół" and "kościele" both give "kosc". */
+const topicStems = (text, ignore) =>
+  new Set(
+    queryKey(text)
+      .split(" ")
+      .filter((s) => s.length >= 4)
+      .map((s) => s.slice(0, 4))
+      .filter((s) => !ignore.has(s)),
+  );
+
+/**
+ * keyword_ideas rows that share a topic word with the seed. Place names
+ * (`placeWords`, e.g. the brief's city) don't count: "okulista poznań" is
+ * not about "pierwsza wizyta w kościele Poznań".
+ */
+export function relatedToSeed(seed, rows, placeWords = []) {
+  const ignore = new Set();
+  for (const p of placeWords) for (const s of topicStems(String(p ?? ""), new Set())) ignore.add(s);
+  const seedStems = topicStems(seed, ignore);
+  if (!seedStems.size) return [];
+  return rows.filter((r) => [...topicStems(r.keyword, ignore)].some((s) => seedStems.has(s)));
+}
+
 /** Keyword ideas for one seed, deduplicated by folded keyword. */
 export async function keywordIdeas({ seed, market, limit = 100, meta, aiVolume, opts }) {
   const task = {
@@ -45,13 +107,23 @@ export async function keywordIdeas({ seed, market, limit = 100, meta, aiVolume, 
   if (!aiVolume) task.filters = [["keyword_info.search_volume", ">", 0]];
   const result = await dfsLive(PATHS.ideas, task, { ...meta, purpose: "keyword_data" }, opts);
   const seen = new Map();
-  for (const item of result?.[0]?.items ?? []) {
-    const row = ideaRow(item);
-    if (!row.keyword) continue;
-    const key = fold(row.keyword);
-    if (!seen.has(key)) seen.set(key, row);
-  }
+  addRows(seen, result?.[0]?.items ?? []);
   return [...seen.values()];
+}
+
+/**
+ * Keyword rows for one seed: phrase matches first, then (when too few)
+ * keyword ideas that share a topic word with the seed.
+ */
+export async function keywordRows({ seed, market, limit, meta, aiVolume, placeWords, opts }) {
+  const rows = await keywordSuggestions({ seed, market, limit, meta, aiVolume, opts });
+  if (rows.length >= SUGGESTIONS_MIN) return rows;
+  const ideas = await keywordIdeas({ seed, market, limit, meta, aiVolume, opts });
+  const seen = new Map(rows.map((r) => [fold(r.keyword), r]));
+  for (const r of relatedToSeed(seed, ideas, placeWords)) {
+    if (!seen.has(fold(r.keyword))) seen.set(fold(r.keyword), r);
+  }
+  return [...seen.values()].slice(0, limit);
 }
 
 /** People Also Ask questions and the organic top 10 from one SERP result. */
@@ -116,11 +188,11 @@ export async function aiVolumes({ keywords, market, meta, opts }) {
 /**
  * Everything plan mode needs for one seed: `{ keyword_data, paa_questions,
  * serp_top }`. `limit` = keyword rows to buy (100 for plan runs, 50 for a
- * customer's own title, D51).
+ * customer's own title, D51). `placeWords`: the brief's city and areas.
  */
-export async function researchSeed({ seed, market, limit = 100, meta, opts }) {
+export async function researchSeed({ seed, market, limit = 100, placeWords = [], meta, opts }) {
   const aiVolume = getConfig().dataforseo.aiVolume;
-  const keywordData = await keywordIdeas({ seed, market, limit, meta, aiVolume, opts });
+  const keywordData = await keywordRows({ seed, market, limit, meta, aiVolume, placeWords, opts });
   const serp = await serpForKeyword({ keyword: seed, market, meta, opts });
   if (aiVolume) {
     const ai = await aiVolumes({ keywords: keywordData.map((k) => k.keyword), market, meta, opts });

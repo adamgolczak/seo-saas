@@ -320,14 +320,24 @@ What the customer typed, in a record the AI never writes.
   `calendar_item_id NULL` (manual mode)
 - `brief_version_id`, `data_market jsonb` (D11), `dfs_location_code`,
   `dfs_language_code`, `input jsonb`
-- `status`: `queued` | `fetching_data` | `planning` | `ok` | `wrong_market`
-  | `failed_check` | `failed`
+- `status`: `queued` | `fetching_data` | `planning` | `ok` | `no_fit` |
+  `wrong_market` | `failed_check` | `failed`. `no_fit` (D57): the plan
+  passed the gate but planned nothing because the data fitted nothing on the
+  site; counted only against the empty-run caps in `src/lib/limits.js`
 - `accepted_attempt_id NULL`, `error`, `created_at`, `finished_at`
-- `reason` (`initial` | `daily` | `after_seeds` | `after_plan` | `refill` |
+- `reason` (`initial` | `daily` | `after_seeds` | `after_plan` |
+  `after_no_fit` | `refill` |
   `settings` | `manual` | ...), `requested_by → auth_users NULL` (M4)
 - Partial unique `(site_id) WHERE mode <> 'manual' AND status IN
   ('queued','fetching_data','planning')`: one seeds/plan run at a time per
   site; manual runs (one per customer title) may run alongside (M4)
+
+### `plan_limit_resets` (D58)
+- `id`, `site_id`, `reset_by → auth_users NULL`, `reason NOT NULL`,
+  `created_at`; index `(site_id, created_at)`
+- Admin "Resetuj limit": every planning cap of the site (plan, empty, seeds
+  runs, own titles) counts only runs created after the newest reset. Also
+  written to `audit_log` (`site.plan_limits_reset`)
 
 ### `plan_attempts`
 - `id`, `plan_run_id`, `attempt_no`, `UNIQUE(plan_run_id, attempt_no)`

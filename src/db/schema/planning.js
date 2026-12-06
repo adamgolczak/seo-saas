@@ -66,11 +66,32 @@ export const planRuns = pgTable(
       "fetching_data",
       "planning",
       "ok",
+      // The data didn't fit the site: nothing planned. Not counted against
+      // the plan-run caps, only against LIMITS.emptyPlanRunsPerDay (D57).
+      "no_fit",
       "wrong_market",
       "failed_check",
       "failed",
     ]),
   ],
+);
+
+/**
+ * Admin "Resetuj limit" (D58): planning caps for the site count only runs
+ * created after the newest reset. Runs and their costs stay untouched.
+ */
+export const planLimitResets = pgTable(
+  "plan_limit_resets",
+  {
+    id: id(),
+    siteId: uuid("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "restrict" }),
+    resetBy: text("reset_by").references(() => authUsers.id, { onDelete: "set null" }),
+    reason: text("reason").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("plan_limit_resets_site_idx").on(t.siteId, t.createdAt)],
 );
 
 export const planAttempts = pgTable(

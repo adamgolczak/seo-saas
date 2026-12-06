@@ -35,6 +35,7 @@ import {
   mergeFieldRun,
   normalizeAiBrief,
   renderAppOwned,
+  stripDrafts,
 } from "./merge.js";
 import { applyDetectedPresets, presetFlagsFromSite } from "./presets.js";
 import { requestTopUp } from "../planning/topup.js";
@@ -191,7 +192,7 @@ export async function renderBrief(siteId, { latest = false } = {}, db = getDb())
     version = await getLatestVersion(siteId, db);
   }
   if (!version) return null;
-  const out = renderAppOwned(version.content, {
+  const out = renderAppOwned(stripDrafts(version.content), {
     guidelines: site.guidelines,
     presetFlags: presetFlagsFromSite(site),
   });
@@ -632,7 +633,10 @@ export async function approveVersion({ siteId, versionId, userId }, db = getDb()
   });
 }
 
-/** Site-wide guidelines (D19): customer-only, never AI-filled. */
+/**
+ * Site-wide guidelines (D19): customer-only. The AI may draft them (D57),
+ * but only text the customer saves here reaches a skill.
+ */
 export async function saveGuidelines({ siteId, text, userId }, db = getDb()) {
   const value = typeof text === "string" && text.trim() ? text.trim().slice(0, 5000) : null;
   await db.transaction(async (tx) => {

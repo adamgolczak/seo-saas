@@ -607,27 +607,75 @@ Test findings (M4):
   planner's note ("data doesn't fit, try other seeds") isn't shown to the
   customer in plain words. Remaining 6 seeds are the same kind.
   Fix before M5 (D57):
-  - [ ] `keyword-planner` seeds mode: for the `church` preset, mostly
+  - [x] `keyword-planner` seeds mode: for the `church` preset, mostly
         nationwide faith / Bible questions without a city ("jak się modlić",
         "jak zacząć czytać Biblię", "co Biblia mówi o lęku", "chrzest
         dorosłych"), at most 1 to 2 local seeds. Prompt edit shown to user first
-  - [ ] `site-brief-builder`: `topics.in_scope` = questions people search that
+        (approved 2026-12-06: at most 2 place seeds for church; seeds written
+        as searches, never page or programme names; `seeds_researched[].result`
+        = `planned` | `no_fit` | `failed` so a failing kind isn't repeated)
+  - [x] `site-brief-builder`: `topics.in_scope` = questions people search that
         the business can credibly answer, not a list of its pages; existing
         subpages go to `already_covered` and fitting ones to `money_pages`;
         church preset defaults to Bible and faith. Prompt edit shown first
-  - [ ] AI-proposed guidelines (D57): draft shown on the brief screen, only
-        used after the customer clicks to accept or edits it
-  - [ ] Empty plan run (0 items because the data doesn't fit): plain Polish
-        message in the calendar, try the next seed automatically, and don't
-        count it against the daily cap
-  - [ ] Check DataForSEO docs for a phrase-containing keyword endpoint for
-        narrow seeds (current `keyword_ideas` returns loosely related terms)
-  - [ ] Admin "Resetuj limit" per site in `/admin` (D58): stores who, when
-        and why; cap counting starts after the reset; plan_runs and costs
-        stay untouched; customers never see it
-  - [ ] All limits in one file (e.g. `src/lib/limits.js`): plan runs, seeds
-        runs, own titles, revisions, articles per month, sites per plan
-  - [ ] Re-plan lifehousepoznan.pl after the fixes (clear the 6 unused seeds)
+        (approved 2026-12-06; also step 9 `proposed_guidelines`)
+  - [x] AI-proposed guidelines (D57): draft shown on the brief screen, only
+        used after the customer clicks to accept or edits it. Stored as
+        `proposed_guidelines` in the brief version; `stripDrafts()` removes
+        it from every skill input (planner, `existing_brief`, and the writer
+        in M5 via `renderBrief`). "Wstaw propozycję do pola" only fills the
+        box; nothing is used until "Zapisz". Hidden once the saved
+        guidelines contain it
+  - [x] Empty plan run (0 items because the data doesn't fit): status
+        `no_fit`, plain Polish notice in the calendar ("…sprawdzamy kolejne
+        tematy" or, when stopped for today, "jutro spróbujemy innych"), the
+        top-up tries the next seed at once, not counted against the plan-run
+        caps; own caps 4 per day / 12 per 30 days (about $0.03 each)
+  - [x] Check DataForSEO docs for a phrase-containing keyword endpoint for
+        narrow seeds: `keyword_suggestions/live` (D59)
+  - [x] Admin "Resetuj limit" per site in `/admin` (D58): stores who, when
+        and why (`plan_limit_resets` + `audit_log`); cap counting starts
+        after the reset; plan_runs and costs stay untouched; customers never
+        see it
+  - [x] All limits in one file: `src/lib/limits.js` (`LIMITS` for the app
+        caps, `planLimits()` reads articles, revisions and sites from the
+        `plans` table, `PLAN_DEFAULTS` = the starter seed as fallback)
+  - [ ] Re-plan lifehousepoznan.pl after the fixes: the 6 unused seeds were
+        deleted 2026-12-06 (the 2 researched ones stay, so seeds mode sees
+        them as `no_fit`). Waiting for your test below (brief refresh +
+        approval + planning cost money, so you start them)
+
+  Agent's notes (2026-12-06):
+  - Migration 0008: `plan_runs.status` gains `no_fit`, table
+    `plan_limit_resets`. No new env vars.
+  - The two plan runs of 2026-12-05 stay `ok` (history unchanged); seeds
+    mode reports them as `no_fit` (ok with nothing placed). They still count
+    against today's cap until 2026-12-06 ~00:48 UTC, or use "Resetuj limit".
+  - The current lifehouse brief predates the new prompt: `in_scope` still
+    lists Baby Room, LifeGrupy, Szkoła Liderów. A full refresh ("Odczytaj stronę
+    ponownie") rebuilds it and adds `proposed_guidelines`; your saved
+    guidelines and any field you edited are kept (customer values win).
+
+  M4 fix test steps (2026-12-06). Costs: brief refresh about $0.01 (Haiku),
+  planning about $0.03 per seed, at most about $0.20 a day for this site.
+
+  - [ ] 1. Restart `npm run worker` and `npm run dev` (new prompts are read
+        at worker start; migration 0008 is already applied locally).
+  - [ ] 2. lifehousepoznan.pl → "Profil firmy" → "Odczytaj stronę
+        ponownie". When it finishes: "Tematy, o których możemy pisać" lists
+        faith / Bible questions (at most 2 with Poznań), the ministries are
+        under "Tematy już opisane na stronie", and "Wytyczne" shows "Nasza
+        propozycja…". Click "Wstaw propozycję do pola", edit if you like,
+        "Zapisz" (your existing line about the Catholic church must stay).
+        "Zatwierdź profil".
+  - [ ] 3. `/admin` → "Strony" → lifehousepoznan.pl → reason, "Resetuj
+        limit". Check "Ostatni reset" appears.
+  - [ ] 4. Calendar → "Uzupełnij kalendarz teraz". Expect a seeds run (new,
+        mostly nationwide faith seeds), then plan runs. Topics appear "Do
+        akceptacji". If a seed fits nothing, the calendar says so in plain
+        Polish and moves on by itself (admin box shows `no_fit`).
+  - [ ] 5. "Bank słów kluczowych": phrases related to the seeds (no
+        "okulista poznań"-type rows).
 
 ## 5. Article pipeline
 
@@ -763,3 +811,4 @@ All decided 2026-12-01.
 | D56 | Panel UX and design | Before M5: UX plan for the review queue and article editor plus a small `DESIGN.md`, made with the `impeccable` skill (product UI and dashboards). Later: `dataviz` for charts (site stats, M7 cost dashboard), `design-taste-frontend` only for our own marketing site. Nico's `seo-os-ai-ranking` dashboard looked at and not used: it's an agency tool on another stack (decided 2026-12-06) |
 | D57 | AI-proposed guidelines | Amends D46: the brief builder may propose `guidelines` (e.g. church: "piszemy głównie o Biblii i wierze, nie powielamy podstron, linkujemy do nich"). Shown as a draft on the brief screen; planner and writer use it only after the customer accepts or edits it. Accepted text is customer-sourced (decided 2026-12-06) |
 | D58 | Planning limits for admins | No reset exists today (caps count `plan_runs` in a rolling 24 h / 30 days window). Now, with the M4 fixes: admin-only "Resetuj limit" per site (logged who / when / why, counting restarts from it, history and costs kept) and all limits in one file. M7: admin "Limity" view with usage and when each cap frees up. Customers never see the numbers, only a friendly message (decided 2026-12-06) |
+| D59 | Keyword data source for a seed | `keyword_suggestions/live` (searches containing the seed phrase) first; when it returns under 10 rows, `keyword_ideas/live` too, keeping only rows that share a topic word with the seed (the brief's city doesn't count). Same price per call ($0.012 + $0.00012/row, docs checked 2026-12-06); usually ~$0.026 per seed, up to ~$0.05 with the fallback (decided 2026-12-06) |

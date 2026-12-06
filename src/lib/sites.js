@@ -4,9 +4,7 @@ import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { getDb } from "../db/index.js";
 import {
   auditLog,
-  customerAccess,
   customers,
-  plans,
   siteCredentials,
   sites,
   wpPosts,
@@ -16,6 +14,7 @@ import {
 import { getConfig } from "./config.js";
 import { resolveSiteOffline } from "./plugin/checkin.js";
 import { homeUrlKey, isIpHost, parseSiteUrl } from "./plugin/url-key.js";
+import { planLimits } from "./limits.js";
 
 export class SiteLimitError extends Error {
   constructor(max) {
@@ -58,12 +57,7 @@ export async function createSite(
       .from(customers)
       .where(eq(customers.id, customerId))
       .for("update");
-    const [limit] = await tx
-      .select({ maxSites: plans.maxSites })
-      .from(customerAccess)
-      .innerJoin(plans, eq(plans.code, customerAccess.planCode))
-      .where(eq(customerAccess.customerId, customerId));
-    const max = limit?.maxSites ?? 1;
+    const { maxSites: max } = await planLimits(customerId, tx);
     const [{ count }] = await tx
       .select({ count: sql`count(*)::int` })
       .from(sites)
@@ -181,7 +175,9 @@ export async function archiveSite({ siteId, adminUserId, reason = null }, db = g
 export async function listSitesForAdmin(db = getDb()) {
   const rows = await db.execute(sql`
     SELECT s.id, s.url, s.home_url_key, s.name, s.connection_status, s.last_checkin_at,
-           s.created_at, c.name AS customer_name, u.email AS owner_email
+           s.created_at, c.name AS customer_name, u.email AS owner_email,
+           (SELECT max(r.created_at) FROM plan_limit_resets r WHERE r.site_id = s.id)
+             AS last_limit_reset_at
     FROM sites s
     JOIN customers c ON c.id = s.customer_id
     LEFT JOIN customer_members m ON m.customer_id = c.id AND m.role = 'owner'

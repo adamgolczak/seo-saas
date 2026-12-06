@@ -26,12 +26,34 @@ wording into seeds or titles unless it is also a real query.
 
 ### `mode: "seeds"`
 
-Input: `brief`, `seeds_researched` (`[{seed, last_researched}]`).
-Return 3 to 8 seed keywords in the site language, drawn from
-`topics.in_scope`, `services.items` and `location`, that the business could
-credibly rank for. Prefer seeds not researched in the last 30 days. For local
-businesses include the city in some seeds ("piec gazowy Poznań"). Never
-propose out-of-scope topics. Return `{ "seeds": [{seed, reason}] }`.
+Input: `brief`, `seeds_researched` (`[{seed, last_researched, result}]`).
+`result` is what the seed's research gave: `planned` (topics came out of
+it), `no_fit` (the data didn't fit the site, nothing planned) or `failed`.
+
+Return 3 to 8 seed keywords in the site language that the business could
+credibly rank for. The app sends each seed to DataForSEO as one search
+phrase and gets back related searches, so:
+
+- Write each seed the way people search: 2 to 5 words, a common question or
+  subject ("jak się modlić", "przegląd pieca gazowego"). Never the
+  business's own page, programme or product names ("Baby Room", "LifeGrupy",
+  "Pakiet Premium"): nobody searches them, and the data comes back
+  unrelated.
+- Draw them from `topics.in_scope`, `services.items` and `location`,
+  rephrased into real searches where needed. Skip what
+  `topics.already_covered` already answers on the site.
+- Prefer seeds not researched in the last 30 days. If earlier seeds came
+  back `no_fit`, don't propose more of the same kind (for example more
+  "X Poznań" phrases): go broader or take another angle.
+- City in the seed: for local businesses include the city in some seeds
+  ("piec gazowy Poznań"), not all. For `industry.code` `church`, at most 2
+  seeds name a place ("kościół Poznań"); all others are nationwide faith
+  and Bible questions without a city ("jak się modlić", "jak zacząć czytać
+  Biblię", "co Biblia mówi o lęku", "chrzest dorosłych"), in line with
+  `industry.preset_inputs.statement_of_faith` when given.
+- Never propose out-of-scope topics.
+
+Return `{ "seeds": [{seed, reason}] }`.
 
 ### `mode: "plan"`
 

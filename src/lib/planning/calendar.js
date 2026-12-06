@@ -28,6 +28,7 @@ import {
   slotOnDate,
   topicApprovalRequired,
 } from "./schedule.js";
+import { LIMITS, lastLimitReset } from "../limits.js";
 
 export class CalendarError extends Error {
   constructor(code, message = code) {
@@ -41,8 +42,8 @@ export const MAX_TITLE = 200;
 export const MAX_KEYWORD = 100;
 export const MAX_NOTES = 2000;
 // A customer adding many own titles in one day costs a DataForSEO lookup
-// each (~$0.03, D51); more than this per site and day waits for tomorrow.
-export const MAX_MANUAL_PER_DAY = 10;
+// each (~$0.03, D51); more than LIMITS.ownTitlesPerDay per site and day
+// waits for tomorrow (or an admin reset, D58).
 
 async function lockSite(tx, siteId) {
   const [site] = await tx.select().from(sites).where(eq(sites.id, siteId)).for("update");
@@ -569,6 +570,7 @@ export async function addCustomerTitle(
   return db.transaction(async (tx) => {
     const site = await lockSite(tx, siteId);
     if (!site.activeBriefVersionId) throw new CalendarError("no_brief");
+    const since = await lastLimitReset(siteId, tx);
     const [{ n }] = await tx
       .select({ n: sql`count(*)::int` })
       .from(planRuns)
@@ -577,9 +579,12 @@ export async function addCustomerTitle(
           eq(planRuns.siteId, siteId),
           eq(planRuns.mode, "manual"),
           sql`${planRuns.createdAt} > now() - interval '1 day'`,
+          since
+            ? sql`${planRuns.createdAt} > ${new Date(since).toISOString()}::timestamptz`
+            : undefined,
         ),
       );
-    if (n >= MAX_MANUAL_PER_DAY) throw new CalendarError("too_many_today");
+    if (n >= LIMITS.ownTitlesPerDay) throw new CalendarError("too_many_today");
 
     const schedule = scheduleOf(site);
     const now = new Date();

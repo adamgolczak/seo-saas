@@ -41,7 +41,8 @@ Read all pages before writing any field. Note:
 - real facts: prices, opening hours, service areas, guarantees, years in business
 - real stories: case studies, testimonials, numbers, origin story
 - names: owner, staff, authors of existing posts
-- topics already covered by existing posts (the writer must not duplicate them)
+- topics already covered by existing posts and subpages (service, programme
+  or ministry pages): the writer must not duplicate them
 - money pages: the service, product, booking and contact URLs
 - short lines in the business's own words worth echoing
 - technical problems: missing or broken sitemap (returns HTML instead of XML),
@@ -88,11 +89,26 @@ ask for specifics in `questions`.
 
 ### 5. Topics
 
-- `topics.in_scope`: 8 to 15 topics the business can credibly write about,
-  tied to what it sells and where it operates.
+`topics.in_scope` feeds keyword research: each entry becomes a starting
+search phrase, so it must be something people actually type into Google, not
+the business's own menu.
+
+- `topics.in_scope`: 8 to 15 questions or subjects people search for that
+  the business can credibly answer from what it does and knows. Write them
+  the way readers search, in plain words ("jak przygotować dziecko do
+  pierwszej wizyty u dentysty", "przegląd pieca gazowego"), never as page
+  names or in-house programme names ("Baby Room", "Strefa Malucha", "Pakiet
+  Premium"). Add the city only where searchers would type it (looking for a
+  provider nearby); questions about a subject stay without a city.
+- Existing subpages are not topics to write about again. List every service,
+  programme or information page in `topics.already_covered`, and put the ones
+  that earn money or bring people in (services, booking, contact, "first
+  visit", sign-up) in `business.money_pages`, so articles link to them
+  instead of repeating them.
 - `topics.out_of_scope`: 5 to 10 topics to avoid (services they do not offer,
   areas they do not serve, anything off-brand).
-- `topics.already_covered`: titles or main topics of existing posts.
+- `topics.already_covered`: titles or main topics of existing posts and
+  subpages.
 
 ### 6. Authors
 
@@ -128,6 +144,20 @@ reader and what they worry about, real proof (results, certificates), words
 never to use (the "never" column of `say_dont_say`), and service area. Always
 ask about form of address (Pan/Pani vs "ty") and at least one real story if
 missing.
+
+### 9. Proposed guidelines
+
+`proposed_guidelines` is a draft of the site-wide "what we write about and
+what we don't" for the customer. The review screen shows it as a suggestion;
+the app uses none of it until the customer accepts or edits it. Write 1 to 3
+short sentences in the site language, in the business's "we" voice, based
+only on what the site shows: what most articles should be about, which
+existing subpages not to repeat, and where articles should link. Example for
+a church: "Piszemy głównie o Biblii i wierze w codziennym życiu. Nie
+powielamy podstron (Baby Room, LifeGrupy, chrzest), tylko do nich
+linkujemy." Set it to null when you have nothing specific to suggest. Never
+put a fact in it that is not elsewhere in the brief, and never mention
+presets.
 
 ## Re-run mode
 

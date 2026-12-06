@@ -38,6 +38,17 @@ pastor, kazanie, ewangeliczny, baptystyczny, zielonoświątkowy, chrześcijańsk
   wyznanie wiary, którego powinny trzymać się artykuły?").
 - Authors: pastors, elders and ministry leaders, with expertise such as
   "teologia", "rodzina", "młodzież", "wydarzenia zboru".
+- Topics: `topics.in_scope` is mostly Bible and faith questions people
+  across Poland search, without a city, for example "jak się modlić", "jak
+  zacząć czytać Biblię", "co Biblia mówi o lęku", "chrzest dorosłych",
+  "czym jest łaska". Keep them in line with `statement_of_faith` when known.
+  At most 2 entries are local (the city, the church's own events). The
+  church's ministries and programmes (for example Baby Room, LifeGrupy,
+  Szkoła Liderów, chrzest) go to `topics.already_covered`; pages for
+  newcomers ("Pierwsza wizyta", nabożeństwa, kontakt) go to
+  `business.money_pages`.
+- `proposed_guidelines`: suggest that articles are mainly about the Bible
+  and faith, don't repeat the ministry pages, and link to them.
 
 ## health and legal_finance
 

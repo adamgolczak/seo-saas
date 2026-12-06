@@ -8,8 +8,11 @@
 //                 → checkPlan gate (Haiku; one retry on Sonnet with the
 //                 failures appended, D6) → keyword bank + calendar → top-up
 //
-// Costs (D49, D51): about $0.026 DataForSEO + $0.006 Haiku per seed. Caps
-// below keep a confused loop from spending more than a few cents a day.
+// Costs (D49, D51): about $0.026 DataForSEO + $0.006 Haiku per seed. The
+// caps in ../limits.js keep a confused loop from spending more than a few
+// cents a day. A plan run whose data fits nothing on the site ends `no_fit`
+// (D57): it isn't counted against the plan-run caps, so the next top-up
+// tries the next seed at once (with its own, separate cap).
 import { and, asc, desc, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
 import {
@@ -32,6 +35,7 @@ import { getAccess } from "../customers.js";
 import { marketFromBrief } from "../dataforseo/market.js";
 import { researchSeed } from "../dataforseo/research.js";
 import { checkPlan, fold, queryKey } from "../gates.js";
+import { LIMITS, lastLimitReset } from "../limits.js";
 import { logger } from "../logger.js";
 import { clashWarnings, countFreeSlots, fillFromReserve, placeNewItems } from "./calendar.js";
 import { topicApprovalRequired } from "./schedule.js";
@@ -40,9 +44,6 @@ import { requestTopUp } from "./topup.js";
 export { requestTopUp };
 
 export const ACTIVE_STATUSES = ["queued", "fetching_data", "planning"];
-export const MAX_PLAN_RUNS_PER_DAY = 2;
-export const MAX_PLAN_RUNS_PER_30_DAYS = 8;
-export const MAX_SEEDS_RUNS_PER_DAY = 1;
 export const SEED_FRESH_DAYS = 30;
 export const PLAN_KEYWORDS = 100;
 export const MANUAL_KEYWORDS = 50;
@@ -92,7 +93,12 @@ export async function enqueueDailyTopUps(db = getDb()) {
   return rows.length;
 }
 
-async function countRuns(db, siteId, modes, interval) {
+/**
+ * Runs of these modes in the window, counted only after the newest admin
+ * reset (`since`, D58). `noFit`: true counts only `no_fit` runs, false all
+ * others.
+ */
+export async function countRuns(db, siteId, modes, interval, { since = null, noFit } = {}) {
   const [{ n }] = await db
     .select({ n: sql`count(*)::int` })
     .from(planRuns)
@@ -101,9 +107,29 @@ async function countRuns(db, siteId, modes, interval) {
         eq(planRuns.siteId, siteId),
         inArray(planRuns.mode, modes),
         sql`${planRuns.createdAt} > now() - ${interval}::interval`,
+        since
+          ? sql`${planRuns.createdAt} > ${new Date(since).toISOString()}::timestamptz`
+          : undefined,
+        noFit === true ? eq(planRuns.status, "no_fit") : undefined,
+        noFit === false ? ne(planRuns.status, "no_fit") : undefined,
       ),
     );
   return n;
+}
+
+/**
+ * Which planning cap stops a new plan run now, or null (D52, D57, D58).
+ * `plan_day` / `plan_30d`: useful runs; `empty_day` / `empty_30d`: runs whose
+ * data fitted nothing.
+ */
+export async function planCap(siteId, db = getDb()) {
+  const since = await lastLimitReset(siteId, db);
+  const count = (interval, noFit) => countRuns(db, siteId, ["plan"], interval, { since, noFit });
+  if ((await count("1 day", false)) >= LIMITS.planRunsPerDay) return "plan_day";
+  if ((await count("30 days", false)) >= LIMITS.planRunsPer30Days) return "plan_30d";
+  if ((await count("1 day", true)) >= LIMITS.emptyPlanRunsPerDay) return "empty_day";
+  if ((await count("30 days", true)) >= LIMITS.emptyPlanRunsPer30Days) return "empty_30d";
+  return null;
 }
 
 async function activeRun(db, siteId) {
@@ -140,6 +166,19 @@ async function freshSeed(db, siteId) {
 }
 
 /**
+ * Why no further plan run can start today, or null: a cap (planCap), or
+ * `no_seeds` when no fresh seed is left and today's seeds run is used up.
+ */
+export async function planningStopped(siteId, db = getDb()) {
+  const cap = await planCap(siteId, db);
+  if (cap) return cap;
+  if (await freshSeed(db, siteId)) return null;
+  const since = await lastLimitReset(siteId, db);
+  const seedsToday = await countRuns(db, siteId, ["seeds"], "1 day", { since });
+  return seedsToday >= LIMITS.seedsRunsPerDay ? "no_seeds" : null;
+}
+
+/**
  * `plan-topup` job. Returns what it did: { filled, started: "plan"|"seeds"|null, reason }.
  */
 export async function runTopUp(siteId, { reason = "daily", userId = null, db = getDb() } = {}) {
@@ -154,11 +193,8 @@ export async function runTopUp(siteId, { reason = "daily", userId = null, db = g
     if (!free) return { filled, started: null, reason: "full" };
     if (await activeRun(tx, siteId)) return { filled, started: null, reason: "running" };
 
-    const plansToday = await countRuns(tx, siteId, ["plan"], "1 day");
-    const plans30 = await countRuns(tx, siteId, ["plan"], "30 days");
-    if (plansToday >= MAX_PLAN_RUNS_PER_DAY || plans30 >= MAX_PLAN_RUNS_PER_30_DAYS) {
-      return { filled, started: null, reason: "capped", free };
-    }
+    const cap = await planCap(siteId, tx);
+    if (cap) return { filled, started: null, reason: "capped", cap, free };
 
     const seed = await freshSeed(tx, siteId);
     if (seed) {
@@ -176,7 +212,8 @@ export async function runTopUp(siteId, { reason = "daily", userId = null, db = g
       await sendJob(QUEUES.PLAN_RUN, { runId: run.id }, { singletonKey: run.id }, tx);
       return { filled, started: "plan", runId: run.id, free };
     }
-    if ((await countRuns(tx, siteId, ["seeds"], "1 day")) >= MAX_SEEDS_RUNS_PER_DAY) {
+    const since = await lastLimitReset(siteId, tx);
+    if ((await countRuns(tx, siteId, ["seeds"], "1 day", { since })) >= LIMITS.seedsRunsPerDay) {
       return { filled, started: null, reason: "no_fresh_seeds", free };
     }
     const [run] = await tx
@@ -236,6 +273,13 @@ async function plannerBrief(siteId, db) {
   delete out.conflicts;
   delete out.skipped_users;
   return out;
+}
+
+/** The brief's city and service areas: not topic words (relatedToSeed). */
+function placeWordsOf(brief) {
+  const v = (f) => f?.value;
+  const areas = Array.isArray(v(brief?.location?.areas)) ? v(brief.location.areas) : [];
+  return [v(brief?.search?.location), ...areas].filter((x) => typeof x === "string");
 }
 
 function siteSettings(site) {
@@ -309,6 +353,12 @@ async function bankFor(db, siteId) {
 // ---------------------------------------------------------------------------
 // Seeds mode
 
+/** What a researched seed gave, for seeds mode's `seeds_researched[].result`. */
+export function seedResult({ status, placed }) {
+  if (status === "no_fit" || (status === "ok" && !placed)) return "no_fit";
+  return status === "ok" ? "planned" : "failed";
+}
+
 /** `plan-seeds` job: ask for 3 to 8 seeds, store them, then top up again. */
 export async function runSeeds(runId, { pgbossJobId, sdk, db = getDb() } = {}) {
   const row = await loadRun(runId, db);
@@ -316,8 +366,15 @@ export async function runSeeds(runId, { pgbossJobId, sdk, db = getDb() } = {}) {
   const { run, site } = row;
   const brief = await plannerBrief(site.id, db);
   const researched = await db
-    .select({ seed: seeds.seed, last: seeds.lastResearchedAt })
+    .select({
+      seed: seeds.seed,
+      last: seeds.lastResearchedAt,
+      status: planRuns.status,
+      // Runs from before `no_fit` existed: "ok" with nothing placed.
+      placed: sql`(SELECT count(*)::int FROM ${calendarItems} WHERE ${calendarItems.planRunId} = ${planRuns.id})`,
+    })
     .from(seeds)
+    .leftJoin(planRuns, eq(planRuns.id, seeds.lastPlanRunId))
     .where(and(eq(seeds.siteId, site.id), sql`${seeds.lastResearchedAt} IS NOT NULL`))
     .orderBy(desc(seeds.lastResearchedAt))
     .limit(200);
@@ -327,6 +384,7 @@ export async function runSeeds(runId, { pgbossJobId, sdk, db = getDb() } = {}) {
     seeds_researched: researched.map((s) => ({
       seed: s.seed,
       last_researched: s.last.toISOString().slice(0, 10),
+      result: seedResult(s),
     })),
   };
   await db
@@ -452,6 +510,7 @@ async function prepareInput(row, { pgbossJobId, db, research = researchSeed }) {
     seed,
     market,
     limit: run.mode === "manual" ? MANUAL_KEYWORDS : PLAN_KEYWORDS,
+    placeWords: placeWordsOf(brief),
     meta: { customerId: site.customerId, siteId: site.id, planRunId: run.id, pgbossJobId },
   });
   const settings = siteSettings(site);
@@ -788,10 +847,13 @@ async function applyPlan({ run, site, input, attempt, plan, gate }, db) {
       await markSeedResearched(tx, run);
     }
 
+    // Nothing fitted the site (D57): the run doesn't count against the
+    // plan-run caps, and the top-up below tries the next seed.
+    const noFit = run.mode !== "manual" && items.length === 0;
     await tx
       .update(planRuns)
       .set({
-        status: "ok",
+        status: noFit ? "no_fit" : "ok",
         acceptedAttemptId: attempt.id,
         error: skippedDup.length
           ? `already planned: ${skippedDup.join(", ")}`.slice(0, 2000)
@@ -799,9 +861,10 @@ async function applyPlan({ run, site, input, attempt, plan, gate }, db) {
         finishedAt: now,
       })
       .where(eq(planRuns.id, run.id));
-    if (run.mode !== "manual") await requestTopUp(site.id, "after_plan", tx);
+    if (run.mode !== "manual")
+      await requestTopUp(site.id, noFit ? "after_no_fit" : "after_plan", tx);
     return {
-      status: "ok",
+      status: noFit ? "no_fit" : "ok",
       items: placed.length,
       scheduled: placed.filter((p) => p.status === "scheduled").length,
     };

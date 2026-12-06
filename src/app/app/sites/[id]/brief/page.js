@@ -15,7 +15,7 @@ import {
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { FIELD_BY_PATH, SECTIONS, isEmptyValue } from "@/lib/brief/fields.js";
-import { getPath, needsReview } from "@/lib/brief/merge.js";
+import { getPath, guidelinesProposal, needsReview } from "@/lib/brief/merge.js";
 import { ACTIVE_STATUSES, getLatestRun, getLatestVersion } from "@/lib/brief/runs.js";
 
 export default async function BriefPage({ params }) {
@@ -216,7 +216,11 @@ async function Brief({ params }) {
       <section className={box}>
         <h2 className="text-lg font-semibold">{t("guidelines.title")}</h2>
         <p className="text-muted text-sm">{t("guidelines.lead")}</p>
-        <GuidelinesForm siteId={site.id} value={site.guidelines} />
+        <GuidelinesForm
+          siteId={site.id}
+          value={site.guidelines}
+          proposal={guidelinesProposal(brief, site.guidelines)}
+        />
       </section>
 
       {findings.length ? (

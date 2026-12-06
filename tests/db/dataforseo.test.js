@@ -4,7 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { apiCalls } from "@/db/schema/index.js";
 import { DataForSeoError, dfsLive } from "@/lib/dataforseo/client.js";
-import { ideaRow, parseSerp, researchSeed } from "@/lib/dataforseo/research.js";
+import { ideaRow, parseSerp, relatedToSeed, researchSeed } from "@/lib/dataforseo/research.js";
 import { MarketError, marketFromBrief, serpCityCode } from "@/lib/dataforseo/market.js";
 import { closeDb, getDb, resetDb } from "../helpers/db.js";
 
@@ -119,39 +119,92 @@ describe("parsing", () => {
     expect(out.top.map((t) => t.position)).toEqual([1, 2]);
   });
 
-  it("researchSeed: one ideas call (Poland, Polish, paid rows only) and one city SERP", async () => {
+  const market = { locationCode: 2616, languageCode: "pl", serpLocationCode: 1011615 };
+  const serpReply = () =>
+    ok([{ items: [{ type: "people_also_ask", items: [{ title: "Q?" }] }] }], 0.002);
+  const kw = (keyword, volume = 10) => ({ keyword, keyword_info: { search_volume: volume } });
+
+  it("researchSeed: phrase matches (Poland, Polish, paid rows only) and one city SERP", async () => {
+    const many = Array.from({ length: 12 }, (_, i) => kw(`piec gazowy ${i}`));
     const { fetchImpl, calls } = fakeFetch((url) =>
-      url.includes("keyword_ideas")
-        ? ok([
-            {
-              items: [
-                { keyword: "a", keyword_info: { search_volume: 10 } },
-                { keyword: "A", keyword_info: { search_volume: 10 } },
-              ],
-            },
-          ])
-        : ok([{ items: [{ type: "people_also_ask", items: [{ title: "Q?" }] }] }], 0.002),
+      url.includes("keyword_suggestions")
+        ? ok([{ seed_keyword_data: kw("piec gazowy", 500), items: [...many, kw("PIEC GAZOWY 1")] }])
+        : serpReply(),
     );
-    const market = { locationCode: 2616, languageCode: "pl", serpLocationCode: 1011615 };
     const data = await researchSeed({
-      seed: "piec",
+      seed: "piec gazowy",
       market,
       meta: { purpose: "x", costScope: "internal" },
       opts: { fetchImpl },
     });
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(2); // enough phrase matches: no keyword_ideas call
+    expect(calls[0].url).toContain("dataforseo_labs/google/keyword_suggestions/live");
     expect(calls[0].body[0]).toEqual({
-      keywords: ["piec"],
+      keyword: "piec gazowy",
       location_code: 2616,
       language_code: "pl",
       limit: 100,
+      include_seed_keyword: true,
       filters: [["keyword_info.search_volume", ">", 0]],
     });
-    expect(calls[1].body[0]).toMatchObject({ keyword: "piec", location_code: 1011615, depth: 10 });
-    expect(data.keyword_data).toHaveLength(1);
+    expect(calls[1].body[0]).toMatchObject({
+      keyword: "piec gazowy",
+      location_code: 1011615,
+      depth: 10,
+    });
+    expect(data.keyword_data).toHaveLength(13); // the seed itself + 12, duplicates folded
+    expect(data.keyword_data[0]).toMatchObject({ keyword: "piec gazowy", search_volume: 500 });
     expect(data.paa_questions).toEqual(["Q?"]);
     const rows = await getDb().select().from(apiCalls);
     expect(rows.map((r) => r.purpose).sort()).toEqual(["keyword_data", "serp"]);
+  });
+
+  it("researchSeed: too few phrase matches → keyword ideas, only rows on the seed's topic", async () => {
+    const { fetchImpl, calls } = fakeFetch((url) => {
+      if (url.includes("keyword_suggestions"))
+        return ok([{ items: [kw("pierwsza wizyta w kościele")] }]);
+      if (url.includes("keyword_ideas"))
+        return ok([
+          {
+            items: [
+              kw("okulista poznań", 900),
+              kw("kościół poznań", 300),
+              kw("pierwsza wizyta w kościele"),
+              kw("wizyta duszpasterska"),
+            ],
+          },
+        ]);
+      return serpReply();
+    });
+    const data = await researchSeed({
+      seed: "pierwsza wizyta w kościele Poznań",
+      market,
+      placeWords: ["Poznań"],
+      meta: { purpose: "x", costScope: "internal" },
+      opts: { fetchImpl },
+    });
+    expect(calls.map((c) => c.url.split("/v3/")[1])).toEqual([
+      "dataforseo_labs/google/keyword_suggestions/live",
+      "dataforseo_labs/google/keyword_ideas/live",
+      "serp/google/organic/live/advanced",
+    ]);
+    expect(calls[1].body[0].keywords).toEqual(["pierwsza wizyta w kościele Poznań"]);
+    expect(data.keyword_data.map((k) => k.keyword)).toEqual([
+      "pierwsza wizyta w kościele",
+      "kościół poznań",
+      "wizyta duszpasterska",
+    ]);
+  });
+
+  it("relatedToSeed: a shared city alone doesn't make a row relevant", () => {
+    const rows = ["okulista poznań", "jak się modlić", "modlitwa za rodzinę"].map((keyword) => ({
+      keyword,
+    }));
+    expect(relatedToSeed("jak się modlić Poznań", rows, ["Poznań"]).map((r) => r.keyword)).toEqual([
+      "jak się modlić",
+      "modlitwa za rodzinę",
+    ]);
+    expect(relatedToSeed("Poznań", rows, ["Poznań"])).toEqual([]);
   });
 });
 

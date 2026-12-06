@@ -1,6 +1,6 @@
 "use client";
 // Small client pieces of the onboarding screens (M3).
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -68,14 +68,41 @@ export function ApproveButton({ siteId, versionId }) {
   );
 }
 
-export function GuidelinesForm({ siteId, value }) {
+/**
+ * `proposal`: the AI's draft (D57). It only fills the box; nothing is used
+ * until the customer saves the form.
+ */
+export function GuidelinesForm({ siteId, value, proposal = null }) {
   const t = useTranslations("Brief");
   const tc = useTranslations("Common");
   const [state, action, pending] = useActionState(saveGuidelinesAction, null);
+  const [used, setUsed] = useState(false);
+  const box = useRef(null);
+  const insertProposal = () => {
+    const el = box.current;
+    if (!el) return;
+    el.value = el.value.trim() ? `${el.value.trim()}\n${proposal}` : proposal;
+    el.focus();
+    setUsed(true);
+  };
   return (
     <form action={action} className="grid gap-2">
       <input type="hidden" name="siteId" value={siteId} />
+      {proposal && !used ? (
+        <div className="grid gap-2 rounded-md bg-neutral-100 p-3 text-sm dark:bg-neutral-900">
+          <p className="font-medium">{t("guidelines.proposalTitle")}</p>
+          <p className="whitespace-pre-line">{proposal}</p>
+          <p className="text-muted">{t("guidelines.proposalLead")}</p>
+          <div>
+            <button type="button" className={linkButton} onClick={insertProposal}>
+              {t("guidelines.useProposal")}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {used ? <p className="text-muted text-sm">{t("guidelines.proposalUsed")}</p> : null}
       <textarea
+        ref={box}
         name="guidelines"
         className={input}
         rows={4}

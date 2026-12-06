@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/session.js";
 import { setComplimentary } from "@/lib/customers.js";
 import { endOfDayWarsaw } from "@/lib/dates.js";
 import { archiveSite } from "@/lib/sites.js";
+import { resetPlanLimits } from "@/lib/limits.js";
 
 /** D21: admin "complimentary until <date>" switch. Date is end of that day, Warsaw time. */
 export async function setComplimentaryAction(_prev, formData) {
@@ -38,6 +39,19 @@ export async function archiveSiteAction(_prev, formData) {
       .slice(0, 500) || null;
   const site = await archiveSite({ siteId, adminUserId: admin.id, reason });
   if (!site) return { ok: false, error: "archiveFailed", siteId };
+  refresh();
+  return { ok: true, siteId };
+}
+
+/** D58: "Resetuj limit" for one site's planning caps. Reason required, logged. */
+export async function resetLimitAction(_prev, formData) {
+  const admin = await requireAdmin();
+  const siteId = String(formData.get("siteId") ?? "");
+  if (!/^[0-9a-f-]{36}$/.test(siteId)) return { ok: false, error: "resetFailed", siteId };
+  const reason = String(formData.get("reason") ?? "");
+  if (!reason.trim()) return { ok: false, error: "resetReasonRequired", siteId };
+  const row = await resetPlanLimits({ siteId, adminUserId: admin.id, reason });
+  if (!row) return { ok: false, error: "resetFailed", siteId };
   refresh();
   return { ok: true, siteId };
 }

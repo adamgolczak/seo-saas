@@ -14,7 +14,7 @@ import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { getAccess } from "@/lib/customers.js";
 import { listCalendar } from "@/lib/planning/calendar.js";
-import { ACTIVE_STATUSES, attemptsFor, latestRuns } from "@/lib/planning/runs.js";
+import { ACTIVE_STATUSES, attemptsFor, latestRuns, planningStopped } from "@/lib/planning/runs.js";
 import { localDate, scheduleOf, slotOnDate } from "@/lib/planning/schedule.js";
 
 export default async function CalendarPage({ params }) {
@@ -57,6 +57,10 @@ async function Calendar({ params }) {
   const active = runs.find((r) => ACTIVE_STATUSES.includes(r.status));
   const lastPlan = runs.find((r) => r.mode !== "manual");
   const attempts = isAdmin ? await attemptsFor(runs.map((r) => r.id)) : [];
+  // Last run found nothing fitting (D57): the next seed is tried at once,
+  // unless a cap stops it; then the customer hears "tomorrow" (no numbers).
+  const noFit = !active && lastPlan?.status === "no_fit";
+  const noFitCapped = noFit ? Boolean(await planningStopped(site.id)) : false;
   const preparing = new Set(
     runs
       .filter((r) => r.mode === "manual" && ACTIVE_STATUSES.includes(r.status))
@@ -81,7 +85,7 @@ async function Calendar({ params }) {
           kd: it.keywordDifficulty ?? t("item.noData"),
         });
   const hasBrief = Boolean(site.activeBriefVersionId);
-  const busy = Boolean(active) || preparing.size > 0;
+  const busy = Boolean(active) || preparing.size > 0 || (noFit && !noFitCapped);
 
   const warningText = (w) =>
     t.has(`warnings.${w.code}`)
@@ -192,6 +196,7 @@ async function Calendar({ params }) {
       ["failed", "failed_check", "wrong_market"].includes(lastPlan.status) ? (
         <Notice tone="warn">{t("run.failed")}</Notice>
       ) : null}
+      {noFit ? <Notice>{noFitCapped ? t("run.noFitLater") : t("run.noFit")}</Notice> : null}
 
       {hasBrief ? (
         <section className={box}>

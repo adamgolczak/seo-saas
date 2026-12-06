@@ -3,6 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { ArchiveSiteForm } from "@/components/app/archive-site-form.js";
 import { ComplimentaryForm } from "@/components/app/complimentary-form.js";
 import { ConnectionBadge } from "@/components/app/connection-badge.js";
+import { ResetLimitForm } from "@/components/app/reset-limit-form.js";
 import { listCustomersForAdmin } from "@/lib/customers.js";
 import { listSitesForAdmin } from "@/lib/sites.js";
 import { requireAdmin } from "@/lib/session.js";
@@ -95,6 +96,7 @@ async function Sites() {
               <th className="py-2 pr-4">{t("customer")}</th>
               <th className="py-2 pr-4">{t("connection")}</th>
               <th className="py-2 pr-4">{t("lastCheckin")}</th>
+              <th className="py-2 pr-4">{t("planLimit")}</th>
               <th className="py-2">{t("archive")}</th>
             </tr>
           </thead>
@@ -122,6 +124,19 @@ async function Sites() {
                         timeStyle: "short",
                       })
                     : "—"}
+                </td>
+                <td className="py-2 pr-4">
+                  <ResetLimitForm siteId={s.id} />
+                  {s.last_limit_reset_at ? (
+                    <div className="text-muted text-xs">
+                      {t("lastReset", {
+                        when: format.dateTime(new Date(s.last_limit_reset_at), {
+                          dateStyle: "short",
+                          timeStyle: "short",
+                        }),
+                      })}
+                    </div>
+                  ) : null}
                 </td>
                 <td className="py-2">
                   <ArchiveSiteForm siteId={s.id} url={s.home_url_key ?? s.url} />

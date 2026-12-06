@@ -5,10 +5,12 @@ import {
   applyCustomerFields,
   briefForModel,
   getPath,
+  guidelinesProposal,
   mergeFieldRun,
   needsReview,
   normalizeAiBrief,
   renderAppOwned,
+  stripDrafts,
 } from "@/lib/brief/merge.js";
 import { detectedFlags, presetFlagsFromSite } from "@/lib/brief/presets.js";
 
@@ -189,6 +191,31 @@ describe("app-owned parts", () => {
     expect(b.guidelines).toBe("  Nie piszemy o konkurencji. ");
     expect(b.industry.preset_flags).toEqual({ force_manual_approval: true });
     expect(briefForModel(b).guidelines).toBeUndefined();
+  });
+
+  it("keeps the AI's guidelines draft for the review screen only (D57)", () => {
+    const b = normalizeAiBrief(
+      aiReply({ proposed_guidelines: "  Piszemy głównie o Biblii — linkujemy do podstron. " }),
+    );
+    expect(b.proposed_guidelines).toBe("Piszemy głównie o Biblii – linkujemy do podstron.");
+    expect(normalizeAiBrief(aiReply({ proposed_guidelines: " " })).proposed_guidelines).toBeNull();
+    expect(normalizeAiBrief(aiReply({ proposed_guidelines: 3 })).proposed_guidelines).toBeNull();
+    // Never reaches a skill, neither as guidelines nor as the draft.
+    expect(stripDrafts(b)).not.toHaveProperty("proposed_guidelines");
+    expect(briefForModel(b)).not.toHaveProperty("proposed_guidelines");
+    expect(renderAppOwned(b, {}).guidelines).toBeNull();
+    // A field run keeps the stored draft.
+    const field = mergeFieldRun(b, normalizeAiBrief(aiReply()), "business.summary");
+    expect(field.proposed_guidelines).toBe(b.proposed_guidelines);
+  });
+
+  it("shows the draft only while the saved guidelines don't contain it", () => {
+    const b = { proposed_guidelines: "Piszemy o Biblii." };
+    expect(guidelinesProposal(b, null)).toBe("Piszemy o Biblii.");
+    expect(guidelinesProposal(b, "Nie wspominamy o konkurencji.")).toBe("Piszemy o Biblii.");
+    expect(guidelinesProposal(b, "Nie wspominamy o konkurencji.\npiszemy  o Biblii.")).toBeNull();
+    expect(guidelinesProposal({ proposed_guidelines: null }, null)).toBeNull();
+    expect(guidelinesProposal(undefined, null)).toBeNull();
   });
 
   it("detects preset flags from the industry code and switches nothing off", () => {

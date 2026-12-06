@@ -128,7 +128,14 @@
     "archiveReason": "Powód (opcjonalnie)",
     "archiveConfirm": "Zarchiwizować stronę {url}? Klucz wtyczki zostanie unieważniony, a adres zwolniony dla innego konta. Dane strony zostaną w bazie.",
     "archived": "Zarchiwizowano.",
-    "archiveFailed": "Nie udało się zarchiwizować (strona nie istnieje albo już jest w archiwum)."
+    "archiveFailed": "Nie udało się zarchiwizować (strona nie istnieje albo już jest w archiwum).",
+    "planLimit": "Limit planowania",
+    "resetLimit": "Resetuj limit",
+    "resetReason": "Powód (wymagany)",
+    "resetReasonRequired": "Podaj powód resetu.",
+    "resetFailed": "Nie udało się zresetować limitu (strona nie istnieje).",
+    "resetDone": "Limit zresetowany. Liczymy od teraz.",
+    "lastReset": "Ostatni reset: {when}"
   },
   "Emails": {
     "VerifyEmail": {
@@ -380,7 +387,11 @@
     "guidelines": {
       "title": "Wytyczne (opcjonalnie)",
       "lead": "Co chcesz, a czego nie chcesz w artykułach? Na przykład: „Nie wspominamy o konkurencji”, „Zawsze podajemy ceny brutto”. Każdy plan i artykuł będzie się tego trzymać.",
-      "saved": "Wytyczne zapisane."
+      "saved": "Wytyczne zapisane.",
+      "proposalTitle": "Nasza propozycja na podstawie Twojej strony:",
+      "proposalLead": "Nie używamy jej, dopóki jej nie przyjmiesz. Możesz ją wstawić i poprawić albo pominąć.",
+      "useProposal": "Wstaw propozycję do pola",
+      "proposalUsed": "Propozycja jest w polu poniżej. Popraw ją, jeśli chcesz, i kliknij „Zapisz”."
     },
     "sections": {
       "business": "Firma",
@@ -612,7 +623,9 @@
       "plan": "Sprawdzamy dane o wyszukiwaniach i planujemy tematy („{seed}”)…",
       "manual": "Przygotowujemy Twój temat „{title}”…",
       "failed": "Ostatnie planowanie się nie udało. Spróbujemy ponownie automatycznie.",
-      "capped": "Na dziś to wszystko. Brakujące terminy uzupełnimy jutro."
+      "capped": "Na dziś to wszystko. Brakujące terminy uzupełnimy jutro.",
+      "noFit": "Wyszukiwania dla ostatniego tematu nie pasowały do Twojej strony, więc go pominęliśmy. Sprawdzamy kolejne tematy, to potrwa kilka minut.",
+      "noFitLater": "Tematy, które dziś sprawdziliśmy, nie pasowały do Twojej strony. Jutro spróbujemy innych. Możesz też dodać własny temat poniżej."
     },
     "planNow": "Uzupełnij kalendarz teraz",
     "empty": "Kalendarz jest jeszcze pusty. Pierwsze tematy pojawią się w ciągu kilku minut po zatwierdzeniu profilu.",

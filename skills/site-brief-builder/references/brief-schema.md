@@ -31,6 +31,7 @@ The brief is one JSON object. Every leaf marked **(F)** is a *field object*:
 | `publishing` | object | below |
 | `industry` | object | below |
 | `guidelines` | string or null | Customer-only "what we want / don't want" for the whole site. The app adds it after your run, from the customer's settings. Never output this key. |
+| `proposed_guidelines` | string or null | Your draft for `guidelines` (SKILL.md step 9), 1 to 3 sentences in the site language. Shown to the customer as a suggestion only |
 | `site_findings` | array | technical problems noticed while crawling, `{finding, url}` (e.g. sitemap missing or returns HTML, no schema, no author pages) |
 | `conflicts` | array | `{field, values: [...], note}` when the site contradicts itself |
 | `questions` | array | `{field, question}`, max 7, in the site language |
@@ -74,9 +75,9 @@ The app maps these to DataForSEO location and language codes.
 - `say_dont_say` (F) array of `{always, never}` pairs, e.g. `{"always": "fachowiec", "never": "specjalista z wieloletnim doświadczeniem"}`. The single highest-value voice field
 
 ## topics
-- `in_scope` (F) array, 8 to 15
+- `in_scope` (F) array, 8 to 15: questions or subjects people search for, in searchers' words. Never the business's page or programme names
 - `out_of_scope` (F) array, 5 to 10
-- `already_covered` (F) array: existing post titles or topics
+- `already_covered` (F) array: existing post titles or topics, and the site's service, programme or information subpages
 
 ## services
 - `items` (F) array of `{name, description, price, includes}`; `price` exactly as stated, or null

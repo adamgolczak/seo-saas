@@ -5,6 +5,8 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { and, asc, eq, sql } from "drizzle-orm";
 import {
   apiCalls,
+  auditLog,
+  briefVersions,
   calendarItems,
   keywords,
   planAttempts,
@@ -14,13 +16,15 @@ import {
   sites,
 } from "@/db/schema/index.js";
 import {
-  MAX_PLAN_RUNS_PER_DAY,
   gatePlan,
+  planningStopped,
   runPlan,
   runSeeds,
   runTopUp,
+  seedResult,
   startManualRun,
 } from "@/lib/planning/runs.js";
+import { LIMITS, resetPlanLimits } from "@/lib/limits.js";
 import { addCustomerTitle } from "@/lib/planning/calendar.js";
 import { closeDb, getDb, resetDb } from "../helpers/db.js";
 import {
@@ -305,14 +309,101 @@ describe("top-up, seeds and plan runs", () => {
 
   it("caps plan runs per day", async () => {
     const { site } = await plannedSite();
-    for (let i = 0; i < MAX_PLAN_RUNS_PER_DAY; i += 1) {
+    for (let i = 0; i < LIMITS.planRunsPerDay; i += 1) {
       await db()
         .insert(planRuns)
         .values({ siteId: site.id, mode: "plan", seed: `s${i}`, status: "ok" });
     }
     await db().insert(seeds).values({ siteId: site.id, seed: "nowy", queryKey: "nowy" });
     const t = await runTopUp(site.id);
-    expect(t).toMatchObject({ started: null, reason: "capped" });
+    expect(t).toMatchObject({ started: null, reason: "capped", cap: "plan_day" });
+  });
+
+  it("an empty plan ends no_fit, doesn't count against the daily cap, and the next seed runs (D57)", async () => {
+    const { site } = await plannedSite();
+    // Today's useful runs are one short of the cap: a no_fit run must not use it up.
+    for (let i = 0; i < LIMITS.planRunsPerDay - 1; i += 1) {
+      await db()
+        .insert(planRuns)
+        .values({ siteId: site.id, mode: "plan", seed: `s${i}`, status: "ok" });
+    }
+    const res = await planOnce(site, []);
+    expect(res.status).toBe("no_fit");
+    expect((await runOf(res.runId)).status).toBe("no_fit");
+    expect(await items(site.id)).toHaveLength(0);
+    // The seed was bought: not researched again for 30 days.
+    const [seed] = await db()
+      .select()
+      .from(seeds)
+      .where(and(eq(seeds.siteId, site.id), eq(seeds.seed, (await runOf(res.runId)).seed)));
+    expect(seed.lastResearchedAt).not.toBeNull();
+
+    const next = await runTopUp(site.id, { reason: "after_no_fit" });
+    expect(next.started).toBe("plan");
+    expect((await runOf(next.runId)).seed).not.toBe((await runOf(res.runId)).seed);
+  });
+
+  it("caps no_fit runs on their own", async () => {
+    const { site } = await plannedSite();
+    for (let i = 0; i < LIMITS.emptyPlanRunsPerDay; i += 1) {
+      await db()
+        .insert(planRuns)
+        .values({ siteId: site.id, mode: "plan", seed: `e${i}`, status: "no_fit" });
+    }
+    await db().insert(seeds).values({ siteId: site.id, seed: "nowy", queryKey: "nowy" });
+    expect(await runTopUp(site.id)).toMatchObject({ started: null, cap: "empty_day" });
+    expect(await planningStopped(site.id)).toBe("empty_day");
+  });
+
+  it("tells seeds mode which seeds fitted nothing", async () => {
+    const { site } = await plannedSite();
+    const empty = await planOnce(site, []);
+    const second = await runTopUp(site.id);
+    const planner = fakePlanner((input) =>
+      input.mode === "seeds"
+        ? { seeds: [{ seed: "nowy temat", reason: "x" }] }
+        : validPlan(input, []),
+    );
+    await runPlan(second.runId, { sdk: planner.sdk, research: fakeResearch().research });
+    // Both seeds researched, nothing fresh: the next top-up asks for new
+    // seeds (yesterday's seeds run no longer counts against today's cap).
+    await db()
+      .update(planRuns)
+      .set({ createdAt: sql`now() - interval '2 days'` })
+      .where(and(eq(planRuns.siteId, site.id), eq(planRuns.mode, "seeds")));
+    const t = await runTopUp(site.id);
+    expect(t.started).toBe("seeds");
+    await runSeeds(t.runId, { sdk: planner.sdk });
+    const input = JSON.parse(planner.sent.at(-1).messages[0].content);
+    expect(input.mode).toBe("seeds");
+    const bySeed = Object.fromEntries(input.seeds_researched.map((s) => [s.seed, s.result]));
+    expect(bySeed[(await runOf(empty.runId)).seed]).toBe("no_fit");
+    expect(Object.values(bySeed)).toEqual(["no_fit", "no_fit"]);
+  });
+
+  it("admin reset: caps count only newer runs, old runs stay (D58)", async () => {
+    const { site, user } = await plannedSite();
+    for (let i = 0; i < LIMITS.planRunsPerDay; i += 1) {
+      await db()
+        .insert(planRuns)
+        .values({ siteId: site.id, mode: "plan", seed: `s${i}`, status: "ok" });
+    }
+    await db().insert(seeds).values({ siteId: site.id, seed: "nowy", queryKey: "nowy" });
+    expect(await runTopUp(site.id)).toMatchObject({ reason: "capped" });
+
+    await expect(
+      resetPlanLimits({ siteId: site.id, adminUserId: user.id, reason: " " }),
+    ).rejects.toThrow(/reason/);
+    await resetPlanLimits({ siteId: site.id, adminUserId: user.id, reason: "test po poprawkach" });
+    const t = await runTopUp(site.id);
+    expect(t.started).toBe("plan");
+    const runs = await db().select().from(planRuns).where(eq(planRuns.siteId, site.id));
+    expect(runs).toHaveLength(LIMITS.planRunsPerDay + 1);
+    const [log] = await db()
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.siteId, site.id), eq(auditLog.action, "site.plan_limits_reset")));
+    expect(log).toMatchObject({ actorUserId: user.id, data: { reason: "test po poprawkach" } });
   });
 
   it("doesn't plan without access or an approved brief", async () => {
@@ -337,6 +428,22 @@ describe("top-up, seeds and plan runs", () => {
     const { planner } = await planOnce(site, ["awaria pieca gazowego"]);
     for (const p of planner.sent) {
       expect(JSON.parse(p.messages[0].content).brief.guidelines).toBe("Nie piszemy o konkurencji.");
+    }
+  });
+
+  it("never sends the AI's guidelines draft to the planner (D57)", async () => {
+    const { site } = await plannedSite();
+    await db()
+      .update(briefVersions)
+      .set({
+        content: sql`${briefVersions.content} || '{"proposed_guidelines": "Piszemy o Biblii."}'::jsonb`,
+      })
+      .where(eq(briefVersions.id, site.activeBriefVersionId));
+    const { planner } = await planOnce(site, ["awaria pieca gazowego"]);
+    for (const p of planner.sent) {
+      const brief = JSON.parse(p.messages[0].content).brief;
+      expect(brief).not.toHaveProperty("proposed_guidelines");
+      expect(brief.guidelines).toBeNull();
     }
   });
 });
@@ -419,6 +526,16 @@ describe("manual mode (customer titles, D17)", () => {
     expect(fresh.customerTitle).toBe("Własny temat o piecach");
     const all = await items(site.id);
     expect(new Set(all.map((i) => i.scheduledPublishAt?.getTime())).size).toBe(all.length);
+  });
+});
+
+describe("seedResult", () => {
+  it("maps a seed's last run to planned / no_fit / failed", () => {
+    expect(seedResult({ status: "ok", placed: 2 })).toBe("planned");
+    expect(seedResult({ status: "ok", placed: 0 })).toBe("no_fit"); // runs from before no_fit
+    expect(seedResult({ status: "no_fit", placed: 0 })).toBe("no_fit");
+    expect(seedResult({ status: "failed_check", placed: 0 })).toBe("failed");
+    expect(seedResult({ status: null, placed: null })).toBe("failed");
   });
 });
 
