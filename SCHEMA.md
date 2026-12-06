@@ -408,6 +408,15 @@ starts belongs to the article (R4).
   'skipped') DEFERRABLE`. Customer titles that clash only get a warning (D17).
 - Indexes `(status, write_start_at)`, `(site_id, scheduled_publish_at)`
 
+### `serp_snapshots` (D64)
+- `id`, `site_id`, `query_key`, `keyword`, `location_code`, `language_code`,
+  `top jsonb` (organic top 10: position, url, domain, title; URLs resolved
+  with `resolve_goto_urls`), `paa jsonb`, `fetched_at`
+- `UNIQUE(site_id, query_key, location_code, language_code)`: one purchase
+  per query and market. The same-intent check reuses a snapshot however old;
+  the writer's research (M5) decides whether it needs a fresh one. Cost is in
+  `api_calls` (purpose `serp`, with the plan run)
+
 ### `customer_sources` (D18) [A2]
 - `id`, `calendar_item_id`, `position smallint CHECK (position BETWEEN 1 AND
   10)`, `UNIQUE(calendar_item_id, position)`

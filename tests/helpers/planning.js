@@ -74,6 +74,29 @@ export function fakeResearch(data = {}) {
   return { research, calls };
 }
 
+/**
+ * Fake SERP fetch for the D64 same-intent check. `tops` maps a keyword to
+ * its result URLs; any other keyword gets 10 URLs of its own (no overlap).
+ */
+export function fakeSerp(tops = {}) {
+  const calls = [];
+  const serp = async ({ keyword }) => {
+    calls.push(keyword);
+    const urls =
+      tops[keyword] ?? Array.from({ length: 10 }, (_, i) => `https://r${i}.pl/${slug(keyword)}`);
+    return {
+      top: urls.map((url, i) => ({
+        position: i + 1,
+        url,
+        domain: new URL(url).hostname,
+        title: url,
+      })),
+      paa: [],
+    };
+  };
+  return { serp, calls };
+}
+
 const slug = (s) =>
   s
     .toLowerCase()

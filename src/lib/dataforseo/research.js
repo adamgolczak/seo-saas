@@ -126,6 +126,9 @@ export async function keywordRows({ seed, market, limit, meta, aiVolume, placeWo
   return [...seen.values()].slice(0, limit);
 }
 
+// Live SERP with resolve_goto_urls: max turnaround 260 s per the docs.
+const SERP_TIMEOUT_MS = 280_000;
+
 /** People Also Ask questions and the organic top 10 from one SERP result. */
 export function parseSerp(result) {
   const items = result?.[0]?.items ?? [];
@@ -158,9 +161,13 @@ export async function serpForKeyword({ keyword, market, meta, opts }) {
       language_code: market.languageCode,
       depth: 10,
       device: "desktop",
+      // Google returns google.com/goto redirect links since August 2026;
+      // this makes DataForSEO follow them (no extra cost, up to +40 s, docs
+      // checked 2026-12-06). Unresolved ones stay goto links (D64).
+      resolve_goto_urls: true,
     },
     { ...meta, purpose: "serp" },
-    opts,
+    { timeoutMs: SERP_TIMEOUT_MS, ...opts },
   );
   return parseSerp(result);
 }

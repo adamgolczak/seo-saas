@@ -41,6 +41,7 @@ import { logger } from "../logger.js";
 import { clashWarnings, countFreeSlots, fillFromReserve, placeNewItems } from "./calendar.js";
 import { topicApprovalRequired } from "./schedule.js";
 import { requestTopUp } from "./topup.js";
+import { checkIntent } from "./intent.js";
 
 export { requestTopUp };
 
@@ -296,6 +297,8 @@ async function queueFor(db, siteId) {
       primaryKeyword: calendarItems.primaryKeyword,
       status: calendarItems.status,
       cluster: keywordClusters.name,
+      customerTitle: calendarItems.customerTitle,
+      job: calendarItems.job,
     })
     .from(calendarItems)
     .leftJoin(keywordClusters, eq(keywordClusters.id, calendarItems.clusterId))
@@ -307,6 +310,8 @@ async function queueFor(db, siteId) {
     primary_keyword: r.primaryKeyword,
     status: status[r.status] ?? r.status,
     cluster: r.cluster ?? null,
+    title: r.customerTitle ?? r.job?.suggested_title ?? null,
+    secondary_keywords: Array.isArray(r.job?.secondary_keywords) ? r.job.secondary_keywords : [],
   }));
 }
 
@@ -574,7 +579,7 @@ async function attemptOnce({ run, site, input, model, retry, pgbossJobId, sdk })
  * fails, attempt 2 on Sonnet with the failures appended (D6); if that fails
  * too, the run is `failed_check` and nothing reaches the calendar.
  */
-export async function runPlan(runId, { pgbossJobId, sdk, research, db = getDb() } = {}) {
+export async function runPlan(runId, { pgbossJobId, sdk, research, serp, db = getDb() } = {}) {
   const row = await loadRun(runId, db);
   if (!row || !ACTIVE_STATUSES.includes(row.run.status)) return { skipped: true };
   const { run, site } = row;
@@ -588,8 +593,17 @@ export async function runPlan(runId, { pgbossJobId, sdk, research, db = getDb() 
     .orderBy(asc(planAttempts.attemptNo));
   const models = [MODELS.planner, MODELS.plannerRetry];
   let last = previous.at(-1) ?? null;
-  let result = null;
-  for (let no = previous.length + 1; no <= models.length; no += 1) {
+  // A job retry after an accepted answer (e.g. the D64 SERP step failed)
+  // reuses it: the model is never asked or paid twice for the same run.
+  const accepted = previous.find((a) => a.checkOk);
+  let result = accepted
+    ? {
+        attempt: accepted,
+        plan: accepted.output,
+        gate: { ok: true, failures: [], warnings: accepted.checkWarnings ?? [] },
+      }
+    : null;
+  for (let no = previous.length + 1; !result && no <= models.length; no += 1) {
     const retry = last
       ? {
           previousText: last.output?.__text ?? JSON.stringify(last.output),
@@ -659,7 +673,17 @@ export async function runPlan(runId, { pgbossJobId, sdk, research, db = getDb() 
     return { status: "wrong_market" };
   }
 
-  return applyPlan({ run, site, input, ...result }, db);
+  // Same search intent as a live article, or the site already ranks (D64).
+  const clashes = await checkIntent({
+    db,
+    site,
+    market: marketFromBrief(input.brief),
+    jobs: Array.isArray(result.plan.new_items) ? result.plan.new_items : [],
+    meta: { customerId: site.customerId, siteId: site.id, planRunId: run.id, pgbossJobId },
+    exceptItemId: run.mode === "manual" ? run.calendarItemId : null,
+    serp,
+  });
+  return applyPlan({ run, site, input, ...result, clashes }, db);
 }
 
 function asInt(v) {
@@ -694,7 +718,7 @@ async function markSeedResearched(db, run) {
 }
 
 /** Store an accepted plan: clusters, keyword bank, calendar items (or the manual item's job). */
-async function applyPlan({ run, site, input, attempt, plan, gate }, db) {
+async function applyPlan({ run, site, input, attempt, plan, gate, clashes = new Map() }, db) {
   const byFold = new Map((input.keyword_data ?? []).map((k) => [fold(k.keyword), k]));
   return db.transaction(async (tx) => {
     const [locked] = await tx.select().from(sites).where(eq(sites.id, site.id)).for("update");
@@ -770,6 +794,7 @@ async function applyPlan({ run, site, input, attempt, plan, gate }, db) {
     const items = Array.isArray(plan.new_items) ? plan.new_items : [];
     let placed = [];
     const skippedDup = [];
+    const sameIntent = [];
     if (run.mode === "manual") {
       const it = items[0];
       const [item] = await tx
@@ -790,6 +815,10 @@ async function applyPlan({ run, site, input, attempt, plan, gate }, db) {
         ];
         if (plan.summary?.note)
           warnings.push({ code: "planner_note", text: String(plan.summary.note) });
+        const clash = clashes.get(fold(primary));
+        if (clash?.code === "same_intent")
+          warnings.push({ code: "same_intent", title: clash.title });
+        if (clash?.code === "covered") warnings.push({ code: "serp_covered", title: clash.url });
         await tx
           .update(calendarItems)
           .set({
@@ -831,6 +860,15 @@ async function applyPlan({ run, site, input, attempt, plan, gate }, db) {
           skippedDup.push(primary);
           continue;
         }
+        const clash = clashes.get(fold(primary));
+        if (clash) {
+          sameIntent.push(
+            clash.code === "covered"
+              ? `${primary} (site ranks: ${clash.url})`
+              : `${primary} ~ ${clash.keyword} (${clash.shared}/10)`,
+          );
+          continue;
+        }
         taken.add(key);
         values.push({
           siteId: site.id,
@@ -850,17 +888,23 @@ async function applyPlan({ run, site, input, attempt, plan, gate }, db) {
       await markSeedResearched(tx, run);
     }
 
-    // Nothing fitted the site (D57): the run doesn't count against the
-    // plan-run caps, and the top-up below tries the next seed.
-    const noFit = run.mode !== "manual" && items.length === 0;
+    // Nothing new reached the calendar (no fitting data, D57, or every job
+    // already planned or the same intent as a live article, D64): the run
+    // doesn't count against the plan-run caps; the top-up tries the next seed.
+    const noFit = run.mode !== "manual" && placed.length === 0;
     await tx
       .update(planRuns)
       .set({
         status: noFit ? "no_fit" : "ok",
         acceptedAttemptId: attempt.id,
-        error: skippedDup.length
-          ? `already planned: ${skippedDup.join(", ")}`.slice(0, 2000)
-          : null,
+        error:
+          [
+            skippedDup.length ? `already planned: ${skippedDup.join(", ")}` : null,
+            sameIntent.length ? `same intent or covered: ${sameIntent.join(", ")}` : null,
+          ]
+            .filter(Boolean)
+            .join("; ")
+            .slice(0, 2000) || null,
         finishedAt: now,
       })
       .where(eq(planRuns.id, run.id));

@@ -31,6 +31,7 @@ import {
   KEYWORDS,
   fakePlanner,
   fakeResearch,
+  fakeSerp,
   plannedSite,
   validPlan,
 } from "../helpers/planning.js";
@@ -79,7 +80,11 @@ async function runOf(id) {
 }
 
 /** top-up → seeds → top-up → plan, with the planner answering `primaries`. */
-async function planOnce(site, primaries, { research = fakeResearch().research } = {}) {
+async function planOnce(
+  site,
+  primaries,
+  { research = fakeResearch().research, serp = fakeSerp().serp } = {},
+) {
   const planner = fakePlanner((input) =>
     input.mode === "seeds" ? SEEDS_REPLY : validPlan(input, primaries),
   );
@@ -89,7 +94,7 @@ async function planOnce(site, primaries, { research = fakeResearch().research } 
     t = await runTopUp(site.id);
   }
   expect(t.started).toBe("plan");
-  const result = await runPlan(t.runId, { sdk: planner.sdk, research });
+  const result = await runPlan(t.runId, { sdk: planner.sdk, research, serp });
   return { ...result, runId: t.runId, planner };
 }
 
@@ -198,7 +203,7 @@ describe("top-up, seeds and plan runs", () => {
     planner.sdk.messages.stream = fakePlanner((input) =>
       validPlan(input, primaries.slice(0, 4)),
     ).sdk.messages.stream;
-    await runPlan(t.runId, { sdk: planner.sdk, research });
+    await runPlan(t.runId, { sdk: planner.sdk, research, serp: fakeSerp().serp });
     const cal = await items(site.id);
     const scheduled = cal.filter((i) => i.status === "scheduled");
     const reserve = cal.filter((i) => i.status === "reserve");
@@ -221,7 +226,11 @@ describe("top-up, seeds and plan runs", () => {
     let t = await runTopUp(site.id);
     await runSeeds(t.runId, { sdk: planner.sdk });
     t = await runTopUp(site.id);
-    const res = await runPlan(t.runId, { sdk: planner.sdk, research: fakeResearch().research });
+    const res = await runPlan(t.runId, {
+      sdk: planner.sdk,
+      research: fakeResearch().research,
+      serp: fakeSerp().serp,
+    });
     expect(res.status).toBe("ok");
 
     const planCalls = planner.sent.filter((p) => JSON.parse(p.messages[0].content).mode === "plan");
@@ -255,7 +264,11 @@ describe("top-up, seeds and plan runs", () => {
     let t = await runTopUp(site.id);
     await runSeeds(t.runId, { sdk: planner.sdk });
     t = await runTopUp(site.id);
-    const res = await runPlan(t.runId, { sdk: planner.sdk, research: fakeResearch().research });
+    const res = await runPlan(t.runId, {
+      sdk: planner.sdk,
+      research: fakeResearch().research,
+      serp: fakeSerp().serp,
+    });
     expect(res.status).toBe("failed_check");
     const run = await runOf(t.runId);
     expect(run.status).toBe("failed_check");
@@ -278,7 +291,11 @@ describe("top-up, seeds and plan runs", () => {
     let t = await runTopUp(site.id);
     await runSeeds(t.runId, { sdk: planner.sdk });
     t = await runTopUp(site.id);
-    const res = await runPlan(t.runId, { sdk: planner.sdk, research: fakeResearch().research });
+    const res = await runPlan(t.runId, {
+      sdk: planner.sdk,
+      research: fakeResearch().research,
+      serp: fakeSerp().serp,
+    });
     expect(res.status).toBe("ok");
   });
 
@@ -300,8 +317,10 @@ describe("top-up, seeds and plan runs", () => {
         }),
       },
     };
-    await expect(runPlan(t.runId, { sdk: broken, research })).rejects.toThrow(/overloaded/);
-    await runPlan(t.runId, { sdk: planner.sdk, research });
+    await expect(
+      runPlan(t.runId, { sdk: broken, research, serp: fakeSerp().serp }),
+    ).rejects.toThrow(/overloaded/);
+    await runPlan(t.runId, { sdk: planner.sdk, research, serp: fakeSerp().serp });
     expect(calls).toHaveLength(1);
     expect((await runOf(t.runId)).status).toBe("ok");
   });
@@ -320,11 +339,121 @@ describe("top-up, seeds and plan runs", () => {
     });
     const t = await runTopUp(site.id);
     expect(t.started).toBe("plan");
-    await runPlan(t.runId, { sdk: planner.sdk, research: fakeResearch().research });
+    await runPlan(t.runId, {
+      sdk: planner.sdk,
+      research: fakeResearch().research,
+      serp: fakeSerp().serp,
+    });
     expect((await items(site.id)).map((i) => i.primaryKeyword).sort()).toEqual([
       "awaria pieca gazowego",
       "przegląd pieca gazowego",
     ]);
+  });
+
+  it("drops a topic with the same Google results as a live article; buys each SERP once (D64)", async () => {
+    const { site } = await plannedSite();
+    const urls = (tag) => Array.from({ length: 10 }, (_, i) => `https://www.${tag}${i}.pl/strona/`);
+    await planOnce(site, ["przegląd pieca gazowego"], {
+      serp: fakeSerp({ "przegląd pieca gazowego": urls("a") }).serp,
+    });
+    await db()
+      .update(planRuns)
+      .set({ createdAt: sql`now() - interval '2 days'` });
+    const planner = fakePlanner((input) => {
+      expect(input.queue[0]).toMatchObject({
+        primary_keyword: "przegląd pieca gazowego",
+        title: expect.any(String),
+        secondary_keywords: expect.any(Array),
+      });
+      return validPlan(input, ["awaria pieca gazowego", "wymiana pieca gazowego koszt"]);
+    });
+    // 4 of 10 shared (www and trailing slash don't matter): same intent.
+    const awaria = [
+      ...urls("a")
+        .slice(0, 4)
+        .map((u) => u.replace("www.", "")),
+      ...urls("b").slice(4),
+    ];
+    const { serp, calls } = fakeSerp({ "awaria pieca gazowego": awaria });
+    const t = await runTopUp(site.id);
+    const res = await runPlan(t.runId, {
+      sdk: planner.sdk,
+      research: fakeResearch().research,
+      serp,
+    });
+    expect(res.status).toBe("ok");
+    expect((await items(site.id)).map((i) => i.primaryKeyword).sort()).toEqual([
+      "przegląd pieca gazowego",
+      "wymiana pieca gazowego koszt",
+    ]);
+    expect((await runOf(t.runId)).error).toContain(
+      "same intent or covered: awaria pieca gazowego ~ przegląd pieca gazowego (4/10)",
+    );
+    expect(calls.sort()).toEqual(["awaria pieca gazowego", "wymiana pieca gazowego koszt"]);
+  });
+
+  it("a topic the site already ranks for is dropped; a run with nothing new is no_fit (D64)", async () => {
+    const { site } = await plannedSite();
+    const own = [
+      `${site.url}/przeglad-pieca`,
+      ...Array.from({ length: 9 }, (_, i) => `https://x${i}.pl/`),
+    ];
+    const res = await planOnce(site, ["przegląd pieca gazowego"], {
+      serp: fakeSerp({ "przegląd pieca gazowego": own }).serp,
+    });
+    expect(res.status).toBe("no_fit");
+    expect(await items(site.id)).toHaveLength(0);
+    expect((await runOf(res.runId)).error).toContain("site ranks");
+  });
+
+  it("an own title with the same intent is kept with a warning (D17, D64)", async () => {
+    const { site, user } = await plannedSite();
+    const urls = Array.from({ length: 10 }, (_, i) => `https://s${i}.pl/a`);
+    await planOnce(site, ["przegląd pieca gazowego"], {
+      serp: fakeSerp({ "przegląd pieca gazowego": urls }).serp,
+    });
+    const item = await addCustomerTitle({
+      siteId: site.id,
+      userId: user.id,
+      title: "Jak często serwisować piec?",
+    });
+    const run = await startManualRun({ siteId: site.id, itemId: item.id, userId: user.id });
+    const planner = fakePlanner((input) =>
+      validPlan(input, ["jak często serwis pieca"], { title: input.manual.title }),
+    );
+    const res = await runPlan(run.id, {
+      sdk: planner.sdk,
+      research: fakeResearch().research,
+      serp: fakeSerp({ "jak często serwis pieca": urls }).serp,
+    });
+    expect(res.status).toBe("ok");
+    const [fresh] = await db().select().from(calendarItems).where(eq(calendarItems.id, item.id));
+    expect(fresh.job).not.toBeNull();
+    expect(fresh.warnings.map((w) => w.code)).toContain("same_intent");
+  });
+
+  it("a job retry after an accepted answer doesn't ask the model again", async () => {
+    const { site } = await plannedSite();
+    const planner = fakePlanner((input) =>
+      input.mode === "seeds" ? SEEDS_REPLY : validPlan(input, ["przegląd pieca gazowego"]),
+    );
+    let t = await runTopUp(site.id);
+    await runSeeds(t.runId, { sdk: planner.sdk });
+    t = await runTopUp(site.id);
+    const down = async () => {
+      throw new Error("DataForSEO down");
+    };
+    await expect(
+      runPlan(t.runId, { sdk: planner.sdk, research: fakeResearch().research, serp: down }),
+    ).rejects.toThrow("DataForSEO down");
+    const sentBefore = planner.sent.length;
+    const res = await runPlan(t.runId, {
+      sdk: planner.sdk,
+      research: fakeResearch().research,
+      serp: fakeSerp().serp,
+    });
+    expect(res.status).toBe("ok");
+    expect(planner.sent.length).toBe(sentBefore);
   });
 
   it("caps plan runs per day", async () => {
@@ -384,7 +513,11 @@ describe("top-up, seeds and plan runs", () => {
         ? { seeds: [{ seed: "nowy temat", reason: "x" }] }
         : validPlan(input, []),
     );
-    await runPlan(second.runId, { sdk: planner.sdk, research: fakeResearch().research });
+    await runPlan(second.runId, {
+      sdk: planner.sdk,
+      research: fakeResearch().research,
+      serp: fakeSerp().serp,
+    });
     // Both seeds researched, nothing fresh: the next top-up asks for new
     // seeds (yesterday's seeds run no longer counts against today's cap).
     await db()
@@ -502,7 +635,7 @@ describe("manual mode (customer titles, D17)", () => {
       });
     });
     const { research, calls } = fakeResearch();
-    const res = await runPlan(run.id, { sdk: planner.sdk, research });
+    const res = await runPlan(run.id, { sdk: planner.sdk, research, serp: fakeSerp().serp });
     expect(res.status).toBe("ok");
     expect(calls[0].limit).toBe(50); // smaller lookup for own titles (D51)
     expect(planner.sent).toHaveLength(1); // clash is a warning, not a retry
@@ -526,7 +659,11 @@ describe("manual mode (customer titles, D17)", () => {
     });
     const run = await startManualRun({ siteId: site.id, itemId: item.id, userId: user.id });
     const planner = fakePlanner(() => "nie JSON");
-    const res = await runPlan(run.id, { sdk: planner.sdk, research: fakeResearch().research });
+    const res = await runPlan(run.id, {
+      sdk: planner.sdk,
+      research: fakeResearch().research,
+      serp: fakeSerp().serp,
+    });
     expect(res.status).toBe("failed_check");
     const [fresh] = await db().select().from(calendarItems).where(eq(calendarItems.id, item.id));
     expect(fresh.job).toBeNull();

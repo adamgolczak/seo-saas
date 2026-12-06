@@ -291,3 +291,32 @@ export const customerSources = pgTable(
     ),
   ],
 );
+
+// Google top 10 per query, bought once per site and market (D64): the
+// same-intent check compares them, and the writer's research reuses them.
+export const serpSnapshots = pgTable(
+  "serp_snapshots",
+  {
+    id: id(),
+    siteId: uuid("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "restrict" }),
+    queryKey: text("query_key").notNull(),
+    keyword: text("keyword").notNull(),
+    locationCode: integer("location_code").notNull(),
+    languageCode: text("language_code").notNull(),
+    top: jsonb("top").notNull(),
+    paa: jsonb("paa")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    fetchedAt: tstz("fetched_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("serp_snapshots_site_query_market_unique").on(
+      t.siteId,
+      t.queryKey,
+      t.locationCode,
+      t.languageCode,
+    ),
+  ],
+);

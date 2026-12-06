@@ -64,6 +64,13 @@
       "when": 1796516439015,
       "tag": "0008_limits_no_fit",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796521285663,
+      "tag": "0009_serp_snapshots",
+      "breakpoints": true
     }
   ]
 }

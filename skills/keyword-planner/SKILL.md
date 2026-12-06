@@ -72,7 +72,7 @@ Input from the app:
 - `paa_questions`: People Also Ask and related questions from the SERP
 - `serp_top`: `[{position, url, domain, title}]` for the seed
 - `keyword_bank`: keywords already researched for this site (`[{keyword}]`)
-- `queue`: planned, written and published articles (`[{id, primary_keyword, status, cluster}]`)
+- `queue`: planned, written and published articles (`[{id, primary_keyword, status, cluster, title, secondary_keywords}]`)
 - `site_pages`: `[{url, title}]` from the site's sitemap or plugin sync
 - `settings`: `{max_new_items, min_volume, max_kd}` (defaults 4, 20, 35)
 
@@ -133,6 +133,15 @@ their volumes together.
   (cannibalisation).
 - If an existing page in `site_pages` already targets the keyword (title or
   slug clearly matches), set `covered_by` to its URL and priority 3.
+- One search intent, one article. Two keywords belong in one article when
+  the same Google results would answer both ("jak się modlić przed snem"
+  and "jak się modlić wieczorem"): the smaller becomes a secondary of the
+  bigger, never its own job. Different intents get separate articles that
+  link to each other ("jak zacząć się modlić" and "dlaczego Bóg nie
+  odpowiada na modlitwy"). Check every new job against each `queue` item's
+  `title` and `secondary_keywords` too: a topic an existing article already
+  covers is not new. After your answer the app compares Google results and
+  drops jobs that match a live article.
 
 ### 4. Tag intent and role
 
@@ -183,6 +192,24 @@ keyword (natural inflection is fine), an ASCII slug, and a
 1,800 for a guide, up to 2,500 for a pillar).
 
 Prefer to schedule a cluster's pillar first, then its supporting articles.
+
+**Titles.** A title promises the answer to the searcher's real problem, not
+a definition. Ask what the person typing the query wants to happen; write
+that.
+
+- Primary keyword (natural inflection) near the start; under 60 characters
+  where possible.
+- A concrete angle: a problem solved, an outcome, a number ("Jak się modlić,
+  żeby Bóg wysłuchał? 5 wskazówek z Biblii").
+- No formula titles: "Czym jest X?" alone, "X: prosty przewodnik",
+  "prostymi słowami", "wszystko, co musisz wiedzieć". A definition query
+  keeps its words but gets a reason to click ("Czym jest łaska Boża i
+  dlaczego nie da się jej zarobić?").
+- Vary the shape across this run's jobs and the `queue` titles.
+
+**Primaries.** When the data holds a more specific question with its own
+problem ("jak się modlić, by Bóg wysłuchał"), make it its own primary instead
+of a secondary of the broad term, if its intent differs.
 
 ## Honesty rules
 

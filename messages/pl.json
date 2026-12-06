@@ -676,7 +676,9 @@
       "clash_post": "Na stronie jest już podobny wpis: „{title}”.",
       "plan_failed": "Nie udało się przygotować tego tematu. Kliknij „Przygotuj ponownie” albo zmień frazę.",
       "gate": "Uwaga: {text}",
-      "planner_note": "Uwaga planisty: {text}"
+      "planner_note": "Uwaga planisty: {text}",
+      "same_intent": "Google pokazuje na tę frazę prawie te same wyniki co dla tematu „{title}”. Dwa takie artykuły będą ze sobą konkurować.",
+      "serp_covered": "Twoja strona jest już w pierwszej dziesiątce Google na tę frazę: {title}"
     },
     "edit": {
       "title": "Tytuł",
