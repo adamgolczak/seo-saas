@@ -659,8 +659,9 @@ Test findings (M4):
   M4 fix test steps (2026-12-06). Costs: brief refresh about $0.01 (Haiku),
   planning about $0.03 per seed, at most about $0.20 a day for this site.
 
-  - [ ] 1. Restart `npm run worker` and `npm run dev` (new prompts are read
-        at worker start; migration 0008 is already applied locally).
+  - [x] 1. Restart `npm run worker` and `npm run dev` (new prompts are read
+        at worker start; migration 0008 is already applied locally). Done by
+        the agent 2026-12-06; logs in `storage/logs/`.
   - [ ] 2. lifehousepoznan.pl → "Profil firmy" → "Odczytaj stronę
         ponownie". When it finishes: "Tematy, o których możemy pisać" lists
         faith / Bible questions (at most 2 with Poznań), the ministries are
