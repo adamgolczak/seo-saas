@@ -673,6 +673,23 @@ Test findings (M4):
     For you: re-add your line about the Catholic church to the guidelines,
     then approve.
 
+  - 2026-12-06 planning result on lifehousepoznan.pl: 5 topics, 4 from the
+    seed "jak się modlić" back to back (12-10 → 12-22), then the daily cap.
+    Fixed in code (D61, no AI cost). Your review of the topics: "Jak modlić
+    się do Ducha Świętego?" doesn't fit (search intent is mostly Catholic
+    novenas / litanies; NT pattern is prayer to the Father, through Jesus, in
+    the Spirit): you reject it. Open, not built:
+    - "jak się modlić" + "jak się modlić wieczorem" are near-duplicates
+      (cannibalisation); `checkPlan` doesn't catch it. Ask before changing
+      the planner prompt or the gate.
+    - Bank has "jak modlić się za wstawiennictwem" (Catholic sense:
+      intercession of saints) as `support`. Suggested fix: a line in the
+      site's guidelines ("Modlimy się do Ojca przez Jezusa w Duchu Świętym.
+      Nie piszemy o modlitwach do świętych, za wstawiennictwem świętych,
+      nowennach ani litaniach."). Writer must not use it.
+    - Seasonal topics (Christmas on 12-24): the planner doesn't know the
+      calendar. Idea for later.
+
   M4 fix test steps (2026-12-06). Costs: brief refresh about $0.01 (Haiku),
   planning about $0.03 per seed, at most about $0.20 a day for this site.
 
@@ -852,3 +869,4 @@ All decided 2026-12-01.
 | D58 | Planning limits for admins | No reset exists today (caps count `plan_runs` in a rolling 24 h / 30 days window). Now, with the M4 fixes: admin-only "Resetuj limit" per site (logged who / when / why, counting restarts from it, history and costs kept) and all limits in one file. M7: admin "Limity" view with usage and when each cap frees up. Customers never see the numbers, only a friendly message (decided 2026-12-06) |
 | D59 | Keyword data source for a seed | `keyword_suggestions/live` (searches containing the seed phrase) first; when it returns under 10 rows, `keyword_ideas/live` too, keeping only rows that share a topic word with the seed (the brief's city doesn't count). Same price per call ($0.012 + $0.00012/row, docs checked 2026-12-06); usually ~$0.026 per seed, up to ~$0.05 with the fallback (decided 2026-12-06) |
 | D60 | Publish time | The customer picks the hour (D9); the post goes out at that hour plus a random 0–30 minutes, never earlier (the approval window ends at the hour). Said under "Dni i godzina publikacji", e.g. "Artykuły ukazują się między 9:00 a 9:30, o losowej minucie, żeby wyglądały naturalnie". No date backdating: WordPress gets the real publish time. Google doesn't penalise a fixed hour; this is cosmetic (decided 2026-12-06) |
+| D61 | Spreading topics in the calendar | At most 2 dated planner topics from one seed (one plan run) at a time, never two of them on neighbouring dates; the rest waits in reserve. A dated topic keeps its date when the rules allow; a slot nothing fits stays free and the next planning (another seed) fills it. Customer titles and topics the customer moved or edited are never moved, but planner ones still count. `LIMITS.topicsPerSeed`, `spreadTopics()` in `schedule.js`, applied in `fillFromReserve()` (decided 2026-12-06 after lifehouse got 4 prayer topics in a row) |

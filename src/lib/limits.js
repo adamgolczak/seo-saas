@@ -21,6 +21,10 @@ export const LIMITS = Object.freeze({
   seedsRunsPerDay: 1,
   // Customer's own titles (manual planner runs), per site.
   ownTitlesPerDay: 10,
+  // Planner topics from one seed (one plan run) dated in the calendar at
+  // once; never two of them on neighbouring dates (D61). The rest waits in
+  // reserve.
+  topicsPerSeed: 2,
 });
 
 // The starter plan as seeded in drizzle/0001 (D8, D16, D27). Only a fallback

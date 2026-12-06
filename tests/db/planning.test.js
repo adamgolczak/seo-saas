@@ -184,8 +184,9 @@ describe("top-up, seeds and plan runs", () => {
     const scheduled = cal.filter((i) => i.status === "scheduled");
     const reserve = cal.filter((i) => i.status === "reserve");
     expect(scheduled.length + reserve.length).toBe(4);
-    expect(scheduled.length).toBeGreaterThanOrEqual(3); // 5 weeks of Wednesdays minus lead time
-    expect(scheduled.length).toBeLessThanOrEqual(5);
+    // One seed: 2 dated (D61), the rest waits in reserve for another seed's topics.
+    expect(scheduled.length).toBe(2);
+    expect(reserve.length).toBe(2);
   });
 
   it("retries once on Sonnet with the gate's failures, then accepts", async () => {

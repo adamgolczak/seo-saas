@@ -3,7 +3,7 @@
 // settings, and the lock once writing has started.
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { asc, eq, sql } from "drizzle-orm";
-import { calendarItems, sites } from "@/db/schema/index.js";
+import { calendarItems, planRuns, sites } from "@/db/schema/index.js";
 import {
   CalendarError,
   addCustomerTitle,
@@ -27,7 +27,7 @@ afterAll(closeDb);
 const db = () => getDb();
 
 /** Planner items placed directly (no AI): `n` topics, first ones get slots. */
-async function seedItems(site, names, { topicApproval = "not_required" } = {}) {
+async function seedItems(site, names, { topicApproval = "not_required", planRunId = null } = {}) {
   return db().transaction(async (tx) => {
     const [locked] = await tx.select().from(sites).where(eq(sites.id, site.id)).for("update");
     return placeNewItems(
@@ -42,6 +42,7 @@ async function seedItems(site, names, { topicApproval = "not_required" } = {}) {
         job: { suggested_title: `${name} – tytuł`, primary_keyword: name },
         plannerJob: { suggested_title: `${name} – tytuł` },
         topicApproval,
+        planRunId,
       })),
     );
   });
@@ -62,6 +63,51 @@ async function expectCode(promise, code) {
 }
 
 describe("calendar actions", () => {
+  it("one seed's topics are spread: at most 2 dated, never back to back (D61)", async () => {
+    const { site, user } = await plannedSite();
+    const run = async (seed) =>
+      (
+        await db()
+          .insert(planRuns)
+          .values({ siteId: site.id, mode: "plan", seed, status: "ok" })
+          .returning()
+      )[0].id;
+    const a = await run("jak się modlić");
+    await seedItems(site, ["modlitwa", "modlitwa wieczorem", "wstawiennicza", "duch"], {
+      planRunId: a,
+    });
+    let rows = await all(site.id);
+    const dated = rows.filter((r) => r.status === "scheduled");
+    expect(dated.map((r) => r.primaryKeyword)).toEqual(["modlitwa", "modlitwa wieczorem"]);
+    const slots = upcomingSlots(scheduleOf(site), { count: 3 });
+    expect(dated.map((r) => r.scheduledPublishAt)).toEqual([
+      slots[0].publishAt,
+      slots[2].publishAt,
+    ]);
+
+    // A second seed fills the gaps; seed A's dated topics keep their dates.
+    const b = await run("czym jest łaska");
+    await seedItems(site, ["łaska", "łaska co to znaczy"], { planRunId: b });
+    rows = await all(site.id);
+    expect(rows.filter((r) => r.status === "scheduled").map((r) => r.primaryKeyword)).toEqual([
+      "modlitwa",
+      "łaska",
+      "modlitwa wieczorem",
+      "łaska co to znaczy",
+    ]);
+
+    // Swapping a seed-A topic lets the next one from reserve in.
+    await removeItem({
+      siteId: site.id,
+      itemId: byName(rows, "modlitwa wieczorem").id,
+      kind: "swap",
+      userId: user.id,
+    });
+    rows = await all(site.id);
+    const order = rows.filter((r) => r.status === "scheduled").map((r) => r.primaryKeyword);
+    expect(order).toEqual(["modlitwa", "łaska", "wstawiennicza", "łaska co to znaczy"]);
+  });
+
   it("moves an item: the two neighbours swap dates", async () => {
     const { site, user } = await plannedSite();
     await seedItems(site, ["alfa", "beta", "gamma"]);

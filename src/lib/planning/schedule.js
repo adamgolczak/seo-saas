@@ -156,3 +156,55 @@ export function editable(item, now = new Date()) {
   if (!item.writeStartAt) return true;
   return new Date(item.writeStartAt).getTime() > now.getTime() + LEAD_MARGIN_MS;
 }
+
+/**
+ * Spread planner topics over the slots (D61): at most `maxPerGroup` dated
+ * topics per group (a group = one plan run, i.e. one seed) and never two of
+ * a group on neighbouring slots. Pure: no dates are computed here.
+ *
+ *   slots       ordered by time: { at (ms), fixed, group }. A fixed slot
+ *               holds an item that doesn't move (customer title, item the
+ *               customer moved or edited, writing started); its `group`
+ *               counts for the rules (null = no rule).
+ *   candidates  items that may move, in priority order: dated ones by date
+ *               ({ id, group, at }), then reserve ({ id, group, at: null }).
+ *               group null = no rule (customer titles waiting in reserve).
+ *   fillUntil   free slots after this (ms) are never filled.
+ *
+ * A dated candidate keeps its slot when the rules allow (so dates the
+ * customer has seen don't jump around); the rest, displaced first and then
+ * reserve, fill free slots in order. A slot no candidate fits stays free:
+ * the next planning brings a topic from another seed.
+ * Returns Map(id -> at) of the candidates that get a slot; others go to reserve.
+ */
+export function spreadTopics(slots, candidates, { maxPerGroup, fillUntil = Infinity }) {
+  const owner = slots.map((s) => (s.fixed ? { group: s.group ?? null } : null));
+  const index = new Map(slots.map((s, i) => [s.at, i]));
+  const count = new Map();
+  const add = (g) => g && count.set(g, (count.get(g) ?? 0) + 1);
+  for (const s of slots) if (s.fixed) add(s.group);
+  const fits = (g, i) =>
+    !g ||
+    ((count.get(g) ?? 0) < maxPerGroup && owner[i - 1]?.group !== g && owner[i + 1]?.group !== g);
+
+  const out = new Map();
+  const pool = [];
+  for (const c of candidates) {
+    const i = c.at == null ? undefined : index.get(c.at);
+    if (i !== undefined && !owner[i] && fits(c.group, i)) {
+      owner[i] = { group: c.group ?? null };
+      add(c.group);
+      out.set(c.id, c.at);
+    } else pool.push(c);
+  }
+  for (let i = 0; i < slots.length && pool.length; i += 1) {
+    if (owner[i] || slots[i].at > fillUntil) continue;
+    const k = pool.findIndex((c) => fits(c.group, i));
+    if (k < 0) continue;
+    const [c] = pool.splice(k, 1);
+    owner[i] = { group: c.group ?? null };
+    add(c.group);
+    out.set(c.id, slots[i].at);
+  }
+  return out;
+}

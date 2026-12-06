@@ -21,12 +21,15 @@ import {
 } from "../../db/schema/index.js";
 import { queryKey } from "../gates.js";
 import {
+  HORIZON_DAYS,
   editable,
   freeSlots,
   nextFreeSlots,
   scheduleOf,
   slotOnDate,
+  spreadTopics,
   topicApprovalRequired,
+  upcomingSlots,
 } from "./schedule.js";
 import { LIMITS, lastLimitReset } from "../limits.js";
 
@@ -82,31 +85,80 @@ async function takenSlots(tx, siteId) {
 }
 
 /**
- * Give free slots inside the horizon to reserve topics, oldest first (the
- * planner's order). Returns the number of items scheduled.
+ * Give free slots inside the horizon to reserve topics and spread planner
+ * topics by seed (D61, `spreadTopics`): at most LIMITS.topicsPerSeed dated
+ * topics from one plan run, never two on neighbouring dates. Moves only
+ * planner topics the customer hasn't moved or edited and whose writing
+ * hasn't started, plus anything in reserve; a dated topic keeps its date
+ * when the rules allow. Returns the number of reserve items scheduled.
  */
 export async function fillFromReserve(tx, site, now = new Date()) {
-  const schedule = scheduleOf(site);
-  const free = freeSlots(schedule, await takenSlots(tx, site.id), { now });
-  if (!free.length) return 0;
-  const reserve = await tx
-    .select({ id: calendarItems.id })
+  const rows = await tx
+    .select()
     .from(calendarItems)
-    .where(and(eq(calendarItems.siteId, site.id), eq(calendarItems.status, "reserve")))
+    .where(
+      and(
+        eq(calendarItems.siteId, site.id),
+        inArray(calendarItems.status, ["scheduled", "handed_off", "reserve"]),
+      ),
+    )
     .orderBy(asc(calendarItems.id))
-    .limit(free.length);
-  for (let i = 0; i < reserve.length; i += 1) {
+    .for("update");
+  const movable = (r) =>
+    r.status === "reserve" ||
+    (r.status === "scheduled" && r.origin === "planner" && !r.customerEditedAt && editable(r, now));
+  const groupOf = (r) => (r.origin === "planner" ? (r.planRunId ?? null) : null);
+  const ms = (r) => r.scheduledPublishAt.getTime();
+
+  const dated = rows
+    .filter((r) => movable(r) && r.status === "scheduled")
+    .sort((a, b) => ms(a) - ms(b));
+  const reserve = rows.filter((r) => r.status === "reserve");
+  const horizonEnd = now.getTime() + HORIZON_DAYS * 24 * 60 * 60 * 1000;
+  const until = Math.max(horizonEnd, ...dated.map(ms));
+  const fixed = rows.filter(
+    (r) => !movable(r) && r.scheduledPublishAt && ms(r) >= now.getTime() && ms(r) <= until,
+  );
+  const fixedAt = new Set(fixed.map(ms));
+  const usable = upcomingSlots(scheduleOf(site), { now, until: new Date(until) }).filter(
+    (s) => !fixedAt.has(s.publishAt.getTime()),
+  );
+  const writeStart = new Map(usable.map((s) => [s.publishAt.getTime(), s.writeStartAt]));
+  const slots = [
+    ...fixed.map((r) => ({ at: ms(r), fixed: true, group: groupOf(r) })),
+    ...usable.map((s) => ({ at: s.publishAt.getTime(), fixed: false })),
+  ].sort((a, b) => a.at - b.at);
+
+  const placed = spreadTopics(
+    slots,
+    [
+      ...dated.map((r) => ({ id: r.id, group: groupOf(r), at: ms(r) })),
+      ...reserve.map((r) => ({ id: r.id, group: groupOf(r), at: null })),
+    ],
+    { maxPerGroup: LIMITS.topicsPerSeed, fillUntil: horizonEnd },
+  );
+
+  let filled = 0;
+  for (const r of [...dated, ...reserve]) {
+    const at = placed.get(r.id);
+    if (at != null && r.status === "scheduled" && ms(r) === at) continue;
+    if (at == null && r.status === "reserve") continue;
+    if (at != null && r.status === "reserve") filled += 1;
     await tx
       .update(calendarItems)
-      .set({
-        status: "scheduled",
-        scheduledPublishAt: free[i].publishAt,
-        writeStartAt: free[i].writeStartAt,
-        updatedAt: new Date(),
-      })
-      .where(eq(calendarItems.id, reserve[i].id));
+      .set(
+        at != null
+          ? {
+              status: "scheduled",
+              scheduledPublishAt: new Date(at),
+              writeStartAt: writeStart.get(at),
+              updatedAt: now,
+            }
+          : { status: "reserve", scheduledPublishAt: null, writeStartAt: null, updatedAt: now },
+      )
+      .where(eq(calendarItems.id, r.id));
   }
-  return reserve.length;
+  return filled;
 }
 
 /** Number of free slots inside the horizon (what top-up tries to fill). */
@@ -115,30 +167,32 @@ export async function countFreeSlots(tx, site, now = new Date()) {
 }
 
 /**
- * Place new planner jobs: free slots in the horizon first, the rest into
- * reserve. `items` are insert values without dates. Returns the rows.
+ * Place new planner jobs: they go into reserve, then `fillFromReserve`
+ * dates them on free slots in the horizon under the D61 spread rules. The
+ * rest stays in reserve. `items` are insert values without dates. Returns
+ * the rows as placed.
  */
 export async function placeNewItems(tx, site, items, now = new Date()) {
-  const schedule = scheduleOf(site);
-  const free = freeSlots(schedule, await takenSlots(tx, site.id), { now });
-  const out = [];
-  for (let i = 0; i < items.length; i += 1) {
-    const slot = free[i];
+  const ids = [];
+  for (const item of items) {
     const [row] = await tx
       .insert(calendarItems)
-      .values({
-        ...items[i],
-        status: slot ? "scheduled" : "reserve",
-        scheduledPublishAt: slot?.publishAt ?? null,
-        writeStartAt: slot?.writeStartAt ?? null,
-      })
+      .values({ ...item, status: "reserve", scheduledPublishAt: null, writeStartAt: null })
       .returning();
     // The writer gets the app's id as job.id (SCHEMA.md `calendar_items`).
-    const job = row.job ? { ...row.job, id: row.id } : null;
-    if (job) await tx.update(calendarItems).set({ job }).where(eq(calendarItems.id, row.id));
-    out.push({ ...row, job });
+    if (row.job) {
+      await tx
+        .update(calendarItems)
+        .set({ job: { ...row.job, id: row.id } })
+        .where(eq(calendarItems.id, row.id));
+    }
+    ids.push(row.id);
   }
-  return out;
+  if (!ids.length) return [];
+  await fillFromReserve(tx, site, now);
+  const rows = await tx.select().from(calendarItems).where(inArray(calendarItems.id, ids));
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return ids.map((id) => byId.get(id));
 }
 
 // ---------------------------------------------------------------------------

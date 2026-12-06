@@ -6,6 +6,7 @@ import {
   isoWeekday,
   scheduleOf,
   slotOnDate,
+  spreadTopics,
   upcomingSlots,
   zonedTime,
 } from "@/lib/planning/schedule.js";
@@ -96,5 +97,84 @@ describe("slots", () => {
       editable({ status: "handed_off", writeStartAt: new Date("2027-02-01T00:00:00Z") }, now),
     ).toBe(false);
     expect(editable({ status: "reserve", writeStartAt: null }, now)).toBe(true);
+  });
+});
+
+describe("spreadTopics (D61)", () => {
+  const free = (n) => Array.from({ length: n }, (_, i) => ({ at: i, fixed: false }));
+  const order = (slots, placed) =>
+    slots.map((s) => [...placed].find(([, at]) => at === s.at)?.[0] ?? (s.fixed ? "#" : "-"));
+
+  it("one seed's topics: at most 2 dated, never on neighbouring slots", () => {
+    const slots = free(6);
+    const placed = spreadTopics(
+      slots,
+      ["a1", "a2", "a3", "a4"].map((id) => ({ id, group: "A", at: null })),
+      { maxPerGroup: 2 },
+    );
+    expect(order(slots, placed)).toEqual(["a1", "-", "a2", "-", "-", "-"]);
+  });
+
+  it("interleaves seeds and keeps the planner's order where it can", () => {
+    const slots = free(5);
+    const placed = spreadTopics(
+      slots,
+      [
+        ...["a1", "a2", "a3"].map((id) => ({ id, group: "A", at: null })),
+        ...["b1", "b2"].map((id) => ({ id, group: "B", at: null })),
+        { id: "own", group: null, at: null },
+      ],
+      { maxPerGroup: 2 },
+    );
+    expect(order(slots, placed)).toEqual(["a1", "b1", "a2", "b2", "own"]);
+  });
+
+  it("a dated topic keeps its slot when the rules allow; offenders are displaced", () => {
+    const slots = free(5);
+    const placed = spreadTopics(
+      slots,
+      [
+        { id: "a1", group: "A", at: 0 },
+        { id: "a2", group: "A", at: 1 },
+        { id: "a3", group: "A", at: 2 },
+        { id: "b1", group: "B", at: 4 },
+        { id: "c1", group: "C", at: null },
+      ],
+      { maxPerGroup: 2 },
+    );
+    expect(order(slots, placed)).toEqual(["a1", "c1", "a3", "-", "b1"]);
+    expect(placed.has("a2")).toBe(false);
+  });
+
+  it("fixed items count for the rules; customer items (no group) don't", () => {
+    const slots = [
+      { at: 0, fixed: true, group: "A" },
+      { at: 1, fixed: false },
+      { at: 2, fixed: true, group: null },
+      { at: 3, fixed: false },
+      { at: 4, fixed: false },
+    ];
+    const placed = spreadTopics(
+      slots,
+      ["a1", "a2"].map((id) => ({ id, group: "A", at: null })),
+      { maxPerGroup: 2 },
+    );
+    expect(order(slots, placed)).toEqual(["#", "-", "#", "a1", "-"]);
+  });
+
+  it("never fills slots after fillUntil", () => {
+    const slots = free(3);
+    const placed = spreadTopics(
+      slots,
+      [
+        { id: "x", group: null, at: null },
+        { id: "y", group: null, at: null },
+      ],
+      {
+        maxPerGroup: 2,
+        fillUntil: 0,
+      },
+    );
+    expect([...placed]).toEqual([["x", 0]]);
   });
 });
