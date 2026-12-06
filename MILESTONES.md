@@ -745,6 +745,8 @@ and Pixabay docs check.
 - [ ] Edits made in WordPress are imported as the latest version before the
       app editor opens; never overwrite them silently (D23)
 - [ ] Auto-publish after the approval window; manual-only sites never auto-publish
+- [ ] Publish at the chosen hour + random 0–30 min, never earlier, and say so
+      under "Dni i godzina publikacji" (D60)
 - [ ] Sitemap / indexing check after publishing
 - [ ] Tests: lint gate integration
 - [ ] Suggest a fresh-session review (`/clear`, Opus 5.5): article state machine (approval window,
@@ -849,3 +851,4 @@ All decided 2026-12-01.
 | D57 | AI-proposed guidelines | Amends D46: the brief builder may propose `guidelines` (e.g. church: "piszemy głównie o Biblii i wierze, nie powielamy podstron, linkujemy do nich"). Shown as a draft on the brief screen; planner and writer use it only after the customer accepts or edits it. Accepted text is customer-sourced (decided 2026-12-06) |
 | D58 | Planning limits for admins | No reset exists today (caps count `plan_runs` in a rolling 24 h / 30 days window). Now, with the M4 fixes: admin-only "Resetuj limit" per site (logged who / when / why, counting restarts from it, history and costs kept) and all limits in one file. M7: admin "Limity" view with usage and when each cap frees up. Customers never see the numbers, only a friendly message (decided 2026-12-06) |
 | D59 | Keyword data source for a seed | `keyword_suggestions/live` (searches containing the seed phrase) first; when it returns under 10 rows, `keyword_ideas/live` too, keeping only rows that share a topic word with the seed (the brief's city doesn't count). Same price per call ($0.012 + $0.00012/row, docs checked 2026-12-06); usually ~$0.026 per seed, up to ~$0.05 with the fallback (decided 2026-12-06) |
+| D60 | Publish time | The customer picks the hour (D9); the post goes out at that hour plus a random 0–30 minutes, never earlier (the approval window ends at the hour). Said under "Dni i godzina publikacji", e.g. "Artykuły ukazują się między 9:00 a 9:30, o losowej minucie, żeby wyglądały naturalnie". No date backdating: WordPress gets the real publish time. Google doesn't penalise a fixed hour; this is cosmetic (decided 2026-12-06) |
