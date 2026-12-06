@@ -955,7 +955,7 @@ and Pixabay docs check.
       → D70 recovery (code fixes, one targeted repair, then topic swap; admin
       failure statistics per rule)
 - [x] Fact-check pass (Haiku); red flags block publishing (built 2026-12-06;
-      what happens after red flags is D72, waiting for your answer)
+      red flags → D72 recovery)
 
   Agent's notes on the pipeline, step 2 (2026-12-06):
   - Docs re-checked (Anthropic pricing and batch pages, SDK 1.17.0 types):
@@ -1154,4 +1154,4 @@ All decided 2026-12-01.
 | D69 | Withdrawing an approval | "Cofnij" for 10 s after approving, then "Wycofaj akceptację" on the article until publishing starts (decided 2026-12-06) |
 | D70 | AI article still failing `lintArticle` after the retry (`needs_review`) | Fully automatic, no human fixing: (1) app code fixes mechanical failures (em dashes, stray H1, links not in sources or with generic anchors) and re-runs the gate; (2) one targeted Sonnet repair with only the remaining failures, minimal changes (~$0.05–0.06, re-check price before building); (3) still failing → the topic swaps out like D30 (next approved topic takes the date, the failed one goes to reserve with a note). The customer never sees failing text; `/admin` shows only failure statistics per rule, used to improve the writer prompt. `lint-article.mjs` stays unchanged and still decides (decided 2026-12-06) |
 | D71 | "Pomoc i kontakt" in the avatar menu | A `mailto:` link to `SUPPORT_EMAIL` (env var); hidden when empty. A help page can come later (decided 2026-12-06) |
-| D72 | Fact check red flags after the lint gate passed | Proposed, waiting for Adam: same as D70: a targeted Sonnet repair with the red flags, re-lint and re-check, sharing D70's limit of two fixes per article; still red → the topic swaps out. Built this way behind `ARTICLE_PIPELINE` (2026-12-06) |
+| D72 | Fact check red flags after the lint gate passed | Same as D70: a targeted Sonnet repair with the red flags, re-lint and re-check, sharing D70's limit of two fixes per article; still red → the topic swaps out; the customer never sees it (decided 2026-12-06) |
