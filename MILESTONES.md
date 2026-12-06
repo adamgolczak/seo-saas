@@ -729,8 +729,7 @@ and Pixabay docs check.
       a small `DESIGN.md` (colours, type, spacing, components). User reviews
       before the screens are built. Written 2026-12-06: `docs/ux-plan.md`,
       `DESIGN.md`, `PRODUCT.md` (sketches in `.impeccable/mocks/pro/`, not in
-      git). Approved by Adam 2026-12-06; still open: editor library (ask
-      before the editor step)
+      git). Approved by Adam 2026-12-06; editor library: Tiptap 3 (D73)
 - [x] Shell and design system (D65, D66): tokens in `globals.css`, Geist,
       top bar with avatar menu, grouped icon sidebar and plan usage, shared
       components; restyle existing screens (`docs/ux-plan.md` sections 2
@@ -1046,6 +1045,19 @@ Agent's notes on the pipeline, step 3: image and schema (2026-12-06):
       `articleSchema()` in `src/lib/jsonld.js`; the publish step (auto-publish,
       below) calls it when it builds the post, so editor changes reach it
 - [ ] Review queue: approve, request revision (quota)
+  - [x] Articles list `/app/sites/[id]/articles` (tabs Do akceptacji, W
+        przygotowaniu, Zaplanowane, Opublikowane; keyword data from the frozen
+        job; progress steps while writing; polls every 30 s while work runs)
+  - [x] Review screen `/app/sites/[id]/articles/[articleId]`: the article as
+        it will read (image through an owner-only route, title, author, body,
+        FAQ), rail with Publikacja, Słowo kluczowe, Kontrola jakości, W Google
+  - [x] Approve with a 10 s "Cofnij", then the next article in the queue;
+        "Wycofaj akceptację" until publishing starts (D69). Approving a
+        version that changed meanwhile is refused (`conflict`)
+  - [x] `[TK: …]` markers block approval (D74): fill in or remove the
+        sentence from the rail; every copy changes (FAQ, excerpt)
+  - [ ] Request revision (quota, `revising` progress, R10 pending AI version)
+  - [ ] "Dlaczego ten temat" in the rail (with the topic page, step 5)
 - [ ] Article editor (D22): title, body (visual editor over Markdown), SEO
       title, meta description, slug, excerpt, category, tags, author,
       featured image (other Pixabay pick or upload), FAQ. Works before and
@@ -1062,6 +1074,26 @@ Agent's notes on the pipeline, step 3: image and schema (2026-12-06):
       `tests/db/article-writer.test.js`)
 - [ ] Suggest a fresh-session review (`/clear`, Opus 5.5): article state machine (approval window,
       lint retry, Batch API delays, revisions, auto-publish)
+
+Agent's notes on step 4a, list and review (2026-12-06):
+- `src/lib/articles/markdown.js` (pure): preview renderer on `marked`
+  17.0.6, the parser Tiptap uses (D73). Raw HTML is shown as text and only
+  http(s), mailto and relative links stay links. Also `findTk` and
+  `resolveTk` (D74), `brokenVerses` (OSIS shape check; the real verse lookup
+  comes with M6) and `countWords`.
+- `src/lib/articles/review.js`: `listSiteArticles`, `getReview`,
+  `approveArticle`, `withdrawApproval`, and `saveCustomerVersion` (the
+  editor will use it too). A customer version copies the base, runs
+  `lintArticle` (stored as non-blocking), and only broken verse placeholders
+  block it (gate `blocked`). Saving is compare-and-set on the base version.
+  Editing an approved article keeps the approval on the new version unless
+  the edit blocks it. Editing works only in `in_review` and `approved`; after
+  publishing comes with the publish step, which pushes the update.
+- Still to do in the publish step (D74): an auto-publish article with
+  `[TK]` markers left gets an automatic Sonnet repair, then publishes.
+  Manual sites wait.
+- Not checked in a browser yet: no article exists in the dev database while
+  `ARTICLE_PIPELINE=0`.
 
 **You test:** generate articles for a test site, read them for Polish
 quality, request a revision, let one auto-publish, check the post, image and
@@ -1184,3 +1216,5 @@ All decided 2026-12-01.
 | D70 | AI article still failing `lintArticle` after the retry (`needs_review`) | Fully automatic, no human fixing: (1) app code fixes mechanical failures (em dashes, stray H1, links not in sources or with generic anchors) and re-runs the gate; (2) one targeted Sonnet repair with only the remaining failures, minimal changes (~$0.05–0.06, re-check price before building); (3) still failing → the topic swaps out like D30 (next approved topic takes the date, the failed one goes to reserve with a note). The customer never sees failing text; `/admin` shows only failure statistics per rule, used to improve the writer prompt. `lint-article.mjs` stays unchanged and still decides (decided 2026-12-06) |
 | D71 | "Pomoc i kontakt" in the avatar menu | A `mailto:` link to `SUPPORT_EMAIL` (env var); hidden when empty. A help page can come later (decided 2026-12-06) |
 | D72 | Fact check red flags after the lint gate passed | Same as D70: a targeted Sonnet repair with the red flags, re-lint and re-check, sharing D70's limit of two fixes per article; still red → the topic swaps out; the customer never sees it (decided 2026-12-06) |
+| D73 | Editor library for the visual Markdown editor | Tiptap 3 (`@tiptap/react`, `@tiptap/starter-kit`, the official `@tiptap/markdown`; MIT). Verse placeholders are an inline atom node with a custom Markdown tokenizer; a test checks an unedited article saves back to the same Markdown. Milkdown 7 was the alternative (decided 2026-12-06) |
+| D74 | `[TK: …]` markers (facts only the customer knows) | Block approval and auto-publish until none are left: the review highlights each in amber with a field to fill it in or remove the sentence. If an auto-publish date arrives with markers left, an automatic Sonnet repair writes around the missing fact and publishes (no manual work). Manual-approval sites just wait (decided 2026-12-06) |

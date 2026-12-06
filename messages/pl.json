@@ -878,5 +878,116 @@
     },
     "slow": "Trwa to dłużej niż zwykle, damy znać",
     "away": "Możesz zamknąć tę stronę, praca trwa dalej."
+  },
+  "Articles": {
+    "title": "Artykuły",
+    "sub": "Poprawki AI w tym miesiącu: {used} z {allowed}",
+    "addTopic": "Dodaj własny temat",
+    "tabs": {
+      "review": "Do akceptacji",
+      "preparing": "W przygotowaniu",
+      "scheduled": "Zaplanowane",
+      "published": "Opublikowane"
+    },
+    "empty": {
+      "review": "Nic nie czeka na Ciebie. Napiszemy e-mail, gdy kolejny artykuł będzie gotowy.",
+      "preparing": "Nic teraz nie piszemy. Kolejne tematy znajdziesz w kalendarzu.",
+      "scheduled": "Brak zaakceptowanych artykułów czekających na publikację.",
+      "published": "Jeszcze nic nie opublikowaliśmy."
+    },
+    "col": {
+      "article": "Artykuł",
+      "keyword": "Fraza",
+      "volume": "Wyszukiwań/mies.",
+      "kd": "Trudność",
+      "state": "Stan",
+      "publish": "Publikacja"
+    },
+    "words": "{count, plural, one {# słowo} few {# słowa} many {# słów} other {# słowa}}",
+    "open": "Otwórz",
+    "view": "Zobacz",
+    "onSite": "Na stronie",
+    "autoPublish": "Opublikujemy sami {date}, jeśli nic nie zmienisz",
+    "state": {
+      "tk": "{count, plural, one {Uzupełnij # rzecz} few {Uzupełnij # rzeczy} other {Uzupełnij # rzeczy}}",
+      "allPassed": "Wszystko zaliczone",
+      "revising": "Poprawiamy według Twoich uwag",
+      "needsReview": "Dopracowujemy tekst",
+      "failed": "Nie udało się, zajmujemy się tym",
+      "approved": "Zaakceptowany",
+      "publishing": "Publikujemy…",
+      "published": "Opublikowany",
+      "unpublished": "Zdjęty ze strony"
+    },
+    "steps": {
+      "research": "Szukamy źródeł",
+      "write": "Piszemy",
+      "check": "Sprawdzamy",
+      "ready": "Gotowe"
+    },
+    "readyBy": "do akceptacji najpóźniej {date}"
+  },
+  "Review": {
+    "back": "Artykuły",
+    "notFound": "Nie znaleźliśmy tego artykułu.",
+    "preparingTitle": "Ten artykuł jeszcze powstaje",
+    "preparingAway": "Możesz zamknąć tę stronę. Gdy będzie gotowy do akceptacji, znajdziesz go w zakładce „Do akceptacji”.",
+    "failedTitle": "Ten temat nie wyszedł",
+    "failedText": "Artykuł nie przeszedł naszych kontroli, więc go nie pokazujemy. W jego miejsce piszemy kolejny temat z kalendarza.",
+    "approve": "Zatwierdź artykuł",
+    "approved": "Zaakceptowany ✓",
+    "undo": "Cofnij",
+    "withdraw": "Wycofaj akceptację",
+    "edit": "Popraw sam",
+    "editSoon": "Edytor będzie dostępny wkrótce",
+    "revise": "Poproś o zmiany · {left}/{allowed}",
+    "reviseSoon": "Prośby o zmiany będą dostępne wkrótce",
+    "doneForToday": "To wszystko na dziś.",
+    "nextPublish": "Następna publikacja: {date}.",
+    "backToList": "Wróć do listy",
+    "byAuthor": "Autor: {name}",
+    "noImage": "Bez zdjęcia głównego. Wybierzesz je w edytorze.",
+    "imageCredit": "Zdjęcie: Pixabay",
+    "faqTitle": "Najczęstsze pytania",
+    "blocked": {
+      "tk": "Najpierw uzupełnij zaznaczone miejsca (w panelu po prawej).",
+      "gate": "Ta wersja nie przeszła kontroli, więc nie można jej zatwierdzić.",
+      "status": "Tego artykułu nie można teraz zatwierdzić."
+    },
+    "errors": {
+      "conflict": "Artykuł zmienił się w międzyczasie. Odśwież stronę, aby zobaczyć nową wersję.",
+      "tk": "Najpierw uzupełnij zaznaczone miejsca.",
+      "gate": "Ta wersja nie przeszła kontroli.",
+      "status": "Tego nie można teraz zrobić (stan artykułu się zmienił).",
+      "empty": "Wpisz treść albo usuń zdanie.",
+      "not_found": "Nie znaleźliśmy tego artykułu.",
+      "bad_request": "Coś poszło nie tak. Spróbuj ponownie.",
+      "generic": "Coś poszło nie tak. Spróbuj ponownie."
+    },
+    "rail": {
+      "publish": "Publikacja",
+      "publishAt": "Data publikacji",
+      "manual": "Opublikujemy dopiero po Twojej akceptacji.",
+      "auto": "Opublikujemy sami {date}, jeśli nic nie zmienisz.",
+      "approvedAt": "Zaakceptowany. Opublikujemy {date}.",
+      "author": "Autor",
+      "keyword": "Słowo kluczowe",
+      "phrase": "Fraza",
+      "volume": "Wyszukiwań/mies.",
+      "kd": "Trudność",
+      "intent": "Intencja",
+      "quality": "Kontrola jakości",
+      "tkIntro": "{count, plural, one {# rzecz wie tylko Twoja firma. Uzupełnij ją przed akceptacją.} few {# rzeczy wie tylko Twoja firma. Uzupełnij je przed akceptacją.} other {# rzeczy wie tylko Twoja firma. Uzupełnij je przed akceptacją.}}",
+      "tkPlaceholder": "Wpisz, co ma się tu znaleźć",
+      "tkFill": "Wstaw",
+      "tkRemove": "Usuń zdanie",
+      "tkShow": "Pokaż w tekście",
+      "passed": "Zaliczone kontrole",
+      "passedLint": "Struktura, linki, słowa kluczowe i styl",
+      "passedFacts": "Fakty sprawdzone ze źródłami",
+      "passedImage": "Zdjęcie z opisem alternatywnym",
+      "google": "W Google",
+      "googleNote": "Tak może wyglądać wynik wyszukiwania."
+    }
   }
 }

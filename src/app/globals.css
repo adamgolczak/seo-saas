@@ -70,4 +70,49 @@ body {
   .panel-title {
     @apply text-[0.9375rem] leading-[1.4] font-[650];
   }
+
+  /* An article as it will read on the site (review preview, M5). */
+  .article-body {
+    @apply text-ink grid gap-4 text-[0.9688rem] leading-[1.7];
+  }
+  .article-body h2 {
+    @apply mt-3 text-[1.25rem] leading-snug font-[650];
+  }
+  .article-body h3 {
+    @apply mt-2 text-[1.0625rem] leading-snug font-semibold;
+  }
+  .article-body ul {
+    @apply grid list-disc gap-1.5 pl-5;
+  }
+  .article-body ol {
+    @apply grid list-decimal gap-1.5 pl-5;
+  }
+  .article-body blockquote {
+    @apply border-line text-muted border-l-4 pl-4;
+  }
+  .article-body a {
+    @apply text-accent-hover underline underline-offset-2;
+  }
+  .article-body table {
+    @apply border-line w-full border-collapse border text-sm;
+  }
+  .article-body th,
+  .article-body td {
+    @apply border-line border px-3 py-2 text-left align-top;
+  }
+  .article-body th {
+    @apply bg-surface-subtle font-semibold;
+  }
+  .article-body mark.tk {
+    @apply bg-warn-soft text-warn rounded-sm px-1 font-medium;
+  }
+  .article-body mark.tk.tk-focus {
+    @apply ring-warn ring-2;
+  }
+  .article-body .verse {
+    @apply border-line bg-accent-soft text-accent-hover inline-flex rounded-full border px-2 text-[0.8125rem] font-medium;
+  }
+  .article-body .verse-broken {
+    @apply bg-bad-soft text-bad;
+  }
 }

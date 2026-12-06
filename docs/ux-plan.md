@@ -309,7 +309,6 @@ map, log, chart and search at the end of M5 (D68); an approval can be
 withdrawn until publishing starts (D69); articles failing the lint gate
 after the retry are recovered automatically and never shown (D70).
 
-Open:
-
-1. Editor library for the visual Markdown editor (proposal after a docs
-   check of the candidates).
+Also decided 2026-12-06: the editor uses Tiptap 3 (D73); `[TK: …]`
+markers block approval and auto-publish until the customer fills them in,
+with an automatic repair on auto-publish sites when the date arrives (D74).

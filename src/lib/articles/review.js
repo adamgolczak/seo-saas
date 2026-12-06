@@ -1,0 +1,428 @@
+// The customer's side of an article (M5; docs/ux-plan.md 3.2 to 3.4):
+// the articles list, the review screen's data, approving and withdrawing an
+// approval (D69), and saving the customer's own changes as a new version
+// (D22: checked by lintArticle, but only broken verse placeholders block).
+//
+// [TK: …] markers block approval (D74): the customer fills each one in or
+// removes its sentence, which is a customer edit like any other.
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { getDb } from "../../db/index.js";
+import {
+  articleChecks,
+  articleRuns,
+  articles,
+  articleVersions,
+  auditLog,
+  calendarItems,
+  media,
+  siteAuthors,
+} from "../../db/schema/index.js";
+import { lintArticle } from "../gates.js";
+import { brokenVerses, countWords, findTk, resolveTk, VERSE_RE } from "./markdown.js";
+import { approvalBlock, tabOf } from "./status.js";
+
+export class ReviewError extends Error {
+  constructor(code, details = {}) {
+    super(code);
+    this.code = code;
+    Object.assign(this, details);
+  }
+}
+
+/** Statuses in which the customer can change the text in the app. */
+export const EDITABLE = ["in_review", "approved"];
+const PUBLISHED_SHOWN = 100;
+
+const textOf = (v) =>
+  v
+    ? {
+        title: v.title,
+        metaTitle: v.metaTitle,
+        metaDescription: v.metaDescription,
+        excerpt: v.excerpt,
+        bodyFormat: v.bodyFormat,
+        bodyMarkdown: v.bodyMarkdown,
+        faq: v.faq,
+      }
+    : null;
+
+/** Every article of a site for the list, with what each row shows. */
+export async function listSiteArticles(siteId, db = getDb()) {
+  const rows = await db
+    .select({
+      id: articles.id,
+      status: articles.status,
+      publishAt: articles.publishAt,
+      approvalDueAt: articles.approvalDueAt,
+      requiresManualApproval: articles.requiresManualApproval,
+      job: articles.job,
+      wpPermalink: articles.wpPermalink,
+      itemTitle: sql`coalesce(${calendarItems.customerTitle}, ${calendarItems.primaryKeyword})`,
+      writeStartAt: calendarItems.writeStartAt,
+      version: articleVersions,
+      authorName: siteAuthors.name,
+      versions: sql`(SELECT count(*)::int FROM article_versions v WHERE v.article_id = ${articles.id})`,
+    })
+    .from(articles)
+    .innerJoin(calendarItems, eq(calendarItems.id, articles.calendarItemId))
+    .leftJoin(articleVersions, eq(articleVersions.id, articles.currentVersionId))
+    .leftJoin(
+      siteAuthors,
+      and(
+        eq(siteAuthors.siteId, articles.siteId),
+        eq(siteAuthors.wpUserId, articleVersions.authorWpUserId),
+      ),
+    )
+    .where(eq(articles.siteId, siteId))
+    .orderBy(articles.publishAt);
+
+  const out = { review: [], preparing: [], scheduled: [], published: [] };
+  for (const r of rows) {
+    const tab = tabOf(r.status);
+    const v = r.version;
+    out[tab].push({
+      id: r.id,
+      status: r.status,
+      title: v?.title ?? r.job?.suggested_title ?? r.itemTitle,
+      authorName: r.authorName ?? null,
+      wordCount: v?.wordCount ?? null,
+      keyword: r.job?.primary_keyword ?? null,
+      volume: r.job?.search_volume ?? null,
+      difficulty: r.job?.keyword_difficulty ?? null,
+      publishAt: r.publishAt,
+      autoPublishAt: !r.requiresManualApproval && r.approvalDueAt ? r.approvalDueAt : null,
+      readyBy: r.writeStartAt ? new Date(r.writeStartAt.getTime() + 24 * 3600_000) : null,
+      hasVersion: r.versions > 0,
+      tkCount: v ? findTk(textOf(v)).length : 0,
+      permalink: r.wpPermalink,
+    });
+  }
+  // Newest publications first; at most the last PUBLISHED_SHOWN.
+  out.published = out.published.reverse().slice(0, PUBLISHED_SHOWN);
+  return out;
+}
+
+async function latestChecks(db, versionId) {
+  const rows = await db
+    .select()
+    .from(articleChecks)
+    .where(eq(articleChecks.articleVersionId, versionId))
+    .orderBy(desc(articleChecks.createdAt));
+  const latest = {};
+  for (const r of rows) latest[r.kind] ??= r;
+  return latest;
+}
+
+/** Everything the review screen shows, or null when it isn't this site's. */
+export async function getReview(siteId, articleId, db = getDb()) {
+  const [row] = await db
+    .select({ article: articles, item: calendarItems })
+    .from(articles)
+    .innerJoin(calendarItems, eq(calendarItems.id, articles.calendarItemId))
+    .where(and(eq(articles.id, articleId), eq(articles.siteId, siteId)));
+  if (!row) return null;
+  const { article } = row;
+  let version = null;
+  if (article.currentVersionId) {
+    [version] = await db
+      .select()
+      .from(articleVersions)
+      .where(eq(articleVersions.id, article.currentVersionId));
+  }
+  const [checks, image, author, queue] = await Promise.all([
+    version ? latestChecks(db, version.id) : {},
+    version?.featuredMediaId
+      ? db
+          .select({
+            id: media.id,
+            altText: media.altText,
+            width: media.width,
+            height: media.height,
+            pixabayPageUrl: media.pixabayPageUrl,
+          })
+          .from(media)
+          .where(and(eq(media.id, version.featuredMediaId), eq(media.siteId, siteId)))
+          .then((r) => r[0] ?? null)
+      : null,
+    version?.authorWpUserId
+      ? db
+          .select({ name: siteAuthors.name, roleText: siteAuthors.roleText })
+          .from(siteAuthors)
+          .where(
+            and(eq(siteAuthors.siteId, siteId), eq(siteAuthors.wpUserId, version.authorWpUserId)),
+          )
+          .then((r) => r[0] ?? null)
+      : null,
+    db
+      .select({ id: articles.id })
+      .from(articles)
+      .where(and(eq(articles.siteId, siteId), eq(articles.status, "in_review")))
+      .orderBy(articles.publishAt),
+  ]);
+  const tk = version ? findTk(textOf(version)) : [];
+  return {
+    article,
+    item: row.item,
+    version,
+    checks,
+    image,
+    author,
+    tk,
+    // TK notes from the writer, matched to the markers left.
+    tkNotes: Array.isArray(version?.tkFlags) ? version.tkFlags : [],
+    approvalBlock: approvalBlock({
+      status: article.status,
+      gateStatus: version?.gateStatus,
+      tkCount: tk.length,
+    }),
+    nextInQueue: queue.map((q) => q.id).filter((id) => id !== article.id),
+  };
+}
+
+async function lockArticle(tx, siteId, articleId) {
+  const [a] = await tx
+    .select()
+    .from(articles)
+    .where(and(eq(articles.id, articleId), eq(articles.siteId, siteId)))
+    .for("update");
+  if (!a) throw new ReviewError("not_found");
+  return a;
+}
+
+const audit = (tx, a, userId, action, data) =>
+  tx.insert(auditLog).values({
+    actorKind: "user",
+    actorUserId: userId,
+    customerId: a.customerId,
+    siteId: a.siteId,
+    action,
+    data: { article: a.id, ...data },
+  });
+
+/**
+ * Approve the version the customer was looking at. Refused if the text
+ * changed since (`conflict`), the gate hasn't passed or [TK] markers are
+ * left (D74). Publishing picks approved articles up at `publish_at`, or at
+ * once when that has already passed (D31; the publish step, later in M5).
+ */
+export async function approveArticle(
+  { siteId, articleId, versionId, userId },
+  { now = new Date(), db = getDb() } = {},
+) {
+  return db.transaction(async (tx) => {
+    const a = await lockArticle(tx, siteId, articleId);
+    if (a.currentVersionId !== versionId) throw new ReviewError("conflict");
+    const [v] = await tx.select().from(articleVersions).where(eq(articleVersions.id, versionId));
+    const block = approvalBlock({
+      status: a.status,
+      gateStatus: v?.gateStatus,
+      tkCount: v ? findTk(textOf(v)).length : 0,
+    });
+    if (block) throw new ReviewError(block);
+    await tx
+      .update(articles)
+      .set({
+        status: "approved",
+        approvedVersionId: versionId,
+        approvalDueAt: null,
+        updatedAt: now,
+      })
+      .where(eq(articles.id, a.id));
+    await audit(tx, a, userId, "article.approved", { version: versionId });
+    return { status: "approved" };
+  });
+}
+
+/**
+ * Withdraw an approval until publishing starts (D69). Auto-publish sites get
+ * their approval window back (publishing at `publish_at` unless they act).
+ */
+export async function withdrawApproval(
+  { siteId, articleId, userId },
+  { now = new Date(), db = getDb() } = {},
+) {
+  return db.transaction(async (tx) => {
+    const a = await lockArticle(tx, siteId, articleId);
+    if (a.status !== "approved") throw new ReviewError("status");
+    await tx
+      .update(articles)
+      .set({
+        status: "in_review",
+        approvedVersionId: null,
+        approvalDueAt: a.requiresManualApproval ? null : a.publishAt,
+        updatedAt: now,
+      })
+      .where(eq(articles.id, a.id));
+    await audit(tx, a, userId, "article.approval_withdrawn", {});
+    return { status: "in_review" };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Customer versions (D22)
+
+const COPY = [
+  "title",
+  "slug",
+  "metaTitle",
+  "metaDescription",
+  "excerpt",
+  "authorWpUserId",
+  "faq",
+  "featuredMediaId",
+  "categoryWpTermId",
+  "tagWpTermIds",
+  "newCategoryName",
+  "newTagNames",
+  "bodyFormat",
+  "bodyMarkdown",
+  "bodyHtml",
+  "tkFlags",
+  "writerOutput",
+];
+
+/** The writer's input of the article (lint context: brief, job, research, links). */
+async function lintContext(db, article) {
+  const [run] = await db
+    .select({ input: articleRuns.input })
+    .from(articleRuns)
+    .where(
+      and(
+        eq(articleRuns.articleId, article.id),
+        eq(articleRuns.kind, "write"),
+        inArray(articleRuns.status, ["done", "running", "queued"]),
+      ),
+    )
+    .orderBy(desc(articleRuns.createdAt))
+    .limit(1);
+  const w = run?.input ?? {};
+  return {
+    brief: w.brief ?? {},
+    job: w.job ?? article.job ?? {},
+    research: w.research ?? {},
+    internalLinkTargets: w.internal_link_targets ?? article.internalLinkTargets ?? [],
+  };
+}
+
+/** A version in the writer's JSON shape, which `lintArticle` reads. */
+export function lintShape(v) {
+  return {
+    status: "ok",
+    title: v.title ?? "",
+    slug: v.slug ?? "",
+    meta_title: v.metaTitle ?? "",
+    meta_description: v.metaDescription ?? "",
+    excerpt: v.excerpt ?? "",
+    body_markdown: v.bodyMarkdown ?? "",
+    faq: Array.isArray(v.faq) ? v.faq : [],
+    verse_refs: v.verseRefs ?? [],
+    requires_manual_approval: false,
+  };
+}
+
+/**
+ * Save the customer's changes as a new `customer_edit` version, if
+ * `baseVersionId` is still current (compare-and-set; `conflict` otherwise).
+ * Lint results are stored as warnings; only broken verse placeholders block
+ * (gate `blocked`). Their own approved article stays approved with the new
+ * text unless the change blocks it.
+ */
+export async function saveCustomerVersion(
+  { siteId, articleId, baseVersionId, changes, userId, reason = "editor" },
+  { now = new Date(), db = getDb() } = {},
+) {
+  return db.transaction(async (tx) => {
+    const a = await lockArticle(tx, siteId, articleId);
+    if (!EDITABLE.includes(a.status)) throw new ReviewError("status");
+    if (a.currentVersionId !== baseVersionId) throw new ReviewError("conflict");
+    const [base] = await tx
+      .select()
+      .from(articleVersions)
+      .where(eq(articleVersions.id, baseVersionId));
+    const next = Object.fromEntries(COPY.map((k) => [k, base[k]]));
+    Object.assign(next, changes);
+    const markdown = next.bodyFormat === "markdown";
+    const verseRefs = markdown
+      ? [
+          ...new Set(
+            [...String(next.bodyMarkdown ?? "").matchAll(VERSE_RE)].map((m) => m[2].trim()),
+          ),
+        ]
+      : base.verseRefs;
+    const broken = markdown ? brokenVerses(next.bodyMarkdown) : [];
+
+    const [last] = await tx
+      .select({ n: articleVersions.versionNo })
+      .from(articleVersions)
+      .where(eq(articleVersions.articleId, a.id))
+      .orderBy(desc(articleVersions.versionNo))
+      .limit(1);
+    const [version] = await tx
+      .insert(articleVersions)
+      .values({
+        ...next,
+        articleId: a.id,
+        versionNo: (last?.n ?? 0) + 1,
+        origin: "customer_edit",
+        parentVersionId: base.id,
+        baseVersionId: base.id,
+        createdBy: userId,
+        verseRefs,
+        wordCount: markdown ? countWords(next.bodyMarkdown) : base.wordCount,
+        gateStatus: broken.length ? "blocked" : "passed",
+        gateUpdatedAt: now,
+      })
+      .returning();
+    const lint = markdown
+      ? lintArticle(lintShape(version), await lintContext(tx, a))
+      : { ok: true, failures: [], warnings: [] };
+    await tx.insert(articleChecks).values({
+      articleVersionId: version.id,
+      kind: "lint",
+      ok: lint.ok,
+      blocking: broken.length > 0,
+      failures: lint.failures,
+      warnings: lint.warnings,
+    });
+
+    const keepApproval = a.status === "approved" && !broken.length;
+    await tx
+      .update(articles)
+      .set({
+        currentVersionId: version.id,
+        ...(a.status === "approved"
+          ? keepApproval
+            ? { approvedVersionId: version.id }
+            : {
+                status: "in_review",
+                approvedVersionId: null,
+                approvalDueAt: a.requiresManualApproval ? null : a.publishAt,
+              }
+          : {}),
+        updatedAt: now,
+      })
+      .where(and(eq(articles.id, a.id), eq(articles.currentVersionId, base.id)));
+    await audit(tx, a, userId, "article.customer_edit", { version: version.id, reason });
+    return { version, broken, lint };
+  });
+}
+
+/** Fill one [TK] marker in (`value`) or remove its sentence (`value` null). */
+export async function resolveTkMarker(
+  { siteId, articleId, baseVersionId, raw, value, userId },
+  deps = {},
+) {
+  const db = deps.db ?? getDb();
+  const [base] = await db
+    .select()
+    .from(articleVersions)
+    .where(and(eq(articleVersions.id, baseVersionId), eq(articleVersions.articleId, articleId)));
+  if (!base) throw new ReviewError("conflict");
+  if (value != null && !String(value).trim()) throw new ReviewError("empty");
+  const changes = resolveTk(base, raw, value);
+  if (!Object.keys(changes).length) throw new ReviewError("conflict");
+  return saveCustomerVersion(
+    { siteId, articleId, baseVersionId, changes, userId, reason: "tk" },
+    { ...deps, db },
+  );
+}
