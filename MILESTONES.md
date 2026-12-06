@@ -14,7 +14,7 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
 | 2 | WordPress plugin and connect flow | waiting for test (re-test A–D postponed to before launch, 2026-12-04) | xhigh | none |
 | 3 | Onboarding (site brief) | waiting for test (authors test 5b postponed to before launch, 2026-12-04) | high | Haiku 5.5 |
 | 4 | Keyword planning and calendar | waiting for test | high | Haiku 5.5 or Sonnet 5.5 (decision D6) |
-| 5 | Article pipeline | waiting for test (all steps built 2026-12-06; fresh-session review next) | xhigh | Sonnet 5.5 (writer), Haiku 5.5 (summaries, fact check), Batch API |
+| 5 | Article pipeline | waiting for test (built; review done in `M5_REVIEW.md`, fixes after the polish pass, see "Road to manual testers") | xhigh | Sonnet 5.5 (writer), Haiku 5.5 (summaries, fact check), Batch API |
 | 6 | Presets (verses, church) | todo | high | none new |
 | 7 | Operations | todo | high | none new |
 
@@ -1098,7 +1098,7 @@ Agent's notes on the pipeline, step 3: image and schema (2026-12-06):
 - [x] Sitemap / indexing check after publishing (step 7d)
 - [x] Tests: lint gate integration (`tests/article-writer.test.js`,
       `tests/db/article-writer.test.js`)
-- [ ] Suggest a fresh-session review (`/clear`, Opus 5.5): article state machine (approval window,
+- [x] Suggest a fresh-session review (`/clear`, Opus 5.5): article state machine (approval window,
       lint retry, Batch API delays, revisions, auto-publish)
 
 Agent's notes on step 4a, list and review (2026-12-06):
@@ -1577,6 +1577,144 @@ schema in WordPress; write one article from your own sources only and check
 it cites nothing else; edit a published article in the app and see it update
 in WordPress; edit it in WordPress, reopen in the app and see that version.
 
+## Road to manual testers (planned 2026-12-06)
+
+Where we are: M0 to M5 are built (510 tests pass). Nothing has run end to
+end on a real site yet: `ARTICLE_PIPELINE` is still 0, the M5 review
+(`M5_REVIEW.md`) found 14 problems (1 critical), and many of your test
+steps from M2 to M5 are open. Church sites can't publish before M6 (verse
+placeholders block publishing by design). There is no deploy step in any
+milestone yet. Testers need a hosted app, not 192.168.1.237.
+
+Rough distance: about 6 to 8 build sessions plus your test rounds. Testers
+can use complimentary accounts (D21), so the Polar test can stay postponed.
+
+Order (each step = one session, then you test). Your call 2026-12-06:
+polish and the new requests first, then the M5 review fixes. Until the
+fixes land, `ARTICLE_PIPELINE` stays 0, so step 2 can be built but its
+articles are only tested after step 3.
+
+1. [ ] UI polish pass (B below) and keyword data / topic map check (A
+       below). Use the `impeccable` skill. Effort high
+2. [ ] "Artykuł z Twoich materiałów" (C below, D78 to D80). Prompt edits
+       shown to you first. Effort high
+3. [ ] M5 review fixes. First answer the 4 questions at the end of
+       `M5_REVIEW.md`. Fix order is given there; #1 (restoring a blocked
+       version publishes it) is critical. Effort xhigh
+4. [ ] Your M5 tests: review the two new prompts (D7), set
+       `ARTICLE_PIPELINE=1`, write articles on the non-church test site,
+       read them for Polish quality, run the open test steps above, and
+       one article from your own material
+5. [ ] M6 presets (UBG download needs your OK). Needed before the church
+       can publish anything. Effort high
+6. [ ] Minimum of M7 for testers: e-mails (ready for review, published,
+       failed; "damy znać" is a promise already shown), connection and
+       publishing alerts, failed-jobs view in `/admin`. The cost dashboard
+       can wait (costs are already logged). Effort high
+7. [ ] Deploy (new, details to decide): VPS, domain with HTTPS,
+       `next start` + worker as services, Postgres backups, plugin zip and
+       updates served from the real `APP_URL`, env vars, error logging.
+       Effort high
+8. [ ] Before outside testers: short privacy notice and terms for the beta
+       (real people's data goes to Anthropic and DataForSEO), list of
+       sub-processors. The lawyer review stays before paid launch
+9. [ ] Postponed tests: M2 A–D, M3 5b (authors), M4 steps, shell steps
+
+### A. Keyword data and topic map
+
+Seen on lifehousepoznan.pl (2026-12-06): pillars "Podstawy modlitwy",
+"Łaska Boża", "Biblia", "Psalmy", and prayer basics a second time under
+another pillar, next to "modlitwa za kogoś" and "codzienna modlitwa".
+
+- [ ] Same phrase under two pillars (Adam: the pillars are distinct, the
+      prayer-basics keywords show up again under a second pillar). The
+      bank is unique per `query_key` and the newest run sets its cluster
+      (`applyPlan` in `src/lib/planning/runs.js`), so these are likely near
+      duplicates with different keys ("jak się modlić" / "jak modlić się"),
+      or topics of two runs aimed at one phrase. First look at the real rows
+      (read only). Fix: the planner sees the existing clusters with their
+      keywords and puts new phrases into a matching one (prompt edit shown
+      to you first); the app merges phrases with the same stems into one
+      cluster and keeps one topic per intent (D64)
+- [ ] Check the keyword numbers: take 10 phrases from Słowa kluczowe and
+      compare volume and difficulty with the DataForSEO panel (same
+      location and language) and one outside tool. Confirm volumes are
+      for Poland, not Poznań. Write down how far they differ
+- [ ] Show where each number comes from (tooltip: "DataForSEO, Polska,
+      średnia miesięczna z 12 miesięcy", wording checked against the docs)
+      so SEO people can trust or question it
+- [ ] Fresh start test: a second real site from zero (connect → profile
+      → planning) to see the first plan without old data mixed in
+- [ ] Admin "Zacznij planowanie od nowa" for a site: unwritten planner
+      topics and the keyword bank go to an archive (kept, not deleted),
+      customer titles stay; logged like the limit reset (D58)
+
+### B. UI polish pass
+
+- [ ] Wide screens: `Page` caps content at `max-w-5xl` / `max-w-3xl`
+      (`src/components/ui.js:127`). Tables, calendar, keyword bank, topic
+      map and `/admin` use the full width (with a sensible cap, e.g.
+      1600px); forms keep a readable line length but use two columns on
+      wide screens
+- [ ] Company profile split into pages, with a sub-menu under "Profil
+      firmy" in the sidebar:
+      - "Przegląd profilu": every section with a status dot, all open AI
+        questions in one list (each links to its field), guidelines, the
+        approve button
+      - Section pages: Firma (business, services, brand), Rynek (location,
+        search market, competitors), Klienci (audience), Ton i styl (tone),
+        Tematy (topics, experience)
+      - No "Więcej szczegółów" fold: secondary fields are shown under the
+        main ones, indented in a lighter "Szczegóły" group
+- [ ] Status dots (sidebar sub-menu, overview, each field): green =
+      confirmed, amber = to check (low confidence, open question,
+      conflict), grey = empty. Computed from the data the screen already
+      uses (`needsReview`, questions, empty main fields)
+- [ ] Field cards instead of the current pills: one status dot and a
+      short state ("Do sprawdzenia"), the source as quiet text under the
+      label ("ze strony", "wpisane przez Ciebie", "propozycja AI"), the
+      question shown inside the card, edit in place
+- [ ] Same review of pills elsewhere (calendar, articles list)
+
+### C. Article from your own material ("Artykuł z Twoich materiałów")
+
+What exists today (D17, D18, D19): an own title with notes, up to 10 own
+sources (pasted text 50 to 20 000 characters) and "Tylko moje źródła".
+That already gets close, but:
+
+- a sermon transcript is often longer than 20 000 characters;
+- the source summarizer shortens it to facts and loses the preacher's
+  line of thought, illustrations and voice;
+- the writer starts from a keyword, not from the material;
+- links: the writer may only link to URLs in sources or the brief, so "link
+  the sermon video" has no field of its own;
+- the customer has to invent the title and keyword themselves.
+
+Proposed flow (D78 to D80):
+
+1. Customer: "Dodaj artykuł z materiałów". A field for notes (sermon
+   notes, a pasted transcript, a talk outline; also a .txt / .docx
+   upload) and "Linki do umieszczenia w artykule": pages on their own site
+   to link to (URL + short description, e.g. the page that shows the sermon
+   video, the series page). Generic wording, no "YouTube" in the names.
+   Optional date
+2. App: Haiku reads the notes and suggests 3 topics, each with a main
+   phrase; one small DataForSEO lookup per phrase (as D51, about $0.02);
+   the customer sees volume and difficulty and picks one (or types their
+   own title)
+3. Writer: a new "from material" mode. The notes are the main source and
+   the article follows their points, examples and tone; research only
+   fills gaps (or none, "tylko mój materiał"). Every given link must
+   appear as an internal link; `lintArticle` accepts them as allowed
+   links. Verses go through M6 placeholders, never quoted from the notes
+   as typed
+4. It takes one date in the calendar and counts as 1 of the 8 articles
+   (D78). Church sites: manual approval as always
+5. Limits to set when building: notes up to about 60 000 characters (a
+   long sermon transcript), at most 10 links
+
+---
+
 ## 6. Presets
 
 Decided: D12 (table from UBG data, user checks). Needs: your OK before downloading UBG.
@@ -1697,3 +1835,6 @@ All decided 2026-12-01.
 | D75 | [TK] repair that fails (D74) | Sonnet repair first; if it fails its checks or leaves markers, the app removes each sentence holding a marker, re-runs `lintArticle` and publishes if it passes; only if that also fails does the article wait for the customer (log entry, no approval window). One repair per article; manual sites never get one (decided 2026-12-06) |
 | D76 | Edits after publishing (step 7c, with D23 / D29) | A published article stays editable; a saved edit or new alt text is pushed at once and the article stays `published`. A WordPress edit becomes the newest, current and published version; an app edit not yet sent isn't pushed over it (kept in the history, said on the review screen). Body stays Markdown only if it renders back the same, else HTML. Status follows WordPress (bin/draft/deleted → `unpublished`, the app never republishes by itself). A WordPress-chosen featured image is kept. Alt text is written to WordPress only when changed in the app. Agent's call, 2026-12-06 |
 | D77 | Indexing check schedule and wording (step 7d, D10) | First check 10 min after each publish or update ack; a failure is checked again after 1 h, 6 h, 24 h, then stops. The customer is told after two failures in a row (caches may lag) and whenever the result changes; "Sprawdź ponownie" runs it at once and reports straight away. A missing canonical and a sitemap too large to read are not problems. Wording: "gotowy do indeksowania", never "zaindeksowany" (that needs Search Console, after M7). Agent's call, 2026-12-06 |
+| D78 | "Artykuł z Twoich materiałów" (notes or a transcript → SEO article) | In the Starter plan. Each one takes a calendar date and counts as 1 of the 8 articles a month, like other topics (D16: higher plans are about volume) (decided 2026-12-06) |
+| D79 | How material gets in | A plain notes field (pasted text or a .txt / .docx file) plus "links to include": pages on the customer's own site, e.g. the page listing the sermon videos. Not called a YouTube feature, and nothing is fetched from YouTube (decided 2026-12-06) |
+| D80 | Company profile split into pages | Overview page plus section pages (Firma, Rynek, Klienci, Ton i styl, Tematy) with a sidebar sub-menu; green / amber / grey dots computed from the data; one "Zatwierdź profil" on the overview, as today; no "więcej szczegółów" fold, secondary fields indented (decided 2026-12-06) |
