@@ -689,6 +689,25 @@ and Pixabay docs check.
       with the `impeccable` skill;
       a small `DESIGN.md` (colours, type, spacing, components). User reviews
       before the screens are built
+- [ ] Together with the UX plan (asked 2026-12-06): nobody waits forever,
+      no manual refresh needed. Found in M4 code:
+      - Calendar: "Uzupełnij kalendarz teraz" only queues a top-up job; the
+        page re-renders before a `plan_runs` row exists, sees nothing active
+        and stops auto-refreshing. Same gap between the seeds run and the
+        next plan run. Fix: treat a queued `plan-topup` job (or a run
+        finished in the last ~30 s with a follow-up queued) as "working"
+      - Brief, calendar, own titles: no "stuck" state. A run with no
+        progress for ~5 min shows a calm "Trwa to dłużej niż zwykle, damy
+        znać" instead of "pracujemy…" forever; the 10-minute `maintenance`
+        job marks runs stuck for ~15 min as failed (retry once, then visible
+        to the admin as an error)
+      - Progress shown as steps ("czytamy stronę → piszemy profil →
+        gotowe"; "wybieramy tematy → sprawdzamy wyszukiwania → planujemy")
+        in the UX plan's loading pattern, used by every M5 screen (article
+        generation takes minutes, Batch API up to hours: say when to expect
+        it and that we email when it's ready)
+      - Polling with `router.refresh()` stays (no WebSocket in v1); stop
+        polling when the tab is hidden
 - [ ] SERP research and page fetching
 - [ ] Source summaries (Haiku) into the research pack
 - [ ] Your own sources per article (D18): URLs or pasted text, up to 10;
