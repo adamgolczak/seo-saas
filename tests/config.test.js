@@ -17,6 +17,16 @@ describe("parseConfig", () => {
     expect(Object.isFrozen(c)).toBe(true);
   });
 
+  it("article pipeline is off and the help link hidden unless set", () => {
+    expect(parseConfig(valid).articlePipeline).toBe(false);
+    expect(parseConfig({ ...valid, ARTICLE_PIPELINE: "1" }).articlePipeline).toBe(true);
+    expect(parseConfig({ ...valid, SUPPORT_EMAIL: "" }).supportEmail).toBeUndefined();
+    expect(parseConfig({ ...valid, SUPPORT_EMAIL: "pomoc@firma.pl" }).supportEmail).toBe(
+      "pomoc@firma.pl",
+    );
+    expect(() => parseConfig({ ...valid, SUPPORT_EMAIL: "nope" })).toThrow(/SUPPORT_EMAIL/);
+  });
+
   it("names every invalid or missing variable", () => {
     expect(() => parseConfig({ DATABASE_URL: "mysql://x" })).toThrow(/APP_URL[\s\S]*DATABASE_URL/);
   });

@@ -6,6 +6,7 @@ import { cache } from "react";
 import { and, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { getDb } from "../db/index.js";
 import { articles, plans, revisionQuota, sites } from "../db/schema/index.js";
+import { getConfig } from "./config.js";
 import { planLimits } from "./limits.js";
 import { requireCustomer } from "./session.js";
 
@@ -90,6 +91,7 @@ export const getShellData = cache(async () => {
       isAdmin: user.role === "admin",
     },
     planName: planRow?.name ?? null,
+    supportEmail: getConfig().supportEmail ?? null,
     hasAccess: Boolean(access?.hasAccess),
     sites: siteRows.map((s) => ({
       id: s.id,

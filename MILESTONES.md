@@ -756,8 +756,10 @@ and Pixabay docs check.
     site's time zone, failed/duplicate not counted) and `revision_quota`.
     Assumes `articles_per_month` is per site; with 1 site per plan that's
     the same thing.
-  - Avatar menu has no "Pomoc i kontakt" yet: it needs a support address
-    or page. Tell me which and I'll add it.
+  - "Pomoc i kontakt" (D71, added 2026-12-06): opens an e-mail to
+    `SUPPORT_EMAIL` (new env var, in `.env.example`); hidden while it is
+    empty. Test: set it in `.env`, restart `npm run dev`, open the avatar
+    menu.
   - Polish number format groups only from 10 000; tables pass
     `useGrouping: "always"` so volumes read "2 900" as in `DESIGN.md`.
   - No dark mode: `dark:` classes never apply (custom variant in
@@ -1090,3 +1092,4 @@ All decided 2026-12-01.
 | D68 | When the dashboard work is built | End of M5, after the pipeline, review and editor: dashboard, Mapa tematów, Dziennik pracy, keyword chart, ⌘K search (decided 2026-12-06) |
 | D69 | Withdrawing an approval | "Cofnij" for 10 s after approving, then "Wycofaj akceptację" on the article until publishing starts (decided 2026-12-06) |
 | D70 | AI article still failing `lintArticle` after the retry (`needs_review`) | Fully automatic, no human fixing: (1) app code fixes mechanical failures (em dashes, stray H1, links not in sources or with generic anchors) and re-runs the gate; (2) one targeted Sonnet repair with only the remaining failures, minimal changes (~$0.05–0.06, re-check price before building); (3) still failing → the topic swaps out like D30 (next approved topic takes the date, the failed one goes to reserve with a note). The customer never sees failing text; `/admin` shows only failure statistics per rule, used to improve the writer prompt. `lint-article.mjs` stays unchanged and still decides (decided 2026-12-06) |
+| D71 | "Pomoc i kontakt" in the avatar menu | A `mailto:` link to `SUPPORT_EMAIL` (env var); hidden when empty. A help page can come later (decided 2026-12-06) |

@@ -9,6 +9,7 @@ import {
   ChevronDown,
   CreditCard,
   Globe,
+  LifeBuoy,
   LogOut,
   Menu,
   ShieldCheck,
@@ -31,7 +32,7 @@ export function TopBarContent({ data, monthLabel, withSidebar = true }) {
       {withSidebar ? <MobileNav data={data} monthLabel={monthLabel} /> : null}
       <SiteSwitcher sites={data.sites} />
       <div className="ml-auto">
-        <UserMenu user={data.user} planName={data.planName} />
+        <UserMenu user={data.user} planName={data.planName} supportEmail={data.supportEmail} />
       </div>
     </>
   );
@@ -118,7 +119,7 @@ function initials(name, email) {
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts.at(-1)[0] : "")).toUpperCase();
 }
 
-function UserMenu({ user, planName }) {
+function UserMenu({ user, planName, supportEmail }) {
   const t = useTranslations("Shell.user");
   const router = useRouter();
   const menu = useMenu();
@@ -184,6 +185,17 @@ function UserMenu({ user, planName }) {
               <ShieldCheck size={18} strokeWidth={1.7} className="text-muted" />
               {t("admin")}
             </Link>
+          ) : null}
+          {supportEmail ? (
+            <a
+              role="menuitem"
+              href={`mailto:${supportEmail}?subject=${encodeURIComponent(t("helpSubject"))}`}
+              onClick={() => menu.close(false)}
+              className={menuItem}
+            >
+              <LifeBuoy size={18} strokeWidth={1.7} className="text-muted" />
+              {t("help")}
+            </a>
           ) : null}
           <hr className="border-line my-1" />
           <button

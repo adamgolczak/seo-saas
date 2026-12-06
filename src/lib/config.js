@@ -20,6 +20,7 @@ const schema = z
     ANTHROPIC_API_KEY: optional,
     RESEND_API_KEY: optional,
     EMAIL_FROM: optional,
+    SUPPORT_EMAIL: optional.pipe(z.email().optional()),
     POLAR_ACCESS_TOKEN: optional,
     POLAR_WEBHOOK_SECRET: optional,
     POLAR_SERVER: z.enum(["sandbox", "production"]).default("sandbox"),
@@ -73,6 +74,8 @@ export function parseConfig(env) {
     anthropicApiKey: e.ANTHROPIC_API_KEY,
     resendApiKey: e.RESEND_API_KEY,
     emailFrom: e.EMAIL_FROM,
+    // "Pomoc i kontakt" in the avatar menu opens a mail to this address.
+    supportEmail: e.SUPPORT_EMAIL,
     polar: Object.freeze({
       accessToken: e.POLAR_ACCESS_TOKEN,
       webhookSecret: e.POLAR_WEBHOOK_SECRET,
