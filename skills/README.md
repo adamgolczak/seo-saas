@@ -29,8 +29,8 @@ Prompt presets in `presets/` are the one exception to "every reference": the
 app appends a preset only for the sites it is for, after the skill's own
 files, as `<file path="presets/<name>.md">`. Today:
 `presets/church-evangelical.md` for church sites, sent to the keyword
-planner (the content writer gets it in M6, together with tradition
-detection). The church's own guidelines and statement of faith outrank it.
+planner and the content writer (D62; tradition detection comes in M6). The
+church's own guidelines and statement of faith outrank it.
 
 Suggested models: Haiku for the brief builder, keyword planner, source
 summaries and fact check; Sonnet for the content writer. Scheduled work can use the Batch API.
@@ -41,10 +41,13 @@ monthly:     keyword-planner (seeds) -> DataForSEO calls per seed -> keyword-pla
              -> checkPlan() -> content calendar (customer can reorder or skip)
 per article: DataForSEO SERP -> fetch top pages + linked official pages + customer
              sources -> source-summarizer (Haiku) -> quotes checked on the pages
-             -> content-writer (Sonnet) -> lintArticle() -> fact-checker (Haiku)
+             -> content-writer (Sonnet, Batch API when the approval window allows)
+             -> app fixes mechanical failures -> lintArticle() -> fact-checker (Haiku)
              -> ok: fill {{verse:...}} placeholders, add Bible credit line if any,
                     fetch Pixabay image, build JSON-LD from faq, review queue
-             -> fail: one retry with failures appended, then needs_review
+             -> fail (lint or red flags, D70): one retry with failures appended
+                    (lint) or a targeted repair (red flags), then one more targeted
+                    repair; still failing -> the topic swaps out, never shown
 ```
 
 DataForSEO data the planner expects (verify exact endpoints and fields in the

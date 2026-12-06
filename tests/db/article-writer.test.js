@@ -1,0 +1,473 @@
+// Article pipeline, writing: content-writer via the Batch API or directly
+// (D33), mechanical fixes and the lint gate, D70 recovery, the fact check
+// and the topic swap.
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { and, asc, eq, sql } from "drizzle-orm";
+import {
+  apiCalls,
+  articleChecks,
+  articleRuns,
+  articles,
+  articleVersions,
+  auditLog,
+  calendarItems,
+  priceBook,
+  providerBatches,
+  researchPacks,
+  sites,
+} from "@/db/schema/index.js";
+import { handOffItem } from "@/lib/articles/handoff.js";
+import {
+  acceptBatchResult,
+  factCheckArticle,
+  REPAIR_INSTRUCTION,
+  writeArticle,
+} from "@/lib/articles/writer.js";
+import { pollBatches } from "@/lib/ai/batch.js";
+import { qualityStats } from "@/lib/articles/stats.js";
+import { markStaleApiCalls } from "@/lib/costs.js";
+import { QUEUES } from "@/jobs/queues.js";
+import { queryKey } from "@/lib/gates.js";
+import { closeDb, getDb, resetDb } from "../helpers/db.js";
+import { plannedSite } from "../helpers/planning.js";
+import { fakeAnthropic, GOV, goodArticle } from "../helpers/writer.js";
+
+beforeEach(resetDb);
+afterAll(closeDb);
+
+const db = () => getDb();
+const DAY = 24 * 60 * 60 * 1000;
+const now = new Date();
+
+function fakeSend() {
+  const sent = [];
+  return { sent, send: async (queue, data, opts) => sent.push({ queue, ...data, opts }) };
+}
+
+async function activeSite() {
+  const ctx = await plannedSite();
+  await db().update(sites).set({ status: "active" }).where(eq(sites.id, ctx.site.id));
+  const [site] = await db().select().from(sites).where(eq(sites.id, ctx.site.id));
+  return { ...ctx, site };
+}
+
+async function item(site, name, { writeIn = -0.1, publishIn = 3, ...values } = {}) {
+  const [row] = await db()
+    .insert(calendarItems)
+    .values({
+      siteId: site.id,
+      customerId: site.customerId,
+      origin: "planner",
+      primaryKeyword: name,
+      primaryQueryKey: queryKey(name),
+      job: { id: "x", primary_keyword: name, suggested_title: `${name}: poradnik` },
+      status: "scheduled",
+      scheduledPublishAt: new Date(now.getTime() + publishIn * DAY),
+      writeStartAt: new Date(now.getTime() + writeIn * DAY),
+      ...values,
+    })
+    .returning();
+  return row;
+}
+
+const reload = async (table, id) => (await db().select().from(table).where(eq(table.id, id)))[0];
+
+/** An article after research: `writing`, with a one-source pack. */
+async function writingArticle(site, values = {}) {
+  const it = await item(site, "przegląd pieca", values);
+  await handOffItem(it.id, { send: fakeSend().send });
+  const [a] = await db().select().from(articles).where(eq(articles.calendarItemId, it.id));
+  const [pack] = await db()
+    .insert(researchPacks)
+    .values({
+      articleId: a.id,
+      sourceMode: "mixed",
+      serpNotes: "Top results explain the yearly check.",
+      sources: [
+        {
+          id: "s1",
+          url: GOV,
+          title: "Przeglądy",
+          summary: "Obowiązek przeglądu.",
+          key_facts: ["Przegląd instalacji gazowej trzeba robić raz w roku."],
+        },
+      ],
+      serpRaw: {
+        top: [],
+        pages: [
+          {
+            page_id: "p1",
+            origin: "serp",
+            url: GOV,
+            title: "Przeglądy",
+            text: "Przegląd instalacji gazowej trzeba robić co najmniej raz w roku.",
+          },
+        ],
+        source_meta: [
+          { id: "s1", page_id: "p1", origin: "serp", publication: "gov.pl", year: 2025 },
+        ],
+        rejected: [],
+        dropped: [],
+      },
+    })
+    .returning();
+  await db()
+    .update(articles)
+    .set({ status: "writing", researchPackId: pack.id })
+    .where(eq(articles.id, a.id));
+  return { article: await reload(articles, a.id), item: it };
+}
+
+const runsOf = (articleId) =>
+  db()
+    .select()
+    .from(articleRuns)
+    .where(eq(articleRuns.articleId, articleId))
+    .orderBy(asc(articleRuns.createdAt));
+const versionsOf = (articleId) =>
+  db()
+    .select()
+    .from(articleVersions)
+    .where(eq(articleVersions.articleId, articleId))
+    .orderBy(asc(articleVersions.versionNo));
+const checksOf = (versionId, kind) =>
+  db()
+    .select()
+    .from(articleChecks)
+    .where(and(eq(articleChecks.articleVersionId, versionId), eq(articleChecks.kind, kind)));
+
+const passingCheck = () =>
+  fakeAnthropic(() => ({
+    claims: [{ id: "c1", claim: "Przegląd robi się raz w roku.", verdict: "supported" }],
+    red_flags: [],
+    style_notes: [{ section: "Wstęp", note: "Można krócej." }],
+  }));
+
+describe("writing through the Batch API", () => {
+  it("submits, waits, collects the result, lints, fact-checks and hands the article to review", async () => {
+    const { site } = await activeSite();
+    const { article } = await writingArticle(site, { publishIn: 6 });
+    const writer = fakeAnthropic(() => goodArticle());
+    const { sent, send } = fakeSend();
+    // The rows drizzle/0011_batch_prices.sql seeds (tests empty price_book).
+    const priced = (unit, usd) => ({
+      provider: "anthropic",
+      item: "claude-sonnet-5-5:batch",
+      unit,
+      usdPerUnit: usd,
+      validFrom: "2026-11-01",
+      sourceUrl: "https://platform.claude.com/docs/en/about-claude/pricing",
+    });
+    await db()
+      .insert(priceBook)
+      .values([priced("input_token", "0.000001"), priced("output_token", "0.000005")]);
+
+    expect(await writeArticle(article.id, { sdk: writer.sdk, send })).toMatchObject({
+      submitted: "batch",
+    });
+    const [run] = await runsOf(article.id);
+    expect(run).toMatchObject({ kind: "write", status: "running", model: "claude-sonnet-5-5" });
+    const call = await reload(apiCalls, run.apiCallId);
+    expect(call).toMatchObject({
+      outcome: "pending",
+      purpose: "write",
+      batchCustomId: `ar-${run.id}`,
+      customerId: site.customerId,
+      articleId: article.id,
+    });
+    expect(call.providerBatchId).toBeTruthy();
+
+    // What the writer got: the skill files, high effort, the frozen inputs.
+    const { params } = writer.sent[0];
+    expect(params.output_config).toEqual({ effort: "high" });
+    expect(params.system).toContain("# Content writer");
+    const input = JSON.parse(params.messages[0].content);
+    expect(input.job.primary_keyword).toBe("przegląd pieca");
+    expect(input.research.sources.map((s) => s.url)).toEqual([GOV]);
+    expect(input.internal_link_targets).toEqual([]);
+    expect(input.revision).toBeNull();
+    expect((await reload(articles, article.id)).internalLinkTargets).toEqual([]);
+
+    // A batch request stays pending past the 1-hour sweep.
+    await db()
+      .update(apiCalls)
+      .set({ occurredAt: sql`now() - interval '2 hours'` })
+      .where(eq(apiCalls.id, call.id));
+    await markStaleApiCalls();
+    expect((await reload(apiCalls, call.id)).outcome).toBe("pending");
+
+    // In flight: nothing is sent twice, nothing is collected yet.
+    expect(await writeArticle(article.id, { sdk: writer.sdk, send })).toEqual({
+      skipped: "in_batch",
+    });
+    const onResult = (out) => acceptBatchResult(out, { send });
+    expect(await pollBatches({ sdk: writer.sdk, onResult })).toBe(0);
+    writer.endAll();
+    expect(await pollBatches({ sdk: writer.sdk, onResult })).toBe(1);
+    expect(await pollBatches({ sdk: writer.sdk, onResult })).toBe(0);
+    expect(writer.sent).toHaveLength(1);
+
+    const [batch] = await db().select().from(providerBatches);
+    expect(batch.status).toBe("ended");
+    const settled = await reload(apiCalls, call.id);
+    expect(settled.outcome).toBe("ok");
+    // 15,000 in x $1/MTok + 8,000 out x $5/MTok (batch prices).
+    expect(Number(settled.costUsd)).toBeCloseTo(0.055, 6);
+
+    const [v] = await versionsOf(article.id);
+    expect(v).toMatchObject({
+      origin: "ai_draft",
+      title: "Przegląd pieca: kiedy i jak go zrobić?",
+      gateStatus: "pending",
+      newCategoryName: "Porady",
+      newTagNames: ["piec", "przegląd"],
+    });
+    const [lint] = await checksOf(v.id, "lint");
+    expect(lint).toMatchObject({ ok: true, blocking: false });
+    expect(sent).toEqual([
+      {
+        queue: QUEUES.ARTICLE_FACT_CHECK,
+        articleId: article.id,
+        versionId: v.id,
+        opts: { singletonKey: v.id },
+      },
+    ]);
+
+    const checker = passingCheck();
+    expect(await factCheckArticle(article.id, v.id, { sdk: checker.sdk, send })).toEqual({
+      outcome: "in_review",
+      versionId: v.id,
+    });
+    const factInput = JSON.parse(checker.sent[0].params.messages[0].content);
+    expect(checker.sent[0].params.model).toBe("claude-haiku-5-5");
+    expect(factInput.sources[0]).toMatchObject({ id: "s1", url: GOV, publication: "gov.pl" });
+    expect(factInput.sources[0].text).toContain("raz w roku");
+    expect(factInput.article.title).toBe(v.title);
+
+    const a = await reload(articles, article.id);
+    expect(a).toMatchObject({ status: "in_review", currentVersionId: v.id });
+    expect(a.approvalDueAt.getTime()).toBe(a.publishAt.getTime());
+    expect((await reload(articleVersions, v.id)).gateStatus).toBe("passed");
+    const [fact] = await checksOf(v.id, "fact_check");
+    expect(fact).toMatchObject({ ok: true, blocking: false, warnings: ["Wstęp: Można krócej."] });
+  });
+
+  it("resubmits an expired request from the stored input, then fails after three tries", async () => {
+    const { site } = await activeSite();
+    const { article, item: it } = await writingArticle(site, { publishIn: 6 });
+    const writer = fakeAnthropic(() => goodArticle());
+    const { sent, send } = fakeSend();
+    const onResult = (out) => acceptBatchResult(out, { send });
+
+    for (let i = 1; i <= 3; i += 1) {
+      expect(await writeArticle(article.id, { sdk: writer.sdk, send })).toMatchObject({
+        submitted: "batch",
+      });
+      writer.endAll(() => ({ type: "expired" }));
+      await pollBatches({ sdk: writer.sdk, onResult });
+    }
+    expect(sent.filter((s) => s.queue === QUEUES.ARTICLE_WRITE)).toHaveLength(2);
+    const calls = await db().select().from(apiCalls).where(eq(apiCalls.articleId, article.id));
+    expect(calls.map((c) => c.outcome)).toEqual(["expired", "expired", "expired"]);
+    // The same request every time.
+    expect(new Set(writer.sent.map((s) => s.params.messages[0].content)).size).toBe(1);
+    expect((await reload(articles, article.id)).status).toBe("failed");
+    // An outage doesn't move topics.
+    expect((await reload(calendarItems, it.id)).status).toBe("handed_off");
+  });
+});
+
+describe("lint gate and D70 recovery", () => {
+  it("fixes em dashes in code (no retry); a real failure gets one retry with the failures", async () => {
+    const { site } = await activeSite();
+    const { article } = await writingArticle(site, { publishIn: 2 });
+    const writer = fakeAnthropic((params, n) =>
+      n === 1
+        ? goodArticle({ title: "Przegląd pieca — kiedy i jak?", meta_description: "Za krótki." })
+        : goodArticle(),
+    );
+    const { sent, send } = fakeSend();
+
+    const first = await writeArticle(article.id, { sdk: writer.sdk, send });
+    expect(first).toMatchObject({ outcome: "retry", cause: "lint" });
+    expect(first.failures).toEqual(["meta_description length 10 (120 to 160)"]);
+    expect(writer.sent[0].via).toBe("stream");
+    const [v1] = await versionsOf(article.id);
+    expect(v1.title).toBe("Przegląd pieca – kiedy i jak?");
+    expect(v1.gateStatus).toBe("blocked");
+    const [lint1] = await checksOf(v1.id, "lint");
+    expect(lint1.warnings).toContain("auto-fix em_dash x1");
+    expect(sent.map((s) => s.queue)).toEqual([QUEUES.ARTICLE_WRITE]);
+    const retryRun = (await runsOf(article.id))[1];
+    expect(retryRun).toMatchObject({ kind: "lint_retry", status: "queued", baseVersionId: v1.id });
+    expect(retryRun.input.mode).toBe("retry");
+
+    expect(await writeArticle(article.id, { sdk: writer.sdk, send })).toMatchObject({
+      outcome: "lint_passed",
+    });
+    const msgs = writer.sent[1].params.messages;
+    expect(msgs.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
+    expect(msgs[1].content).toContain("Przegląd pieca – kiedy i jak?");
+    expect(msgs[2].content).toContain("meta_description length 10");
+    expect(msgs[2].content).not.toContain(REPAIR_INSTRUCTION);
+    expect(writer.sent[1].params.output_config).toEqual({ effort: "medium" });
+    const [, v2] = await versionsOf(article.id);
+    expect(v2).toMatchObject({ origin: "ai_lint_retry", parentVersionId: v1.id });
+    const calls = await db().select().from(apiCalls).where(eq(apiCalls.articleId, article.id));
+    expect(calls.map((c) => c.purpose).sort()).toEqual(["lint_retry", "write"]);
+  });
+
+  it("after the retry and one targeted repair the topic swaps out (D70)", async () => {
+    const { site } = await activeSite();
+    const { article, item: it } = await writingArticle(site, { publishIn: 2 });
+    const partner = await item(site, "wymiana pieca", {
+      writeIn: 3,
+      publishIn: 7,
+      topicApproval: "approved",
+    });
+    const writer = fakeAnthropic(() => goodArticle({ meta_description: "Za krótki." }));
+    const { send } = fakeSend();
+
+    expect(await writeArticle(article.id, { sdk: writer.sdk, send })).toMatchObject({
+      outcome: "retry",
+    });
+    expect(await writeArticle(article.id, { sdk: writer.sdk, send })).toMatchObject({
+      outcome: "repair",
+    });
+    expect(await writeArticle(article.id, { sdk: writer.sdk, send })).toMatchObject({
+      outcome: "swapped_out",
+      reason: "lint",
+      partnerId: partner.id,
+    });
+    expect(writer.sent).toHaveLength(3);
+    expect(writer.sent[2].params.messages[2].content).toContain(REPAIR_INSTRUCTION);
+
+    expect((await reload(articles, article.id)).status).toBe("failed");
+    const old = await reload(calendarItems, it.id);
+    expect(old).toMatchObject({ status: "skipped", skipReason: "write_failed" });
+    const p = await reload(calendarItems, partner.id);
+    expect(p.status).toBe("scheduled");
+    expect(p.scheduledPublishAt.getTime()).toBe(it.scheduledPublishAt.getTime());
+    // The partner's write time has come: the next handoff writes it.
+    expect(await handOffItem(partner.id, { send })).toMatchObject({ outcome: "handed_off" });
+
+    const [copy] = await db()
+      .select()
+      .from(calendarItems)
+      .where(and(eq(calendarItems.siteId, site.id), eq(calendarItems.status, "reserve")));
+    expect(copy.primaryKeyword).toBe("przegląd pieca");
+    expect(copy.job.write_failures).toBe(1);
+    expect(copy.warnings.map((w) => w.code)).toEqual(["write_failed"]);
+    const [log] = await db()
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.action, "article.swapped_out"));
+    expect(log.data).toMatchObject({
+      reason: "lint",
+      written_instead: partner.id,
+      reserve: copy.id,
+    });
+
+    expect(await writeArticle(article.id, { sdk: writer.sdk, send })).toEqual({
+      skipped: "failed",
+    });
+
+    // /admin statistics per rule (D70).
+    const stats = await qualityStats({ days: 30 });
+    expect(stats.rules).toEqual([{ rule: "meta_description", first: 1, later: 2 }]);
+    expect(stats.swapped).toEqual({ lint: 1 });
+    expect(stats.outcomes).toMatchObject({ failed: 1, researching: 1 });
+  });
+
+  it("a reply that isn't JSON gets the retry with that failure", async () => {
+    const { site } = await activeSite();
+    const { article } = await writingArticle(site, { publishIn: 2 });
+    const writer = fakeAnthropic((p, n) => (n === 1 ? "Oto artykuł: ..." : goodArticle()));
+    const { send } = fakeSend();
+    const res = await writeArticle(article.id, { sdk: writer.sdk, send });
+    expect(res).toMatchObject({ outcome: "retry" });
+    expect(res.failures[0]).toMatch(/not one valid JSON object/);
+    const [write] = await runsOf(article.id);
+    expect(write).toMatchObject({ status: "failed", output: { raw: "Oto artykuł: ..." } });
+    await writeArticle(article.id, { sdk: writer.sdk, send });
+    expect(writer.sent[1].params.messages[1].content).toBe("Oto artykuł: ...");
+  });
+
+  it("a duplicate rejection ends the article without putting the topic back", async () => {
+    const { site } = await activeSite();
+    const { article, item: it } = await writingArticle(site, { publishIn: 2 });
+    const writer = fakeAnthropic(() => ({
+      status: "rejected_duplicate",
+      job_id: "x",
+      duplicate_of: `${site.url}/blog/przeglad`,
+    }));
+    expect(
+      await writeArticle(article.id, { sdk: writer.sdk, send: fakeSend().send }),
+    ).toMatchObject({ outcome: "swapped_out", reason: "rejected_duplicate", reserveId: null });
+    expect((await reload(articles, article.id)).status).toBe("rejected_duplicate");
+    expect((await reload(calendarItems, it.id)).status).toBe("skipped");
+    const [log] = await db()
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.action, "article.swapped_out"));
+    expect(log.data.duplicate_of).toBe(`${site.url}/blog/przeglad`);
+  });
+
+  it("a topic that already failed once doesn't go back to reserve again", async () => {
+    const { site } = await activeSite();
+    const { article } = await writingArticle(site, {
+      publishIn: 2,
+      job: { id: "x", primary_keyword: "przegląd pieca", write_failures: 1 },
+    });
+    const writer = fakeAnthropic(() => goodArticle({ meta_description: "Za krótki." }));
+    const { send } = fakeSend();
+    for (let i = 0; i < 2; i += 1) await writeArticle(article.id, { sdk: writer.sdk, send });
+    expect(await writeArticle(article.id, { sdk: writer.sdk, send })).toMatchObject({
+      outcome: "swapped_out",
+      reserveId: null,
+    });
+  });
+});
+
+describe("fact check", () => {
+  it("red flags block the version and get one targeted repair", async () => {
+    const { site } = await activeSite();
+    const { article } = await writingArticle(site, { publishIn: 2 });
+    const writer = fakeAnthropic(() => goodArticle());
+    const { sent, send } = fakeSend();
+    expect(await writeArticle(article.id, { sdk: writer.sdk, send })).toMatchObject({
+      outcome: "lint_passed",
+    });
+    const [v1] = await versionsOf(article.id);
+
+    const checker = fakeAnthropic(() => ({
+      claims: [{ id: "c1", section: "Ile trwa przegląd pieca?", claim: "Przegląd trwa godzinę." }],
+      red_flags: [{ claim_id: "c1", code: "no_source", note: "Brak w źródłach." }],
+      style_notes: [],
+    }));
+    expect(await factCheckArticle(article.id, v1.id, { sdk: checker.sdk, send })).toMatchObject({
+      outcome: "repair",
+      cause: "fact_check",
+    });
+    expect((await reload(articleVersions, v1.id)).gateStatus).toBe("blocked");
+    const [fact] = await checksOf(v1.id, "fact_check");
+    expect(fact).toMatchObject({ ok: false, blocking: true });
+    expect(fact.failures[0]).toContain("Przegląd trwa godzinę.");
+    expect((await reload(articles, article.id)).status).toBe("writing");
+    expect(sent.at(-1).queue).toBe(QUEUES.ARTICLE_WRITE);
+
+    // Running the same check again changes nothing (done).
+    expect(await factCheckArticle(article.id, v1.id, { sdk: checker.sdk, send })).toEqual({
+      skipped: "done",
+    });
+
+    expect(await writeArticle(article.id, { sdk: writer.sdk, send })).toMatchObject({
+      outcome: "lint_passed",
+    });
+    const last = writer.sent[1].params.messages[2].content;
+    expect(last).toContain("fact check no_source");
+    expect(last).toContain(REPAIR_INSTRUCTION);
+    const repair = (await runsOf(article.id)).find((r) => r.kind === "lint_retry");
+    expect(repair.input).toMatchObject({ mode: "repair", cause: "fact_check" });
+  });
+});

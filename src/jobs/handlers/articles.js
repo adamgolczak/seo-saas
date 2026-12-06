@@ -2,6 +2,14 @@
 // permanent error or after its last retry; until then pg-boss retries.
 import { QUEUE_OPTIONS, QUEUES } from "../queues.js";
 import { failResearch, researchArticle } from "../../lib/articles/research.js";
+import {
+  acceptBatchResult,
+  factCheckArticle,
+  failArticle,
+  WRITER_MAX_TOKENS,
+  writeArticle,
+} from "../../lib/articles/writer.js";
+import { pollBatches } from "../../lib/ai/batch.js";
 
 export const articleResearch = (log) => {
   const limit = QUEUE_OPTIONS[QUEUES.ARTICLE_RESEARCH].retryLimit;
@@ -21,4 +29,51 @@ export const articleResearch = (log) => {
       throw err;
     }
   };
+};
+
+/** Shared shape: run, and on the last try or a permanent error fail the article. */
+function articleJob(log, queue, name, run) {
+  const limit = QUEUE_OPTIONS[queue].retryLimit;
+  return async ([job]) => {
+    const { articleId } = job.data;
+    try {
+      const result = await run(job);
+      log.info(`${name} done`, { articleId, ...result });
+      return result;
+    } catch (err) {
+      const last = err.permanent || (job.retryCount ?? 0) >= limit;
+      log.warn(`${name} failed`, { articleId, err: err.message, code: err.code, last });
+      if (last) {
+        await failArticle(articleId, `${name}: ${err.code ? `${err.code}: ` : ""}${err.message}`);
+        return { failed: true };
+      }
+      throw err;
+    }
+  };
+}
+
+export const articleWrite = (log) =>
+  articleJob(log, QUEUES.ARTICLE_WRITE, "article write", (job) =>
+    writeArticle(job.data.articleId, {
+      pgbossJobId: job.id,
+      retrying: (job.retryCount ?? 0) > 0,
+    }),
+  );
+
+export const articleFactCheck = (log) =>
+  articleJob(log, QUEUES.ARTICLE_FACT_CHECK, "fact check", (job) =>
+    factCheckArticle(job.data.articleId, job.data.versionId, { pgbossJobId: job.id }),
+  );
+
+/** Every 5 minutes: collect finished Anthropic batches. */
+export const batchPoll = (log) => async () => {
+  const count = await pollBatches({
+    onResult: async (out) => {
+      const res = await acceptBatchResult(out);
+      log.info("batch result", { customId: out.customId, type: out.type, ...res });
+    },
+    maxTokensFor: () => WRITER_MAX_TOKENS,
+  });
+  if (count) log.info("batch poll", { results: count });
+  return { results: count };
 };

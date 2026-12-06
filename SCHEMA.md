@@ -389,7 +389,11 @@ starts belongs to the article (R4).
   exists; the UI shows the article's status from then on). `reserve` (M4) =
   a planned topic without a date: a plan run's jobs beyond the free slots in
   the ~5-week horizon wait there and fill slots that free up (oldest first)
-- `skip_reason` (`skipped` | `swapped` | `rejected`) (M4, D50)
+- `skip_reason` (`skipped` | `swapped` | `rejected` | `write_failed`) (M4,
+  D50). `write_failed` (M5, D70): the article failed the gates after
+  recovery; the item stays with its article, the next approved topic takes
+  the date and a copy of the topic goes to reserve with a `write_failed`
+  warning and `job.write_failures` counted (a second failure drops it)
 - `scheduled_publish_at NULL`, `write_start_at NULL`: set on `scheduled` and
   `handed_off`, NULL on `reserve`; a skipped item keeps its old date (for
   "Przywróć") or none (`calendar_items_dates_check`)
@@ -466,6 +470,10 @@ The exact input and output of every AI call in the pipeline.
   `output jsonb` (raw), `model`, `api_call_id`, `status` (`queued` |
   `running` | `done` | `failed`), `error`, `created_at`, `finished_at`
 - Expired Batch requests are resubmitted from `input`.
+- `input` by kind (M5): `summary` and `write`: the skill input itself;
+  `lint_retry`: `{ mode: retry | repair, cause: lint | fact_check,
+  failures, previous_text, writer_input }` (D70); `fact_check`: the
+  fact-checker input. A batch request's `custom_id` is `ar-<run id>`.
 
 ### `article_versions` [A1, B10, B11, C13]
 - `id`, `article_id`, `version_no`, `UNIQUE(article_id, version_no)`

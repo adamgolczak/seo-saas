@@ -944,16 +944,76 @@ and Pixabay docs check.
     stay near $0.10.
 - [ ] Your own sources per article (D18): URLs or pasted text, up to 10;
       "my sources + research" by default, "only my sources" option
-- [ ] Per-article notes passed to the writer in `job.notes` (D19)
-- [ ] `content-writer` (Sonnet), via Batch API for scheduled articles
-- [ ] Writer gets the prompt presets too (`presets: promptPresetsFor(site)`,
+- [x] Per-article notes passed to the writer in `job.notes` (D19)
+- [x] `content-writer` (Sonnet), via Batch API for scheduled articles (built
+      2026-12-06, behind `ARTICLE_PIPELINE`)
+- [x] Writer gets the prompt presets too (`presets: promptPresetsFor(site)`,
       D62): church articles grounded in Scripture, vocabulary, prayer in your
       own words, calm comparisons, healing / mental-health care. Moved from
       M6 so the lifehouse test articles already follow it
-- [ ] `lintArticle` gate: one retry with failures appended, then `needs_review`
+- [x] `lintArticle` gate: one retry with failures appended, then `needs_review`
       → D70 recovery (code fixes, one targeted repair, then topic swap; admin
       failure statistics per rule)
-- [ ] Fact-check pass (Haiku); red flags block publishing
+- [x] Fact-check pass (Haiku); red flags block publishing (built 2026-12-06;
+      what happens after red flags is D72, waiting for your answer)
+
+  Agent's notes on the pipeline, step 2 (2026-12-06):
+  - Docs re-checked (Anthropic pricing and batch pages, SDK 1.17.0 types):
+    Sonnet 5.5 batch $1 / $5 per MTok; batches up to 100,000 requests or
+    256 MB; results when all are done or after 24 h; result types
+    succeeded / errored (`error.error.type`) / canceled / expired. The pages
+    list no batch price for cache writes or reads, so the writer uses no
+    prompt caching for now (it would save under $0.01 an article).
+    Migration `0011_batch_prices` adds the `:batch` rows to `price_book`.
+  - `src/lib/ai/batch.js`: one batch per request (`custom_id` =
+    `ar-<run id>`), its `api_calls` row written before the submit and priced
+    when the result arrives; the `batch-poll` job (every 5 min) collects
+    ended batches. Status polls aren't logged (free, no customer). The
+    1-hour sweep of pending `api_calls` now waits 30 h for batch rows.
+  - `src/lib/articles/writer.js` (queues `article-write`,
+    `article-fact-check`): research queues the writer. Batch while the
+    customer still gets the full approval window plus 12 h after it,
+    otherwise a direct call (D33). The writer gets the frozen brief version,
+    the job with your notes, the research pack, up to 15 of the site's own
+    pages most related to the topic (frozen on the article) and the church
+    preset for church sites. Effort high for the first draft, medium for
+    fixes.
+  - Gate: the app first fixes what needs no judgement (`fixes.js`: em dashes
+    → " – ", an H1 in the body, links to URLs the writer wasn't given and
+    generic anchors are unlinked, words kept), then `lintArticle` decides.
+    Agent's call: the code fixes run before the first lint, not only after
+    the retry as D70 lists them, so an em dash alone never costs a retry.
+    Every reply becomes a version with its lint row (`article_checks`); the
+    app's fixes are listed in the lint row's warnings.
+  - D70 recovery: at most two more Sonnet calls per article. Lint failed →
+    full retry with the failures; then a targeted repair ("smallest
+    changes, keep the rest word for word"). A reply that isn't JSON counts
+    as a lint failure. Still failing, or a refusal / cut-off reply → swap
+    out: the article ends `failed`, its calendar item is skipped
+    (`write_failed`), the next approved planner topic (never one you added,
+    moved or edited) takes the date and is handed off within 10 minutes,
+    and the topic goes back to reserve with a `write_failed` warning (a
+    second failure drops it; a duplicate rejection never goes back). An
+    outage (expired batches three times, a 400, a missing API key, a job's
+    last retry) fails the article without moving topics, so one outage
+    can't run through the whole calendar.
+  - Fact check (Haiku, medium effort): gets the version, the sources with
+    their page text, the business parts of the brief and the link targets.
+    No red flags → gate `passed`, article `in_review`, version current,
+    auto-publish time = publish date (manual sites: none; the writer can
+    raise the manual flag, never lower it). Red flags → see D72.
+  - `/admin` "Jakość artykułów": last 30 days, how articles ended, why
+    topics were swapped, failures per rule (first draft vs after a fix) and
+    the app's automatic fixes. No article text, nothing to fix by hand.
+  - New text the writer sees, for your review (D7): the repair instruction
+    (`REPAIR_INSTRUCTION` in `writer.js`) and the bad-JSON failure line.
+  - Cost per article, estimated: first draft in Batch about $0.06 to $0.08
+    (about 20K tokens in, 8K to 12K out with thinking), fact check about
+    $0.005; each fix adds about $0.05 in Batch or $0.10 direct. Worst case
+    (draft + retry + repair + three fact checks) about $0.25. Nothing has
+    run against the real API yet.
+  - Not yet: e-mail when an article is ready (with the pipeline e-mails),
+    Pixabay image and JSON-LD (next), articles screens.
 - [ ] Pixabay image: download, convert to WebP, descriptive file name and alt text
 - [ ] JSON-LD built from the article's `faq` (Article, FAQPage, Person)
 - [ ] Review queue: approve, request revision (quota)
@@ -969,7 +1029,8 @@ and Pixabay docs check.
 - [ ] Publish at the chosen hour + random 0–30 min, never earlier, and say so
       under "Dni i godzina publikacji" (D60)
 - [ ] Sitemap / indexing check after publishing
-- [ ] Tests: lint gate integration
+- [x] Tests: lint gate integration (`tests/article-writer.test.js`,
+      `tests/db/article-writer.test.js`)
 - [ ] Suggest a fresh-session review (`/clear`, Opus 5.5): article state machine (approval window,
       lint retry, Batch API delays, revisions, auto-publish)
 
@@ -1093,3 +1154,4 @@ All decided 2026-12-01.
 | D69 | Withdrawing an approval | "Cofnij" for 10 s after approving, then "Wycofaj akceptację" on the article until publishing starts (decided 2026-12-06) |
 | D70 | AI article still failing `lintArticle` after the retry (`needs_review`) | Fully automatic, no human fixing: (1) app code fixes mechanical failures (em dashes, stray H1, links not in sources or with generic anchors) and re-runs the gate; (2) one targeted Sonnet repair with only the remaining failures, minimal changes (~$0.05–0.06, re-check price before building); (3) still failing → the topic swaps out like D30 (next approved topic takes the date, the failed one goes to reserve with a note). The customer never sees failing text; `/admin` shows only failure statistics per rule, used to improve the writer prompt. `lint-article.mjs` stays unchanged and still decides (decided 2026-12-06) |
 | D71 | "Pomoc i kontakt" in the avatar menu | A `mailto:` link to `SUPPORT_EMAIL` (env var); hidden when empty. A help page can come later (decided 2026-12-06) |
+| D72 | Fact check red flags after the lint gate passed | Proposed, waiting for Adam: same as D70: a targeted Sonnet repair with the red flags, re-lint and re-check, sharing D70's limit of two fixes per article; still red → the topic swaps out. Built this way behind `ARTICLE_PIPELINE` (2026-12-06) |

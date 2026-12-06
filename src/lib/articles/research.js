@@ -4,8 +4,8 @@
 // Idempotent in two stages so a retry never buys anything twice:
 //   1. the summary run (`article_runs`, kind `summary`) is created with its
 //      full input (SERP + page texts) before any AI call;
-//   2. the AI step reuses that input; on success the pack is stored and the
-//      article moves to `writing`.
+//   2. the AI step reuses that input; on success the pack is stored, the
+//      article moves to `writing` and `article-write` is queued.
 // The app keeps only key facts whose quote it finds in the page text
 // (D53: "the claim must actually be on the fetched page").
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
@@ -24,6 +24,8 @@ import { marketFromBrief } from "../dataforseo/market.js";
 import { serpForKeyword } from "../dataforseo/research.js";
 import { snapshotFor } from "../planning/intent.js";
 import { gatherPages } from "./pages.js";
+import { sendJob } from "../../jobs/producer.js";
+import { QUEUES } from "../../jobs/queues.js";
 
 /** The writer reuses the planner's SERP when it is at most this old. */
 export const SERP_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -217,11 +219,11 @@ async function prepare(db, { article, site, item }, { pgbossJobId, serp, request
 /**
  * Research one article. Returns `{ sources, dropped }` when the pack is
  * stored, `{ skipped: reason }` when the article is past research.
- * `sdk`, `serp` and `request` are test seams.
+ * `sdk`, `serp`, `request` and `send` are test seams.
  */
 export async function researchArticle(
   articleId,
-  { pgbossJobId, sdk, serp, request, db = getDb() } = {},
+  { pgbossJobId, sdk, serp, request, send = sendJob, db = getDb() } = {},
 ) {
   const row = await loadArticle(db, articleId);
   if (row.article.status !== "researching") return { skipped: row.article.status };
@@ -312,7 +314,7 @@ export async function researchArticle(
       .where(and(eq(articles.id, article.id), eq(articles.status, "researching")))
       .returning({ id: articles.id });
     if (!moved.length) throw new ResearchError("status_changed");
-    // The writer job is queued here once it exists (next M5 step).
+    await send(QUEUES.ARTICLE_WRITE, { articleId: article.id }, {}, tx);
   });
   return { sources: pack.research.sources.length, dropped: pack.dropped.length };
 }

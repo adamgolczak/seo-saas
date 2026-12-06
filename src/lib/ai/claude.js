@@ -38,7 +38,7 @@ export class PermanentAiError extends Error {
 }
 
 let client;
-function getClient() {
+export function getClient() {
   if (client) return client;
   const { anthropicApiKey } = getConfig();
   if (!anthropicApiKey) throw new PermanentAiError("ANTHROPIC_API_KEY is not set", "no_api_key");
@@ -47,14 +47,18 @@ function getClient() {
   return client;
 }
 
-/** Billable units from a response's usage, for `price_book`. */
-export function usageUnits(model, usage) {
+/**
+ * Billable units from a response's usage, for `price_book`. Batch results
+ * are priced from the `<model>:batch` rows (half price, 2026-12-06).
+ */
+export function usageUnits(model, usage, { batch = false } = {}) {
   const input = usage?.input_tokens ?? 0;
   const output = usage?.output_tokens ?? 0;
   const cacheWrite = usage?.cache_creation_input_tokens ?? 0;
   const cacheRead = usage?.cache_read_input_tokens ?? 0;
   const threshold = LONG_PROMPT_MODELS[model];
-  const item = threshold && input + cacheWrite + cacheRead > threshold ? `${model}:long` : model;
+  let item = threshold && input + cacheWrite + cacheRead > threshold ? `${model}:long` : model;
+  if (batch) item = `${item}:batch`;
   const units = [
     { item, unit: "input_token", quantity: input },
     { item, unit: "output_token", quantity: output },
@@ -77,11 +81,15 @@ export function parseJsonReply(text) {
   return JSON.parse(t.slice(start, end + 1));
 }
 
+export const RETRY_INSTRUCTION =
+  "Fix every failure and return the complete corrected JSON object for the same input.";
+
 /**
- * The conversation for one skill call. `retry` = { previousText, failures }
- * turns it into a second attempt: the earlier reply as the assistant turn,
- * then the gate's failures ("one retry with failures appended",
- * skills/README.md). The last turn is the user's, so this is not a prefill.
+ * The conversation for one skill call. `retry` = { previousText, failures,
+ * instruction? } turns it into a second attempt: the earlier reply as the
+ * assistant turn, then the gate's failures ("one retry with failures
+ * appended", skills/README.md). The last turn is the user's, so this is not
+ * a prefill.
  */
 export function skillMessages(input, retry) {
   const messages = [{ role: "user", content: JSON.stringify(input) }];
@@ -92,10 +100,63 @@ export function skillMessages(input, retry) {
       content:
         "The app's quality gate rejected your previous answer:\n" +
         retry.failures.map((f) => `- ${f}`).join("\n") +
-        "\n\nFix every failure and return the complete corrected JSON object for the same input.",
+        `\n\n${retry.instruction ?? RETRY_INSTRUCTION}`,
     });
   }
   return messages;
+}
+
+/** The Messages API params for one skill call (also a Batch request's `params`). */
+export async function skillRequest({
+  skill,
+  input,
+  model,
+  effort = "medium",
+  maxTokens = 32_000,
+  retry = null,
+  presets = [],
+}) {
+  return {
+    model,
+    max_tokens: maxTokens,
+    system: await systemPrompt(skill, presets),
+    output_config: { effort },
+    messages: skillMessages(input, retry),
+  };
+}
+
+/**
+ * Check a finished message and parse its JSON. Refusals and cut-off replies
+ * throw PermanentAiError; an unparseable reply throws code `bad_json`
+ * (not permanent: another sample usually parses).
+ */
+export function readReply(message, { maxTokens, apiCallId = null } = {}) {
+  if (message.stop_reason === "refusal") {
+    const category = message.stop_details?.category ?? "unknown";
+    throw Object.assign(
+      new PermanentAiError(`model declined the request (${category})`, "refusal"),
+      { apiCallId },
+    );
+  }
+  if (message.stop_reason === "max_tokens") {
+    throw Object.assign(
+      new PermanentAiError(`reply cut off at max_tokens (${maxTokens})`, "max_tokens"),
+      { apiCallId },
+    );
+  }
+  const text = message.content
+    .filter((b) => b.type === "text")
+    .map((b) => b.text)
+    .join("");
+  try {
+    return { json: parseJsonReply(text), text };
+  } catch (err) {
+    throw Object.assign(new Error(`unparseable reply: ${err.message}`), {
+      code: "bad_json",
+      text,
+      apiCallId,
+    });
+  }
 }
 
 /**
@@ -117,20 +178,14 @@ export async function runSkill({
   retry = null,
   presets = [],
 }) {
-  const system = await systemPrompt(skill, presets);
+  const params = await skillRequest({ skill, input, model, effort, maxTokens, retry, presets });
   const anthropic = sdk ?? getClient();
   let apiCallId = null;
   const message = await withApiCall(
     { provider: "anthropic", operation: "messages.create", modelRequested: model, ...meta },
     async ({ apiCallId: id }) => {
       apiCallId = id;
-      const stream = anthropic.messages.stream({
-        model,
-        max_tokens: maxTokens,
-        system,
-        output_config: { effort },
-        messages: skillMessages(input, retry),
-      });
+      const stream = anthropic.messages.stream(params);
       const msg = await stream.finalMessage();
       return {
         result: msg,
@@ -141,28 +196,6 @@ export async function runSkill({
       };
     },
   );
-
-  if (message.stop_reason === "refusal") {
-    const category = message.stop_details?.category ?? "unknown";
-    throw new PermanentAiError(`model declined the request (${category})`, "refusal");
-  }
-  if (message.stop_reason === "max_tokens") {
-    throw new PermanentAiError(`reply cut off at max_tokens (${maxTokens})`, "max_tokens");
-  }
-  const text = message.content
-    .filter((b) => b.type === "text")
-    .map((b) => b.text)
-    .join("");
-  let json;
-  try {
-    json = parseJsonReply(text);
-  } catch (err) {
-    // Not permanent: another sample usually parses. The job retries once.
-    throw Object.assign(new Error(`unparseable reply: ${err.message}`), {
-      code: "bad_json",
-      text,
-      apiCallId,
-    });
-  }
+  const { json, text } = readReply(message, { maxTokens, apiCallId });
   return { json, text, message, apiCallId };
 }

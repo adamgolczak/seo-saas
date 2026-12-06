@@ -6,6 +6,7 @@ import { ConnectionBadge } from "@/components/app/connection-badge.js";
 import { ResetLimitForm } from "@/components/app/reset-limit-form.js";
 import { listCustomersForAdmin } from "@/lib/customers.js";
 import { listSitesForAdmin } from "@/lib/sites.js";
+import { qualityStats } from "@/lib/articles/stats.js";
 import { requireAdmin } from "@/lib/session.js";
 import { PageSkeleton, ui } from "@/components/ui.js";
 
@@ -16,6 +17,7 @@ export default async function AdminPage() {
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Customers />
         <Sites />
+        <Quality />
       </Suspense>
     </div>
   );
@@ -143,6 +145,71 @@ async function Sites() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+const list = (obj) =>
+  Object.entries(obj)
+    .map(([k, n]) => `${k} ${n}`)
+    .join(", ");
+
+/** Gate failures per rule (D70): what to improve in the writer prompt. */
+async function Quality() {
+  await requireAdmin();
+  const t = await getTranslations("Admin");
+  const s = await qualityStats({ days: 30 });
+  const o = s.outcomes;
+  const passed = (o.in_review ?? 0) + (o.approved ?? 0) + (o.publishing ?? 0) + (o.published ?? 0);
+  const working = (o.researching ?? 0) + (o.writing ?? 0);
+  const swapped = Object.values(s.swapped).reduce((a, b) => a + b, 0);
+  const total = Object.values(o).reduce((a, b) => a + b, 0);
+  return (
+    <section className="grid gap-3">
+      <h2 className="page-title mt-4">{t("qualityTitle", { days: s.days })}</h2>
+      {total === 0 ? (
+        <p className="text-muted">{t("qualityEmpty")}</p>
+      ) : (
+        <div className={`${ui.panel} grid gap-3 p-4`}>
+          <p>
+            {t("qualitySummary", {
+              passed,
+              working,
+              swapped,
+              failed: Math.max(0, (o.failed ?? 0) + (o.rejected_duplicate ?? 0) - swapped),
+            })}
+          </p>
+          {Object.keys(s.swapped).length ? (
+            <p className="text-muted text-sm">{t("qualitySwapped", { list: list(s.swapped) })}</p>
+          ) : null}
+          {Object.keys(s.fixes).length ? (
+            <p className="text-muted text-sm">{t("qualityFixes", { list: list(s.fixes) })}</p>
+          ) : null}
+          {s.rules.length ? (
+            <table className={ui.table}>
+              <thead>
+                <tr>
+                  <th className={ui.th}>{t("qualityRule")}</th>
+                  <th className={ui.th}>{t("qualityFirst")}</th>
+                  <th className={ui.th}>{t("qualityLater")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {s.rules.map((r) => (
+                  <tr key={r.rule}>
+                    <td className={ui.td}>
+                      <code>{r.rule}</code>
+                    </td>
+                    <td className={ui.td}>{r.first}</td>
+                    <td className={ui.td}>{r.later}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : null}
+          <p className="text-muted text-xs">{t("qualityHint")}</p>
         </div>
       )}
     </section>

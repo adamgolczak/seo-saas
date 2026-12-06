@@ -316,7 +316,7 @@ async function queueFor(db, siteId) {
 }
 
 /** `site_pages`: the plugin's synced posts and pages, or the onboarding crawl. */
-async function sitePages(db, siteId) {
+export async function sitePages(db, siteId) {
   const posts = await db
     .select({ url: wpPosts.permalink, title: wpPosts.title })
     .from(wpPosts)

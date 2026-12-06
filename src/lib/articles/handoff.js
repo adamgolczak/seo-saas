@@ -51,7 +51,7 @@ export async function dueItems(db, now) {
 }
 
 /** The approved planner item that can take an unapproved item's date (D30). */
-async function swapPartner(tx, item) {
+export async function swapPartner(tx, item) {
   const [other] = await tx
     .select()
     .from(calendarItems)

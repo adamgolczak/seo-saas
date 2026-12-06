@@ -12,7 +12,12 @@ import { polarWebhook } from "../jobs/handlers/polar-webhook.js";
 import { wpWakeup } from "../jobs/handlers/wp-wakeup.js";
 import { briefCrawl, briefGenerate } from "../jobs/handlers/brief.js";
 import { planRun, planSeeds, planTopUp } from "../jobs/handlers/planning.js";
-import { articleResearch } from "../jobs/handlers/articles.js";
+import {
+  articleFactCheck,
+  articleResearch,
+  articleWrite,
+  batchPoll,
+} from "../jobs/handlers/articles.js";
 
 const log = logger.child({ proc: "worker" });
 
@@ -64,7 +69,19 @@ async function main() {
     { batchSize: 1, localConcurrency: 2 },
     articleResearch(log.child({ queue: QUEUES.ARTICLE_RESEARCH })),
   );
+  await boss.work(
+    QUEUES.ARTICLE_WRITE,
+    { batchSize: 1, localConcurrency: 2 },
+    articleWrite(log.child({ queue: QUEUES.ARTICLE_WRITE })),
+  );
+  await boss.work(
+    QUEUES.ARTICLE_FACT_CHECK,
+    { batchSize: 1, localConcurrency: 2 },
+    articleFactCheck(log.child({ queue: QUEUES.ARTICLE_FACT_CHECK })),
+  );
+  await boss.work(QUEUES.BATCH_POLL, batchPoll(log.child({ queue: QUEUES.BATCH_POLL })));
   await boss.schedule(QUEUES.MAINTENANCE, "*/10 * * * *");
+  await boss.schedule(QUEUES.BATCH_POLL, "*/5 * * * *");
   // Daily calendar top-up (fills free slots ~5 weeks ahead), early morning in Poland.
   await boss.schedule(QUEUES.PLAN_TOPUP, "15 5 * * *", {}, { tz: "Europe/Warsaw" });
 

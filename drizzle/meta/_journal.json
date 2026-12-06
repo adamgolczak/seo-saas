@@ -78,6 +78,13 @@
       "when": 1796526611336,
       "tag": "0010_run_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796529741515,
+      "tag": "0011_batch_prices",
+      "breakpoints": true
     }
   ]
 }

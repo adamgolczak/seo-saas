@@ -13,6 +13,9 @@ export const QUEUES = {
   PLAN_SEEDS: "plan-seeds",
   PLAN_RUN: "plan-run",
   ARTICLE_RESEARCH: "article-research",
+  ARTICLE_WRITE: "article-write",
+  ARTICLE_FACT_CHECK: "article-fact-check",
+  BATCH_POLL: "batch-poll",
 };
 
 export const QUEUE_OPTIONS = {
@@ -49,6 +52,15 @@ export const QUEUE_OPTIONS = {
     retryBackoff: true,
     retryDelayMax: 900,
   },
+  // Writer (M5): a batch submit (nothing billed until the result) or a
+  // direct Sonnet call (about $0.10 to $0.15). The run's input is stored
+  // first; a retry resubmits it. Content problems (lint, bad JSON) are not
+  // job retries: they go through the D70 recovery.
+  [QUEUES.ARTICLE_WRITE]: { retryLimit: 2, retryDelay: 120, retryBackoff: true },
+  // Fact check (Haiku, about $0.005 a try).
+  [QUEUES.ARTICLE_FACT_CHECK]: { retryLimit: 2, retryDelay: 60, retryBackoff: true },
+  // Every 5 minutes; a failed poll is simply done again by the next one.
+  [QUEUES.BATCH_POLL]: { policy: "short", retryLimit: 0 },
 };
 
 /** Create every queue (idempotent). Run at worker and producer start. */

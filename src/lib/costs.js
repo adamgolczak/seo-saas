@@ -145,11 +145,17 @@ export async function withApiCall(meta, fn, db = getDb()) {
   return out?.result;
 }
 
-/** Pending rows older than an hour never finished (crash): mark `unknown`. */
+/**
+ * Pending rows older than an hour never finished (crash): mark `unknown`.
+ * A Batch request stays pending until its result arrives (up to 24 h, plus
+ * the poll interval), so those wait 30 hours.
+ */
 export async function markStaleApiCalls(db = getDb()) {
   const res = await db.execute(sql`
     UPDATE api_calls SET outcome = 'unknown'
-    WHERE outcome = 'pending' AND occurred_at < now() - interval '1 hour'
+    WHERE outcome = 'pending'
+      AND occurred_at < now() - CASE WHEN provider_batch_id IS NULL
+                                     THEN interval '1 hour' ELSE interval '30 hours' END
   `);
   return res.rowCount ?? 0;
 }

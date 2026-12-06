@@ -243,8 +243,11 @@ describe("researchArticle", () => {
     const { request, urls } = fakeRequest();
     const { sdk, sent } = summarizer();
 
-    const result = await researchArticle(article.id, { serp, request, sdk });
+    const jobs = fakeSend();
+    const result = await researchArticle(article.id, { serp, request, sdk, send: jobs.send });
     expect(result).toEqual({ sources: 3, dropped: 3 });
+    // The writer is queued with the pack, in the same transaction.
+    expect(jobs.sent).toEqual([{ queue: QUEUES.ARTICLE_WRITE, articleId: article.id, opts: {} }]);
     expect(calls).toEqual(["przegląd pieca"]);
     // Own site never fetched; the GUS page linked from a result was.
     expect(urls).toEqual(expect.arrayContaining([PORADNIK, GOV, GUS]));
@@ -304,7 +307,7 @@ describe("researchArticle", () => {
     const { request, urls } = fakeRequest();
     const { sdk, sent } = summarizer();
 
-    await researchArticle(article.id, { serp, request, sdk });
+    await researchArticle(article.id, { send: fakeSend().send, serp, request, sdk });
     expect(urls).toEqual(["https://klient.pl/moj-artykul"]);
     const input = JSON.parse(sent[0].messages[0].content);
     expect(input.source_mode).toBe("only_mine");
@@ -321,7 +324,12 @@ describe("researchArticle", () => {
     const first = fakeRequest();
     const broken = fakePlanner(() => "not json at all");
     await expect(
-      researchArticle(article.id, { serp, request: first.request, sdk: broken.sdk }),
+      researchArticle(article.id, {
+        send: fakeSend().send,
+        serp,
+        request: first.request,
+        sdk: broken.sdk,
+      }),
     ).rejects.toThrow("unparseable");
     const [queued] = await db()
       .select()
@@ -330,12 +338,19 @@ describe("researchArticle", () => {
     expect(queued.status).toBe("queued");
 
     const second = fakeRequest();
-    await researchArticle(article.id, { serp, request: second.request, sdk: summarizer().sdk });
+    await researchArticle(article.id, {
+      send: fakeSend().send,
+      serp,
+      request: second.request,
+      sdk: summarizer().sdk,
+    });
     expect(calls).toHaveLength(1);
     expect(second.urls).toEqual([]);
     expect((await reload(articles, article.id)).status).toBe("writing");
     // A finished article is left alone.
-    expect(await researchArticle(article.id, { serp, sdk: summarizer().sdk })).toEqual({
+    expect(
+      await researchArticle(article.id, { send: fakeSend().send, serp, sdk: summarizer().sdk }),
+    ).toEqual({
       skipped: "writing",
     });
   });
@@ -347,6 +362,7 @@ describe("researchArticle", () => {
     const run = async (publishIn) => {
       const { article } = await articleFor(site, { publishIn, origin: "customer" });
       await researchArticle(article.id, {
+        send: fakeSend().send,
         serp,
         request: fakeRequest().request,
         sdk: summarizer().sdk,

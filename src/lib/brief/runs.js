@@ -179,15 +179,17 @@ export function renderAuthors(rows) {
  * settings from the site row). `latest`: the newest version instead, for
  * the brief builder's own `existing_brief` (approval settings left as stored).
  */
-export async function renderBrief(siteId, { latest = false } = {}, db = getDb()) {
+export async function renderBrief(siteId, { latest = false, versionId = null } = {}, db = getDb()) {
   const [site] = await db.select().from(sites).where(eq(sites.id, siteId));
   if (!site) return null;
   let version = null;
-  if (!latest && site.activeBriefVersionId) {
+  // `versionId`: a frozen version (an article's `brief_version_id`).
+  const wanted = versionId ?? (!latest ? site.activeBriefVersionId : null);
+  if (wanted) {
     [version] = await db
       .select()
       .from(briefVersions)
-      .where(eq(briefVersions.id, site.activeBriefVersionId));
+      .where(and(eq(briefVersions.id, wanted), eq(briefVersions.siteId, siteId)));
   } else {
     version = await getLatestVersion(siteId, db);
   }
