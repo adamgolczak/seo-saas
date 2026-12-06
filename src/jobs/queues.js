@@ -17,6 +17,7 @@ export const QUEUES = {
   ARTICLE_FACT_CHECK: "article-fact-check",
   ARTICLE_IMAGE: "article-image",
   ARTICLE_REVISE: "article-revise",
+  IMAGE_REQUEST: "image-request",
   BATCH_POLL: "batch-poll",
 };
 
@@ -69,6 +70,10 @@ export const QUEUE_OPTIONS = {
   // problems go through one targeted repair, not job retries. After the
   // last try the revision fails and its unit goes back to the quota.
   [QUEUES.ARTICLE_REVISE]: { retryLimit: 2, retryDelay: 60, retryBackoff: true },
+  // "Zmień obraz" in the editor (Pixabay search or download, free). The
+  // customer is waiting, so short delays; after the last try the request is
+  // marked failed and the editor offers to try again.
+  [QUEUES.IMAGE_REQUEST]: { retryLimit: 2, retryDelay: 3, retryBackoff: true },
   // Every 5 minutes; a failed poll is simply done again by the next one.
   [QUEUES.BATCH_POLL]: { policy: "short", retryLimit: 0 },
 };

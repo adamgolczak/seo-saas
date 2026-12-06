@@ -1061,8 +1061,9 @@ Agent's notes on the pipeline, step 3: image and schema (2026-12-06):
 - [x] Article editor (D22): title, body (visual editor over Markdown), SEO
       title, meta description, slug, excerpt, category, tags, author, FAQ;
       saves a new version; doesn't use revision quota; history with restore
-  - [ ] Featured image: other Pixabay pick or upload, alt text (step 4d)
-  - [ ] After publishing: editing pushes the update (with the publish step)
+  - [x] Featured image: other Pixabay pick or upload, alt text (step 4d)
+  - [ ] After publishing: editing pushes the update (with the publish step),
+        including a changed alt text of an image already in WordPress
 - [x] Editor checks: `lintArticle` on every save shown as warnings; only
       broken verse placeholders block publishing
 - [ ] Edits made in WordPress are imported as the latest version before the
@@ -1146,7 +1147,37 @@ Agent's notes on step 4c, the editor (2026-12-06):
 - Checked in a browser with a temporary page (removed): typing, toolbar,
   chips, link check, unsaved marker. Not yet with a real article and login.
 - Next, step 4d: change the featured image (Pixabay search as a job, or
-  upload) and edit its alt text.
+  upload) and edit its alt text. Done, see below.
+
+Agent's notes on step 4d, featured image (2026-12-06):
+- Editor panel "Obraz" (`src/components/app/image-field.js`): the image,
+  its alt text (required while there is an image, max 125, counter) and
+  "Zmień zdjęcie": Pixabay search or "Wgraj własne zdjęcie". A pick only
+  changes the form ("Zapisz artykuł, aby użyć tego zdjęcia"); "Zapisz"
+  saves `featuredMediaId` as a new version. Alt text alone saves on the
+  `media` row without a new version ("Zapisano opis zdjęcia").
+- Search and pick are jobs on the new queue `image-request` (2 retries,
+  short delays, worker polls every 1 s) with a row in the new table
+  `image_requests` (migration `0013_image_requests`); the editor polls it
+  every 1.5 s for up to a minute. A cached Polish answer (24 h,
+  `image_searches`) comes back at once. Queries are Polish (lang "pl",
+  first value = primary keyword); no hits → the job tries English.
+- Pixabay rules (docs read again 2026-12-06): result thumbnails use the
+  640 px URL for the search only, with the credit "Zdjęcia z serwisu
+  Pixabay"; a pick is downloaded (1280 px) and stored as WebP, never
+  hotlinked. Every call is logged in `api_calls` (purpose `image`, cost 0).
+- Uploads: no external call, so no job. JPEG, PNG, WebP, AVIF or GIF up to
+  10 MB (checked by sharp; SVG refused), stored as WebP max 1600 px. Server
+  actions now accept 11 MB (`experimental.serverActions.bodySizeLimit`).
+- Limit: 60 searches, picks and uploads per site an hour (`too_many`).
+- /admin quality box counts editor image requests by kind and outcome.
+- Picked or uploaded images that were never saved stay as files (small).
+  A cleanup can come with the publish step's media handling.
+- Alt text lives on the image: an image already copied to WordPress needs
+  its new alt text pushed by the publish step (noted there).
+- Not checked in a browser: there is no article in the dev database yet.
+- Next, step 5: topic page ("Dlaczego ten temat"), calendar drag and drop,
+  Ustawienia.
 
 **You test:** generate articles for a test site, read them for Polish
 quality, request a revision, let one auto-publish, check the post, image and

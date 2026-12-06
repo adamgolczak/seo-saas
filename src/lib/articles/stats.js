@@ -63,6 +63,12 @@ export async function qualityStats({ days = 30 } = {}, db = getDb()) {
     WHERE action = 'article.no_image' AND at >= ${since}
     GROUP BY 1
   `);
+  // The editor's "Zmień obraz" (step 4d): searches and picks by outcome.
+  const imageRequests = await db.execute(sql`
+    SELECT kind || '_' || status AS key, count(*)::int AS n FROM image_requests
+    WHERE created_at >= ${since}
+    GROUP BY 1
+  `);
   const checks = await db.execute(sql`
     SELECT c.kind, c.failures, c.warnings, v.origin
     FROM article_checks c JOIN article_versions v ON v.id = c.article_version_id
@@ -87,6 +93,7 @@ export async function qualityStats({ days = 30 } = {}, db = getDb()) {
     outcomes: Object.fromEntries(outcomes.rows.map((r) => [r.status, r.n])),
     swapped: Object.fromEntries(swapped.rows.map((r) => [r.reason, r.n])),
     noImage: Object.fromEntries(noImage.rows.map((r) => [r.reason, r.n])),
+    imageRequests: Object.fromEntries(imageRequests.rows.map((r) => [r.key, r.n])),
     rules: [...rules.values()].sort((a, b) => b.first + b.later - (a.first + a.later)),
     fixes: Object.fromEntries(fixes),
   };

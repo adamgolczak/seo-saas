@@ -2,7 +2,8 @@
 // Article review (M5): approve, withdraw an approval (D69), fill in or remove
 // a [TK] marker (D74), ask for a revision (D8) and apply or discard an AI
 // version that arrived after the customer's own edit (R10). The editor
-// (D22, D73): save a new version, restore an old one as the newest.
+// (D22, D73): save a new version, restore an old one as the newest, and
+// find a new featured image (Pixabay search and pick, or an upload).
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireCustomer } from "@/lib/session.js";
@@ -20,6 +21,12 @@ import {
 } from "@/lib/articles/revision.js";
 import { restoreVersion, saveEditor } from "@/lib/articles/editor.js";
 import { lintMessages } from "@/lib/articles/lint-messages.js";
+import {
+  imageRequestStatus,
+  startImagePick,
+  startImageSearch,
+  uploadImage,
+} from "@/lib/articles/image-change.js";
 import { logger } from "@/lib/logger.js";
 
 async function ownSite(formData) {
@@ -133,6 +140,7 @@ export async function editorAction({ siteId, articleId, baseVersionId, fields })
     return {
       ok: true,
       unchanged: Boolean(out.unchanged),
+      altOnly: Boolean(out.altOnly),
       versionId: out.version.id,
       versionNo: out.version.versionNo,
       broken: out.broken ?? [],
@@ -160,4 +168,80 @@ export async function restoreAction(_prev, formData) {
     return fail(err, "editor_restore");
   }
   redirect(`/app/sites/${site.id}/articles/${articleId}/edit`);
+}
+
+// --- "Zmień obraz" (step 4d) ----------------------------------------------
+
+async function customerSite(siteId) {
+  const ctx = await requireCustomer();
+  const site = await getCustomerSite(ctx.customerId, String(siteId));
+  return site ? { ...ctx, site } : null;
+}
+
+/** Search Pixabay: hits at once from the cache, or a request to poll. */
+export async function imageSearchAction({ siteId, articleId, query }) {
+  const ctx = await customerSite(siteId);
+  if (!ctx) return { ok: false, error: "not_found" };
+  try {
+    const out = await startImageSearch({
+      siteId: ctx.site.id,
+      articleId: String(articleId),
+      query: String(query ?? ""),
+      userId: ctx.user.id,
+    });
+    return { ok: true, ...out };
+  } catch (err) {
+    return fail(err, "image_search");
+  }
+}
+
+/** Take one hit of a finished search: the stored image, or a request to poll. */
+export async function imagePickAction({ siteId, articleId, searchRequestId, pixabayId }) {
+  const ctx = await customerSite(siteId);
+  if (!ctx) return { ok: false, error: "not_found" };
+  try {
+    const out = await startImagePick({
+      siteId: ctx.site.id,
+      articleId: String(articleId),
+      searchRequestId: String(searchRequestId),
+      pixabayId: Number(pixabayId),
+      userId: ctx.user.id,
+    });
+    return { ok: true, ...out };
+  } catch (err) {
+    return fail(err, "image_pick");
+  }
+}
+
+/** The editor's poll for one search or pick. */
+export async function imageStatusAction({ siteId, requestId }) {
+  const ctx = await customerSite(siteId);
+  if (!ctx) return { ok: false, error: "not_found" };
+  try {
+    return {
+      ok: true,
+      ...(await imageRequestStatus({ siteId: ctx.site.id, requestId: String(requestId) })),
+    };
+  } catch (err) {
+    return fail(err, "image_status");
+  }
+}
+
+/** The customer's own photo (`file`), stored as WebP. */
+export async function imageUploadAction(formData) {
+  const ctx = await customerSite(formData.get("siteId"));
+  if (!ctx) return { ok: false, error: "not_found" };
+  const file = formData.get("file");
+  if (!file || typeof file.arrayBuffer !== "function") return { ok: false, error: "bad_image" };
+  try {
+    const media = await uploadImage({
+      siteId: ctx.site.id,
+      articleId: String(formData.get("articleId")),
+      data: Buffer.from(await file.arrayBuffer()),
+      userId: ctx.user.id,
+    });
+    return { ok: true, status: "done", media };
+  } catch (err) {
+    return fail(err, "image_upload");
+  }
 }

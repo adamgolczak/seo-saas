@@ -179,6 +179,7 @@
     "qualityFixes": "Poprawione automatycznie: {list}",
     "qualitySwapped": "Powody wymiany: {list}",
     "qualityNoImage": "Bez zdjęcia (no_results: Pixabay nic nie znalazł, error: brak klucza lub awaria): {list}",
+    "qualityImageRequests": "Zmiana zdjęcia w edytorze (search/pick × done/failed/queued; failed: Pixabay nie odpowiedział po ponownych próbach): {list}",
     "qualityHint": "Reguły, które często nie przechodzą, poprawiamy w prompcie pisarza. Klient nigdy nie widzi takich wersji.",
     "sitesTitle": "Strony",
     "sitesEmpty": "Brak stron.",
@@ -1089,10 +1090,28 @@
     },
     "image": {
       "title": "Obraz",
-      "alt": "Opis alternatywny: {alt}",
-      "noAlt": "Brak opisu alternatywnego.",
-      "none": "Bez zdjęcia głównego.",
-      "changeSoon": "Zmiana zdjęcia (Pixabay albo własne) będzie dostępna wkrótce."
+      "none": "Artykuł nie ma jeszcze zdjęcia głównego.",
+      "previewAlt": "Wybrane zdjęcie główne",
+      "altLabel": "Opis alternatywny",
+      "altHint": "Opisz krótko, co widać na zdjęciu (czytają to Google i czytniki ekranu).",
+      "altRequired": "Opis alternatywny jest wymagany.",
+      "change": "Zmień zdjęcie",
+      "close": "Zamknij wyszukiwanie",
+      "searchLabel": "Szukaj zdjęć",
+      "searchPlaceholder": "np. serwis kotła gazowego",
+      "search": "Szukaj",
+      "searching": "Szukamy zdjęć…",
+      "noResults": "Nic nie znaleźliśmy. Spróbuj innych, prostszych słów.",
+      "results": "Wyniki wyszukiwania",
+      "pick": "Wybierz to zdjęcie: {tags}",
+      "picking": "Pobieramy zdjęcie…",
+      "credit": "Zdjęcia z serwisu",
+      "upload": "Wgraj własne zdjęcie",
+      "uploadHint": "JPG, PNG, WebP, AVIF albo GIF, do 10 MB. Zapiszemy je jako WebP.",
+      "uploading": "Wgrywamy zdjęcie…",
+      "pickedNote": "Zapisz artykuł, aby użyć tego zdjęcia.",
+      "slow": "To trwa dłużej niż zwykle. Spróbuj ponownie za chwilę.",
+      "creditLink": "Pixabay"
     },
     "faq": {
       "title": "Pytania (FAQ)",
@@ -1169,7 +1188,15 @@
       "bad_term": "Ta kategoria albo tag nie istnieje już w WordPressie. Wybierz inny.",
       "bad_author": "Tego autora nie ma już na liście. Wybierz innego.",
       "bad_request": "Coś poszło nie tak. Spróbuj ponownie.",
-      "generic": "Nie udało się zapisać. Spróbuj ponownie."
-    }
+      "generic": "Nie udało się zapisać. Spróbuj ponownie.",
+      "empty_alt": "Opis alternatywny zdjęcia nie może być pusty.",
+      "bad_image": "Tego pliku nie da się użyć. Wybierz zdjęcie JPG, PNG, WebP, AVIF albo GIF.",
+      "too_large": "Plik jest za duży. Maksymalnie 10 MB.",
+      "too_many": "Za dużo wyszukiwań w ostatniej godzinie. Spróbuj ponownie później.",
+      "empty_query": "Wpisz, czego szukać.",
+      "expired": "Wyniki wyszukiwania są nieaktualne. Wyszukaj jeszcze raz.",
+      "image_failed": "Nie udało się pobrać zdjęć. Spróbuj ponownie za chwilę."
+    },
+    "altSaved": "Zapisano opis zdjęcia."
   }
 }

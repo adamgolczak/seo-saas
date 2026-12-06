@@ -37,7 +37,7 @@ async function Edit({ params, searchParams }) {
   const t = await getTranslations("Editor");
   const ta = await getTranslations("Articles");
   const format = await getFormatter();
-  const { article, version, image, options } = data;
+  const { article, version, options } = data;
   const reviewHref = `/app/sites/${site.id}/articles/${article.id}`;
   const editHref = `${reviewHref}/edit`;
   const when = (d) =>
@@ -79,29 +79,6 @@ async function Edit({ params, searchParams }) {
           );
         })}
       </ol>
-    </Panel>
-  );
-
-  const imagePanel = (
-    <Panel title={t("image.title")}>
-      {image ? (
-        <>
-          {/* eslint-disable-next-line @next/next/no-img-element -- private, auth-checked file */}
-          <img
-            src={`/app/sites/${site.id}/media/${image.id}`}
-            alt={image.altText ?? ""}
-            width={image.width ?? undefined}
-            height={image.height ?? undefined}
-            className="aspect-[1.91/1] w-full rounded-md object-cover"
-          />
-          <p className="text-muted text-xs">
-            {image.altText ? t("image.alt", { alt: image.altText }) : t("image.noAlt")}
-          </p>
-        </>
-      ) : (
-        <p className="text-muted text-sm">{t("image.none")}</p>
-      )}
-      <p className="text-muted text-xs">{t("image.changeSoon")}</p>
     </Panel>
   );
 
@@ -205,18 +182,16 @@ async function Edit({ params, searchParams }) {
           tagWpTermIds: version.tagWpTermIds,
           newTagNames: version.newTagNames,
           authorWpUserId: version.authorWpUserId,
+          featuredMediaId: version.featuredMediaId,
         }}
         lockedHtml={version.bodyFormat === "markdown" ? null : version.bodyHtml}
         lint={data.lint ? lintMessages(data.lint) : null}
         options={options}
         authorName={author?.name ?? null}
         reviewHref={reviewHref}
-        rail={
-          <>
-            {imagePanel}
-            {versionsPanel}
-          </>
-        }
+        image={data.image}
+        imageQuery={data.imageQuery}
+        rail={versionsPanel}
       />
     </>
   );

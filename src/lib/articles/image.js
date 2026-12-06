@@ -19,7 +19,7 @@ import { downloadImage, searchImages } from "../pixabay.js";
 import { loadArticle, metaFor, passToCustomer, WriteError } from "./writer.js";
 
 export const MAX_SEARCHES = 4;
-const ALT_MAX = 125;
+export const ALT_MAX = 125;
 
 /** The searches to try, in order: `[{ q, lang }]`. */
 export function imageQueries(writerOutput, job) {

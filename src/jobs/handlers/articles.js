@@ -10,6 +10,7 @@ import {
   writeArticle,
 } from "../../lib/articles/writer.js";
 import { imageArticle, passWithoutImage } from "../../lib/articles/image.js";
+import { failImageRequest, runImageRequest } from "../../lib/articles/image-change.js";
 import { factCheckRevision, failRevision, reviseArticle } from "../../lib/articles/revision.js";
 import { pollBatches } from "../../lib/ai/batch.js";
 
@@ -119,6 +120,25 @@ export const articleImage = (log) => {
       if (!last) throw err;
       const message = `${err.code ? `${err.code}: ` : ""}${err.message}`;
       return passWithoutImage(articleId, versionId, message);
+    }
+  };
+};
+
+/** "Zmień obraz": one Pixabay search or pick from the editor. */
+export const imageRequest = (log) => {
+  const limit = QUEUE_OPTIONS[QUEUES.IMAGE_REQUEST].retryLimit;
+  return async ([job]) => {
+    const { requestId } = job.data;
+    try {
+      const result = await runImageRequest(requestId, { pgbossJobId: job.id });
+      log.info("image request done", { requestId, ...result });
+      return result;
+    } catch (err) {
+      const last = err.permanent || (job.retryCount ?? 0) >= limit;
+      log.warn("image request failed", { requestId, err: err.message, code: err.code, last });
+      if (!last) throw err;
+      await failImageRequest(requestId, `${err.code ?? "generic"}: ${err.message}`);
+      return { failed: err.code ?? "generic" };
     }
   };
 };

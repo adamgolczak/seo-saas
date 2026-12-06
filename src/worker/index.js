@@ -19,6 +19,7 @@ import {
   articleRevise,
   articleWrite,
   batchPoll,
+  imageRequest,
 } from "../jobs/handlers/articles.js";
 
 const log = logger.child({ proc: "worker" });
@@ -86,6 +87,12 @@ async function main() {
     QUEUES.ARTICLE_IMAGE,
     { batchSize: 1, localConcurrency: 2 },
     articleImage(log.child({ queue: QUEUES.ARTICLE_IMAGE })),
+  );
+  // The customer waits on these; Pixabay allows 100 requests a minute.
+  await boss.work(
+    QUEUES.IMAGE_REQUEST,
+    { batchSize: 1, localConcurrency: 4, pollingIntervalSeconds: 1 },
+    imageRequest(log.child({ queue: QUEUES.IMAGE_REQUEST })),
   );
   await boss.work(
     QUEUES.ARTICLE_REVISE,

@@ -397,6 +397,39 @@ export const imageSearches = pgTable(
   (t) => [uniqueIndex("image_searches_query_key_unique").on(t.queryKey)],
 );
 
+// The customer's "Zmień obraz" in the editor (M5 step 4d): a Pixabay search
+// or a pick (download) runs as a job; the editor polls the row. The answer
+// of a search is in `image_searches` (by `query_key`); a pick's file is the
+// `media` row.
+export const imageRequests = pgTable(
+  "image_requests",
+  {
+    id: id(),
+    siteId: uuid("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "restrict" }),
+    articleId: uuid("article_id")
+      .notNull()
+      .references(() => articles.id, { onDelete: "restrict" }),
+    kind: text("kind").notNull(),
+    query: text("query").notNull(),
+    lang: text("lang").notNull(),
+    queryKey: text("query_key").notNull(),
+    pixabayId: bigint("pixabay_id", { mode: "number" }),
+    status: text("status").notNull().default("queued"),
+    error: text("error"),
+    mediaId: uuid("media_id").references(() => media.id, { onDelete: "set null" }),
+    createdBy: text("created_by").references(() => authUsers.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    finishedAt: tstz("finished_at"),
+  },
+  (t) => [
+    index("image_requests_site_created_idx").on(t.siteId, t.createdAt),
+    inCheck("image_requests_kind_check", t.kind, ["search", "pick"]),
+    inCheck("image_requests_status_check", t.status, ["queued", "done", "failed"]),
+  ],
+);
+
 export const indexingChecks = pgTable(
   "indexing_checks",
   {

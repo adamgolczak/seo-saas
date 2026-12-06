@@ -15,6 +15,8 @@ import {
   wpTerms,
 } from "../../db/schema/index.js";
 import { EDITABLE, ReviewError, saveCustomerVersion } from "./review.js";
+import { ALT_MAX } from "./image.js";
+import { cleanAlt, clientMedia, suggestedQuery } from "./image-change.js";
 import { slugify } from "./slug.js";
 
 export { slugify };
@@ -77,6 +79,10 @@ export const editorFields = z
     tagWpTermIds: z.array(termId).max(LIMITS.tags),
     newTagNames: z.array(line(LIMITS.tagName)).max(LIMITS.tags),
     authorWpUserId: termId.nullable(),
+    // Featured image (step 4d): a stored image of this article, and the alt
+    // text of the image the version will show (kept on the `media` row).
+    featuredMediaId: z.uuid(),
+    imageAlt: z.string().max(ALT_MAX * 2),
   })
   .partial();
 
@@ -149,19 +155,12 @@ export async function getEditor(siteId, articleId, { versionId = null, db = getD
     .where(and(eq(articleChecks.articleVersionId, version.id), eq(articleChecks.kind, "lint")))
     .orderBy(desc(articleChecks.createdAt))
     .limit(1);
-  const image = version.featuredMediaId
-    ? ((
-        await db
-          .select({
-            id: media.id,
-            altText: media.altText,
-            width: media.width,
-            height: media.height,
-          })
-          .from(media)
-          .where(and(eq(media.id, version.featuredMediaId), eq(media.siteId, siteId)))
-      )[0] ?? null)
-    : null;
+  const [imageRow] = version.featuredMediaId
+    ? await db
+        .select()
+        .from(media)
+        .where(and(eq(media.id, version.featuredMediaId), eq(media.siteId, siteId)))
+    : [];
   return {
     article,
     version,
@@ -170,7 +169,8 @@ export async function getEditor(siteId, articleId, { versionId = null, db = getD
     canEdit: EDITABLE.includes(article.status),
     editable: EDITABLE.includes(article.status) && version.id === article.currentVersionId,
     lint: lint ?? null,
-    image,
+    image: imageRow ? clientMedia(siteId, imageRow) : null,
+    imageQuery: suggestedQuery(article, version),
     versions,
     options,
   };
@@ -188,7 +188,13 @@ export function editorChanges(base, fields, options) {
   const next = {};
   if (has("title")) next.title = fields.title;
   if (has("slug")) next.slug = slugify(fields.slug) || slugify(next.title ?? base.title);
-  for (const k of ["metaTitle", "metaDescription", "excerpt", "authorWpUserId"]) {
+  for (const k of [
+    "metaTitle",
+    "metaDescription",
+    "excerpt",
+    "authorWpUserId",
+    "featuredMediaId",
+  ]) {
     if (has(k)) next[k] = fields[k];
   }
   if (has("faq")) {
@@ -270,13 +276,22 @@ export async function saveEditor({ siteId, articleId, baseVersionId, fields, use
   if (row.article.currentVersionId !== baseVersionId) {
     throw new ReviewError("conflict", { currentVersionId: row.article.currentVersionId });
   }
-  const changes = editorChanges(row.base, parsed.data, await editorOptions(siteId, db));
-  if (!Object.keys(changes).length) return { unchanged: true, version: row.base };
+  const { imageAlt, ...fieldsRest } = parsed.data;
+  const changes = editorChanges(row.base, fieldsRest, await editorOptions(siteId, db));
+  if (changes.featuredMediaId) await ownImage(db, siteId, articleId, changes.featuredMediaId);
+  const alt = await altChange(db, changes.featuredMediaId ?? row.base.featuredMediaId, imageAlt);
+  if (!Object.keys(changes).length) {
+    if (!alt) return { unchanged: true, version: row.base };
+    await saveAlt(db, alt);
+    return { version: row.base, altOnly: true };
+  }
   try {
-    return await saveCustomerVersion(
+    const out = await saveCustomerVersion(
       { siteId, articleId, baseVersionId, changes, userId, reason: "editor" },
       { ...deps, db },
     );
+    if (alt) await saveAlt(db, alt);
+    return out;
   } catch (err) {
     if (err instanceof ReviewError && err.code === "conflict") {
       const [a] = await db
@@ -288,6 +303,32 @@ export async function saveEditor({ siteId, articleId, baseVersionId, fields, use
     throw err;
   }
 }
+
+/** A picked or uploaded image must be this article's own. */
+async function ownImage(db, siteId, articleId, mediaId) {
+  const [m] = await db
+    .select({ id: media.id })
+    .from(media)
+    .where(and(eq(media.id, mediaId), eq(media.siteId, siteId), eq(media.articleId, articleId)));
+  if (!m) throw new ReviewError("bad_image");
+}
+
+/**
+ * The alt text to store, or null when it doesn't change. Required while the
+ * article has an image (image SEO, docs/ux-plan.md 3.4).
+ */
+async function altChange(db, mediaId, imageAlt) {
+  if (imageAlt === undefined || !mediaId) return null;
+  const text = cleanAlt(imageAlt);
+  if (!text) throw new ReviewError("empty_alt");
+  const [m] = await db.select({ altText: media.altText }).from(media).where(eq(media.id, mediaId));
+  return m && m.altText !== text ? { mediaId, text } : null;
+}
+
+// Alt text lives on the image, not the version. An image already copied to
+// WordPress gets the new text with the next push (publish step).
+const saveAlt = (db, { mediaId, text }) =>
+  db.update(media).set({ altText: text }).where(eq(media.id, mediaId));
 
 /** Columns a restore copies from the old version (the rest come from the base). */
 const RESTORED = [

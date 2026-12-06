@@ -33,6 +33,7 @@ import { editorAction, restoreAction } from "@/app/app/sites/article-actions.js"
 import { articleExtensions, Markdown } from "@/lib/articles/editor-schema.js";
 import { slugify as slugText } from "@/lib/articles/slug.js";
 import { Button, Notice, Panel, Spinner, ui } from "@/components/ui.js";
+import { ImageField } from "@/components/app/image-field.js";
 
 const FAQ_MAX = 10;
 const TAGS_MAX = 10;
@@ -44,7 +45,7 @@ const withKeys = (faq, prefix = "q") => faq.map((q, i) => ({ ...q, key: `${prefi
 const stripKeys = (faq) => faq.map(({ question, answer }) => ({ question, answer }));
 
 /** The editor's form values from a version (nulls as empty strings). */
-function formOf(v) {
+function formOf(v, image) {
   return {
     title: v.title ?? "",
     slug: v.slug ?? "",
@@ -62,6 +63,8 @@ function formOf(v) {
     tagWpTermIds: v.tagWpTermIds ?? [],
     newTagNames: v.newTagNames ?? [],
     authorWpUserId: v.authorWpUserId ?? null,
+    featuredMediaId: v.featuredMediaId ?? null,
+    imageAlt: image?.altText ?? "",
   };
 }
 
@@ -473,12 +476,14 @@ export function ArticleEditor({
   options,
   authorName,
   reviewHref,
+  image,
+  imageQuery,
   rail,
 }) {
   const t = useTranslations("Editor");
   const router = useRouter();
   const locked = version.bodyFormat !== "markdown";
-  const [form, setForm] = useState(() => formOf(version));
+  const [form, setForm] = useState(() => formOf(version, image));
   const [initial, setInitial] = useState(form);
   const [baseVersionId, setBaseVersionId] = useState(version.id);
   const [bodyDirty, setBodyDirty] = useState(false);
@@ -596,6 +601,7 @@ export function ArticleEditor({
 
   let message = null;
   if (result?.ok && result.unchanged) message = <Notice>{t("unchanged")}</Notice>;
+  else if (result?.ok && result.altOnly) message = <Notice tone="ok">{t("altSaved")}</Notice>;
   else if (result?.ok && result.broken?.length) {
     message = <Notice tone="error">{t("broken", { refs: result.broken.join(", ") })}</Notice>;
   } else if (result?.ok) {
@@ -847,6 +853,18 @@ export function ArticleEditor({
 
           <Panel title={t("faq.title")}>
             <FaqField form={form} setForm={setForm} />
+          </Panel>
+
+          <Panel title={t("image.title")}>
+            <ImageField
+              siteId={siteId}
+              articleId={articleId}
+              image={image}
+              query={imageQuery}
+              form={form}
+              setForm={setForm}
+              editable={editable}
+            />
           </Panel>
 
           {rail}

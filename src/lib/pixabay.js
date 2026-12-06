@@ -52,6 +52,9 @@ const keyOf = (params) =>
     .update(JSON.stringify(Object.entries(params).sort(([a], [b]) => a.localeCompare(b))))
     .digest("hex");
 
+/** The `image_searches.query_key` of a search. */
+export const searchKey = (q, opts) => keyOf(searchParams(q, opts));
+
 // Only what we use; the rest of a hit stays out of the cache.
 const slim = (h) => ({
   id: h.id,

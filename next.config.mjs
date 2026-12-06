@@ -10,6 +10,10 @@ const nextConfig = {
   agentRules: false,
   // Lets phones and other computers on the home network open `next dev`.
   allowedDevOrigins: ["192.168.*.*"],
+  experimental: {
+    // The editor's photo upload (10 MB, image-change.js) plus form overhead.
+    serverActions: { bodySizeLimit: "11mb" },
+  },
 };
 
 export default withNextIntl(nextConfig);

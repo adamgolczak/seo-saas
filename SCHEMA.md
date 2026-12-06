@@ -553,6 +553,14 @@ The exact input and output of every AI call in the pipeline.
 - Pixabay asks for searches to be cached 24 hours; older rows are refreshed
   by the next identical search. Shared by all sites (no customer data).
 
+### `image_requests` (M5 step 4d)
+- `id`, `site_id`, `article_id`, `kind` (search | pick), `query`, `lang`,
+  `query_key` (the `image_searches` row), `pixabay_id` (pick), `status`
+  (queued | done | failed), `error`, `media_id` (pick result),
+  `created_by`, `created_at`, `finished_at`
+- The editor's "Zmień obraz": each search or pick is a job; the editor polls
+  the row. Also the per-site hourly limit and the admin's failure count.
+
 ### `indexing_checks` (D10) [D21]
 - `id`, `article_id`, `url` (real permalink), `checked_at`, `http_status`,
   `has_noindex`, `canonical_url`, `canonical_ok`, `in_sitemap`,
