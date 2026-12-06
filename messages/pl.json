@@ -1599,6 +1599,7 @@
         "wpEdited": "Ktoś zmienił ten artykuł w WordPressie. To teraz najnowsza wersja w aplikacji, niczego nie nadpisaliśmy.",
         "wpEditedUnsent": "Twoich zmian z aplikacji, których nie zdążyliśmy wysłać, nie nałożyliśmy na tę edycję. Są w historii wersji.",
         "wpOff": "Artykuł nie jest już publiczny. Sami go nie przywrócimy.",
+        "wpHeld": "Wpis jest w WordPressie, ale nie jest publiczny. Zwykle zatrzymuje go inna wtyczka na Twojej stronie. Gdy opublikujesz go w WordPressie, zobaczymy to tutaj.",
         "wpLive": "Opublikowano go ponownie w WordPressie.",
         "index_unreachable": "Strona artykułu się nie otwiera.",
         "index_http": "Strona artykułu zwraca błąd {status}.",
@@ -1618,7 +1619,8 @@
       },
       "article_wp_status": {
         "titleOff": "„{title}” zdjęto ze strony w WordPressie",
-        "titleLive": "„{title}” znów jest na Twojej stronie"
+        "titleLive": "„{title}” znów jest na Twojej stronie",
+        "titleHeld": "WordPress nie opublikował „{title}”"
       },
       "article_index_ok": {
         "title": "„{title}” jest gotowy do indeksowania w Google",

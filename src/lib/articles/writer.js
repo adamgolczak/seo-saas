@@ -261,14 +261,16 @@ export async function writeArticle(
   if (writeMode(row.article, row.site, now) === "batch") {
     const customId = customIdFor(run.id);
     try {
-      const { apiCallIds } = await submitBatch(
-        [{ customId, params: await skillRequest(args), meta }],
-        { sdk, db },
-      );
-      await db
-        .update(articleRuns)
-        .set({ apiCallId: apiCallIds[customId] })
-        .where(eq(articleRuns.id, run.id));
+      // The run's link to its batch is stored with the batch (M5 review #14).
+      await submitBatch([{ customId, params: await skillRequest(args), meta }], {
+        sdk,
+        db,
+        onCreated: (tx, { apiCallIds }) =>
+          tx
+            .update(articleRuns)
+            .set({ apiCallId: apiCallIds[customId] })
+            .where(eq(articleRuns.id, run.id)),
+      });
     } catch (err) {
       await db
         .update(articleRuns)

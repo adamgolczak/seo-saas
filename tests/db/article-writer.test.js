@@ -304,6 +304,45 @@ describe("writing through the Batch API", () => {
   });
 });
 
+describe("batch submit crash window (M5 review #14)", () => {
+  it("an earlier submit whose batch was never recorded shows as unknown; the new one is linked", async () => {
+    const { site } = await activeSite();
+    const { article } = await writingArticle(site, { publishIn: 6 });
+    const writer = fakeAnthropic(() => goodArticle());
+    const { send } = fakeSend();
+    // First try: the run exists, its create call went out, then the process died.
+    expect(await writeArticle(article.id, { sdk: writer.sdk, send })).toMatchObject({
+      submitted: "batch",
+    });
+    const [run] = await runsOf(article.id);
+    const [orphan] = await db()
+      .insert(apiCalls)
+      .values({
+        customerId: site.customerId,
+        siteId: site.id,
+        articleId: article.id,
+        provider: "anthropic",
+        operation: "messages.batches.create",
+        purpose: "write",
+        costScope: "customer",
+        batchCustomId: `ar-${run.id}`,
+      })
+      .returning();
+    await db()
+      .update(articleRuns)
+      .set({ status: "queued", apiCallId: null })
+      .where(eq(articleRuns.id, run.id));
+
+    await writeArticle(article.id, { sdk: writer.sdk, send });
+    const marked = await db().select().from(apiCalls).where(eq(apiCalls.id, orphan.id));
+    expect(marked[0]).toMatchObject({ outcome: "unknown" });
+    const linked = (await runsOf(article.id))[0];
+    const [call] = await db().select().from(apiCalls).where(eq(apiCalls.id, linked.apiCallId));
+    expect(call).toMatchObject({ outcome: "pending", batchCustomId: `ar-${run.id}` });
+    expect(call.providerBatchId).not.toBeNull();
+  });
+});
+
 describe("lint gate and D70 recovery", () => {
   it("fixes em dashes in code (no retry); a real failure gets one retry with the failures", async () => {
     const { site } = await activeSite();

@@ -143,25 +143,42 @@ export async function leaseCommands(siteId, { hasAccess, limit = LEASE_BATCH } =
         continue;
       }
       if (cmd.articleId) {
-        // A re-picked command is stale when a newer one exists for the article (R12).
-        const [newer] = await tx
+        // A newer command of the article already reached WordPress: running
+        // this one would undo it (R12).
+        const [newerAcked] = await tx
           .select({ id: outboxCommands.id })
           .from(outboxCommands)
           .where(
             and(
               eq(outboxCommands.articleId, cmd.articleId),
               sql`${outboxCommands.seq} > ${cmd.seq}`,
-              inArray(outboxCommands.status, ["pending", "leased", "acked"]),
+              eq(outboxCommands.status, "acked"),
             ),
           )
           .limit(1);
-        if (newer) {
+        if (newerAcked) {
           await tx
             .update(outboxCommands)
             .set({ status: "superseded" })
             .where(eq(outboxCommands.id, cmd.id));
           continue;
         }
+        // One post command per article at a time (M5 review #8): an older one
+        // still leased may have run with its ack lost. It goes out again (the
+        // plugin acks it with `repeated()`), and this one waits for that ack,
+        // so it expects the state WordPress really has.
+        const [olderOpen] = await tx
+          .select({ id: outboxCommands.id })
+          .from(outboxCommands)
+          .where(
+            and(
+              eq(outboxCommands.articleId, cmd.articleId),
+              sql`${outboxCommands.seq} < ${cmd.seq}`,
+              eq(outboxCommands.status, "leased"),
+            ),
+          )
+          .limit(1);
+        if (olderOpen) continue;
       }
       // R11: expected state is filled at lease time, not at enqueue.
       const base = POST_KINDS.includes(cmd.kind) ? await baselineFor(tx, cmd) : null;
@@ -375,6 +392,24 @@ export async function ackCommand(siteId, rawAck, db = getDb()) {
       .for("update");
     if (!cmd) return { error: "unknown_command" };
     if (cmd.status === "acked") return { status: "acked", duplicate: true };
+    // A late ack of a command already settled (failed after too many leases,
+    // or superseded): kept for the record; it only changes the article when
+    // it's still the article's latest state (M5 review #10).
+    const settled = !["leased", "pending"].includes(cmd.status);
+
+    if (!ack.ok && settled) {
+      const code = ack.error?.code ?? "unknown_error";
+      await tx
+        .update(outboxCommands)
+        .set({
+          error: `late: ${code}${ack.error?.message ? `: ${ack.error.message}` : ""}`.slice(
+            0,
+            2000,
+          ),
+        })
+        .where(eq(outboxCommands.id, cmd.id));
+      return { status: cmd.status, late: true };
+    }
 
     if (!ack.ok) {
       const code = ack.error?.code ?? "unknown_error";
@@ -393,6 +428,18 @@ export async function ackCommand(siteId, rawAck, db = getDb()) {
     }
 
     const result = ack.result ?? {};
+    if (settled && cmd.status === "superseded") {
+      // A newer state replaced it (an app edit or a WordPress edit): the
+      // post rows and terms are facts, the article's baseline isn't.
+      await tx
+        .update(outboxCommands)
+        .set({ ackedAt: new Date(), ackResult: result })
+        .where(eq(outboxCommands.id, cmd.id));
+      if (POST_KINDS.includes(cmd.kind)) {
+        await applyPostAck(tx, siteId, cmd, result, { article: false });
+      }
+      return { status: cmd.status, late: true };
+    }
     await tx
       .update(outboxCommands)
       .set({ status: "acked", ackedAt: new Date(), ackResult: result, error: null })
@@ -407,7 +454,7 @@ export async function ackCommand(siteId, rawAck, db = getDb()) {
   });
 }
 
-async function applyPostAck(tx, siteId, cmd, result) {
+async function applyPostAck(tx, siteId, cmd, result, { article = true } = {}) {
   const modified = wpGmtToDate(result.modified_gmt);
   for (const t of result.terms ?? []) {
     await tx
@@ -461,7 +508,14 @@ async function applyPostAck(tx, siteId, cmd, result) {
         },
       });
   }
-  if (cmd.articleId) {
+  if (cmd.articleId && article) {
+    // Never back in time: an ack older than the baseline we have (an edit
+    // imported from WordPress since) leaves the article alone (M5 review #10).
+    const [a] = await tx
+      .select({ modified: articles.wpModifiedGmt })
+      .from(articles)
+      .where(eq(articles.id, cmd.articleId));
+    if (modified && a?.modified && modified < a.modified) return;
     // The article's WordPress baseline (D23) and the exact version pushed (R1).
     // The status change (publishing → published) is the publish step's.
     const set = {

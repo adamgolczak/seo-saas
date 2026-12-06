@@ -87,6 +87,7 @@ const SAMPLES = {
   article_wp_status: [
     { title: "A", live: false },
     { title: "A", live: true },
+    { title: "A", live: false, held: true },
   ],
   article_index_ok: [{ title: "A", url: "https://firma.pl/a/" }],
   article_index_problem: [

@@ -40,6 +40,7 @@ import {
   articleVersions,
   auditLog,
   customerAccess,
+  incidents,
   media,
   outboxCommands,
   revisionRequests,
@@ -487,7 +488,8 @@ async function retryUpdate(tx, a, { now, wakeup }) {
 
 /** The plugin published the post: the article is live; its indexing check (D10) in 10 minutes. */
 export async function onPublishAcked(tx, cmd, result, now = new Date()) {
-  if (cmd.kind !== "upsert_post" || result.status !== "publish") return;
+  if (cmd.kind !== "upsert_post") return;
+  if (result.status !== "publish") return heldByWordPress(tx, cmd, result, now);
   const [a] = await tx.select().from(articles).where(eq(articles.id, cmd.articleId)).for("update");
   if (a?.status === "published") {
     // An update of the live post (step 7c).
@@ -534,6 +536,45 @@ export async function onPublishAcked(tx, cmd, result, now = new Date()) {
  * article goes back to `approved` and the sweep tries again after a delay.
  * The customer's log says so once; the admin has the `publish_failed` incident.
  */
+/**
+ * The plugin wrote the post but WordPress didn't make it public (an
+ * editorial-workflow or security plugin turned it into a draft, pending
+ * review or scheduled post). Retrying would end the same way, so the article
+ * becomes `unpublished`: the customer is told, the admin gets an incident,
+ * and publishing the post in WordPress brings it back through the import
+ * (D23) (M5 review #13).
+ */
+async function heldByWordPress(tx, cmd, result, now) {
+  const [a] = await tx.select().from(articles).where(eq(articles.id, cmd.articleId)).for("update");
+  if (!a || a.status !== "publishing") return;
+  const status = String(result.status ?? "").slice(0, 40) || null;
+  await tx
+    .update(articles)
+    .set({
+      status: "unpublished",
+      publishAttempts: 0,
+      publishRetryAt: null,
+      approvalDueAt: null,
+      indexCheckDueAt: null,
+      updatedAt: now,
+    })
+    .where(eq(articles.id, a.id));
+  await audit(tx, a, "article.publish_held", { version: cmd.articleVersionId, wp_status: status });
+  await tx.insert(incidents).values({
+    customerId: a.customerId,
+    siteId: a.siteId,
+    kind: "publish_failed",
+    details: { command_id: cmd.id, ref: a.id, error: "wp_status", wp_status: status },
+  });
+  await logEvent(tx, {
+    siteId: a.siteId,
+    code: "article_wp_status",
+    articleId: a.id,
+    params: { title: await articleTitle(tx, a), live: false, held: true },
+    at: now,
+  });
+}
+
 export async function onPublishFailed(tx, cmd, error, now = new Date()) {
   if (cmd.kind !== "upsert_post" || !cmd.articleId) return;
   const [a] = await tx.select().from(articles).where(eq(articles.id, cmd.articleId)).for("update");

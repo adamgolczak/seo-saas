@@ -100,7 +100,7 @@ export function detailOf(t, ev, format) {
       if (p.unsent) out.push(t("parts.wpEditedUnsent"));
       break;
     case "article_wp_status":
-      out.push(t(p.live ? "parts.wpLive" : "parts.wpOff"));
+      out.push(t(p.live ? "parts.wpLive" : p.held ? "parts.wpHeld" : "parts.wpOff"));
       break;
     case "article_index_problem":
       for (const code of Array.isArray(p.problems) ? p.problems : []) {
@@ -124,7 +124,14 @@ export function titleOf(t, ev) {
   if (ev.code === "plan_done")
     return t("plan_done.title", { count: p.planned ?? 0, seed: p.seed ?? "" });
   if (ev.code === "article_wp_status")
-    return t(p.live ? "article_wp_status.titleLive" : "article_wp_status.titleOff", p);
+    return t(
+      p.live
+        ? "article_wp_status.titleLive"
+        : p.held
+          ? "article_wp_status.titleHeld"
+          : "article_wp_status.titleOff",
+      p,
+    );
   return t(`${ev.code}.title`, p);
 }
 

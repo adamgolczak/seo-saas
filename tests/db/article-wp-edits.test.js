@@ -508,3 +508,142 @@ describe("edits made in WordPress (D23)", () => {
     expect(await eventsOf(site.id, "article_published")).toHaveLength(1);
   });
 });
+
+describe("one push at a time and late acks (M5 review #7, #8, #10)", () => {
+  const expireLeases = (articleId) =>
+    getDb()
+      .update(outboxCommands)
+      .set({ leaseExpiresAt: new Date(Date.now() - 60_000) })
+      .where(and(eq(outboxCommands.articleId, articleId), eq(outboxCommands.status, "leased")));
+
+  /** The plugin's answer to `cmd` (its post as the payload left it). */
+  const okResult = (cmd) => {
+    const p = cmd.payload.post;
+    return {
+      wp_post_id: 77,
+      status: "publish",
+      title: p.title,
+      permalink: PERMALINK,
+      slug: p.slug,
+      modified_gmt: wpTime(),
+      content_hash: postHash(p, "publish"),
+    };
+  };
+
+  it("a lost ack and a quick second edit: the older push is acked first, no false import", async () => {
+    const ctx = await publishedArticle();
+    const { article, site } = ctx;
+    const v2 = await save(ctx, ctx.version.id, { title: "Druga wersja" });
+    const [c2] = await leaseCommands(site.id, { hasAccess: true }); // runs, ack lost
+    const result2 = okResult(c2);
+    const v3 = await save(ctx, v2.version.id, { title: "Trzecia wersja" });
+
+    // While C2 is out, C3 waits.
+    expect(await leaseCommands(site.id, { hasAccess: true })).toEqual([]);
+    await expireLeases(article.id);
+    // C2 goes out again (not superseded); the plugin's repeated() acks it.
+    const again = await leaseCommands(site.id, { hasAccess: true });
+    expect(again.map((c) => c.id)).toEqual([c2.id]);
+    await ackCommand(site.id, { command_id: c2.id, ok: true, result: result2 });
+
+    // Now C3, expecting the state C2 left.
+    const [c3] = await leaseCommands(site.id, { hasAccess: true });
+    expect(c3.payload.post.title).toBe("Trzecia wersja");
+    expect(c3.expected.content_hash).toBe(result2.content_hash);
+    await ackCommand(site.id, { command_id: c3.id, ok: true, result: okResult(c3) });
+    const a = await reload(articles, article.id);
+    expect(a).toMatchObject({ status: "published", publishedVersionId: v3.version.id });
+    expect((await versionsOf(article.id)).map((v) => v.origin)).not.toContain("wordpress_import");
+  });
+
+  it("a WordPress edit supersedes a leased push too; its late ack doesn't move the baseline", async () => {
+    const ctx = await publishedArticle();
+    const { article, site } = ctx;
+    await save(ctx, ctx.version.id, { title: "Z aplikacji" });
+    const [c2] = await leaseCommands(site.id, { hasAccess: true }); // not run (time budget)
+    const late = okResult(c2);
+
+    await storeChangeReports(site.id, [
+      wpReport(article.id, ctx.cmd.payload.post, { title: "Poprawione w WordPressie" }),
+    ]);
+    let a = await reload(articles, article.id);
+    const imported = { hash: a.wpContentHash, version: a.publishedVersionId };
+    expect((await reload(outboxCommands, c2.id)).status).toBe("superseded");
+
+    // Its lease ends: it never goes out again over the person's edit.
+    await expireLeases(article.id);
+    expect(await leaseCommands(site.id, { hasAccess: true })).toEqual([]);
+
+    // A late ack of it (from before the edit) is recorded, nothing more.
+    expect(await ackCommand(site.id, { command_id: c2.id, ok: true, result: late })).toEqual({
+      status: "superseded",
+      late: true,
+    });
+    a = await reload(articles, article.id);
+    expect(a.wpContentHash).toBe(imported.hash);
+    expect(a.publishedVersionId).toBe(imported.version);
+  });
+
+  it("a late failure ack of a command that already failed changes nothing", async () => {
+    const ctx = await reviewArticle();
+    const { article, site } = ctx;
+    await getDb().update(sites).set({ connectionStatus: "connected" }).where(eq(sites.id, site.id));
+    await getDb()
+      .update(articles)
+      .set({ publishAt: new Date(Date.now() - HOUR), approvalDueAt: new Date(Date.now() - HOUR) })
+      .where(eq(articles.id, article.id));
+    await startPublish(article.id, { wakeup });
+    const [c1] = await leaseCommands(site.id, { hasAccess: true });
+    // Too many leases: the command fails and the article waits for its retry.
+    await getDb()
+      .update(outboxCommands)
+      .set({ leaseCount: 5, leaseExpiresAt: new Date(Date.now() - 60_000) })
+      .where(eq(outboxCommands.id, c1.id));
+    await leaseCommands(site.id, { hasAccess: true });
+    const before = await reload(articles, article.id);
+    expect(before.status).toBe("approved");
+    const incidentsBefore = await getDb()
+      .select()
+      .from(incidents)
+      .where(eq(incidents.siteId, site.id));
+
+    const out = await ackCommand(site.id, {
+      command_id: c1.id,
+      ok: false,
+      error: { code: "timeout", message: "late", retryable: false },
+    });
+    expect(out).toEqual({ status: "failed", late: true });
+    const after = await reload(articles, article.id);
+    expect(after).toMatchObject({
+      status: "approved",
+      publishAttempts: before.publishAttempts,
+    });
+    expect(after.publishRetryAt.getTime()).toBe(before.publishRetryAt.getTime());
+    expect(
+      await getDb().select().from(incidents).where(eq(incidents.siteId, site.id)),
+    ).toHaveLength(incidentsBefore.length);
+  });
+
+  it("WordPress keeps the post as a draft: unpublished, told, and no endless publishing (M5 review #13)", async () => {
+    const ctx = await reviewArticle();
+    const { article, site } = ctx;
+    await getDb().update(sites).set({ connectionStatus: "connected" }).where(eq(sites.id, site.id));
+    await getDb()
+      .update(articles)
+      .set({ publishAt: new Date(Date.now() - HOUR), approvalDueAt: new Date(Date.now() - HOUR) })
+      .where(eq(articles.id, article.id));
+    await startPublish(article.id, { wakeup });
+    const [c1] = await leaseCommands(site.id, { hasAccess: true });
+    await ackCommand(site.id, {
+      command_id: c1.id,
+      ok: true,
+      result: { ...okResult(c1), status: "pending" },
+    });
+    const a = await reload(articles, article.id);
+    expect(a).toMatchObject({ status: "unpublished", wpPostId: 77, publishedVersionId: null });
+    const [ev] = await eventsOf(site.id, "article_wp_status");
+    expect(ev.params).toMatchObject({ live: false, held: true });
+    const [inc] = await getDb().select().from(incidents).where(eq(incidents.siteId, site.id));
+    expect(inc.details).toMatchObject({ error: "wp_status", wp_status: "pending" });
+  });
+});

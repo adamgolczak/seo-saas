@@ -12,7 +12,7 @@
 // and `batch_custom_id`) when it is submitted; the row is finished and priced
 // when its result arrives. Status polls aren't logged: they are free and
 // carry no customer.
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, isNull, ne } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
 import { apiCalls, providerBatches } from "../../db/schema/index.js";
 import { finishApiCall, startApiCall } from "../costs.js";
@@ -26,12 +26,34 @@ export const CUSTOM_ID = /^[a-zA-Z0-9_-]{1,64}$/;
  * Submit requests as one batch. Each request: `{ customId, params, meta }`
  * where `meta` is the `api_calls` attribution (purpose, customerId, ...).
  * Returns `{ batchId, apiCallIds }` (`batchId` = our `provider_batches.id`).
+ * `onCreated(tx, { batchId, apiCallIds })` runs in the transaction that
+ * records the batch, so the caller's link to it is stored in the same step
+ * (M5 review #14).
  */
-export async function submitBatch(requests, { sdk, db = getDb() } = {}) {
+export async function submitBatch(requests, { sdk, db = getDb(), onCreated } = {}) {
   for (const r of requests) {
     if (!CUSTOM_ID.test(r.customId)) throw new Error(`bad batch custom_id: ${r.customId}`);
   }
   const anthropic = sdk ?? getClient();
+  // An earlier submit of the same request whose batch was never recorded (the
+  // process stopped right after the create call): it may be billed and its
+  // result can't be collected. Shown as unknown at once, not after 30 h.
+  for (const r of requests) {
+    await db
+      .update(apiCalls)
+      .set({
+        outcome: "unknown",
+        finishedAt: new Date(),
+        error: "batch not recorded after submit; may be billed",
+      })
+      .where(
+        and(
+          eq(apiCalls.batchCustomId, r.customId),
+          eq(apiCalls.outcome, "pending"),
+          isNull(apiCalls.providerBatchId),
+        ),
+      );
+  }
   const apiCallIds = {};
   for (const r of requests) {
     apiCallIds[r.customId] = await startApiCall(
@@ -60,20 +82,24 @@ export async function submitBatch(requests, { sdk, db = getDb() } = {}) {
     }
     throw err;
   }
-  const [row] = await db
-    .insert(providerBatches)
-    .values({
-      provider: "anthropic",
-      providerBatchId: batch.id,
-      status: batch.processing_status,
-      requestCount: requests.length,
-      raw: batch,
-    })
-    .returning({ id: providerBatches.id });
-  for (const id of Object.values(apiCallIds)) {
-    await db.update(apiCalls).set({ providerBatchId: row.id }).where(eq(apiCalls.id, id));
-  }
-  return { batchId: row.id, apiCallIds };
+  const batchId = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(providerBatches)
+      .values({
+        provider: "anthropic",
+        providerBatchId: batch.id,
+        status: batch.processing_status,
+        requestCount: requests.length,
+        raw: batch,
+      })
+      .returning({ id: providerBatches.id });
+    for (const id of Object.values(apiCallIds)) {
+      await tx.update(apiCalls).set({ providerBatchId: row.id }).where(eq(apiCalls.id, id));
+    }
+    if (onCreated) await onCreated(tx, { batchId: row.id, apiCallIds });
+    return row.id;
+  });
+  return { batchId, apiCallIds };
 }
 
 const OUTCOME = { canceled: "canceled", expired: "expired", errored: "error" };

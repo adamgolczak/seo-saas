@@ -219,14 +219,16 @@ export async function importWpChanges(articleId, { db = getDb(), now = new Date(
         ? null
         : await insertImport(tx, { article: a, site, p, now });
 
-    // A push written before this edit must not overwrite it (D23).
+    // A push written before this edit must not overwrite it (D23): pending
+    // ones, and leased ones too, which would go out again with the new
+    // baseline when their lease ends (M5 review #7).
     await tx
       .update(outboxCommands)
       .set({ status: "superseded" })
       .where(
         and(
           eq(outboxCommands.articleId, a.id),
-          eq(outboxCommands.status, "pending"),
+          inArray(outboxCommands.status, ["pending", "leased"]),
           inArray(outboxCommands.kind, ["upsert_post", "unpublish_post"]),
         ),
       );

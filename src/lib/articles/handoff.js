@@ -25,6 +25,7 @@ import { manualApproval, nextFreeSlots, scheduleOf } from "../planning/schedule.
 import { sendJob } from "../../jobs/producer.js";
 import { QUEUES } from "../../jobs/queues.js";
 import { itemTitle, logEvent } from "../events.js";
+import { logger } from "../logger.js";
 
 const APPROVED = ["approved", "not_required"];
 
@@ -239,12 +240,23 @@ export async function handOffItem(itemId, { db = getDb(), now = new Date(), send
 }
 
 /** Maintenance step: hand off every due item. Returns how many changed. */
-export async function handOffDue({ db = getDb(), now = new Date(), send = sendJob, enabled } = {}) {
+export async function handOffDue({
+  db = getDb(),
+  now = new Date(),
+  send = sendJob,
+  enabled,
+  log = logger,
+} = {}) {
   if (!(enabled ?? getConfig().articlePipeline)) return 0;
   let count = 0;
   for (const { id } of await dueItems(db, now)) {
-    const { outcome } = await handOffItem(id, { db, now, send });
-    if (["handed_off", "swapped", "to_reserve", "moved_late"].includes(outcome)) count += 1;
+    // One item that throws is logged and skipped (M5 review #12).
+    try {
+      const { outcome } = await handOffItem(id, { db, now, send });
+      if (["handed_off", "swapped", "to_reserve", "moved_late"].includes(outcome)) count += 1;
+    } catch (err) {
+      log.error("handoff failed", { itemId: id, err: err.message });
+    }
   }
   return count;
 }
