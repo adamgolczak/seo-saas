@@ -248,6 +248,22 @@ export function ProgressSteps({ steps, current, note, stuck = false, className }
   );
 }
 
+/**
+ * Work in progress on a screen (docs/ux-plan.md section 4): what we are
+ * doing, the named steps, and that the customer can leave.
+ */
+export function WorkProgress({ title, away, className, ...steps }) {
+  return (
+    <section className={cx("border-line bg-surface grid gap-3 rounded-lg border p-4", className)}>
+      <div className="grid gap-0.5">
+        <p className="font-semibold">{title}</p>
+        {away ? <p className="text-muted text-[0.8125rem]">{away}</p> : null}
+      </div>
+      <ProgressSteps {...steps} />
+    </section>
+  );
+}
+
 /** Skeleton block for loading states (shaped like the content it replaces). */
 export function Skeleton({ className = "h-4 w-full" }) {
   return (

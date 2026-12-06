@@ -4,12 +4,8 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader, PageSkeleton, Panel, TextLink, ui } from "@/components/ui.js";
-import {
-  AddAuthorButton,
-  AuthorForm,
-  AutoRefresh,
-  NewAuthorForm,
-} from "@/components/app/brief-forms.js";
+import { AddAuthorButton, AuthorForm, NewAuthorForm } from "@/components/app/brief-forms.js";
+import { LiveRefresh } from "@/components/app/live-refresh.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { getLatestVersion, listAuthorCandidates, listSiteAuthors } from "@/lib/brief/runs.js";
@@ -45,7 +41,7 @@ async function Authors({ params }) {
 
   return (
     <>
-      <AutoRefresh active={authors.some((a) => a.wpState === "creating")} />
+      <LiveRefresh active={authors.some((a) => a.wpState === "creating")} />
       <PageHeader title={t("title")} sub={t("lead")} />
 
       {authors.length === 0 ? <p className="text-muted">{t("none")}</p> : null}

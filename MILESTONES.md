@@ -794,7 +794,7 @@ and Pixabay docs check.
       (`site_events` table, D67), keyword scatter (`dataviz` skill), ⌘K search
 - [ ] Store the planner's `money_page_opportunities` (today only in
       `plan_attempts.output`) for "Frazy dla Twoich stron"
-- [ ] Together with the UX plan (asked 2026-12-06): nobody waits forever,
+- [x] Together with the UX plan (asked 2026-12-06): nobody waits forever,
       no manual refresh needed. Found in M4 code:
       - Calendar: "Uzupełnij kalendarz teraz" only queues a top-up job; the
         page re-renders before a `plan_runs` row exists, sees nothing active
@@ -813,6 +813,55 @@ and Pixabay docs check.
         it and that we email when it's ready)
       - Polling with `router.refresh()` stays (no WebSocket in v1); stop
         polling when the tab is hidden
+  Agent's notes on the waiting pattern (2026-12-06):
+  - One poller, `src/components/app/live-refresh.js` (`LiveRefresh`),
+    replaces `AutoRefresh` on Przegląd, Profil firmy, Kalendarz and
+    Autorzy: every 5 s, paused while the tab is hidden, keeps going 30 s
+    after the work stops (covers the gap between one job and the next),
+    gives up after 30 min without a pause.
+  - The calendar counts a queued `plan-topup` job as working
+    (`queuedTopUpSince()` in `src/jobs/live.js`, pg-boss `findJobs`), so
+    "Uzupełnij kalendarz teraz" no longer stops refreshing before the run
+    exists.
+  - Named steps (`src/lib/progress.js`, `WorkProgress` and `ProgressSteps`
+    in `ui.js`, texts in `Progress.*`): brief "Czytamy stronę → Piszemy
+    profil → Gotowe", planning "Wybieramy tematy → Sprawdzamy wyszukiwania →
+    Planujemy", own title "Sprawdzamy frazę → Planujemy" (inside the
+    calendar item, replaces the "Przygotowujemy…" badge). The box also says
+    the customer can close the page.
+  - New columns `brief_runs` / `plan_runs`: `updated_at` (last progress)
+    and `swept_at`. Migration `0010_run_progress` (old rows backfilled from
+    `finished_at` / `created_at`).
+  - No progress for 5 min → "Trwa to dłużej niż zwykle, damy znać" (amber).
+  - `maintenance` step `stuckRuns` (`src/jobs/stuck-runs.js`): a run with
+    no progress for 15 min and no live pg-boss job (waiting, retrying or
+    running) is queued once more on the queue of its step; stuck again →
+    `failed` with error "stuck: no progress for 15 minutes after one retry"
+    (the admin sees it on the brief page and in the calendar attempts).
+    Runs whose job is still waiting or retrying are left to pg-boss, so a
+    stopped worker shows "taking longer", not a failure. A retry costs at
+    most one more Haiku call (about $0.01); a plan run reuses its stored
+    DataForSEO data.
+  - "damy znać" is a promise: the e-mail for finished work comes with the
+    pipeline e-mails (ux-plan section 5). The article steps (Batch, ~2 h
+    slow limit) and the revision and publish steps come with those screens.
+
+  Waiting test steps (no API costs unless you start a run):
+
+  - [ ] 1. Kalendarz: click "Uzupełnij kalendarz teraz". A box with steps
+        appears at once and the page updates on its own until the new
+        topics show (no manual refresh). Cost: one plan run, about $0.03
+        (DataForSEO + Haiku), only if a slot is free.
+  - [ ] 2. Profil firmy: "Odczytaj stronę ponownie" (about $0.01, Haiku).
+        Steps go Czytamy stronę → Piszemy profil, then the new draft shows
+        by itself.
+  - [ ] 3. While a run works, switch to another tab for a minute and come
+        back: the page updates right away.
+  - [ ] 4. Own title: add one in Kalendarz; the item shows "Sprawdzamy
+        frazę → Planujemy" and then its data, without a refresh.
+  - [ ] 5. Optional, stuck run: stop the worker, start a profile refresh,
+        wait 5 min: the line turns amber ("Trwa to dłużej niż zwykle").
+        Start the worker again: the run continues and finishes.
 - [ ] Calendar reorder by drag and drop (asked 2026-12-06): drag a topic
       onto another date; topics in between shift by one slot. "Wyżej" /
       "Niżej" stay as the keyboard and screen-reader fallback (and on

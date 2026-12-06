@@ -392,10 +392,8 @@
     "refreshConfirm": "Odczytać stronę ponownie i odświeżyć profil? Twoje zmiany zostaną zachowane.",
     "start": "Utwórz profil firmy",
     "run": {
-      "queued": "Czekamy w kolejce…",
-      "crawling": "Czytamy Twoją stronę…",
-      "running": "Przygotowujemy profil firmy. To zwykle trwa około minuty.",
-      "field": "Uzupełniamy pole „{field}”…",
+      "working": "Przygotowujemy profil firmy",
+      "field": "Uzupełniamy pole „{field}”",
       "failed": "Nie udało się przygotować profilu. Spróbuj ponownie za chwilę.",
       "failedDetail": "Szczegóły: {error}"
     },
@@ -673,9 +671,8 @@
     "openBrief": "Otwórz profil firmy",
     "noAccess": "Planowanie jest wstrzymane, bo subskrypcja jest nieaktywna.",
     "run": {
-      "seeds": "Wybieramy obszary tematyczne dla Twojej firmy…",
-      "plan": "Sprawdzamy dane o wyszukiwaniach i planujemy tematy („{seed}”)…",
-      "manual": "Przygotowujemy Twój temat „{title}”…",
+      "working": "Uzupełniamy kalendarz",
+      "plan": "Uzupełniamy kalendarz: obszar „{seed}”",
       "failed": "Ostatnie planowanie się nie udało. Spróbujemy ponownie automatycznie.",
       "capped": "Na dziś to wszystko. Brakujące terminy uzupełnimy jutro.",
       "noFit": "Wyszukiwania dla ostatniego tematu nie pasowały do Twojej strony, więc go pominęliśmy. Sprawdzamy kolejne tematy, to potrwa kilka minut.",
@@ -709,7 +706,6 @@
         "customer": "Twój temat",
         "pending": "Do akceptacji",
         "locked": "W trakcie pisania",
-        "preparing": "Przygotowujemy…",
         "edited": "Zmieniony przez Ciebie"
       },
       "notes": "Uwagi dla autora: {notes}",
@@ -846,5 +842,29 @@
       "mid": "średnia",
       "high": "wysoka"
     }
+  },
+  "Progress": {
+    "brief": {
+      "read": "Czytamy stronę",
+      "write": "Piszemy profil",
+      "done": "Gotowe"
+    },
+    "plan": {
+      "choose": "Wybieramy tematy",
+      "search": "Sprawdzamy wyszukiwania",
+      "plan": "Planujemy"
+    },
+    "manual": {
+      "check": "Sprawdzamy frazę",
+      "plan": "Planujemy"
+    },
+    "expect": {
+      "brief": "zwykle 1–3 minuty",
+      "field": "zwykle około minuty",
+      "plan": "zwykle kilka minut",
+      "manual": "zwykle około minuty"
+    },
+    "slow": "Trwa to dłużej niż zwykle, damy znać",
+    "away": "Możesz zamknąć tę stronę, praca trwa dalej."
   }
 }

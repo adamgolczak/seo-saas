@@ -4,11 +4,20 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Notice, PageHeader, PageSkeleton, Panel, TextLink } from "@/components/ui.js";
+import {
+  Notice,
+  PageHeader,
+  PageSkeleton,
+  Panel,
+  ProgressSteps,
+  TextLink,
+} from "@/components/ui.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite, siteHost } from "@/lib/sites.js";
 import { StartBriefButton } from "@/components/app/brief-forms.js";
 import { ACTIVE_STATUSES, getLatestRun, getLatestVersion } from "@/lib/brief/runs.js";
+import { briefProgress, progressProps } from "@/lib/progress.js";
+import { LiveRefresh } from "@/components/app/live-refresh.js";
 
 export default async function SitePage({ params }) {
   const t = await getTranslations("Common");
@@ -25,7 +34,7 @@ async function Site({ params }) {
   const site = await getCustomerSite(customerId, id);
   if (!site) notFound();
   const t = await getTranslations("Sites");
-  const tb = await getTranslations("Brief");
+  const tp = await getTranslations("Progress");
   const ts = await getTranslations("Shell.site");
   const isAdmin = user.role === "admin";
   const live = site.connectionStatus === "connected" || site.connectionStatus === "stale";
@@ -46,6 +55,7 @@ async function Site({ params }) {
 
   return (
     <div className="grid w-full max-w-5xl content-start gap-5">
+      <LiveRefresh active={Boolean(briefBusy)} />
       <PageHeader
         title={t("overview.title")}
         sub={t("overview.sub", {
@@ -65,11 +75,13 @@ async function Site({ params }) {
       <div className="grid items-start gap-4 md:grid-cols-2">
         <Panel title={t("brief.title")}>
           <p className="text-muted">{t("brief.lead")}</p>
-          <p className={briefState === "draft" ? "text-warn font-medium" : "font-medium"}>
-            {briefBusy && !briefVersion
-              ? tb(`run.${briefRun.status}`)
-              : t(`brief.state.${briefState}`)}
-          </p>
+          {briefBusy ? (
+            <ProgressSteps {...progressProps(tp, briefProgress(briefRun), briefRun.updatedAt)} />
+          ) : (
+            <p className={briefState === "draft" ? "text-warn font-medium" : "font-medium"}>
+              {t(`brief.state.${briefState}`)}
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             {briefVersion || briefRun ? (
               <TextLink href={`/app/sites/${site.id}/brief`}>{t("brief.open")}</TextLink>

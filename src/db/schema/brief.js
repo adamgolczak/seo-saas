@@ -11,7 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { createdAt, id, inCheck, tstz } from "./_helpers.js";
+import { createdAt, id, inCheck, tstz, updatedAt } from "./_helpers.js";
 import { authUsers } from "./auth.js";
 import { sites } from "./sites.js";
 import { apiCalls } from "./costs.js";
@@ -35,6 +35,12 @@ export const briefRuns = pgTable(
     error: text("error"),
     requestedBy: text("requested_by").references(() => authUsers.id, { onDelete: "set null" }),
     createdAt: createdAt(),
+    // Last progress (every status change bumps it): the "taking longer"
+    // line and the stuck-run sweep (docs/ux-plan.md section 4) read it.
+    updatedAt: updatedAt(),
+    // Set when the stuck-run sweep re-queued the run (it does that once,
+    // then marks the run failed).
+    sweptAt: tstz("swept_at"),
     finishedAt: tstz("finished_at"),
   },
   (t) => [

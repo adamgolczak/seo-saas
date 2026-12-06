@@ -4,19 +4,23 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Notice, PageHeader, PageSkeleton, Panel, TextLink, ui } from "@/components/ui.js";
-import { BriefField } from "@/components/app/brief-field.js";
 import {
-  ApproveButton,
-  AutoRefresh,
-  GuidelinesForm,
-  StartBriefButton,
-} from "@/components/app/brief-forms.js";
+  Notice,
+  PageHeader,
+  PageSkeleton,
+  Panel,
+  TextLink,
+  WorkProgress,
+} from "@/components/ui.js";
+import { BriefField } from "@/components/app/brief-field.js";
+import { ApproveButton, GuidelinesForm, StartBriefButton } from "@/components/app/brief-forms.js";
+import { LiveRefresh } from "@/components/app/live-refresh.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { FIELD_BY_PATH, SECTIONS, isEmptyValue } from "@/lib/brief/fields.js";
 import { getPath, guidelinesProposal, needsReview } from "@/lib/brief/merge.js";
 import { ACTIVE_STATUSES, getLatestRun, getLatestVersion } from "@/lib/brief/runs.js";
+import { briefProgress, progressProps } from "@/lib/progress.js";
 
 export default async function BriefPage({ params }) {
   const t = await getTranslations("Common");
@@ -46,6 +50,7 @@ async function Brief({ params }) {
   const site = await getCustomerSite(customerId, id);
   if (!site) notFound();
   const t = await getTranslations("Brief");
+  const tp = await getTranslations("Progress");
   const format = await getFormatter();
   const [version, run] = await Promise.all([getLatestVersion(site.id), getLatestRun(site.id)]);
   const busy = Boolean(run && ACTIVE_STATUSES.includes(run.status));
@@ -55,13 +60,17 @@ async function Brief({ params }) {
 
   const runPath = run?.request?.startsWith("field:") ? run.request.slice(6) : null;
   const runNotice = busy ? (
-    <Notice>
-      {runPath
-        ? t("run.field", {
-            field: FIELD_BY_PATH.has(runPath) ? t(`fields.${runPath}`) : t("authorsLink"),
-          })
-        : t(`run.${run.status}`)}
-    </Notice>
+    <WorkProgress
+      title={
+        runPath
+          ? t("run.field", {
+              field: FIELD_BY_PATH.has(runPath) ? t(`fields.${runPath}`) : t("authorsLink"),
+            })
+          : t("run.working")
+      }
+      away={tp("away")}
+      {...progressProps(tp, briefProgress(run), run.updatedAt)}
+    />
   ) : run?.status === "failed" ? (
     <Notice tone="error">
       {t("run.failed")}
@@ -71,7 +80,7 @@ async function Brief({ params }) {
 
   const header = (
     <>
-      <AutoRefresh active={busy} />
+      <LiveRefresh active={busy} />
       <PageHeader title={t("title")} sub={site.name} />
       {runNotice}
     </>

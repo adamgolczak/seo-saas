@@ -1,7 +1,6 @@
 "use client";
 // Small client pieces of the onboarding screens (M3).
-import { useActionState, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useActionState, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   addAuthorAction,
@@ -18,17 +17,6 @@ import { ui } from "@/components/ui.js";
 const input = ui.input;
 const primary = ui.primary;
 const linkButton = ui.link;
-
-/** Re-render the page every few seconds while a run is working. */
-export function AutoRefresh({ active, everyMs = 3000 }) {
-  const router = useRouter();
-  useEffect(() => {
-    if (!active) return undefined;
-    const id = setInterval(() => router.refresh(), everyMs);
-    return () => clearInterval(id);
-  }, [active, everyMs, router]);
-  return null;
-}
 
 /** "Utwórz profil firmy" or "Odczytaj stronę ponownie". */
 export function StartBriefButton({ siteId, label, confirm, asLink = false, disabled = false }) {

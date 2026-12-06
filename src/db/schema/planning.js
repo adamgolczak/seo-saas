@@ -51,6 +51,11 @@ export const planRuns = pgTable(
     }),
     error: text("error"),
     createdAt: createdAt(),
+    // Last progress, as in brief_runs.
+    updatedAt: updatedAt(),
+    // Set when the stuck-run sweep re-queued the run (it does that once,
+    // then marks the run failed).
+    sweptAt: tstz("swept_at"),
     finishedAt: tstz("finished_at"),
   },
   (t) => [

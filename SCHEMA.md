@@ -288,6 +288,8 @@ One AI run of `site-brief-builder`.
   reuse the latest full run's crawl), `input jsonb` (exactly what was
   sent), `output jsonb` (raw), `model`, `api_call_id`, `error`,
   `requested_by → auth_users NULL`, `created_at`, `finished_at`
+- `updated_at` (last progress: every status change bumps it), `swept_at
+  NULL` (the stuck-run sweep re-queued it once; M5, `docs/ux-plan.md` §4)
 - Partial unique `(site_id) WHERE status IN ('queued','crawling','running')`:
   one run at a time per site; a second request joins the running one (M3)
 
@@ -325,6 +327,7 @@ What the customer typed, in a record the AI never writes.
   passed the gate but planned nothing because the data fitted nothing on the
   site; counted only against the empty-run caps in `src/lib/limits.js`
 - `accepted_attempt_id NULL`, `error`, `created_at`, `finished_at`
+- `updated_at`, `swept_at NULL`: as in `brief_runs` (M5)
 - `reason` (`initial` | `daily` | `after_seeds` | `after_plan` |
   `after_no_fit` | `refill` |
   `settings` | `manual` | ...), `requested_by → auth_users NULL` (M4)

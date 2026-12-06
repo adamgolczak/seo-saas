@@ -5,6 +5,7 @@ import { requeueStaleWebhooks } from "../../lib/polar-webhooks.js";
 import { enqueueDailySyncs, markStaleSites, sitesToNudge } from "../../lib/plugin/checkin.js";
 import { pruneNonces } from "../../lib/plugin/verify.js";
 import { requestWakeup } from "../../lib/plugin/nudge.js";
+import { sweepStuckRuns } from "../stuck-runs.js";
 
 export function maintenance(log, steps = defaultSteps()) {
   return async () => {
@@ -21,6 +22,8 @@ function defaultSteps() {
     staleWebhooks: () => requeueStaleWebhooks(),
     staleSites: () => markStaleSites(),
     oldNonces: () => pruneNonces(),
+    // Brief and plan runs with no progress for 15 min: re-queue once, then fail.
+    stuckRuns: () => sweepStuckRuns(),
     // Daily re-sync, then nudge quiet sites so WP-Cron runs even without visitors.
     dailySyncs: async () => {
       const ids = await enqueueDailySyncs();

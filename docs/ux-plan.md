@@ -6,7 +6,8 @@ Agreed direction (2026-12-06): a professional SEO tool in plain Polish
 list, review on desktop and phone, topic page).
 
 Status: approved by Adam 2026-12-06. Built: section 2 (shell) without ⌘K
-search. Next: section 4 (waiting pattern).
+search; section 4 (waiting pattern) for the brief and planning. Next:
+section 7 step 3 (pipeline).
 
 ## 1. Principles for every screen
 

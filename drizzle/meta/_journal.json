@@ -71,6 +71,13 @@
       "when": 1796521285663,
       "tag": "0009_serp_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796526611336,
+      "tag": "0010_run_progress",
+      "breakpoints": true
     }
   ]
 }

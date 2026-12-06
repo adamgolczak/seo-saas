@@ -9,10 +9,11 @@ import {
   PageSkeleton,
   Panel,
   Pill,
+  ProgressSteps,
   TextLink,
-  ui,
+  WorkProgress,
 } from "@/components/ui.js";
-import { AutoRefresh } from "@/components/app/brief-forms.js";
+import { LiveRefresh } from "@/components/app/live-refresh.js";
 import {
   AddTitleForm,
   EditItem,
@@ -26,6 +27,8 @@ import { getAccess } from "@/lib/customers.js";
 import { listCalendar } from "@/lib/planning/calendar.js";
 import { ACTIVE_STATUSES, attemptsFor, latestRuns, planningStopped } from "@/lib/planning/runs.js";
 import { localDate, scheduleOf, slotOnDate } from "@/lib/planning/schedule.js";
+import { manualProgress, planProgress, progressProps } from "@/lib/progress.js";
+import { queuedTopUpSince } from "@/jobs/live.js";
 
 export default async function CalendarPage({ params }) {
   const t = await getTranslations("Common");
@@ -55,6 +58,7 @@ async function Calendar({ params }) {
   if (!site) notFound();
   const t = await getTranslations("Calendar");
   const tk = await getTranslations("Keywords");
+  const tp = await getTranslations("Progress");
   const format = await getFormatter();
   const isAdmin = user.role === "admin";
   const [cal, runs, access] = await Promise.all([
@@ -62,17 +66,21 @@ async function Calendar({ params }) {
     latestRuns(site.id, 10),
     getAccess(customerId),
   ]);
-  const active = runs.find((r) => ACTIVE_STATUSES.includes(r.status));
+  const isActive = (r) => ACTIVE_STATUSES.includes(r.status);
+  const planActive = runs.find((r) => r.mode !== "manual" && isActive(r));
   const lastPlan = runs.find((r) => r.mode !== "manual");
+  // A queued top-up is work too: it starts the next plan run (ux-plan §4).
+  const topUpSince =
+    site.activeBriefVersionId && !planActive ? await queuedTopUpSince(site.id) : null;
+  const planWorking = Boolean(planActive || topUpSince);
   const attempts = isAdmin ? await attemptsFor(runs.map((r) => r.id)) : [];
   // Last run found nothing fitting (D57): the next seed is tried at once,
   // unless a cap stops it; then the customer hears "tomorrow" (no numbers).
-  const noFit = !active && lastPlan?.status === "no_fit";
+  const noFit = !planWorking && lastPlan?.status === "no_fit";
   const noFitCapped = noFit ? Boolean(await planningStopped(site.id)) : false;
-  const preparing = new Set(
-    runs
-      .filter((r) => r.mode === "manual" && ACTIVE_STATUSES.includes(r.status))
-      .map((r) => r.calendarItemId),
+  // Customer titles being checked (manual runs), by calendar item.
+  const preparing = new Map(
+    runs.filter((r) => r.mode === "manual" && isActive(r)).map((r) => [r.calendarItemId, r]),
   );
   const date = (d) =>
     format.dateTime(d, {
@@ -86,7 +94,7 @@ async function Calendar({ params }) {
   const shortDate = (d) =>
     format.dateTime(d, { day: "numeric", month: "short", timeZone: site.timezone });
   const hasBrief = Boolean(site.activeBriefVersionId);
-  const busy = Boolean(active) || preparing.size > 0 || (noFit && !noFitCapped);
+  const busy = planWorking || preparing.size > 0 || (noFit && !noFitCapped);
 
   const warningText = (w) =>
     t.has(`warnings.${w.code}`)
@@ -106,7 +114,6 @@ async function Calendar({ params }) {
           {it.topicApproval === "pending" ? (
             <Pill tone="warn">{t("item.badge.pending")}</Pill>
           ) : null}
-          {preparing.has(it.id) ? <Pill tone="info">{t("item.badge.preparing")}</Pill> : null}
           {it.status === "scheduled" && !it.editable ? <Pill>{t("item.badge.locked")}</Pill> : null}
           {!customer && it.customerEditedAt ? <Pill>{t("item.badge.edited")}</Pill> : null}
         </div>
@@ -135,6 +142,16 @@ async function Calendar({ params }) {
             </>
           ) : null}
         </p>
+        {preparing.has(it.id) ? (
+          <ProgressSteps
+            className="max-w-sm"
+            {...progressProps(
+              tp,
+              manualProgress(preparing.get(it.id)),
+              preparing.get(it.id).updatedAt,
+            )}
+          />
+        ) : null}
         {it.cluster ? (
           <p className="text-muted text-sm">{t("item.cluster", { cluster: it.cluster })}</p>
         ) : null}
@@ -184,7 +201,7 @@ async function Calendar({ params }) {
 
   return (
     <>
-      <AutoRefresh active={busy} everyMs={5000} />
+      <LiveRefresh active={busy} />
       <PageHeader title={t("title")} sub={t("lead")} />
 
       {!hasBrief ? (
@@ -194,16 +211,18 @@ async function Calendar({ params }) {
         </Notice>
       ) : null}
       {hasBrief && !access?.hasAccess ? <Notice tone="warn">{t("noAccess")}</Notice> : null}
-      {active ? (
-        <Notice>
-          {active.mode === "seeds"
-            ? t("run.seeds")
-            : active.mode === "manual"
-              ? t("run.manual", { title: active.seed ?? "" })
-              : t("run.plan", { seed: active.seed ?? "" })}
-        </Notice>
+      {planWorking ? (
+        <WorkProgress
+          title={
+            planActive?.mode === "plan" && planActive.seed
+              ? t("run.plan", { seed: planActive.seed })
+              : t("run.working")
+          }
+          away={tp("away")}
+          {...progressProps(tp, planProgress(planActive), planActive?.updatedAt ?? topUpSince)}
+        />
       ) : null}
-      {!active &&
+      {!planWorking &&
       lastPlan &&
       ["failed", "failed_check", "wrong_market"].includes(lastPlan.status) ? (
         <Notice tone="warn">{t("run.failed")}</Notice>
@@ -216,7 +235,7 @@ async function Calendar({ params }) {
           actions={
             <>
               <TextLink href={`/app/sites/${site.id}/keywords`}>{t("keywordsLink")}</TextLink>
-              {!active && access?.hasAccess ? <PlanNowButton siteId={site.id} /> : null}
+              {!planWorking && access?.hasAccess ? <PlanNowButton siteId={site.id} /> : null}
             </>
           }
         >
