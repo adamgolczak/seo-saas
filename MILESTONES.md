@@ -1602,8 +1602,8 @@ articles are only tested after step 3.
        approved 2026-12-06. Built 2026-12-06 (D88 to D91); your test steps
        are in "Step 2: you test" under C. Articles are only written after
        step 3 (`ARTICLE_PIPELINE` stays 0); the topic suggestions work now
-3. [ ] M5 review fixes. First answer the 4 questions at the end of
-       `M5_REVIEW.md`. Fix order is given there; #1 (restoring a blocked
+3. [ ] M5 review fixes. The 4 questions at the end of `M5_REVIEW.md` are
+       answered (D92 to D95, 2026-12-06). Fix order is given there; #1 (restoring a blocked
        version publishes it) is critical. Effort xhigh
 4. [ ] Your M5 tests: review the two new prompts (D7), set
        `ARTICLE_PIPELINE=1`, write articles on the non-church test site,
@@ -1964,3 +1964,7 @@ All decided 2026-12-01.
 | D89 | Research for an article from material | Default "material + research" (research only fills gaps, never contradicts the material). "Tylko mój materiał" shows a warning that the article will have no citations and may rank lower (decided 2026-12-06) |
 | D90 | .docx upload | mammoth (BSD-2) reads the text on the server, up to 2 MB; the text fills the field so the customer checks it before sending. .txt the same way (decided 2026-12-06) |
 | D91 | Topic suggestions from material | `keyword-planner` `mode: "material"` (Haiku, one retry with the problems listed) returns 3 topics; each phrase gets the D51 lookup (about $0.02); the pick runs `manual` mode with that data (no second purchase). 5 materials a day per site, 2 retries per material. Agent's call on the details, 2026-12-06 |
+| D92 | Outage-failed articles (M5 review #2) | Record why an article failed (outage or content). A maintenance step re-queues outage failures from the stored run input after about 1 h, 6 h and 24 h while the publish date is ahead; after that the topic swaps out like D70, with a "Dziennik pracy" entry. Calendar doesn't move during an outage (decided 2026-12-06) |
+| D93 | Approve while an AI version waits (M5 review #4) | Approving means "this text": it discards the waiting AI version (logged). On auto-publish sites the end of the window discards it too and publishes the customer's text (R10) (decided 2026-12-06) |
+| D94 | Late topics at handoff (M5 review #5) | Topics whose write start already passed are moved to the next free dates (planning's `reslot`) before writing. Every first draft gets at least 24 h of review (`resumeDue`, as revisions) (decided 2026-12-06) |
+| D95 | Lint coverage (M5 review #11) | Extend `lint-article.mjs` to FAQ answers (also: must match the body), image alt text, new category and tag names and the meta title (banned phrases, competitors, links). The lint diff is shown to Adam before it's applied (decided 2026-12-06) |

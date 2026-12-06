@@ -460,6 +460,11 @@ step with the `api_calls` update. Before resubmitting, look for a pending
 
 ## Decisions needed before fixing
 
+Answered 2026-12-06: #2 → D92 (retry 1 h / 6 h / 24 h, then swap), #4 → D93
+(approve discards the waiting AI version), #5 → D94 (late topics move to
+the next free dates, 24 h minimum review), #11 → D95 (extend the lint, diff
+shown first). See `MILESTONES.md`.
+
 1. **#2:** how long should the app keep retrying an outage-failed article,
    and what happens after that: swap the topic out, or move it to a later
    date?
