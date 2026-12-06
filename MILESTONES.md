@@ -656,6 +656,16 @@ Test findings (M4):
     ponownie") rebuilds it and adds `proposed_guidelines`; your saved
     guidelines and any field you edited are kept (customer values win).
 
+  - Brief re-read 2026-12-06 (v6): only 2 of 13 `in_scope` were Bible /
+    faith, the rest were ministry pages phrased as questions. With your OK
+    added a church rule (at least 9 of 13 about Bible / faith; questions a
+    church page answers go to `already_covered`; no "(lokalne)" labels or
+    venue directions). Re-read by the agent (v7, $0.014): 11 of 13 Bible /
+    faith, good `proposed_guidelines`. Still for you on the review screen:
+    the CTA link points to Spotkania Hej! while your text says "w
+    niedzielę"; delete the odd third `say_dont_say` pair (low confidence);
+    re-add your line about the Catholic church to the guidelines.
+
   M4 fix test steps (2026-12-06). Costs: brief refresh about $0.01 (Haiku),
   planning about $0.03 per seed, at most about $0.20 a day for this site.
 
