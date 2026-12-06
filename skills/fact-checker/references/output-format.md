@@ -47,12 +47,15 @@ Return one JSON object, no prose, no markdown fences around it.
   - `section`: the H2 or H3 the claim is under; "Tytuł", "Opis meta",
     "Wstęp" or "FAQ" when it is outside a section.
   - `claim`: self-contained, in the article's language.
-  - `kind`: `external` | `business` | `common`.
+  - `kind`: `external` | `business` | `common` | `scripture` | `doctrine`
+    (the last two only on church sites, see SKILL.md).
   - `link`: the external URL on the claim, or null. Internal links (to
     `internal_link_targets`) and the call-to-action link are null here.
   - `verdict`: `supported` | `contradicted` | `unsupported` | `common`.
   - `source_id`: the supporting or contradicting source's id, `"brief"`
-    for business claims checked against the brief, or null.
+    for business claims checked against the brief, the verse ref (e.g.
+    `"John.3.16"`) for scripture claims, `"doctrine"` for doctrine claims, or
+    null.
   - `evidence`: the exact words from the source text, key fact or brief, or
     null.
   - `link_in_sources`, `link_supports`: booleans when `link` is set,

@@ -137,7 +137,7 @@ Array of:
 ## industry
 - `code` (F) string from `industry-presets.md`, e.g. `trades`, `church`, `general`
 - `preset_flags` object, not shown to the customer: e.g. `{"verse_placeholders": true, "force_manual_approval": true, "bible_translation": "UBG"}`
-- `preset_inputs` (F) object: anything the preset needs, e.g. `{"statement_of_faith": "..."}`
+- `preset_inputs` (F) object: anything the preset needs, e.g. `{"statement_of_faith": "...", "tradition": "evangelical", "charismatic": "true"}`. Every value is a string
 
 ## Minimal example (abridged)
 

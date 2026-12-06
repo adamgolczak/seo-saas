@@ -130,4 +130,8 @@ body {
   .article-body .verse-broken {
     @apply bg-bad-soft text-bad;
   }
+  /* A filled verse (M6): reads as text, a soft tint marks what the app inserted. */
+  .article-body .verse.verse-filled {
+    @apply text-ink bg-accent-soft inline rounded-sm border-0 px-0.5 text-[length:inherit] font-normal;
+  }
 }

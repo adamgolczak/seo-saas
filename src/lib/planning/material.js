@@ -308,7 +308,7 @@ async function askPlanner({ material, site, brief, sdk, pgbossJobId, db }) {
         model: MODELS.planner,
         effort: "medium",
         maxTokens: 8000,
-        presets: promptPresetsFor(site),
+        presets: promptPresetsFor(site, input?.brief),
         retry,
         sdk,
         meta,

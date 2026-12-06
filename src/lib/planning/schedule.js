@@ -169,42 +169,84 @@ export function editable(item, now = new Date()) {
  *   candidates  items that may move, in priority order: dated ones by date
  *               ({ id, group, at }), then reserve ({ id, group, at: null }).
  *               group null = no rule (customer titles waiting in reserve).
+ *               `before` (ms, optional): a seasonal topic (D105) that may
+ *               only take a slot in [before - seasonMs, before).
  *   fillUntil   free slots after this (ms) are never filled.
  *
  * A dated candidate keeps its slot when the rules allow (so dates the
  * customer has seen don't jump around); the rest, displaced first and then
- * reserve, fill free slots in order. A slot no candidate fits stays free:
- * the next planning brings a topic from another seed.
- * Returns Map(id -> at) of the candidates that get a slot; others go to reserve.
+ * reserve, fill free slots in order. A seasonal topic takes the latest free
+ * slot in its window (or, if none is free, the latest one held by a movable
+ * topic, which then moves) and otherwise waits in reserve. A slot no
+ * candidate fits stays free: the next planning brings a topic from another
+ * seed. Returns Map(id -> at) of the candidates that get a slot; others go
+ * to reserve.
  */
-export function spreadTopics(slots, candidates, { maxPerGroup, fillUntil = Infinity }) {
+export function spreadTopics(
+  slots,
+  candidates,
+  { maxPerGroup, fillUntil = Infinity, seasonMs = 21 * DAY_MS },
+) {
   const owner = slots.map((s) => (s.fixed ? { group: s.group ?? null } : null));
   const index = new Map(slots.map((s, i) => [s.at, i]));
   const count = new Map();
   const add = (g) => g && count.set(g, (count.get(g) ?? 0) + 1);
+  const drop = (g) => g && count.set(g, (count.get(g) ?? 1) - 1);
   for (const s of slots) if (s.fixed) add(s.group);
   const fits = (g, i) =>
     !g ||
     ((count.get(g) ?? 0) < maxPerGroup && owner[i - 1]?.group !== g && owner[i + 1]?.group !== g);
+  const inSeason = (c, i) =>
+    c.before == null || (slots[i].at < c.before && slots[i].at >= c.before - seasonMs);
 
   const out = new Map();
+  const take = (c, i) => {
+    owner[i] = { group: c.group ?? null, id: c.id };
+    add(c.group);
+    out.set(c.id, slots[i].at);
+  };
   const pool = [];
+  const seasonal = [];
   for (const c of candidates) {
     const i = c.at == null ? undefined : index.get(c.at);
-    if (i !== undefined && !owner[i] && fits(c.group, i)) {
-      owner[i] = { group: c.group ?? null };
-      add(c.group);
-      out.set(c.id, c.at);
-    } else pool.push(c);
+    if (i !== undefined && !owner[i] && inSeason(c, i) && fits(c.group, i)) take(c, i);
+    else if (c.before != null) seasonal.push(c);
+    else pool.push(c);
+  }
+  for (const c of seasonal) {
+    let free = -1;
+    let held = -1;
+    for (let i = slots.length - 1; i >= 0; i -= 1) {
+      if (slots[i].at > fillUntil || !inSeason(c, i)) continue;
+      if (!owner[i] && fits(c.group, i)) {
+        free = i;
+        break;
+      }
+      const o = owner[i];
+      if (held < 0 && o?.id && !candidates.find((x) => x.id === o.id)?.before) held = i;
+    }
+    let i = free;
+    if (i < 0 && held >= 0) {
+      // Take a movable topic's slot; that topic goes back to the pool.
+      const moved = candidates.find((x) => x.id === owner[held].id);
+      drop(moved.group);
+      out.delete(moved.id);
+      owner[held] = null;
+      if (fits(c.group, held)) {
+        pool.unshift({ ...moved, at: null });
+        i = held;
+      } else {
+        take(moved, held);
+      }
+    }
+    if (i >= 0) take(c, i);
   }
   for (let i = 0; i < slots.length && pool.length; i += 1) {
     if (owner[i] || slots[i].at > fillUntil) continue;
     const k = pool.findIndex((c) => fits(c.group, i));
     if (k < 0) continue;
     const [c] = pool.splice(k, 1);
-    owner[i] = { group: c.group ?? null };
-    add(c.group);
-    out.set(c.id, slots[i].at);
+    take(c, i);
   }
   return out;
 }

@@ -742,6 +742,10 @@ Prices entered by hand from the providers' docs; never hard-coded.
 - `bible_verses`: `translation_code`, `osis_book`, `chapter`, `verse`,
   `text` (unchanged); `PRIMARY KEY (translation_code, osis_book, chapter,
   verse)`
+- Loaded by `ensureBible` (`src/lib/bible/load.js`) at worker start and by
+  `npm run bible:load`, from the committed `data/bible/polubg_vpl.zip`
+  (sha256 pinned, D102). Reference data: tests keep it across `resetDb`.
+  `sites.bible_translation_code` stays NULL; NULL means UBG.
 
 ---
 

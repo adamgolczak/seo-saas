@@ -32,7 +32,8 @@ import { QUEUES } from "../../jobs/queues.js";
 import { MODELS, runSkill } from "../ai/claude.js";
 import { renderBrief } from "../brief/runs.js";
 import { briefForModel } from "../brief/merge.js";
-import { promptPresetsFor } from "../brief/presets.js";
+import { churchInputs, promptPresetsFor } from "../brief/presets.js";
+import { checkPublishBefore, upcomingFeasts } from "./feasts.js";
 import { getAccess } from "../customers.js";
 import { marketFromBrief } from "../dataforseo/market.js";
 import { researchSeed } from "../dataforseo/research.js";
@@ -41,7 +42,7 @@ import { LIMITS, lastLimitReset } from "../limits.js";
 import { itemTitle, logEvent, planParams } from "../events.js";
 import { logger } from "../logger.js";
 import { clashWarnings, countFreeSlots, fillFromReserve, placeNewItems } from "./calendar.js";
-import { topicApprovalRequired } from "./schedule.js";
+import { localDate, topicApprovalRequired } from "./schedule.js";
 import { requestTopUp } from "./topup.js";
 import { checkIntent } from "./intent.js";
 import { manualExtras, materialForItem } from "./material.js";
@@ -280,6 +281,17 @@ export async function plannerBrief(siteId, db) {
   return out;
 }
 
+/**
+ * Church sites (D105): `today` and the feasts ahead, for seasonal seeds and
+ * topics. Nothing for other sites or when no feast is near.
+ */
+export function seasonalInput(site, brief, now = new Date()) {
+  if (site?.industryCode !== "church") return {};
+  const today = localDate(now, site.timezone ?? "Europe/Warsaw");
+  const feasts = upcomingFeasts(churchInputs(brief).tradition, today);
+  return feasts.length ? { today, feasts } : {};
+}
+
 /** The brief's city and service areas: not topic words (relatedToSeed). */
 export function placeWordsOf(brief) {
   const v = (f) => f?.value;
@@ -390,6 +402,7 @@ export async function runSeeds(runId, { pgbossJobId, sdk, db = getDb() } = {}) {
     .limit(200);
   const input = {
     mode: "seeds",
+    ...seasonalInput(site, brief),
     brief,
     seeds_researched: researched.map((s) => ({
       seed: s.seed,
@@ -412,7 +425,7 @@ export async function runSeeds(runId, { pgbossJobId, sdk, db = getDb() } = {}) {
     input,
     model: MODELS.planner,
     sdk,
-    presets: promptPresetsFor(site),
+    presets: promptPresetsFor(site, input?.brief),
     meta: {
       purpose: "seeds",
       customerId: site.customerId,
@@ -548,6 +561,7 @@ async function prepareInput(row, { pgbossJobId, db, research = researchSeed }) {
     queue: (await queueFor(db, site.id)).filter((q) => q.id !== run.calendarItemId),
     site_pages: await sitePages(db, site.id),
     settings: run.mode === "manual" ? { ...settings, max_new_items: 1 } : settings,
+    ...(run.mode === "plan" ? seasonalInput(site, brief) : {}),
   };
   if (manual) input.manual = manual;
   await db.update(planRuns).set({ input }).where(eq(planRuns.id, run.id));
@@ -569,7 +583,7 @@ async function attemptOnce({ run, site, input, model, retry, pgbossJobId, sdk })
       model,
       sdk,
       retry,
-      presets: promptPresetsFor(site),
+      presets: promptPresetsFor(site, input?.brief),
       meta,
       maxTokens: 64_000,
     });
@@ -994,7 +1008,8 @@ async function applyPlan({ run, site, input, attempt, plan, gate, clashes = new 
           plannerItemId: typeof it.id === "string" ? it.id.slice(0, 200) : null,
           planRunId: run.id,
           plannerJob: it,
-          job: it,
+          // `publish_before` only when it names a feast the planner was given (D105).
+          job: checkPublishBefore(it, input.feasts),
           primaryKeyword: primary,
           primaryQueryKey: key,
           clusterId: clusterIds.get(fold(it.cluster ?? "")) ?? null,

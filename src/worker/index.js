@@ -1,7 +1,8 @@
 // Background worker: its own process (`npm run worker`), never inside API routes.
 import { getConfig } from "../lib/config.js";
 import { logger } from "../lib/logger.js";
-import { closeDb } from "../db/index.js";
+import { closeDb, getDb } from "../db/index.js";
+import { ensureBible } from "../lib/bible/load.js";
 import { ensureConfiguredProductMapped } from "../lib/billing.js";
 import { createBoss } from "../jobs/boss.js";
 import { QUEUES, ensureQueues } from "../jobs/queues.js";
@@ -28,6 +29,8 @@ const log = logger.child({ proc: "worker" });
 
 async function main() {
   getConfig(); // fail fast on bad env
+  // The UBG text (M6): loaded once from the committed download, then a no-op.
+  await ensureBible(getDb(), { log });
   const boss = createBoss();
   await boss.start();
   await ensureQueues(boss);

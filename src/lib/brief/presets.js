@@ -29,15 +29,47 @@ export const INDUSTRY_FLAGS = {
 };
 
 // Prompt presets (skills/presets/*.md, D62) the app appends to a skill's
-// system prompt for a site's industry. Until M6 detects the church's
-// tradition, every church site gets the evangelical core.
+// system prompt for a site's industry. Churches by tradition (D103): the
+// evangelical core goes to evangelical churches and to those whose
+// tradition isn't known yet (most customers are evangelical); catholic,
+// orthodox and lutheran_reformed churches get none.
 export const PROMPT_PRESETS = {
   church: ["church-evangelical"],
 };
+export const TRADITIONS = ["evangelical", "catholic", "orthodox", "lutheran_reformed", "unknown"];
+const EVANGELICAL_PROFILE = new Set(["evangelical", "unknown"]);
 
-/** Prompt preset names for a site (by its stored industry code). */
-export function promptPresetsFor(site) {
-  return PROMPT_PRESETS[site?.industryCode] ?? [];
+const valueOf = (x) =>
+  x && typeof x === "object" && !Array.isArray(x) && "value" in x ? x.value : x;
+
+/**
+ * The church inputs of a brief (stored shape with `{value, source}` or a
+ * plain object): `{ statement_of_faith, tradition, charismatic }`, each a
+ * string or null; `tradition` is one of TRADITIONS ("unknown" when unset).
+ */
+export function churchInputs(brief) {
+  const inputs = valueOf(brief?.industry?.preset_inputs) ?? {};
+  const str = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const tradition = str(inputs.tradition)?.toLowerCase();
+  const charismatic = str(inputs.charismatic)?.toLowerCase();
+  return {
+    statement_of_faith: str(inputs.statement_of_faith),
+    tradition: TRADITIONS.includes(tradition) ? tradition : "unknown",
+    charismatic: charismatic === "true" ? "true" : charismatic === "false" ? "false" : null,
+  };
+}
+
+/**
+ * Prompt preset names for a site (by its stored industry code and, for a
+ * church, the tradition in `brief`, D103). `brief` may be the stored brief,
+ * the brief a skill gets, or `{ tradition }`.
+ */
+export function promptPresetsFor(site, brief = null) {
+  const names = PROMPT_PRESETS[site?.industryCode] ?? [];
+  if (site?.industryCode !== "church") return names;
+  const tradition =
+    typeof brief?.tradition === "string" ? brief.tradition : churchInputs(brief).tradition;
+  return EVANGELICAL_PROFILE.has(tradition) ? names : [];
 }
 
 /** Flags (brief names) the model's brief asks to switch on. */

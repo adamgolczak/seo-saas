@@ -8,17 +8,18 @@
 //   text can never inject markup into the panel.
 // - [TK: …] markers (D74): facts only the customer knows. findTk lists them,
 //   resolveTk fills one in or removes its sentence everywhere it appears.
-// - Verse placeholders ({{verse:John.3.16}}, {{ref:Rom.8.28-30}}): shown as
-//   chips; brokenVerses finds the ones that would block publishing (D22).
+// - Verse placeholders ({{verse:John.3.16}}, {{ref:Rom.8.28-30}}): shown
+//   filled with the UBG text when the caller passes the looked-up `verses`
+//   (M6, D106), else as chips; brokenVerses finds the ones that would block
+//   publishing by their shape (D22), lookupMarkdown (bible/verses.js) the
+//   ones UBG doesn't have.
 import { Marked } from "marked";
+import { parseRef, verseToHtml } from "../bible/refs.js";
 
 export const TK_RE = /\[TK:\s*([^\]\n]*)\]/g;
 export const VERSE_RE = /\{\{(verse|ref):([^{}\n]*)\}\}/g;
-// OSIS reference: book (optionally numbered), chapter, verse, optional range.
-const OSIS = /^[1-4]?[A-Z][A-Za-z]{1,7}\.\d{1,3}\.\d{1,3}(-\d{1,3}(\.\d{1,3})?)?$/;
-
-/** Whether a placeholder's reference has the OSIS shape (D22). */
-export const isOsis = (ref) => OSIS.test(String(ref ?? "").trim());
+/** Whether a placeholder's reference is one we can look up (D22; refs.js parseRef). */
+export const isOsis = (ref) => parseRef(ref) !== null;
 
 const escapeHtml = (s) =>
   String(s)
@@ -48,25 +49,36 @@ const tkExtension = {
     `<mark class="tk" data-tk="${escapeHtml(token.raw)}">${escapeHtml(token.raw)}</mark>`,
 };
 
-const verseExtension = {
-  name: "verse",
-  level: "inline",
-  start: (src) => src.indexOf("{{"),
-  tokenizer(src) {
-    const m = /^\{\{(verse|ref):([^{}\n]*)\}\}/.exec(src);
-    if (m) return { type: "verse", raw: m[0], kind: m[1], ref: m[2].trim() };
-    return undefined;
-  },
-  renderer: (token) => {
-    const ok = OSIS.test(token.ref);
-    return `<span class="verse${ok ? "" : " verse-broken"}" data-verse="${escapeHtml(token.ref)}" data-kind="${token.kind}">${escapeHtml(token.ref)}</span>`;
-  },
-};
+/**
+ * The verse placeholder extension. `verses` (Map ref → { text, refPl }):
+ * placeholders found there show their text, the rest stay chips (a ref
+ * missing from a given map is broken: UBG doesn't have it).
+ */
+function verseExtension({ verses = null, translation = "UBG" } = {}) {
+  return {
+    name: "verse",
+    level: "inline",
+    start: (src) => src.indexOf("{{"),
+    tokenizer(src) {
+      const m = /^\{\{(verse|ref):([^{}\n]*)\}\}/.exec(src);
+      if (m) return { type: "verse", raw: m[0], kind: m[1], ref: m[2].trim() };
+      return undefined;
+    },
+    renderer: (token) => {
+      const attrs = `data-verse="${escapeHtml(token.ref)}" data-kind="${token.kind}"`;
+      const entry = verses?.get(token.ref);
+      if (entry) {
+        return `<span class="verse verse-filled" ${attrs} title="${escapeHtml(token.ref)}">${verseToHtml(token.kind, entry, translation)}</span>`;
+      }
+      const ok = isOsis(token.ref) && !verses;
+      return `<span class="verse${ok ? "" : " verse-broken"}" ${attrs}>${escapeHtml(token.ref)}</span>`;
+    },
+  };
+}
 
-const preview = new Marked({
+const previewOptions = {
   gfm: true,
   breaks: false,
-  extensions: [tkExtension, verseExtension],
   renderer: {
     // Raw HTML is shown as text, never rendered.
     html: ({ text }) => escapeHtml(text),
@@ -80,11 +92,21 @@ const preview = new Marked({
     // The writer never adds inline images; show the alt text if one slips in.
     image: ({ text }) => escapeHtml(text ?? ""),
   },
-});
+};
+const preview = new Marked({ ...previewOptions, extensions: [tkExtension, verseExtension()] });
 
-/** Markdown → HTML for the in-app preview (escaped, see the header). */
-export function renderMarkdown(markdown) {
-  return preview.parse(String(markdown ?? ""), { async: false });
+/**
+ * Markdown → HTML for the in-app preview (escaped, see the header). With
+ * `verses` (from `lookupVersion`), placeholders show the UBG text.
+ */
+export function renderMarkdown(markdown, { verses = null, translation = "UBG" } = {}) {
+  const marked = verses
+    ? new Marked({
+        ...previewOptions,
+        extensions: [tkExtension, verseExtension({ verses, translation })],
+      })
+    : preview;
+  return marked.parse(String(markdown ?? ""), { async: false });
 }
 
 /** Plain text fields of a version that can hold [TK] markers. */
@@ -191,7 +213,7 @@ export function resolveTk(version, raw, value) {
 export function brokenVerses(markdown) {
   const text = String(markdown ?? "");
   const bad = [];
-  for (const m of text.matchAll(VERSE_RE)) if (!OSIS.test(m[2].trim())) bad.push(m[0]);
+  for (const m of text.matchAll(VERSE_RE)) if (!isOsis(m[2])) bad.push(m[0]);
   const stripped = text.replace(VERSE_RE, "");
   for (const m of stripped.matchAll(/\{\{(verse|ref)\b[^\n]{0,40}/g)) bad.push(m[0]);
   return bad;

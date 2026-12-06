@@ -22,7 +22,9 @@ import {
   calendarItems,
   media,
   siteAuthors,
+  sites,
 } from "../../db/schema/index.js";
+import { creditLine, lookupVersion, verseFailures } from "../bible/verses.js";
 import { lintArticle } from "../gates.js";
 import { brokenVerses, countWords, findTk, resolveTk, VERSE_RE } from "./markdown.js";
 import { queueUpdate, updateBlock } from "./publish.js";
@@ -186,6 +188,9 @@ export async function getReview(siteId, articleId, db = getDb()) {
       .orderBy(articles.publishAt),
   ]);
   const tk = version ? findTk(textOf(version)) : [];
+  // The UBG text of every placeholder, so the screen shows what readers see (M6).
+  const [site] = await db.select().from(sites).where(eq(sites.id, siteId));
+  const verseLookup = version ? await lookupVersion(db, version, site) : null;
   const indexing =
     article.status === "published"
       ? indexingState(article, await latestIndexCheck(article.id, db))
@@ -203,6 +208,13 @@ export async function getReview(siteId, articleId, db = getDb()) {
     image,
     author,
     tk,
+    verses: verseLookup?.verses ?? new Map(),
+    versesMissing: verseLookup?.missing ?? [],
+    translation: verseLookup?.translation ?? "UBG",
+    // The credit line readers will see under the article (only when a verse is quoted).
+    credit: verseLookup?.placeholders.some((p) => p.kind === "verse")
+      ? await creditLine(db, verseLookup.translation)
+      : null,
     // TK notes from the writer, matched to the markers left.
     tkNotes: Array.isArray(version?.tkFlags) ? version.tkFlags : [],
     approvalBlock: approvalBlock({
@@ -215,7 +227,10 @@ export async function getReview(siteId, articleId, db = getDb()) {
     // A live article whose newest text isn't in WordPress yet (step 7c).
     update:
       article.status === "published" && version && article.publishedVersionId !== version.id
-        ? { block: updateBlock(version), retrying: article.publishAttempts > 0 }
+        ? {
+            block: updateBlock(version, { versesMissing: verseLookup.missing.length > 0 }),
+            retrying: article.publishAttempts > 0,
+          }
         : null,
   };
 }
@@ -418,7 +433,10 @@ export async function saveCustomerVersion(
           ),
         ]
       : base.verseRefs;
-    const broken = markdown ? brokenVerses(next.bodyMarkdown) : [];
+    // Badly formed placeholders, and well-formed ones UBG doesn't have (M6).
+    const [site] = await tx.select().from(sites).where(eq(sites.id, a.siteId));
+    const { failures: missing } = await verseFailures(tx, next, site);
+    const broken = [...(markdown ? brokenVerses(next.bodyMarkdown) : []), ...missing];
 
     const [last] = await tx
       .select({ n: articleVersions.versionNo })
@@ -448,9 +466,9 @@ export async function saveCustomerVersion(
     await tx.insert(articleChecks).values({
       articleVersionId: version.id,
       kind: "lint",
-      ok: lint.ok,
+      ok: lint.ok && !missing.length,
       blocking: broken.length > 0,
-      failures: lint.failures,
+      failures: [...lint.failures, ...missing],
       warnings: lint.warnings,
     });
 

@@ -1,5 +1,6 @@
-// Minimal ZIP writer (deflate, no extra dependency) for the plugin release.
-import { crc32, deflateRawSync } from "node:zlib";
+// Minimal ZIP writer (deflate, no extra dependency) for the plugin release,
+// and a reader for the Bible download (data/bible, M6).
+import { crc32, deflateRawSync, inflateRawSync } from "node:zlib";
 
 // Fixed timestamp (2026-01-01 00:00) so the same files give the same zip.
 const DOS_TIME = 0;
@@ -53,4 +54,39 @@ export function createZip(entries) {
   end.writeUInt32LE(centralSize, 12);
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...locals, ...centrals, end]);
+}
+
+/**
+ * Read one file from a zip Buffer (stored or deflate), by exact name.
+ * Returns the file's bytes, or null when the archive has no such file.
+ * Checks the CRC, so a damaged archive throws instead of giving bad bytes.
+ */
+export function readZipEntry(zip, name) {
+  const eocd = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  if (eocd < 0) throw new Error("not a zip file");
+  const count = zip.readUInt16LE(eocd + 10);
+  let p = zip.readUInt32LE(eocd + 16);
+  for (let i = 0; i < count; i += 1) {
+    if (zip.readUInt32LE(p) !== 0x02014b50) throw new Error("bad zip central directory");
+    const method = zip.readUInt16LE(p + 10);
+    const crc = zip.readUInt32LE(p + 16);
+    const size = zip.readUInt32LE(p + 20);
+    const nameLen = zip.readUInt16LE(p + 28);
+    const extraLen = zip.readUInt16LE(p + 30);
+    const commentLen = zip.readUInt16LE(p + 32);
+    const local = zip.readUInt32LE(p + 42);
+    const entryName = zip.subarray(p + 46, p + 46 + nameLen).toString("utf8");
+    p += 46 + nameLen + extraLen + commentLen;
+    if (entryName !== name) continue;
+    if (zip.readUInt32LE(local) !== 0x04034b50) throw new Error("bad zip local header");
+    const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
+    const raw = zip.subarray(start, start + size);
+    let data;
+    if (method === 0) data = Buffer.from(raw);
+    else if (method === 8) data = inflateRawSync(raw);
+    else throw new Error(`unsupported zip method ${method}`);
+    if (crc32(data) >>> 0 !== crc) throw new Error(`zip CRC mismatch for ${name}`);
+    return data;
+  }
+  return null;
 }

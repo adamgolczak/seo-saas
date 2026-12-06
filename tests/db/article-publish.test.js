@@ -170,9 +170,38 @@ describe("what blocks publishing", () => {
     expect(await commandsOf(auto.article.id)).toEqual([]);
   });
 
-  it("verse placeholders (filled in M6)", async () => {
-    const { article } = await dueArticle({ body: "## Słowo\n\n{{verse:John.3.16}}" });
+  it("a verse placeholder UBG doesn't have (M6)", async () => {
+    const { article } = await dueArticle({ body: "## Słowo\n\n{{verse:Ps.151.1}}" });
     expect((await run(article.id)).outcome).toBe("verses");
+  });
+
+  it("verse placeholders are filled with the UBG text, plus the credit line once (M6)", async () => {
+    const { article, version } = await dueArticle({
+      body: "## Słowo\n\nJezus mówi: {{verse:John.3.16}} Zob. {{ref:Rom.8.28-30}}.",
+    });
+    await getDb()
+      .update(articleVersions)
+      .set({ faq: [{ question: "Co mówi J 3,16?", answer: "{{verse:John.3.16}}" }] })
+      .where(eq(articleVersions.id, version.id));
+    expect((await run(article.id)).outcome).toBe("queued");
+    const [cmd] = await commandsOf(article.id);
+    const html = cmd.payload.post.content;
+    expect(html).toContain(
+      '<span class="seoa-verse" data-verse="John.3.16" data-kind="verse">„Tak bowiem Bóg umiłował świat, że dał swego jednorodzonego Syna, aby każdy, kto w niego wierzy, nie zginął, ale miał życie wieczne.” (J 3,16 UBG)</span>',
+    );
+    expect(html).toContain('data-kind="ref">Rz 8,28-30</span>');
+    expect(html).not.toContain("{{");
+    expect(html.match(/seoa-bible-credit/g)).toHaveLength(1);
+    expect(html).toContain(
+      "Cytaty biblijne: Uwspółcześniona Biblia Gdańska, © 2018 Fundacja Wrota Nadziei",
+    );
+    // The FAQ in the schema gets plain text; the stored version keeps its placeholders.
+    expect(JSON.stringify(cmd.payload.schema)).toContain("„Tak bowiem Bóg umiłował świat");
+    const [stored] = await getDb()
+      .select()
+      .from(articleVersions)
+      .where(eq(articleVersions.id, version.id));
+    expect(stored.bodyMarkdown).toContain("{{verse:John.3.16}}");
   });
 
   it("a gate that hasn't passed", async () => {

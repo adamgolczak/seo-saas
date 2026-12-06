@@ -3,6 +3,8 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
+import * as schema from "../../src/db/schema/index.js";
+import { ensureBible } from "../../src/lib/bible/load.js";
 
 export default async function setup({ provide }) {
   const base = new URL(process.env.DATABASE_URL ?? "postgres://seo:seo@localhost:5432/seo");
@@ -22,6 +24,8 @@ export default async function setup({ provide }) {
 
   const pool = new pg.Pool({ connectionString: testUrl.toString(), max: 1 });
   await migrate(drizzle({ client: pool }), { migrationsFolder: "drizzle" });
+  // The UBG text (M6): reference data like `plans`, loaded once, kept by resetDb.
+  await ensureBible(drizzle({ client: pool, schema }));
   await pool.end();
 
   provide("testDatabaseUrl", testUrl.toString());

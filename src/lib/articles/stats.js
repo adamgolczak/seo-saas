@@ -26,7 +26,7 @@ const RULES = [
   [/^meta_title/, "meta_title"],
   [/^meta_description/, "meta_description"],
   [/^slug/, "slug"],
-  [/verse placeholder|Bible reference/, "verses"],
+  [/verse placeholder|Bible reference|verse not found/, "verses"],
   [/requires_manual_approval/, "manual_flag"],
 ];
 

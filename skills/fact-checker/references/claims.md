@@ -29,7 +29,8 @@ embarrass the customer.
 - First-person stories from the brief (`experience`): the writer copies
   them from the brief; not checked here.
 - Questions, headings that are questions, calls to action, transitions.
-- Bible verse placeholders `{{verse:...}}`, `{{ref:...}}`.
+- Bible verse placeholders `{{verse:...}}`, `{{ref:...}}` themselves (the
+  sentences around them can hold `scripture` or `doctrine` claims).
 
 ## Splitting
 

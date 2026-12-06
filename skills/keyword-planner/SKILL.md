@@ -28,6 +28,19 @@ For `industry.code` `church`, the app may append `presets/church-evangelical.md`
 Follow it in every mode; it ranks below `brief.guidelines` and
 `statement_of_faith`, above the rest of the brief.
 
+Church sites also get `today` and `feasts` (`[{name, date}]`, the Christian
+feasts of the next 120 days, `date` as `YYYY-MM-DD`) in `seeds` and `plan`
+mode. People search for a feast in the weeks before it, so:
+
+- `seeds`: when a feast is 3 to 10 weeks after `today`, one seed may be
+  about it, as people search it ("znaczenie Wielkanocy", "czym jest
+  Pięćdziesiątnica").
+- `plan`: a new item about a feast gets `"publish_before"` set to that
+  feast's `date`, copied from `feasts`; the app dates it shortly before.
+  Only for topics people search before the feast (what it means, how to
+  celebrate it), at most 1 per plan. Never set `publish_before` without
+  `feasts` or with a date that is not in it.
+
 ### `mode: "seeds"`
 
 Input: `brief`, `seeds_researched` (`[{seed, last_researched, result}]`).

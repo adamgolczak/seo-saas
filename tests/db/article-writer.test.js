@@ -685,3 +685,97 @@ describe("featured image", () => {
     expect((await reload(articles, article.id)).status).toBe("writing");
   });
 });
+
+describe("church preset (M6)", () => {
+  /** A church site: verse placeholders, manual approval, doctrinal check. */
+  async function churchSite() {
+    const { site } = await activeSite();
+    await db()
+      .update(sites)
+      .set({
+        industryCode: "church",
+        presetVersePlaceholders: true,
+        presetForceManualApproval: true,
+        presetDoctrinalCheck: true,
+      })
+      .where(eq(sites.id, site.id));
+    return reload(sites, site.id);
+  }
+  const withVerse = (ref) => {
+    const a = goodArticle({ requires_manual_approval: true, verse_refs: [`{{verse:${ref}}}`] });
+    return {
+      ...a,
+      body_markdown: a.body_markdown.replace(
+        "Regularny przegląd to spokój na całą zimę.",
+        `Regularny przegląd to spokój na całą zimę. Jak czytamy: {{verse:${ref}}}`,
+      ),
+    };
+  };
+
+  it("a verse UBG doesn't have is a lint failure with one retry; the fact check gets the verse text and the doctrine", async () => {
+    const site = await churchSite();
+    const { article } = await writingArticle(site, { publishIn: 1 });
+    const writer = fakeAnthropic((params, n) => withVerse(n === 1 ? "Ps.151.1" : "John.3.16"));
+    const { send } = fakeSend();
+
+    const first = await writeArticle(article.id, { sdk: writer.sdk, send });
+    expect(first).toMatchObject({ outcome: "retry", cause: "lint" });
+    expect(first.failures).toEqual([
+      "verse not found in the Bible text: {{verse:Ps.151.1}}; use a reference that exists",
+    ]);
+    expect(await writeArticle(article.id, { sdk: writer.sdk, send })).toMatchObject({
+      outcome: "lint_passed",
+    });
+    expect(writer.sent[1].params.messages[2].content).toContain("{{verse:Ps.151.1}}");
+    const [, v2] = await versionsOf(article.id);
+
+    const checker = passingCheck();
+    await factCheckArticle(article.id, v2.id, { sdk: checker.sdk, send });
+    const params = checker.sent[0].params;
+    const input = JSON.parse(params.messages[0].content);
+    expect(input.verses).toEqual([
+      {
+        ref: "John.3.16",
+        text: "Tak bowiem Bóg umiłował świat, że dał swego jednorodzonego Syna, aby każdy, kto w niego wierzy, nie zginął, ale miał życie wieczne. (J 3,16 UBG)",
+      },
+    ]);
+    expect(input.doctrine).toMatchObject({ tradition: "unknown" });
+    // Tradition unknown → the evangelical core comes along (D103).
+    expect(JSON.stringify(params.system)).toContain("presets/church-evangelical.md");
+  });
+
+  it("a doctrine red flag blocks and goes to the targeted repair (D104)", async () => {
+    const site = await churchSite();
+    const { article } = await writingArticle(site, { publishIn: 1 });
+    const writer = fakeAnthropic(() => withVerse("John.3.16"));
+    const { send } = fakeSend();
+    await writeArticle(article.id, { sdk: writer.sdk, send });
+    const [v1] = await versionsOf(article.id);
+    const checker = fakeAnthropic(() => ({
+      claims: [
+        { id: "c1", section: "Podsumowanie", claim: "Módl się przez świętych.", kind: "doctrine" },
+      ],
+      red_flags: [{ claim_id: "c1", code: "doctrine", note: "Wbrew wyznaniu wiary." }],
+      style_notes: [],
+    }));
+    expect(await factCheckArticle(article.id, v1.id, { sdk: checker.sdk, send })).toMatchObject({
+      outcome: "repair",
+      cause: "fact_check",
+    });
+    const [fact] = await checksOf(v1.id, "fact_check");
+    expect(fact.failures[0]).toContain("fact check doctrine");
+  });
+
+  it("other sites get neither verses nor doctrine", async () => {
+    const { site } = await activeSite();
+    const { article } = await writingArticle(site, { publishIn: 2 });
+    const { send } = fakeSend();
+    await writeArticle(article.id, { sdk: fakeAnthropic(() => goodArticle()).sdk, send });
+    const [v] = await versionsOf(article.id);
+    const checker = passingCheck();
+    await factCheckArticle(article.id, v.id, { sdk: checker.sdk, send });
+    const input = JSON.parse(checker.sent[0].params.messages[0].content);
+    expect(input).not.toHaveProperty("verses");
+    expect(input).not.toHaveProperty("doctrine");
+  });
+});

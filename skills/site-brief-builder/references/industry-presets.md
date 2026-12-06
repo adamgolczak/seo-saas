@@ -10,7 +10,7 @@ to the customer except the questions a preset needs answered.
 | `food` | bakeries, restaurants, cafes | `{"local_seo": true, "allergen_caution": true}` | none |
 | `health` | clinics, dentists, physio, pharmacies | `{"force_manual_approval": true, "no_medical_advice": true}` | none |
 | `legal_finance` | lawyers, accountants, advisers | `{"force_manual_approval": true, "no_individual_advice": true}` | none |
-| `church` | churches, congregations, ministries, Christian communities | see below | `statement_of_faith`, `bible_translation` |
+| `church` | churches, congregations, ministries, Christian communities | see below | `statement_of_faith`, `tradition`, `charismatic` |
 
 ## church
 
@@ -36,6 +36,28 @@ pastor, kazanie, ewangeliczny, baptystyczny, zielonoświątkowy, chrześcijańsk
 - `statement_of_faith`: copy it verbatim if the site has a "W co wierzymy"
   page. Otherwise ask for it in `questions` (neutral wording, e.g. "Czy macie
   wyznanie wiary, którego powinny trzymać się artykuły?").
+- `tradition`: a string, one of:
+  - `evangelical`: zbory i kościoły ewangeliczne (ewangelikalne),
+    zielonoświątkowe, baptystyczne, ewangelicznych chrześcijan, metodystyczne,
+    Kościół Chrystusowy, bracia, wolne i bezdenominacyjne wspólnoty
+  - `catholic`: parafie rzymskokatolickie i greckokatolickie
+  - `orthodox`: parafie prawosławne
+  - `lutheran_reformed`: Kościół Ewangelicko-Augsburski (luterański),
+    Ewangelicko-Reformowany
+  - `unknown`: the site doesn't make it clear
+  Careful: in Polish "ewangelicki" usually means Lutheran
+  (`lutheran_reformed`), "ewangeliczny" means an evangelical free church
+  (`evangelical`). Decide from the church's name, denomination, statement of
+  faith and vocabulary (msza, proboszcz = catholic; zbór, pastor,
+  nabożeństwo, chrzest wiary = evangelical). When unsure, set `unknown` and
+  ask in `questions` with field `industry.preset_inputs.tradition`, e.g.
+  "Z jaką tradycją chrześcijańską utożsamia się Wasz kościół (np.
+  ewangeliczna, zielonoświątkowa, baptystyczna, katolicka)?"
+- `charismatic`: the string `"true"` when the church is Pentecostal or
+  charismatic (zielonoświątkowy, charyzmatyczny, or a statement of faith that
+  affirms the gifts of the Spirit, such as speaking in tongues, for today),
+  `"false"` when the site clearly shows it isn't, `""` when unclear. Never
+  ask about it.
 - Authors: pastors, elders and ministry leaders, with expertise such as
   "teologia", "rodzina", "młodzież", "wydarzenia zboru".
 - Topics: `topics.in_scope` is mostly Bible and faith questions people

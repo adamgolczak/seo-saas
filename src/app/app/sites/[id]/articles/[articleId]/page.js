@@ -27,6 +27,8 @@ import { getShellData } from "@/lib/shell.js";
 import { EDITABLE, getReview } from "@/lib/articles/review.js";
 import { periodOf, REVISABLE, REVISION_STEPS, revisionState } from "@/lib/articles/revision.js";
 import { renderMarkdown } from "@/lib/articles/markdown.js";
+import { lookupVersion } from "@/lib/bible/verses.js";
+import { getDb } from "@/db/index.js";
 import { previewHtml } from "@/lib/articles/wp-html.js";
 import { PREP_STEPS, prepStep, WORKING } from "@/lib/articles/status.js";
 
@@ -128,7 +130,13 @@ async function Review({ params, searchParams }) {
   // The app's own [TK] repair at the publish date (D74): not the customer's request.
   const tkRepair = rev.active?.kind === "tk_repair";
   const markdown = shown.bodyFormat === "markdown";
-  const html = markdown ? renderMarkdown(shown.bodyMarkdown) : previewHtml(shown.bodyHtml);
+  // Verses show their UBG text (M6); the waiting AI version has its own.
+  const verseOpts = showPending
+    ? await lookupVersion(getDb(), shown, null)
+    : { verses: data.verses, translation: data.translation };
+  const html = markdown
+    ? renderMarkdown(shown.bodyMarkdown, verseOpts)
+    : previewHtml(shown.bodyHtml);
   const faq = Array.isArray(shown.faq) ? shown.faq.filter((q) => q?.question && q?.answer) : [];
   const [tone, pillKey] = STATE_PILL[article.status] ?? ["neutral", "state.failed"];
   const revisionsLeft = usage ? Math.max(0, usage.revisionsAllowed - usage.revisions) : 0;
@@ -303,6 +311,7 @@ async function Review({ params, searchParams }) {
             ) : null}
           </div>
           <div className="article-body" dangerouslySetInnerHTML={{ __html: html }} />
+          {data.credit && !showPending ? <p className="text-muted text-xs">{data.credit}</p> : null}
           {faq.length ? (
             <section className="grid gap-3">
               <h2 className="text-lg font-semibold">{t("faqTitle")}</h2>
@@ -312,7 +321,7 @@ async function Review({ params, searchParams }) {
                     <dt className="font-medium">{q.question}</dt>
                     <dd
                       className="article-body text-muted"
-                      dangerouslySetInnerHTML={{ __html: renderMarkdown(q.answer) }}
+                      dangerouslySetInnerHTML={{ __html: renderMarkdown(q.answer, verseOpts) }}
                     />
                   </div>
                 ))}

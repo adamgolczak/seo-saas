@@ -18,7 +18,7 @@
 // `previewHtml` cleans WordPress HTML for the panel: a fixed set of tags, no
 // attributes but safe link targets, no scripts, styles, frames or images.
 import { NodeType, parse } from "node-html-parser";
-import { renderPublishHtml } from "./publish-html.js";
+import { CREDIT_CLASS, VERSE_CLASS, renderPublishHtml } from "./publish-html.js";
 
 class Unsupported extends Error {}
 const no = () => {
@@ -408,6 +408,29 @@ export function wpToMarkdown(html) {
   }
 }
 
+const hasClass = (el, c) => (el.getAttribute("class") ?? "").split(/\s+/).includes(c);
+
+/**
+ * Filled verses back to placeholders and the credit line dropped (M6, B10),
+ * so an imported body holds `{{verse:…}}` again and a push fills it with
+ * the unchanged text. Whatever was typed inside a verse span is replaced:
+ * the licence forbids changing the text. HTML without our marks comes back
+ * unchanged.
+ */
+export function unfillVerses(html) {
+  const src = String(html ?? "");
+  if (!src.includes(VERSE_CLASS) && !src.includes(CREDIT_CLASS)) return src;
+  const root = parse(src, PARSE);
+  for (const el of root.querySelectorAll("span[data-verse]")) {
+    if (!hasClass(el, VERSE_CLASS)) continue;
+    const kind = el.getAttribute("data-kind") === "ref" ? "ref" : "verse";
+    const ref = (el.getAttribute("data-verse") ?? "").replace(/[{}\n]/g, "").trim();
+    el.replaceWith(`{{${kind}:${ref}}}`);
+  }
+  for (const el of root.querySelectorAll("p")) if (hasClass(el, CREDIT_CLASS)) el.remove();
+  return root.toString();
+}
+
 /**
  * The body of a WordPress edit as the version stores it (D29): Markdown when
  * it renders back to the same post, else the HTML untouched. `known`: the
@@ -415,11 +438,12 @@ export function wpToMarkdown(html) {
  * no conversion noise).
  */
 export function importBody(html, { siteUrl, known = [] } = {}) {
-  const target = canonicalHtml(html);
+  const unfilled = unfillVerses(html);
+  const target = canonicalHtml(unfilled);
   if (target != null) {
     const render = (md) => canonicalHtml(renderPublishHtml(md, { siteUrl }));
     for (const md of known) if (md && render(md) === target) return markdownBody(md);
-    const md = wpToMarkdown(html);
+    const md = wpToMarkdown(unfilled);
     if (md && render(md) === target) return markdownBody(md);
   }
   return { bodyFormat: "html", bodyMarkdown: null, bodyHtml: String(html ?? "") };

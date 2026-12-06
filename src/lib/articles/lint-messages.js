@@ -44,6 +44,11 @@ const RULES = [
   [/^slug "/, "slug"],
   [/^invalid verse placeholder: (.*)$/, "verse", (m) => ({ placeholder: m[1] })],
   [/^plain-text Bible reference found/, "plainVerse"],
+  [
+    /^verse not found in the Bible text: (\{\{[^}]*\}\})/,
+    "verseMissing",
+    (m) => ({ placeholder: m[1] }),
+  ],
   [/^(\d+) verse placeholders \(max 6\)/, "manyVerses", (m) => ({ count: Number(m[1]) })],
   [/^verse placeholders used but the verse preset is off/, "versesOff"],
   [/^(\d+) \[TK\] marker/, "tk", (m) => ({ count: Number(m[1]) })],

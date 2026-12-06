@@ -6,6 +6,14 @@ import { useTranslations } from "next-intl";
 import { saveFieldAction, startBriefAction } from "@/app/app/sites/brief-actions.js";
 import { Button, StatusDot, ui } from "@/components/ui.js";
 
+// Church preset inputs with fixed values (D103; brief/presets.js TRADITIONS).
+const PRESET_CHOICES = {
+  tradition: ["evangelical", "catholic", "orthodox", "lutheran_reformed", "unknown"],
+  charismatic: ["true", "false"],
+};
+const presetValueLabel = (t, k, v) =>
+  PRESET_CHOICES[k]?.includes(v) ? t(`presetChoices.${k}.${v}`) : v;
+
 const input = ui.input;
 const linkButton = ui.link;
 
@@ -138,7 +146,7 @@ function Display({ field, value }) {
               <dt className="text-muted">
                 {t.has(`presetInputs.${k}`) ? t(`presetInputs.${k}`) : k}
               </dt>
-              <dd className="whitespace-pre-line">{v}</dd>
+              <dd className="whitespace-pre-line">{presetValueLabel(t, k, v)}</dd>
             </div>
           ))}
         </dl>
@@ -255,12 +263,27 @@ function Editor({ field, draft, setDraft }) {
           {Object.keys(draft).map((k) => (
             <label key={k} className="grid gap-1 text-sm">
               <span>{t.has(`presetInputs.${k}`) ? t(`presetInputs.${k}`) : k}</span>
-              <textarea
-                className={ui.textarea}
-                rows={6}
-                value={draft[k]}
-                onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
-              />
+              {PRESET_CHOICES[k] ? (
+                <select
+                  className={input}
+                  value={draft[k]}
+                  onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
+                >
+                  <option value="">{t("notSet")}</option>
+                  {PRESET_CHOICES[k].map((o) => (
+                    <option key={o} value={o}>
+                      {t(`presetChoices.${k}.${o}`)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <textarea
+                  className={ui.textarea}
+                  rows={6}
+                  value={draft[k]}
+                  onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
+                />
+              )}
             </label>
           ))}
         </div>

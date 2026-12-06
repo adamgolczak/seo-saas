@@ -15,7 +15,7 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
 | 3 | Onboarding (site brief) | waiting for test (authors test 5b postponed to before launch, 2026-12-04) | high | Haiku 5.5 |
 | 4 | Keyword planning and calendar | waiting for test | high | Haiku 5.5 or Sonnet 5.5 (decision D6) |
 | 5 | Article pipeline | waiting for test (built; review done in `M5_REVIEW.md`, fixes after the polish pass, see "Road to manual testers") | xhigh | Sonnet 5.5 (writer), Haiku 5.5 (summaries, fact check), Batch API |
-| 6 | Presets (verses, church) | todo | high | none new |
+| 6 | Presets (verses, church) | waiting for test (built 2026-12-06, D102 to D106) | high | none new |
 | 7 | Operations | todo | high | none new |
 
 ## Coding agent: model and effort
@@ -1612,8 +1612,8 @@ articles are only tested after step 3.
        `ARTICLE_PIPELINE=1`, write articles on the non-church test site,
        read them for Polish quality, run the open test steps above, and
        one article from your own material
-5. [ ] M6 presets (UBG download needs your OK). Needed before the church
-       can publish anything. Effort high
+5. [x] M6 presets. Built 2026-12-06 (D102 to D106), UBG downloaded with
+       your OK; your test steps are under "6. Presets". Effort high
 6. [ ] Minimum of M7 for testers: e-mails (ready for review, published,
        failed; "damy znać" is a promise already shown), connection and
        publishing alerts, failed-jobs view in `/admin`. The cost dashboard
@@ -1860,26 +1860,84 @@ about $0.08 per material):
 
 ## 6. Presets
 
-Decided: D12 (table from UBG data, user checks). Needs: your OK before downloading UBG.
+Decided: D12, D102 to D106 (2026-12-06). Prompt edits approved 2026-12-06.
 
-- [ ] Download UBG from eBible.org (after confirmation), load into Postgres unchanged
-- [ ] Internal verse API: OSIS reference → exact text + Polish reference
-- [ ] Fill `{{verse:…}}` and `{{ref:…}}` placeholders
-- [ ] Append the Bible credit line to every article that quotes UBG
-- [ ] Forced manual approval for church (and health, legal) sites
-- [ ] Tradition detection (D62), before launch: the brief builder sets
-      `preset_inputs.tradition` (evangelical / catholic / orthodox /
-      lutheran_reformed / unknown) and `charismatic` (true / false), asking
-      the church when unsure. `promptPresetsFor()` sends
-      `church-evangelical` only to evangelical churches (today: every
-      `church` site). Catholic parish = no evangelical profile
-- [ ] Fact check uses the church preset for doctrinal red flags
-- [ ] Seasonal topics (Christmas, Easter, Pentecost): planner knows the
-      upcoming dates
-- [ ] Tests: verse placeholder filling, credit line, manual approval
+- [x] Download UBG from eBible.org (your OK 2026-12-06): `polubg_vpl.zip`
+      committed in `data/bible/`, sha256 pinned; loaded unchanged into
+      `bible_verses` (31,102 verses) by `ensureBible` at worker start and
+      `npm run bible:load` (D102). Book names and abbreviations from UBG's
+      USFM headers (D12): `src/lib/bible/books.js`, table for your check in
+      `docs/bible-books.md`
+- [x] Internal verse API: `src/lib/bible/verses.js` (`lookupRefs`,
+      `lookupVersion`): OSIS reference (aliases such as Php, Psa accepted;
+      ranges, also across chapters, max 10 verses) → exact text + Polish
+      reference (`refs.js`)
+- [x] Fill `{{verse:…}}` and `{{ref:…}}`: placeholders stay in the
+      Markdown; filled in the review screen, older versions, and the push
+      to WordPress (body as marked spans, title, meta, FAQ and JSON-LD as
+      plain text). `[added words]` in italics (D106). A WordPress edit turns
+      the spans back into placeholders (`unfillVerses`)
+- [x] Credit line: once at the end of every post that quotes UBG (also when
+      the quote is only in the FAQ); shown under the article in review
+- [x] A reference UBG doesn't have: AI output = lint failure with one retry
+      (D70); customer or WordPress edit = blocking like a broken placeholder
+      (D22); publishing refuses it. Polish message `verseMissing`
+- [x] Forced manual approval for church, health and legal sites: was
+      already in place (`manualApproval(site)` in handoff, writer, revision,
+      publish; Ustawienia shows it as forced); now covered by the church
+      tests
+- [x] Tradition detection (D62, D103): brief builder sets
+      `preset_inputs.tradition` and `charismatic` (prompt edit); profile
+      shows them as choices ("Tradycja kościoła", "Kościół zielonoświątkowy
+      lub charyzmatyczny"), always on church sites; `promptPresetsFor(site,
+      brief)` sends `church-evangelical` to evangelical and unknown churches
+- [x] Fact check (D104): church sites send `verses` and `doctrine`
+      (statement of faith, guidelines, tradition) plus the profile; red
+      flags `doctrine` and `misquoted_scripture` block and go to repair
+- [x] Seasonal topics (D105): church sites give the planner `today` and
+      `feasts` (`src/lib/planning/feasts.js`, Easter computed); a feast
+      topic's `publish_before` is checked by the app, dated in the latest
+      free slot within 21 days before the feast, and skipped ("święto już
+      minęło") if it never got one
+- [x] Tests: `tests/bible.test.js` (references, filling, credit line,
+      WordPress round trip, feasts, scheduling, profiles),
+      `tests/db/bible.test.js` (load, lookups, customer edits, review data,
+      seasonal calendar), church cases in `tests/db/article-writer.test.js`
+      and `tests/db/article-publish.test.js`. 593 of 594 tests pass; the one
+      failure is the old Polar test "cancel at period end" (fails without
+      M6 too; likely Docker's clock behind the Mac's, the test needs 10 ms
+      precision). `next build` passes
+- Not built: a verse preview inside the Tiptap editor (chips show the
+  reference; the review screen shows the text); orthodox feasts
 
-**You test:** onboard a church site, check the preset switches on silently,
-generate an article, compare every verse with the UBG text.
+**You test** (restart the worker first: it loads UBG once, log line
+"bible loaded"; `npm run bible:load` then says "already loaded"):
+
+- [ ] Check the 66 rows in `docs/bible-books.md` (names, abbreviations;
+      e.g. UBG writes "1Kor" without a space). Tell me what to change
+- [ ] Lifehouse → Profil firmy: the church fields show "Tradycja kościoła"
+      and "Kościół zielonoświątkowy lub charyzmatyczny" as choices; set them
+- [ ] Optional, about $0.01: onboard a second church site (or re-run the
+      profile on a test copy) and see the tradition filled in, or asked
+      about when unclear
+- [ ] With `ARTICLE_PIPELINE=1` on lifehouse: write an article. In review,
+      every verse shows its text in a light tint and the credit line sits
+      under the article. Compare each verse with eBible.org
+      (https://ebible.org/polubg/) word for word. "Zatwierdź" is required
+      (no auto-publish)
+- [ ] In the editor, type `{{verse:Ps.151.1}}` and save: the version is
+      blocked with "Nie ma takiego wersetu w Biblii (UBG)"; fix it to a real
+      verse and it passes
+- [ ] Approve and publish to the WordPress test site: verses and one credit
+      line in the post; the page source has `class="seoa-verse"`. Edit
+      another sentence in WordPress: the app imports it and the editor
+      still shows verse chips, not plain text
+- [ ] Kalendarz on lifehouse after the next planning run: a Christmas or
+      Easter topic, if the planner proposes one, is dated within 3 weeks
+      before the feast
+- [ ] `/admin` costs: fact checks on church articles cost slightly more
+      (verses, doctrine and the profile in the prompt, roughly +3,000 input
+      tokens on Haiku, about $0.0003)
 
 ## 7. Operations
 
@@ -2002,3 +2060,8 @@ All decided 2026-12-01.
 | D99 | Plugin commands per article (M5 review #7, #8, #10) | One post command per article at a time: a newer one waits while an older one is leased (it may have run with its ack lost; the plugin acks it with `repeated()`), so the newer one expects the real state. A leased command is superseded only when a newer one was acked, or by a WordPress edit import (pending and leased). Late acks: a failure ack of a settled command is only recorded; a success ack of a superseded command updates posts, media and terms but not the article; an ack never moves the article's WordPress baseline back in time. No plugin change. Agent's call, 2026-12-06 |
 | D100 | WordPress didn't publish our post (M5 review #13) | The ack reports draft, pending or future: the article becomes `unpublished`, Dziennik pracy says so ("WordPress nie opublikował …"), `publish_failed` incident for the admin. Publishing it in WordPress brings it back through the import (D23). No automatic retry (it would end the same way). Agent's call, 2026-12-06 |
 | D101 | Sweeps and batch submit (M5 review #12, #14) | Publish sweep, batch poll, handoff, recovery and each maintenance step catch and log errors per item, so one bad row can't stop the others (an admin incident after repeated failures comes with the M7 failed-jobs view). Batch submit: the batch row, its `api_calls` and the run's link are stored in one transaction; an earlier submit whose batch was never recorded is marked `unknown` at once. Not built: finding such an orphan batch through Anthropic's batch list (the window is the moment between the API reply and that transaction). Agent's call, 2026-12-06 |
+| D102 | UBG source (M6) | `polubg_vpl.zip` from eBible.org, committed in `data/bible/` with its sha256 pinned in code (`62dfc2c1…72ae`, downloaded 2026-12-06, eBible "last updated 2018-10-23"). The loader reads `polubg_vpl.txt` unchanged, including the `[ ]` that mark added words (printed in italics in UBG). KJV versification, 31,102 verses, 66 books. Book names and abbreviations (D12) from UBG's own USFM headers (`\toc1` name, `\toc3` abbreviation), so all 66 rows are `abbrev_source = ubg`; the USFM zip was read once for this and not kept (decided 2026-12-06) |
+| D103 | Church tradition (M6, D62) | Brief builder sets `preset_inputs.tradition` (`evangelical` / `catholic` / `orthodox` / `lutheran_reformed` / `unknown`, asks when unsure) and `charismatic` (`"true"` / `"false"` / `""`, never asked). `church-evangelical` goes to `evangelical` and `unknown` churches (your call: most clients are evangelical); catholic, orthodox and lutheran_reformed get no profile. Prompt edits approved (decided 2026-12-06) |
+| D104 | Doctrinal check (M6) | Fact checker gets `verses` (exact UBG text per placeholder) and `doctrine` (statement of faith, guidelines, tradition) on church sites, plus the church profile when the site gets it. New red flags `doctrine` (clear contradiction only; points where churches differ are notes) and `misquoted_scripture`; both block and go the D70 repair path. Prompt edits approved (decided 2026-12-06) |
+| D105 | Seasonal topics (M6) | Church sites: the planner gets `today` and `feasts` for the next 120 days (Easter computed; orthodox churches get none for now); a feast item carries `publish_before` (a feast date, else dropped by the app). The app dates it in the latest free slot within 21 days before the feast; if none fits it waits in reserve and is skipped once the feast has passed. Prompt edits approved (decided 2026-12-06) |
+| D106 | How verses are shown (M6) | Placeholders stay in `body_markdown`; filled when rendered (review, preview, publish). `{{verse:…}}` → „text” (Abbr r,w UBG), bracketed words in italics; `{{ref:…}}` → "Abbr r,w"; ranges "Rz 8,28-30", across chapters "Rz 8,28–9,2"; common OSIS aliases accepted (Phil/Php, Ps/Psa…). Credit line once at the end, only when a `{{verse:…}}` is quoted. Marked HTML (`data-verse`, credit paragraph) so a WordPress import turns it back. A reference UBG doesn't have blocks: AI output = lint failure (D70), customer edit = blocking like a broken placeholder (D22). Agent's call, 2026-12-06 |

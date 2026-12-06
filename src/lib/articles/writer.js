@@ -36,8 +36,10 @@ import {
 import { MODELS, runSkill, skillRequest } from "../ai/claude.js";
 import { submitBatch } from "../ai/batch.js";
 import { renderBrief } from "../brief/runs.js";
-import { promptPresetsFor } from "../brief/presets.js";
+import { churchInputs, promptPresetsFor } from "../brief/presets.js";
+import { verseTextPlain } from "../bible/refs.js";
 import { lintArticle } from "../gates.js";
+import { lookupVersion, verseFailures } from "../bible/verses.js";
 import { sitePages } from "../planning/runs.js";
 import {
   materialForItem,
@@ -183,7 +185,7 @@ export function skillArgs(run, site) {
     skill: "content-writer",
     model: run.model ?? MODELS.writer,
     maxTokens: WRITER_MAX_TOKENS,
-    presets: promptPresetsFor(site),
+    presets: promptPresetsFor(site, writerInputOf(run)?.brief),
   };
   if (run.kind === "write") return { ...base, input: run.input, effort: "high" };
   // A revision changes only what the customer asked for (SKILL.md "Revision mode").
@@ -491,6 +493,13 @@ export async function storeReply(tx, row, run, reply, writer, extra = {}) {
       lint.ok = false;
     }
   }
+  // Verses (M6): a well-formed reference UBG doesn't have is a failure like
+  // any other, so the writer gets one retry with it named (D70, D106).
+  const { failures: verseMissing } = await verseFailures(tx, writerShapeVersion(fixed), row.site);
+  if (verseMissing.length) {
+    lint.failures = [...lint.failures, ...verseMissing];
+    lint.ok = false;
+  }
   const version = await insertVersion(tx, row, run, fixed, lint, extra);
   await tx.insert(articleChecks).values({
     articleVersionId: version.id,
@@ -509,6 +518,17 @@ export async function storeReply(tx, row, run, reply, writer, extra = {}) {
   });
   return { version, lint, fixed };
 }
+
+/** A writer reply's text fields in a version's shape (bible/verses.js reads it). */
+const writerShapeVersion = (a) => ({
+  title: a?.title,
+  metaTitle: a?.meta_title,
+  metaDescription: a?.meta_description,
+  excerpt: a?.excerpt,
+  bodyFormat: "markdown",
+  bodyMarkdown: a?.body_markdown,
+  faq: a?.faq,
+});
 
 /** Category and tags by WordPress term ID when they exist, else as new names. */
 async function terms(tx, siteId, reply) {
@@ -770,7 +790,7 @@ export function failArticle(articleId, error, { kind = "outage", now, db = getDb
 // The `article-fact-check` job
 
 /** The fact-checker input (skills/fact-checker/SKILL.md "Input"). */
-async function factInput(db, { article }, version, writer) {
+async function factInput(db, { article, site }, version, writer) {
   const [pack] = await db
     .select()
     .from(researchPacks)
@@ -823,7 +843,33 @@ async function factInput(db, { article }, version, writer) {
       url: t.url,
       title: t.title,
     })),
+    ...(await churchFactInput(db, site, version, b)),
   };
+}
+
+/**
+ * Church sites (M6, D104): the exact text of each placeholder (`verses`)
+ * and what the church believes (`doctrine`, with the doctrinal-check preset).
+ */
+async function churchFactInput(db, site, version, brief) {
+  const out = {};
+  if (site?.presetVersePlaceholders) {
+    const { verses, translation } = await lookupVersion(db, version, site);
+    out.verses = [...verses].map(([ref, v]) => ({
+      ref,
+      text: `${verseTextPlain(v.text)} (${v.refPl} ${translation})`,
+    }));
+  }
+  if (site?.presetDoctrinalCheck) {
+    const c = churchInputs(brief);
+    out.doctrine = {
+      statement_of_faith: c.statement_of_faith,
+      guidelines:
+        typeof brief?.guidelines === "string" && brief.guidelines.trim() ? brief.guidelines : null,
+      tradition: c.tradition,
+    };
+  }
+  return out;
 }
 
 /**
@@ -939,6 +985,10 @@ export async function checkFacts(
     reply = await runSkill({
       skill: "fact-checker",
       input: run.input,
+      // The church profile is part of `doctrine` (SKILL.md "Input", D104).
+      presets: run.input?.doctrine
+        ? promptPresetsFor(row.site, { tradition: run.input.doctrine.tradition })
+        : [],
       model: MODELS.factCheck,
       effort: "medium",
       maxTokens: 32_000,

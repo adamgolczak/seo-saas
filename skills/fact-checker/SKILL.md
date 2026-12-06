@@ -34,7 +34,14 @@ The app sends one JSON object:
 
 - `article`: `{title, meta_description, body_markdown, faq[]}`. Links are
   Markdown `[anchor](url)`. `{{verse:...}}` and `{{ref:...}}` placeholders
-  are filled by the app from its Bible text later: skip them.
+  are filled by the app from its Bible text later: the placeholders
+  themselves are not claims.
+- `verses` (church sites only, else absent): `[{ref, text}]`, the exact
+  Bible text each placeholder will show. Use it for `scripture` claims.
+- `doctrine` (church sites only, else absent): `{statement_of_faith,
+  guidelines, tradition}`, any of them null. The app may also append
+  `presets/church-evangelical.md`; when it is there, its "What the content
+  assumes" and "Prayer in your own words" sections are part of `doctrine`.
 - `sources`: `[{id, url, title, publication, year, summary, key_facts[], text}]`,
   exactly what the writer got, plus `text`: the page text the summary was
   made from. `url` is null for text the customer pasted.
@@ -78,6 +85,21 @@ For each claim, find the best supporting evidence:
   Polski"). Verdict `common`. Use this sparingly: anything with a number,
   a date, a percentage, a law, a health effect, money or a "study shows"
   is never `common`.
+- `scripture` claims (only with `verses`): what the Bible says or teaches,
+  or what a quoted verse means ("Jezus obiecuje, że…", "Paweł pisze, że…").
+  `supported` when a verse in `verses` states it; `contradicted` when the
+  claim is tied to a placeholder (same sentence or the one before) and that
+  verse says something else; `common` for basic Bible content every
+  Christian tradition agrees on (Jesus rose from the dead, the Ten
+  Commandments are in Exodus). Otherwise `unsupported`, which is a style
+  note, never a red flag.
+- `doctrine` claims (only with `doctrine`): what Christians should believe
+  or do (how to pray, who saves, what baptism is). `contradicted` only when
+  it clearly goes against `doctrine.statement_of_faith`, `doctrine.guidelines`
+  or the appended preset's core sections (for example telling readers of an
+  evangelical church to pray through saints or Mary). A point where
+  churches differ and `doctrine` says nothing is `supported`, with a style
+  note if the article takes a side. When unsure, it is not contradicted.
 
 ### 3. Check every link on a claim
 
@@ -101,6 +123,9 @@ Raise a red flag, with the claim's id, for:
   the claim it is on
 - `business_mismatch`: a `business` claim that is `contradicted` or
   `unsupported` (a price, service or area the brief doesn't give)
+- `misquoted_scripture`: a `scripture` claim that is `contradicted`
+- `doctrine`: a `doctrine` claim that is `contradicted`. The note says which
+  sentence of the statement of faith, guidelines or preset it goes against
 
 Everything else that bothers you (a vague statement, a claim slightly
 stronger than its source but still supported, an odd emphasis) is a

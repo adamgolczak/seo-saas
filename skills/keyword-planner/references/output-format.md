@@ -76,5 +76,7 @@ whose `suggested_title` is `manual.title` unchanged.
   `primary_keyword` that also appears in `clusters` with role `primary`.
 - `secondary_keywords`: 2 to 5. `fan_out_cluster`: 4 to 8.
   `paa_questions`: 0 to 6, taken from the input, not invented.
+- `publish_before` (optional, `new_items` only): a `feasts` date, see
+  SKILL.md. Leave the key out otherwise.
 - Each `new_items` entry is passed unchanged to `content-writer` as `job`,
   after the customer's calendar approves it.

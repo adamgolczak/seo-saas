@@ -10,6 +10,8 @@ import { getCustomerSite } from "@/lib/sites.js";
 import { getEditor, versionAuthor } from "@/lib/articles/editor.js";
 import { lintMessages } from "@/lib/articles/lint-messages.js";
 import { renderMarkdown } from "@/lib/articles/markdown.js";
+import { lookupVersion } from "@/lib/bible/verses.js";
+import { getDb } from "@/db/index.js";
 import { previewHtml } from "@/lib/articles/wp-html.js";
 
 export default async function EditPage({ params, searchParams }) {
@@ -98,9 +100,11 @@ async function Edit({ params, searchParams }) {
 
   // An older version: read-only, with "Przywróć jako nową wersję".
   if (!data.current) {
+    // Verses show their UBG text (M6).
+    const verseOpts = await lookupVersion(getDb(), version, null);
     const html =
       version.bodyFormat === "markdown"
-        ? renderMarkdown(version.bodyMarkdown)
+        ? renderMarkdown(version.bodyMarkdown, verseOpts)
         : previewHtml(version.bodyHtml);
     const faq = Array.isArray(version.faq) ? version.faq.filter((q) => q?.question) : [];
     return (
@@ -125,7 +129,7 @@ async function Edit({ params, searchParams }) {
                     <dt className="font-medium">{q.question}</dt>
                     <dd
                       className="article-body text-muted"
-                      dangerouslySetInnerHTML={{ __html: renderMarkdown(q.answer) }}
+                      dangerouslySetInnerHTML={{ __html: renderMarkdown(q.answer, verseOpts) }}
                     />
                   </div>
                 ))}

@@ -6,11 +6,20 @@
 // classes, and links to other sites open in a new tab (`rel="noopener"`,
 // no `nofollow`: cited sources are meant to be followed).
 //
-// [TK] markers and verse placeholders never reach this renderer: the publish
-// step refuses a version that still has them (D74; verses are filled in M6).
-// Should one slip through it is printed as plain escaped text.
+// Verse placeholders (M6, D106): with `verses` (looked up by the publish
+// step, which refuses a version with a reference UBG doesn't have) each is
+// filled with the exact text in a marked span, and the translation's credit
+// line closes the post once if any verse is quoted. The marks let a WordPress
+// edit turn them back into placeholders (`unfillVerses`, SCHEMA.md B10).
+// Without `verses` (the import's comparison) a placeholder is printed as
+// plain escaped text, like a [TK] marker, which the publish step never sends.
 import { createHash } from "node:crypto";
 import { Marked } from "marked";
+import { verseToHtml } from "../bible/refs.js";
+
+/** Class of the span around a filled verse and of the credit paragraph (B10). */
+export const VERSE_CLASS = "seoa-verse";
+export const CREDIT_CLASS = "seoa-bible-credit";
 
 const escapeHtml = (s) =>
   String(s)
@@ -35,10 +44,30 @@ const hostOf = (url) => {
   }
 };
 
-function makeRenderer(siteHost) {
+function verseExtension(verses, translation, used) {
+  return {
+    name: "verse",
+    level: "inline",
+    start: (src) => src.indexOf("{{"),
+    tokenizer(src) {
+      const m = /^\{\{(verse|ref):([^{}\n]*)\}\}/.exec(src);
+      if (m) return { type: "verse", raw: m[0], kind: m[1], ref: m[2].trim() };
+      return undefined;
+    },
+    renderer: (token) => {
+      const entry = verses.get(token.ref);
+      if (!entry) return escapeHtml(token.raw);
+      if (token.kind === "verse") used.quoted = true;
+      return `<span class="${VERSE_CLASS}" data-verse="${escapeHtml(token.ref)}" data-kind="${token.kind}">${verseToHtml(token.kind, entry, translation)}</span>`;
+    },
+  };
+}
+
+function makeRenderer(siteHost, extensions = []) {
   return new Marked({
     gfm: true,
     breaks: false,
+    extensions,
     renderer: {
       html: ({ text }) => escapeHtml(text),
       link({ href, title, tokens }) {
@@ -54,10 +83,48 @@ function makeRenderer(siteHost) {
   });
 }
 
-/** Markdown → post HTML. `siteUrl` decides which links are external. */
-export function renderPublishHtml(markdown, { siteUrl } = {}) {
-  const marked = makeRenderer(siteUrl ? hostOf(siteUrl) : null);
-  return marked.parse(String(markdown ?? ""), { async: false }).trim();
+/** The credit paragraph closing a post that quotes the translation. */
+export function creditHtml(creditLine, translation = "UBG") {
+  return `<p class="${CREDIT_CLASS}" data-translation="${escapeHtml(translation)}"><small>${escapeHtml(creditLine)}</small></p>`;
+}
+
+/**
+ * Markdown → post HTML. `siteUrl` decides which links are external.
+ * `verses` (Map ref → { text, refPl }) fills placeholders; `credit` is the
+ * translation's credit line, added when a verse is quoted here or
+ * `quotedElsewhere` (a verse only in the FAQ).
+ */
+export function renderPublishHtml(
+  markdown,
+  { siteUrl, verses = null, translation = "UBG", credit = null, quotedElsewhere = false } = {},
+) {
+  const used = { quoted: false };
+  const marked = makeRenderer(
+    siteUrl ? hostOf(siteUrl) : null,
+    verses ? [verseExtension(verses, translation, used)] : [],
+  );
+  let html = marked.parse(String(markdown ?? ""), { async: false }).trim();
+  if (verses && credit && (used.quoted || quotedElsewhere)) {
+    html += `\n${creditHtml(credit, translation)}`;
+  }
+  return html;
+}
+
+const PLAIN_PLACEHOLDER = /\{\{(verse|ref):([^{}\n<>]*)\}\}/g;
+
+/**
+ * Fill placeholders typed into a WordPress-format (HTML) body: same marked
+ * span as Markdown gets. Returns `{ html, quoted }`.
+ */
+export function fillHtmlBody(html, { verses, translation = "UBG" }) {
+  let quoted = false;
+  const out = String(html ?? "").replace(PLAIN_PLACEHOLDER, (raw, kind, ref) => {
+    const entry = verses?.get(ref.trim());
+    if (!entry) return raw;
+    if (kind === "verse") quoted = true;
+    return `<span class="${VERSE_CLASS}" data-verse="${escapeHtml(ref.trim())}" data-kind="${kind}">${verseToHtml(kind, entry, translation)}</span>`;
+  });
+  return { html: out, quoted };
 }
 
 export const sha256 = (text) => createHash("sha256").update(String(text)).digest("hex");

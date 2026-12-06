@@ -34,7 +34,9 @@ import {
   spreadTopics,
   topicApprovalRequired,
   upcomingSlots,
+  zonedTime,
 } from "./schedule.js";
+import { SEASON_DAYS } from "./feasts.js";
 import { LIMITS, lastLimitReset } from "../limits.js";
 
 export class CalendarError extends Error {
@@ -113,6 +115,25 @@ export async function fillFromReserve(tx, site, now = new Date()) {
     (r.status === "scheduled" && r.origin === "planner" && !r.customerEditedAt && editable(r, now));
   const groupOf = (r) => (r.origin === "planner" ? (r.planRunId ?? null) : null);
   const ms = (r) => r.scheduledPublishAt.getTime();
+  // A seasonal planner topic (D105): out before its feast, local midnight.
+  const timezone = scheduleOf(site).timezone;
+  const beforeOf = (r) => {
+    const date = r.origin === "planner" ? r.job?.publish_before : null;
+    if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+    const at = zonedTime(date, "00:00", timezone).getTime();
+    return Number.isNaN(at) ? null : at;
+  };
+
+  // Its feast is over and it never got a date: it is skipped, not written late.
+  for (const r of rows.filter((x) => x.status === "reserve")) {
+    const before = beforeOf(r);
+    if (before == null || before > now.getTime()) continue;
+    await tx
+      .update(calendarItems)
+      .set({ status: "skipped", skipReason: "season_passed", updatedAt: now })
+      .where(eq(calendarItems.id, r.id));
+    r.status = "skipped";
+  }
 
   const dated = rows
     .filter((r) => movable(r) && r.status === "scheduled")
@@ -136,10 +157,14 @@ export async function fillFromReserve(tx, site, now = new Date()) {
   const placed = spreadTopics(
     slots,
     [
-      ...dated.map((r) => ({ id: r.id, group: groupOf(r), at: ms(r) })),
-      ...reserve.map((r) => ({ id: r.id, group: groupOf(r), at: null })),
+      ...dated.map((r) => ({ id: r.id, group: groupOf(r), at: ms(r), before: beforeOf(r) })),
+      ...reserve.map((r) => ({ id: r.id, group: groupOf(r), at: null, before: beforeOf(r) })),
     ],
-    { maxPerGroup: LIMITS.topicsPerSeed, fillUntil: horizonEnd },
+    {
+      maxPerGroup: LIMITS.topicsPerSeed,
+      fillUntil: horizonEnd,
+      seasonMs: SEASON_DAYS * 24 * 60 * 60 * 1000,
+    },
   );
 
   let filled = 0;

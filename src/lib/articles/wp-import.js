@@ -36,6 +36,7 @@ import { lintArticle } from "../gates.js";
 import { articleTitle, logEvent } from "../events.js";
 import { logger } from "../logger.js";
 import { brokenVerses, countWords, VERSE_RE } from "./markdown.js";
+import { verseFailures } from "../bible/verses.js";
 import { sha256 } from "./publish-html.js";
 import { COPY, lintContext, lintShape } from "./review.js";
 import { htmlText, importBody } from "./wp-html.js";
@@ -121,7 +122,9 @@ async function insertImport(tx, { article, site, p, now }) {
       : [base];
   const next = await versionFields(tx, { article, site, base, published, p });
   const markdown = next.bodyFormat === "markdown";
-  const broken = markdown ? brokenVerses(next.bodyMarkdown) : [];
+  // Badly formed placeholders, and well-formed ones UBG doesn't have (M6).
+  const { failures: missing } = await verseFailures(tx, next, site);
+  const broken = [...(markdown ? brokenVerses(next.bodyMarkdown) : []), ...missing];
   const [last] = await tx
     .select({ n: articleVersions.versionNo })
     .from(articleVersions)
@@ -153,9 +156,9 @@ async function insertImport(tx, { article, site, p, now }) {
   await tx.insert(articleChecks).values({
     articleVersionId: version.id,
     kind: "lint",
-    ok: lint.ok,
+    ok: lint.ok && !missing.length,
     blocking: broken.length > 0,
-    failures: lint.failures,
+    failures: [...lint.failures, ...missing],
     warnings: lint.warnings,
   });
   return version;

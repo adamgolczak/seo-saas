@@ -9,8 +9,9 @@
 //   current version is approved by the system and goes out at the same
 //   random minute. Never on manual-approval sites (checked again live, the
 //   setting may have changed since the article was created).
-// - Never with [TK] markers left (D74), verse placeholders before M6 fills
-//   them, a gate that hasn't passed, or a revision queued or running (R9).
+// - Never with [TK] markers left (D74), a verse placeholder UBG doesn't have
+//   (M6: the rest are filled with the exact text, plus the credit line), a
+//   gate that hasn't passed, or a revision queued or running (R9).
 //   [TK] markers on an auto-publish site start the automatic repair
 //   (tk-repair.js, D74/D75), which approves the result for the next sweep.
 // - Only while the site is active and connected (or stale: it may still
@@ -55,7 +56,15 @@ import { requestWakeup } from "../plugin/nudge.js";
 import { articleTitle, logEvent } from "../events.js";
 import { logger } from "../logger.js";
 import { findTk, VERSE_RE } from "./markdown.js";
-import { renderPublishHtml, sha256 } from "./publish-html.js";
+import {
+  fillHtmlBody,
+  creditHtml,
+  CREDIT_CLASS,
+  renderPublishHtml,
+  sha256,
+} from "./publish-html.js";
+import { creditLine, lookupVersion } from "../bible/verses.js";
+import { fillPlain } from "../bible/refs.js";
 import { periodOf } from "./revision.js";
 import { startTkRepair } from "./tk-repair.js";
 import { importPendingReports } from "./wp-import.js";
@@ -105,7 +114,7 @@ const textOf = (v) => ({
   faq: v.faq,
 });
 
-/** Verse placeholders anywhere in the version (filled in M6, never published raw). */
+/** Verse placeholders anywhere in the version (filled when pushed, never published raw). */
 export function hasVerses(version) {
   const texts = [version.bodyFormat === "html" ? version.bodyHtml : version.bodyMarkdown];
   for (const q of Array.isArray(version.faq) ? version.faq : []) texts.push(q?.question, q?.answer);
@@ -117,7 +126,15 @@ export function hasVerses(version) {
  * Why the article can't start publishing now, or null. Pure: the caller
  * loads the rows. `revisionOpen`: a revision request queued or running.
  */
-export function publishBlock({ article, site, hasAccess, version, revisionOpen, now }) {
+export function publishBlock({
+  article,
+  site,
+  hasAccess,
+  version,
+  revisionOpen,
+  now,
+  versesMissing,
+}) {
   const due = publishDueAt(article);
   if (!due) return "status";
   if (article.status === "in_review" && manualApproval(site)) return "manual";
@@ -133,16 +150,79 @@ export function publishBlock({ article, site, hasAccess, version, revisionOpen, 
   if (!version) return "no_version";
   if (version.gateStatus !== "passed") return "gate";
   if (findTk(textOf(version)).length) return "tk";
-  if (hasVerses(version)) return "verses";
+  if (versesBlock(version, versesMissing)) return "verses";
   return null;
 }
 
+/**
+ * Placeholders block when one can't be filled. `versesMissing` comes from
+ * `lookupVersion`; not given (a caller that didn't look up) means any
+ * placeholder blocks.
+ */
+const versesBlock = (version, versesMissing) =>
+  versesMissing === undefined ? hasVerses(version) : Boolean(versesMissing);
+
+/**
+ * The post body and text fields with verses filled (M6, D106): plain text
+ * in title, meta, excerpt and FAQ; marked spans and the credit line in the
+ * body. Returns `{ html, fields }`.
+ */
+async function filledPost(db, { version, site, lookup }) {
+  const { verses, placeholders, translation } = lookup;
+  const plain = (t) => (placeholders.length ? fillPlain(t, verses, translation) : t);
+  const fields = {
+    title: plain(version.title),
+    metaTitle: plain(version.metaTitle),
+    metaDescription: plain(version.metaDescription),
+    excerpt: plain(version.excerpt),
+    faq: (Array.isArray(version.faq) ? version.faq : []).map((q) => ({
+      ...q,
+      question: plain(q?.question),
+      answer: plain(q?.answer),
+    })),
+  };
+  if (!placeholders.length) {
+    const html =
+      version.bodyFormat === "html"
+        ? version.bodyHtml
+        : renderPublishHtml(version.bodyMarkdown, { siteUrl: site.url });
+    return { html, fields };
+  }
+  const credit = await creditLine(db, translation);
+  const quotedOutsideBody = placeholdersInFields(version).some((p) => p.kind === "verse");
+  if (version.bodyFormat === "html") {
+    const { html, quoted } = fillHtmlBody(version.bodyHtml, { verses, translation });
+    const needsCredit =
+      credit && (quoted || quotedOutsideBody) && !String(html).includes(CREDIT_CLASS);
+    return { html: needsCredit ? `${html}\n${creditHtml(credit, translation)}` : html, fields };
+  }
+  const html = renderPublishHtml(version.bodyMarkdown, {
+    siteUrl: site.url,
+    verses,
+    translation,
+    credit,
+    quotedElsewhere: quotedOutsideBody,
+  });
+  return { html, fields };
+}
+
+const PLACEHOLDER = /\{\{(verse|ref):([^{}\n]*)\}\}/g;
+
+/** Placeholders outside the body (FAQ, title, meta): they need the credit line too. */
+function placeholdersInFields(version) {
+  const texts = [version.title, version.metaTitle, version.metaDescription, version.excerpt];
+  for (const q of Array.isArray(version.faq) ? version.faq : []) texts.push(q?.question, q?.answer);
+  return texts.flatMap((t) =>
+    [...String(t ?? "").matchAll(PLACEHOLDER)].map((m) => ({ kind: m[1] })),
+  );
+}
+
 /** The `upsert_post` payload for a version (plugin: SEOA_Commands::upsert_post). */
-export async function buildPostPayload(db, { article, version, site }) {
-  const html =
-    version.bodyFormat === "html"
-      ? version.bodyHtml
-      : renderPublishHtml(version.bodyMarkdown, { siteUrl: site.url });
+export async function buildPostPayload(db, { article, version: stored, site, lookup = null }) {
+  const found = lookup ?? (await lookupVersion(db, stored, site));
+  const { html, fields } = await filledPost(db, { version: stored, site, lookup: found });
+  // Everything below reads the filled text; the stored version keeps its placeholders.
+  const version = { ...stored, ...fields };
 
   const termIds = [version.categoryWpTermId, ...(version.tagWpTermIds ?? [])].filter(Boolean);
   const known = termIds.length
@@ -281,6 +361,8 @@ export async function startPublish(
         ),
       )
       .limit(1);
+    const lookup = version ? await lookupVersion(tx, version, site) : null;
+    const versesMissing = lookup ? lookup.missing.length > 0 : undefined;
     // The window ended with an AI version still waiting for the customer
     // (R10): their own text stands and goes out (D93).
     if (a.pendingAiVersionId && !open) {
@@ -292,6 +374,7 @@ export async function startPublish(
         version,
         revisionOpen: false,
         now,
+        versesMissing,
       });
       if (!probe || probe === "tk") {
         await tx
@@ -312,6 +395,7 @@ export async function startPublish(
       version,
       revisionOpen: Boolean(open),
       now,
+      versesMissing,
     });
     if (block === "tk" && !a.requiresManualApproval && !manualApproval(site)) {
       const outcome = await startTkRepair(tx, { article: a, site, version, now, send, periodOf });
@@ -320,7 +404,7 @@ export async function startPublish(
     if (block) return { outcome: block };
 
     const autoApproved = a.status === "in_review";
-    const { payload, html } = await buildPostPayload(tx, { article: a, version, site });
+    const { payload, html } = await buildPostPayload(tx, { article: a, version, site, lookup });
     if (version.bodyFormat !== "html") {
       await tx
         .update(articleVersions)
@@ -414,11 +498,11 @@ export async function publishDue({
 // Updates of a live post (step 7c)
 
 /** Why a published article's current version can't go to WordPress, or null. */
-export function updateBlock(version) {
+export function updateBlock(version, { versesMissing } = {}) {
   if (!version) return "no_version";
   if (version.gateStatus !== "passed") return "gate";
   if (findTk(textOf(version)).length) return "tk";
-  if (hasVerses(version)) return "verses";
+  if (versesBlock(version, versesMissing)) return "verses";
   return null;
 }
 
@@ -441,9 +525,12 @@ export async function queueUpdate(tx, article, { now = new Date(), wakeup = requ
         .from(articleVersions)
         .where(eq(articleVersions.id, article.currentVersionId))
     : [];
-  const block = updateBlock(version);
+  const lookup = version ? await lookupVersion(tx, version, site) : null;
+  const block = updateBlock(version, {
+    versesMissing: lookup ? lookup.missing.length > 0 : undefined,
+  });
   if (block) return { outcome: block };
-  const { payload, html } = await buildPostPayload(tx, { article, version, site });
+  const { payload, html } = await buildPostPayload(tx, { article, version, site, lookup });
   if (version.bodyFormat !== "html") {
     await tx
       .update(articleVersions)

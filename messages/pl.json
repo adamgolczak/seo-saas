@@ -594,7 +594,22 @@
       "never": "Nie mówimy"
     },
     "presetInputs": {
-      "statement_of_faith": "Wyznanie wiary"
+      "statement_of_faith": "Wyznanie wiary",
+      "tradition": "Tradycja kościoła",
+      "charismatic": "Kościół zielonoświątkowy lub charyzmatyczny"
+    },
+    "presetChoices": {
+      "tradition": {
+        "evangelical": "ewangeliczna (zielonoświątkowa, baptystyczna, wolny zbór)",
+        "catholic": "katolicka",
+        "orthodox": "prawosławna",
+        "lutheran_reformed": "luterańska lub reformowana",
+        "unknown": "nie wiem / inna"
+      },
+      "charismatic": {
+        "true": "tak",
+        "false": "nie"
+      }
     },
     "enums": {
       "price_positioning": {
@@ -767,7 +782,8 @@
       "reason": {
         "skipped": "pominięty",
         "swapped": "zamieniony",
-        "rejected": "odrzucony"
+        "rejected": "odrzucony",
+        "season_passed": "święto już minęło"
       }
     },
     "item": {
@@ -1309,6 +1325,7 @@
       "slug": "Adres (slug) powinien mieć 2–8 słów z małych liter bez polskich znaków.",
       "verse": "Błędny odnośnik do wersetu: {placeholder}.",
       "plainVerse": "Werset wpisany zwykłym tekstem. Użyj odnośnika do wersetu.",
+      "verseMissing": "Nie ma takiego wersetu w Biblii (UBG): {placeholder}. Sprawdź księgę, rozdział i werset (najwyżej 10 wersetów naraz).",
       "manyVerses": "Odnośników do wersetów: {count} (najwyżej 6).",
       "versesOff": "Odnośniki do wersetów działają tylko na stronach kościołów.",
       "tk": "{count, plural, one {# miejsce [TK] czeka na uzupełnienie.} few {# miejsca [TK] czekają na uzupełnienie.} other {# miejsc [TK] czeka na uzupełnienie.}}",

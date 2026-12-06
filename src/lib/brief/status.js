@@ -83,8 +83,14 @@ export function briefView(brief, { settingsMoved = false } = {}) {
   const askedKeys = questions
     .filter((q) => q.field?.startsWith?.("industry.preset_inputs."))
     .map((q) => q.field.split(".")[2]);
+  // A church always gets its three slots, so an older profile can set the
+  // tradition too (D103).
+  const churchKeys =
+    getPath(brief ?? {}, "industry.code")?.value === "church"
+      ? ["statement_of_faith", "tradition", "charismatic"]
+      : [];
   const presetValue = {
-    ...Object.fromEntries(askedKeys.map((k) => [k, ""])),
+    ...Object.fromEntries([...churchKeys, ...askedKeys].map((k) => [k, ""])),
     ...(presetObj.value ?? {}),
   };
   const objFor = (path) =>

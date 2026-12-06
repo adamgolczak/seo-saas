@@ -5,13 +5,13 @@ import { closeDb, getDb } from "@/db/index.js";
 
 export { getDb, closeDb };
 
-/** Empty every app table (keeps the seeded `plans` rows). */
+/** Empty every app table (keeps the seeded `plans` rows and the Bible text, loaded once). */
 export async function resetDb() {
   const db = getDb();
   const { rows } = await db.execute(sql`
     SELECT string_agg(format('%I', tablename), ', ') AS names
     FROM pg_tables
-    WHERE schemaname = 'public' AND tablename NOT IN ('plans', '__drizzle_migrations')
+    WHERE schemaname = 'public' AND tablename NOT IN ('plans', '__drizzle_migrations', 'bible_translations', 'bible_books', 'bible_verses')
   `);
   await db.execute(sql.raw(`TRUNCATE ${rows[0].names} RESTART IDENTITY CASCADE`));
 }

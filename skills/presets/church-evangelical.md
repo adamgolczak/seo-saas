@@ -135,9 +135,10 @@ Biblia i jak patrzą na nią ewangelicy", not "dlaczego nie uznajemy Maryi".
 
 ## Charismatic and Pentecostal churches
 
-A church is charismatic when the brief says so: zielonoświątkowy,
+A church is charismatic when `industry.preset_inputs.charismatic` is
+`"true"`, or when it is empty and the brief says so: zielonoświątkowy,
 charyzmatyczny, Kościół Zielonoświątkowy, or a statement of faith that
-affirms the gifts of the Spirit for today. For these churches the gifts are
+affirms the gifts of the Spirit for today. `"false"` means it isn't. For these churches the gifts are
 a core topic, not a disputed one. Aim for them on purpose:
 
 - Seeds mode: 1 to 2 seeds about the Holy Spirit and His gifts ("dary Ducha
