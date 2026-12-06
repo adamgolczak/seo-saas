@@ -20,13 +20,19 @@ describe("fixMechanical", () => {
   it("replaces em dashes everywhere, FAQ included, and the gate then passes", () => {
     const a = goodArticle();
     a.title = "Przegląd pieca — kiedy i jak go zrobić?";
-    a.body_markdown = a.body_markdown.replace("to obowiązek", "— to obowiązek");
-    a.faq[0].answer = `${a.faq[0].answer}—naprawdę`;
+    a.body_markdown = a.body_markdown
+      .replace("to obowiązek", "— to obowiązek")
+      .replace("przed sezonem grzewczym.", "przed sezonem grzewczym—naprawdę");
+    // The FAQ answer is the capsule word for word, dash included (D95).
+    a.faq[0].answer = a.faq[0].answer.replace(
+      "przed sezonem grzewczym.",
+      "przed sezonem grzewczym—naprawdę",
+    );
     expect(lintArticle(a, lintCtx()).ok).toBe(false);
     const { article, fixes } = fixMechanical(a, lintCtx());
     expect(article.title).toBe("Przegląd pieca – kiedy i jak go zrobić?");
     expect(article.faq[0].answer).toMatch(/ – naprawdę$/);
-    expect(fixes).toEqual([{ fix: "em_dash", count: 3 }]);
+    expect(fixes).toEqual([{ fix: "em_dash", count: 4 }]);
     expect(lintArticle(article, lintCtx()).ok).toBe(true);
     // The input is left as it was.
     expect(a.title).toContain("—");

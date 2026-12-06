@@ -87,6 +87,14 @@ export function lintArticle(article, ctx = {}) {
   const { brief = {}, job = {}, research = {}, internalLinkTargets = [] } = ctx;
   const body = String(article.body_markdown ?? "");
   const flags = fv(brief.industry?.preset_flags) ?? brief.industry?.preset_flags ?? {};
+  // Text that reaches the site outside the body: FAQ answers (FAQPage
+  // schema), the image's alt text and category and tag names (public
+  // archive pages).
+  const faq = Array.isArray(article.faq) ? article.faq : [];
+  const faqAnswers = faq.map((q) => String(q?.answer ?? ""));
+  const altText = String(article.image?.alt_text ?? "");
+  const termNames = [article.category, ...(Array.isArray(article.tags) ? article.tags : [])]
+    .filter((t) => typeof t === "string");
 
   if (article.status === "rejected_duplicate") {
     return { ok: true, failures, warnings: ["article rejected as duplicate; nothing to lint"] };
@@ -96,13 +104,18 @@ export function lintArticle(article, ctx = {}) {
   for (const [name, value] of Object.entries({
     title: article.title, meta_title: article.meta_title,
     meta_description: article.meta_description, excerpt: article.excerpt, body,
+    faq: faq.map((q) => `${q?.question ?? ""}\n${q?.answer ?? ""}`).join("\n"),
+    alt_text: altText, category_tags: termNames.join("\n"),
   })) {
     const n = String(value ?? "").split(EM_DASH).length - 1;
     if (n) failures.push(`em dash in ${name}: ${n} (must be 0)`);
   }
 
   // 2 + 3. Banned phrases and forbidden competitors
-  const haystack = fold([article.title, article.meta_description, article.excerpt, body].join("\n"));
+  const haystack = fold([
+    article.title, article.meta_title, article.meta_description, article.excerpt, body,
+    ...faqAnswers, altText, ...termNames,
+  ].join("\n"));
   const neverWords = (fv(brief.tone?.say_dont_say) ?? []).map((r) => r?.never).filter(Boolean);
   for (const phrase of [...(fv(brief.brand?.banned_phrases) ?? []), ...neverWords]) {
     const p = fold(phrase).trim();
@@ -129,6 +142,13 @@ export function lintArticle(article, ctx = {}) {
     if (GENERIC_ANCHORS.includes(fold(anchor).trim())) failures.push(`generic anchor: "${anchor}"`);
     if (allowed.size && !allowed.has(url.replace(/\/$/, ""))) {
       failures.push(`link not in sources, internal targets or CTA: ${url}`);
+    }
+  }
+  for (const answer of faqAnswers) {
+    for (const [, , url] of answer.matchAll(/\[([^\]]+)\]\(([^)\s]+)\)/g)) {
+      if (allowed.size && !allowed.has(url.replace(/\/$/, ""))) {
+        failures.push(`link in faq answer not in sources, internal targets or CTA: ${url}`);
+      }
     }
   }
   const internalCount = links.filter(([, , url]) =>
@@ -164,12 +184,19 @@ export function lintArticle(article, ctx = {}) {
   if (tables > 1) failures.push(`${tables} tables (max 1)`);
   if (tables === 0) warnings.push("no table; fine only if nothing in the topic fits a grid");
 
-  // FAQ for schema: 3 to 6 items, each question an H2 of the article
-  const faq = Array.isArray(article.faq) ? article.faq : [];
+  // FAQ for schema: 3 to 6 items, each question an H2 of the article and
+  // each answer the article's own words (structured data must match the page)
   if (faq.length < 3 || faq.length > 6) failures.push(`faq has ${faq.length} items (need 3 to 6)`);
+  const plain = (s) => fold(String(s ?? "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1"))
+    .replace(/[*_`>]/g, "").replace(/\s+/g, " ").trim();
+  const bodyPlain = plain(body);
   for (const item of faq) {
     if (!h2s.some((h) => fold(h) === fold(item?.question).trim())) {
       failures.push(`faq question not found as an H2: "${item?.question}"`);
+    }
+    const answer = plain(item?.answer);
+    if (answer && !bodyPlain.includes(answer)) {
+      failures.push(`faq answer not found word for word in the body: "${item?.question}"`);
     }
   }
 

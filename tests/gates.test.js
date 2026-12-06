@@ -44,6 +44,46 @@ describe("lintArticle", () => {
   });
 });
 
+describe("lintArticle: text outside the body (M5 review #11, D95)", () => {
+  const ctx = {
+    job: { primary_keyword: "przegląd pieca gazowego" },
+    brief: {
+      brand: { banned_phrases: ["w dzisiejszych czasach"], competitor_names_forbidden: ["Termex"] },
+    },
+    research: { sources: [{ url: "https://www.gov.pl/web/przeglady" }] },
+  };
+
+  it("checks FAQ answers, alt text, category and tags and the meta title", () => {
+    const article = fixture("article-ok.json");
+    expect(lintArticle(article, ctx).failures).toEqual([]);
+    article.meta_title = "W dzisiejszych czasach przegląd";
+    article.image = { alt_text: "Kocioł — zdjęcie" };
+    article.tags = ["Termex"];
+    const { failures } = lintArticle(article, ctx);
+    expect(failures).toContain('banned phrase: "w dzisiejszych czasach"');
+    expect(failures).toContain('forbidden competitor named: "Termex"');
+    expect(failures).toContain("em dash in alt_text: 1 (must be 0)");
+  });
+
+  it("FAQ answers: only allowed links, and the article's own words", () => {
+    const article = fixture("article-ok.json");
+    article.faq[0].answer = article.faq[0].answer.replace(
+      "raz w roku",
+      "[raz w roku](https://obca.pl/)",
+    );
+    article.faq[1].answer = "Zupełnie inna odpowiedź niż w tekście.";
+    const { failures } = lintArticle(article, ctx);
+    expect(failures).toContain(
+      "link in faq answer not in sources, internal targets or CTA: https://obca.pl/",
+    );
+    expect(failures).toContain(
+      `faq answer not found word for word in the body: "${article.faq[1].question}"`,
+    );
+    // Formatting and link syntax don't count against the match.
+    expect(failures.filter((f) => f.includes(article.faq[0].question))).toEqual([]);
+  });
+});
+
 describe("checkPlan", () => {
   it("passes a valid plan", () => {
     const { plan, input } = fixture("plan-ok.json");

@@ -1602,13 +1602,12 @@ articles are only tested after step 3.
        approved 2026-12-06. Built 2026-12-06 (D88 to D91); your test steps
        are in "Step 2: you test" under C. Articles are only written after
        step 3 (`ARTICLE_PIPELINE` stays 0); the topic suggestions work now
-3. [ ] M5 review fixes. The 4 questions at the end of `M5_REVIEW.md` are
-       answered (D92 to D95, 2026-12-06). Built 2026-12-06: #1 to #10 and
-       #12 to #14 (D96 to D101, status per finding in `M5_REVIEW.md`,
-       migrations 0022 and 0023, 561 tests pass). Open: #11, the
-       `lint-article.mjs` diff waits for your OK (D95; the draft is
-       tested, the app-side part in `fixes.js` is done). Your checks are
-       in "Step 3: you test" below. Effort xhigh
+3. [x] M5 review fixes. The 4 questions at the end of `M5_REVIEW.md` are
+       answered (D92 to D95, 2026-12-06). Built 2026-12-06: all 14 findings
+       (D96 to D101, status per finding in `M5_REVIEW.md`, migrations 0022
+       and 0023, 563 tests pass, `next build` passes). The
+       `lint-article.mjs` change (#11) was approved and applied. Your
+       checks are in "Step 3: you test" below. Effort xhigh
 4. [ ] Your M5 tests: review the two new prompts (D7), set
        `ARTICLE_PIPELINE=1`, write articles on the non-church test site,
        read them for Polish quality, run the open test steps above, and
@@ -1648,6 +1647,10 @@ apply migrations 0022 and 0023):
 - [ ] Ask for a revision, edit the text yourself while it runs, then
       approve your text: it goes to Zaplanowane and the "wersja AI" banner
       is gone (#4, D93)
+- [ ] `/admin` lint statistics after the first articles: how often "faq
+      answer not found word for word" fails (each costs one fix call,
+      about $0.10). If it's frequent, the writer prompt needs a nudge or
+      the rule becomes a warning (#11, D95)
 
 ### A. Keyword data and topic map
 
@@ -1992,7 +1995,7 @@ All decided 2026-12-01.
 | D92 | Outage-failed articles (M5 review #2) | Record why an article failed (outage or content). A maintenance step re-queues outage failures from the stored run input after about 1 h, 6 h and 24 h while the publish date is ahead; after that the topic swaps out like D70, with a "Dziennik pracy" entry. Calendar doesn't move during an outage (decided 2026-12-06) |
 | D93 | Approve while an AI version waits (M5 review #4) | Approving means "this text": it discards the waiting AI version (logged). On auto-publish sites the end of the window discards it too and publishes the customer's text (R10) (decided 2026-12-06) |
 | D94 | Late topics at handoff (M5 review #5) | Topics whose write start already passed are moved to the next free dates (planning's `reslot`) before writing. Every first draft gets at least 24 h of review (`resumeDue`, as revisions) (decided 2026-12-06) |
-| D95 | Lint coverage (M5 review #11) | Extend `lint-article.mjs` to FAQ answers (also: must match the body), image alt text, new category and tag names and the meta title (banned phrases, competitors, links). The lint diff is shown to Adam before it's applied (decided 2026-12-06) |
+| D95 | Lint coverage (M5 review #11) | Extend `lint-article.mjs` to FAQ answers (also: must match the body), image alt text, new category and tag names and the meta title (banned phrases, competitors, links). The lint diff is shown to Adam before it's applied (decided 2026-12-06). Diff approved and applied 2026-12-06: em dashes, banned phrases and competitors also in FAQ answers, alt text, category and tags (and the meta title); links in FAQ answers must be allowed; each FAQ answer must appear word for word in the body (formatting and link syntax ignored). `fixes.js` fixes em dashes and bad links in these fields first, so only a reworded FAQ answer costs a fix call |
 | D96 | Stuck articles (M5 review #3) | An article in `researching`, `writing` or `revising` with no activity for 15 min and no live job on any article queue: research and writing fail as `stuck` and automatic recovery retries at once (counts as one of the D92 retries, no Dziennik entry for that first retry); a revision is queued once more (`revision_requests.swept_at`), stuck again it fails (unit back, text unchanged). A write waiting in a batch is left alone. Agent's call, 2026-12-06 |
 | D97 | Who approved (M5 review #6) | `articles.approved_by` (`customer` / `system`). The [TK] repair on a site that is manual by now goes to review without a window instead of approving. Switching to "always wait" sends `system` approvals (window end, [TK] repair, a failed push waiting for its retry) back to review; publishing refuses them on manual sites. Agent's call, 2026-12-06 |
 | D98 | When a topic is late (D94 detail) | Write start more than 12 h ago (writing gets about a day before the window; 12 h late still leaves every window its 24 h minimum). It takes the next free date; the rest of the calendar doesn't move. Dziennik entry `topic_moved_late`. Agent's call, 2026-12-06 |

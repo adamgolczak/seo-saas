@@ -9,7 +9,7 @@
   "faq": [
     {
       "question": "Jak często robić przegląd pieca gazowego?",
-      "answer": "Raz w roku, przed sezonem grzewczym."
+      "answer": "Producenci zalecają przegląd raz w roku, najlepiej przed sezonem grzewczym."
     },
     {
       "question": "Co obejmuje przegląd pieca gazowego?",
@@ -17,7 +17,7 @@
     },
     {
       "question": "Kto może wykonać przegląd?",
-      "answer": "Serwisant z aktualnymi uprawnieniami gazowymi."
+      "answer": "Tylko osoba z aktualnymi uprawnieniami gazowymi."
     }
   ],
   "requires_manual_approval": false,

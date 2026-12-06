@@ -27,10 +27,11 @@ afterAll(closeDb);
 
 const HOUR = 60 * 60 * 1000;
 const TK_SENTENCE = "Przegląd w naszej firmie kosztuje [TK: cena przeglądu] zł.";
+// After a sentence no FAQ answer copies (FAQ answers match the body, D95).
 const bodyWithTk = () =>
   goodArticle().body_markdown.replace(
-    "Zwykle około godziny.",
-    `Zwykle około godziny. ${TK_SENTENCE}`,
+    "odprowadzenie spalin.",
+    `odprowadzenie spalin. ${TK_SENTENCE}`,
   );
 
 const reload = async (table, id) => (await getDb().select().from(table).where(eq(table.id, id)))[0];

@@ -8,11 +8,11 @@ check (D10). The focus was on four risks: AI output reaching a site without
 passing `lintArticle`, a post published twice, the wrong version published,
 and an article that never publishes.
 
-**Fix status (2026-12-06, step 3 of "Road to manual testers"):** #1 to #10
-and #12 to #14 fixed with tests (decisions D92 to D101 in `MILESTONES.md`,
-migrations 0022 and 0023). #11: the app side is done (`fixes.js` also fixes
-alt text, category and tag names and FAQ answer links); the
-`lint-article.mjs` change waits for Adam's OK (D95). Note on #12: per-item
+**Fix status (2026-12-06, step 3 of "Road to manual testers"):** all 14
+fixed with tests (decisions D92 to D101 in `MILESTONES.md`,
+migrations 0022 and 0023). #11: `lint-article.mjs` extended after Adam's OK
+(D95), and `fixes.js` also fixes alt text, category and tag names and FAQ
+answer links. Note on #12: per-item
 error handling is in; the admin incident after repeated failures comes with
 the M7 failed-jobs view. Note on #14: an orphan batch (process stopped
 between the create reply and the database write) is shown as `unknown` at
