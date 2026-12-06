@@ -39,6 +39,12 @@ import { renderBrief } from "../brief/runs.js";
 import { promptPresetsFor } from "../brief/presets.js";
 import { lintArticle } from "../gates.js";
 import { sitePages } from "../planning/runs.js";
+import {
+  materialForItem,
+  materialLinkFailures,
+  withMaterialLinks,
+  writerMaterial,
+} from "../planning/material.js";
 import { scheduleOf } from "../planning/schedule.js";
 import { sendJob } from "../../jobs/producer.js";
 import { QUEUES } from "../../jobs/queues.js";
@@ -143,9 +149,12 @@ async function writerInput(db, { article, site }) {
     ? await db.select().from(researchPacks).where(eq(researchPacks.id, article.researchPackId))
     : [];
   if (!pack) throw new WriteError("no_research");
+  // An article from the customer's material (D78): its links go first in the
+  // internal link targets, so lintArticle allows them and counts them.
+  const material = await materialForItem(db, article.calendarItemId);
   let targets = article.internalLinkTargets;
   if (!targets) {
-    targets = await linkTargets(db, site, article.job);
+    targets = withMaterialLinks(await linkTargets(db, site, article.job), material, LINK_TARGETS);
     // Frozen with the article: revisions and re-checks see the same list.
     await db
       .update(articles)
@@ -158,6 +167,7 @@ async function writerInput(db, { article, site }) {
     research: { serp_notes: pack.serpNotes ?? "", sources: pack.sources },
     internal_link_targets: targets,
     revision: null,
+    material: writerMaterial(material),
   };
 }
 
@@ -464,6 +474,15 @@ export async function storeReply(tx, row, run, reply, writer, extra = {}) {
   };
   const { article: fixed, fixes } = fixMechanical(reply, ctx);
   const lint = lintArticle(fixed, ctx);
+  // Material links (D78): an app check next to the unchanged lint gate, for
+  // the writer's drafts and fixes. A customer's revision may move them.
+  if (writer.material?.links?.length && !writer.revision) {
+    const missing = materialLinkFailures(fixed, writer.material);
+    if (missing.length) {
+      lint.failures = [...lint.failures, ...missing];
+      lint.ok = false;
+    }
+  }
   const version = await insertVersion(tx, row, run, fixed, lint, extra);
   await tx.insert(articleChecks).values({
     articleVersionId: version.id,
@@ -765,6 +784,19 @@ async function factInput(db, { article }, version, writer) {
       text: pages.get(m.page_id)?.text ?? "",
     };
   });
+  // The customer's material (D78) is a source without a URL, like pasted text.
+  if (writer?.material?.text) {
+    sources.push({
+      id: "material",
+      url: null,
+      title: "Materiał klienta",
+      publication: null,
+      year: null,
+      summary: "",
+      key_facts: [],
+      text: writer.material.text,
+    });
+  }
   const b = writer?.brief ?? {};
   return {
     article: {

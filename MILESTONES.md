@@ -1598,8 +1598,10 @@ articles are only tested after step 3.
        below). Use the `impeccable` skill. Effort high. Built 2026-12-06
        (D82 to D87); your test steps are in "Step 1: you test" under B;
        two A boxes are yours (numbers check, fresh start test)
-2. [ ] "Artykuł z Twoich materiałów" (C below, D78 to D80). Prompt edits
-       shown to you first. Effort high
+2. [x] "Artykuł z Twoich materiałów" (C below, D78, D79). Prompt edits
+       approved 2026-12-06. Built 2026-12-06 (D88 to D91); your test steps
+       are in "Step 2: you test" under C. Articles are only written after
+       step 3 (`ARTICLE_PIPELINE` stays 0); the topic suggestions work now
 3. [ ] M5 review fixes. First answer the 4 questions at the end of
        `M5_REVIEW.md`. Fix order is given there; #1 (restoring a blocked
        version publishes it) is critical. Effort xhigh
@@ -1775,6 +1777,57 @@ Proposed flow (D78 to D80):
 5. Limits to set when building: notes up to about 60 000 characters (a
    long sermon transcript), at most 10 links
 
+Built 2026-12-06 (D88 to D91):
+
+- [x] Prompt edits (approved): `content-writer` gets `material` and a
+      "Material mode" section plus a `material` self-review check;
+      `keyword-planner` gets `mode: "material"` (3 topics: phrase, title,
+      angle, word count 600–1800, clash) and `manual.target_word_count`.
+      Source summarizer and fact checker unchanged (the fact checker gets
+      the material as a source without a URL, which it already supports)
+- [x] `customer_materials` table (migration 0021, `SCHEMA.md` §5), api_calls
+      purpose `material_topics`, job `material-topics` (Haiku, then
+      DataForSEO per phrase, each step stored so retries never pay twice)
+- [x] "Dodaj artykuł z materiałów" (Kalendarz → new panel →
+      `/calendar/material`): text 300 to 60 000 characters, .txt / .docx
+      upload (mammoth 1.13.1, 2 MB) that fills the field for checking,
+      notes, up to 3 links on the site's own domain, date, "Tylko mój
+      materiał" with a warning about missing citations (your request)
+- [x] Pick page: 3 topics with volume, difficulty, word count, angle and
+      clash, or an own title; date; "Spróbuj ponownie" (2 max) and "Usuń
+      materiał". The pick goes on the calendar as an own topic ("Z Twoich
+      materiałów") and runs the manual planner with the bought data
+- [x] Writer gets the material; its links go first in the internal link
+      targets; app check after `lintArticle`: each material link exactly once
+      (blocking for drafts and fixes → D70 recovery; not for revisions).
+      "Tylko mój materiał" may run with no outside pages
+- [x] Topic page shows the material and its links. Limit: 5 materials a
+      day per site (`LIMITS.materialsPerDay`)
+- [x] Tests: `tests/material.test.js` (links, file reading, planner reply,
+      pick, data reuse, lint integration with material links),
+      `tests/db/material.test.js` (create, suggest with a failed try,
+      retry cap, pick once, manual planner reuse, writer retry on a missing
+      link, fact check input). 539 tests pass; `next build` passes
+- Not built (later if needed): editing the material or its links after the
+  pick (today: skip the topic and add the material again)
+
+**Step 2: you test** (on the non-church test site, worker running; costs
+about $0.08 per material):
+
+- [ ] Kalendarz → "Artykuł z Twoich materiałów" → "Dodaj artykuł z
+      materiałów": paste a sermon transcript or notes (or load a .docx),
+      add one link to a page on the site, try a link to another site (error)
+- [ ] Tick "Tylko mój materiał": the amber warning appears; untick it
+- [ ] "Zaproponuj tematy": progress (Czytamy materiał → Sprawdzamy
+      wyszukiwania), then 3 topics in about 1–2 minutes. Judge: are the
+      phrases real searches, not the sermon's title? Are the titles good?
+- [ ] Pick one: it appears in Kalendarz as "Z Twoich materiałów", the
+      phrase check finishes without new DataForSEO calls (see `/admin`
+      costs: only the 3 lookups from the suggestion step)
+- [ ] Topic page: "Twój materiał" panel with the links and the full text
+- [ ] After step 3 (step 4): write one article from material and read it:
+      does it follow the material's points and tone, is the link in it once
+
 ---
 
 ## 6. Presets
@@ -1907,3 +1960,7 @@ All decided 2026-12-01.
 | D85 | Where keyword numbers come from | An "i" tooltip (hover, focus, tap) next to volume, difficulty and CPC: volume = "szacowana średnia miesięczna liczba wyszukiwań … w całej Polsce", difficulty = 0–100 chance of the top 10, from link profiles of the current top 10 (DataForSEO docs read 2026-12-06), CPC = average ad click cost in USD. Texts in `Keywords.info` |
 | D86 | Page widths | Two tokens: `max-w-page` (1600px) for data pages (overview, articles, calendar, keywords, topic map, sites, admin), `max-w-form` (1152px) for profile and connection pages, whose fields go label | value from 1280px. Calendar actions move right of each topic from 1280px. Agent's call, 2026-12-06 |
 | D87 | States in lists | Status pills in lists became a dot and a word (`StateTag`): articles list, calendar, topic page, topic map. Plain tags ("Twój temat", "Zmieniony przez Ciebie") are quiet text. Kept as pills: count and label chips ("w planie", "filar", the review header). Agent's call, 2026-12-06 |
+| D88 | Links in an article from material | At most 3, on the site's own domain (or a subdomain). They go first in the writer's `internal_link_targets`, so the unchanged `lintArticle` allows them and counts them in its 3 to 5 internal links. An app check after the lint gate fails a draft where a link is missing or repeated (decided 2026-12-06) |
+| D89 | Research for an article from material | Default "material + research" (research only fills gaps, never contradicts the material). "Tylko mój materiał" shows a warning that the article will have no citations and may rank lower (decided 2026-12-06) |
+| D90 | .docx upload | mammoth (BSD-2) reads the text on the server, up to 2 MB; the text fills the field so the customer checks it before sending. .txt the same way (decided 2026-12-06) |
+| D91 | Topic suggestions from material | `keyword-planner` `mode: "material"` (Haiku, one retry with the problems listed) returns 3 topics; each phrase gets the D51 lookup (about $0.02); the pick runs `manual` mode with that data (no second purchase). 5 materials a day per site, 2 retries per material. Agent's call on the details, 2026-12-06 |

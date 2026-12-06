@@ -437,6 +437,32 @@ starts belongs to the article (R4).
   10)`, `UNIQUE(calendar_item_id, position)`
 - `kind` (`url` | `text`), `url`, `text`, `title`, `created_at`
 
+### `customer_materials` (D78, D79, D88 to D91)
+"Artykuł z Twoich materiałów": the customer's material and the topics
+suggested from it.
+- `id`, `site_id`, `customer_id` (composite FK to `sites`), `created_by`
+  (user, `SET NULL`), `created_at`, `updated_at`
+- `text` (notes or a transcript, 300 to 60 000 characters, pasted or from a
+  .txt / .docx file), `notes NULL` (for the writer, also the item's `notes`)
+- `links jsonb` (`[{url, description}]`, at most 3, on the site's own domain
+  or a subdomain; they go first in the writer's `internal_link_targets`)
+- `source_mode` (`mixed` | `only_mine`, copied to the calendar item),
+  `wanted_date NULL` ("YYYY-MM-DD", the default date at the pick)
+- `status`: `suggesting` | `ready` | `failed` | `used` | `discarded`
+  (`used` ⇔ `calendar_item_id` set, `customer_materials_used_check`)
+- `suggestions jsonb NULL`: the planner's 3 topics (`mode: "material"`),
+  each with `search_volume`, `keyword_difficulty` and `research` (the
+  DataForSEO data bought for its phrase, stored as soon as it arrives so a
+  job retry never buys it twice; the manual planner reuses it for the
+  picked phrase)
+- `planner jsonb NULL` (`api_call_id`, `retries` for "Spróbuj ponownie",
+  at most 2), `pick jsonb NULL` (`index` or null for an own title, `title`,
+  `keyword`, `angle`, `target_word_count`), `error NULL`
+- `calendar_item_id NULL UNIQUE`: the customer item the pick created (one
+  material, one article). The writer, research and fact check find the
+  material through it. Costs: `api_calls` purpose `material_topics` (Haiku)
+  and `keyword_data` / `serp` (DataForSEO), by customer and site
+
 ## 6. Articles (M5)
 
 ### `articles` [A1, A2]

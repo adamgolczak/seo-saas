@@ -208,3 +208,13 @@ export function spreadTopics(slots, candidates, { maxPerGroup, fillUntil = Infin
   }
   return out;
 }
+
+/** Earliest date ("YYYY-MM-DD") a customer can pick for their own topic (lead time, D33). */
+export function minCustomerDate(site, now = Date.now()) {
+  const s = scheduleOf(site);
+  for (let i = 0; i < 30; i += 1) {
+    const ymd = localDate(new Date(now + i * 86_400_000), s.timezone);
+    if (slotOnDate(s, ymd)) return ymd;
+  }
+  return undefined;
+}

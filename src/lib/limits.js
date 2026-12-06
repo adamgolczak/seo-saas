@@ -21,6 +21,9 @@ export const LIMITS = Object.freeze({
   seedsRunsPerDay: 1,
   // Customer's own titles (manual planner runs), per site.
   ownTitlesPerDay: 10,
+  // "Artykuł z Twoich materiałów" (D78): topic suggestions, per site. Each
+  // is one Haiku call plus 3 DataForSEO lookups (about $0.08).
+  materialsPerDay: 5,
   // Planner topics from one seed (one plan run) dated in the calendar at
   // once; never two of them on neighbouring dates (D61). The rest waits in
   // reserve.

@@ -24,6 +24,7 @@ import { marketFromBrief } from "../dataforseo/market.js";
 import { serpForKeyword } from "../dataforseo/research.js";
 import { snapshotFor } from "../planning/intent.js";
 import { gatherPages } from "./pages.js";
+import { materialForItem } from "../planning/material.js";
 import { sendJob } from "../../jobs/producer.js";
 import { QUEUES } from "../../jobs/queues.js";
 
@@ -184,7 +185,10 @@ async function prepare(db, { article, site, item }, { pgbossJobId, serp, request
     meta,
     request,
   });
-  if (!pages.length && item.sourceMode === "only_mine") {
+  // An article from the customer's material (D78) has its main source in
+  // the material itself: "Tylko mój materiał" may come with no pages at all.
+  const material = await materialForItem(db, item.id);
+  if (!pages.length && item.sourceMode === "only_mine" && !material) {
     throw new ResearchError("no_customer_sources", "none of the customer's sources could be read");
   }
 
@@ -277,7 +281,11 @@ export async function researchArticle(
   }
 
   const pack = buildPack(reply.json, run.input.pages);
-  if (!pack.research.sources.length && run.input.source_mode === "only_mine") {
+  if (
+    !pack.research.sources.length &&
+    run.input.source_mode === "only_mine" &&
+    !(await materialForItem(db, row.item.id))
+  ) {
     throw new ResearchError("no_usable_customer_sources");
   }
   const serpRaw = {

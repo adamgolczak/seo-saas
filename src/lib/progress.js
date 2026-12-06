@@ -60,3 +60,18 @@ export function progressProps(t, progress, since, now = Date.now()) {
     note: stuck ? t("slow") : t(`expect.${progress.expect}`),
   };
 }
+
+/**
+ * Topics from the customer's material (D78) → "Czytamy materiał →
+ * Sprawdzamy wyszukiwania". The planner's topics are stored before the
+ * phrase lookups start.
+ */
+export function materialProgress(material) {
+  const read = Array.isArray(material?.suggestions) && material.suggestions.length > 0;
+  return {
+    group: "material",
+    steps: ["read", "search"],
+    current: read ? 1 : 0,
+    expect: "material",
+  };
+}

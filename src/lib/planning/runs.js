@@ -44,6 +44,7 @@ import { clashWarnings, countFreeSlots, fillFromReserve, placeNewItems } from ".
 import { topicApprovalRequired } from "./schedule.js";
 import { requestTopUp } from "./topup.js";
 import { checkIntent } from "./intent.js";
+import { manualExtras, materialForItem } from "./material.js";
 
 export { requestTopUp };
 
@@ -269,7 +270,7 @@ async function addItemWarning(db, itemId, warning) {
 }
 
 /** The brief as the planner sees it: guidelines in (D19), review-screen parts out. */
-async function plannerBrief(siteId, db) {
+export async function plannerBrief(siteId, db) {
   const brief = await renderBrief(siteId, {}, db);
   if (!brief) throw new PlanError("no_brief");
   const out = { ...brief };
@@ -280,7 +281,7 @@ async function plannerBrief(siteId, db) {
 }
 
 /** The brief's city and service areas: not topic words (relatedToSeed). */
-function placeWordsOf(brief) {
+export function placeWordsOf(brief) {
   const v = (f) => f?.value;
   const areas = Array.isArray(v(brief?.location?.areas)) ? v(brief.location.areas) : [];
   return [v(brief?.search?.location), ...areas].filter((x) => typeof x === "string");
@@ -291,7 +292,7 @@ function siteSettings(site) {
 }
 
 /** `queue`: everything planned, written or published (dedup, SKILL.md step 3). */
-async function queueFor(db, siteId) {
+export async function queueFor(db, siteId) {
   const rows = await db
     .select({
       id: calendarItems.id,
@@ -507,6 +508,7 @@ async function prepareInput(row, { pgbossJobId, db, research = researchSeed }) {
     .where(eq(planRuns.id, run.id));
 
   let manual = null;
+  let bought = null;
   if (run.mode === "manual") {
     const [item] = await db
       .select()
@@ -514,15 +516,25 @@ async function prepareInput(row, { pgbossJobId, db, research = researchSeed }) {
       .where(eq(calendarItems.id, run.calendarItemId));
     if (!item) throw new PlanError("no_item");
     manual = { title: item.customerTitle, keyword: item.customerKeyword, notes: item.notes };
+    // An item made from the customer's material (D78): the topic's angle
+    // and word count, and the phrase data bought for the suggestion.
+    const extras = manualExtras(await materialForItem(db, item.id), run.seed);
+    if (extras) {
+      manual.notes = [extras.notes, item.notes].filter(Boolean).join("\n\n") || null;
+      manual.target_word_count = extras.target_word_count;
+      bought = extras.research;
+    }
   }
   const seed = run.seed;
-  const data = await research({
-    seed,
-    market,
-    limit: run.mode === "manual" ? MANUAL_KEYWORDS : PLAN_KEYWORDS,
-    placeWords: placeWordsOf(brief),
-    meta: { customerId: site.customerId, siteId: site.id, planRunId: run.id, pgbossJobId },
-  });
+  const data =
+    bought ??
+    (await research({
+      seed,
+      market,
+      limit: run.mode === "manual" ? MANUAL_KEYWORDS : PLAN_KEYWORDS,
+      placeWords: placeWordsOf(brief),
+      meta: { customerId: site.customerId, siteId: site.id, planRunId: run.id, pgbossJobId },
+    }));
   const settings = siteSettings(site);
   const input = {
     mode: run.mode,

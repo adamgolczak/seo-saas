@@ -341,6 +341,64 @@ export const customerSources = pgTable(
   ],
 );
 
+// "Artykuł z Twoich materiałów" (D78, D79): the customer's notes or a
+// transcript, links to put in the article, and the topics suggested from it.
+// Picking a topic puts one customer item on the calendar (calendar_item_id).
+export const MATERIAL_STATUSES = ["suggesting", "ready", "failed", "used", "discarded"];
+export const customerMaterials = pgTable(
+  "customer_materials",
+  {
+    id: id(),
+    siteId: uuid("site_id").notNull(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "restrict" }),
+    createdBy: text("created_by").references(() => authUsers.id, { onDelete: "set null" }),
+    text: text("text").notNull(),
+    notes: text("notes"),
+    // [{url, description}], at most 3, on the site's own domain.
+    links: jsonb("links")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    sourceMode: text("source_mode").notNull().default("mixed"),
+    // "YYYY-MM-DD" in the site's timezone, or null for the next free slot.
+    wantedDate: text("wanted_date"),
+    status: text("status").notNull().default("suggesting"),
+    // [{primary_keyword, title, angle, target_word_count, clash, search_volume,
+    //   keyword_difficulty, research}] (research = the bought DataForSEO data,
+    //   reused by the manual planner when this topic is picked).
+    suggestions: jsonb("suggestions"),
+    planner: jsonb("planner"),
+    // What the customer picked: {index (null = own title), title, keyword,
+    //   angle, target_word_count}.
+    pick: jsonb("pick"),
+    calendarItemId: uuid("calendar_item_id")
+      .unique("customer_materials_item_unique")
+      .references(() => calendarItems.id, { onDelete: "restrict" }),
+    error: text("error"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    foreignKey({
+      name: "customer_materials_site_customer_fk",
+      columns: [t.siteId, t.customerId],
+      foreignColumns: [sites.id, sites.customerId],
+    }).onDelete("restrict"),
+    index("customer_materials_site_idx").on(t.siteId, t.createdAt),
+    inCheck("customer_materials_status_check", t.status, MATERIAL_STATUSES),
+    inCheck("customer_materials_source_mode_check", t.sourceMode, ["mixed", "only_mine"]),
+    check(
+      "customer_materials_wanted_date_check",
+      sql`${t.wantedDate} IS NULL OR ${t.wantedDate} ~ '^\\d{4}-\\d{2}-\\d{2}$'`,
+    ),
+    check(
+      "customer_materials_used_check",
+      sql`(${t.status} = 'used') = (${t.calendarItemId} IS NOT NULL)`,
+    ),
+  ],
+);
+
 // Google top 10 per query, bought once per site and market (D64): the
 // same-intent check compares them, and the writer's research reuses them.
 export const serpSnapshots = pgTable(

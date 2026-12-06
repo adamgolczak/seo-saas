@@ -15,6 +15,7 @@ import {
   auditLog,
   briefCustomerFields,
   calendarItems,
+  customerMaterials,
   keywordClusters,
   keywords,
   planRuns,
@@ -261,9 +262,11 @@ export async function listCalendar(siteId, db = getDb()) {
       cluster: keywordClusters.name,
       searchVolume: keywords.searchVolume,
       keywordDifficulty: keywords.keywordDifficulty,
+      materialId: customerMaterials.id,
     })
     .from(calendarItems)
     .leftJoin(keywordClusters, eq(keywordClusters.id, calendarItems.clusterId))
+    .leftJoin(customerMaterials, eq(customerMaterials.calendarItemId, calendarItems.id))
     .leftJoin(
       keywords,
       and(
@@ -287,6 +290,7 @@ export async function listCalendar(siteId, db = getDb()) {
       cluster: r.cluster,
       searchVolume: r.searchVolume,
       keywordDifficulty: r.keywordDifficulty,
+      fromMaterial: Boolean(r.materialId),
       title: r.item.customerTitle ?? r.item.job?.suggested_title ?? r.item.primaryKeyword,
       editable: editable(r.item),
     };
@@ -672,7 +676,7 @@ export async function editItem(
  * reserve; another customer title there is an error.
  */
 export async function addCustomerTitle(
-  { siteId, userId, title, keyword, notes, date, sourceMode = "mixed" },
+  { siteId, userId, title, keyword, notes, date, sourceMode = "mixed", material = null },
   db = getDb(),
 ) {
   const cleanTitle = cleanText(title, MAX_TITLE);
@@ -752,7 +756,25 @@ export async function addCustomerTitle(
         warnings,
       })
       .returning();
-    await audit(tx, site, userId, "calendar.customer_title_added", { item: item.id });
+    if (material) {
+      // From the customer's material (D78): the pick takes the material, once.
+      const used = await tx
+        .update(customerMaterials)
+        .set({ status: "used", calendarItemId: item.id, pick: material.pick })
+        .where(
+          and(
+            eq(customerMaterials.id, material.id),
+            eq(customerMaterials.siteId, siteId),
+            inArray(customerMaterials.status, ["ready", "failed"]),
+          ),
+        )
+        .returning({ id: customerMaterials.id });
+      if (!used.length) throw new CalendarError("material_gone");
+    }
+    await audit(tx, site, userId, "calendar.customer_title_added", {
+      item: item.id,
+      ...(material ? { material: material.id } : {}),
+    });
     return item;
   });
 }

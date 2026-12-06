@@ -779,7 +779,8 @@
         "customer": "Twój temat",
         "pending": "Do akceptacji",
         "locked": "W trakcie pisania",
-        "edited": "Zmieniony przez Ciebie"
+        "edited": "Zmieniony przez Ciebie",
+        "material": "Z Twoich materiałów"
       },
       "notes": "Uwagi dla autora: {notes}",
       "up": "Wyżej",
@@ -872,7 +873,8 @@
       "too_many_sources": "Możesz dodać najwyżej 10 źródeł.",
       "duplicate": "To źródło jest już na liście.",
       "no_source": "Tego źródła już nie ma.",
-      "no_sources": "Najpierw dodaj co najmniej jedno źródło."
+      "no_sources": "Najpierw dodaj co najmniej jedno źródło.",
+      "material_gone": "Ten materiał został już użyty albo usunięty."
     },
     "drag": {
       "lead": "Przeciągnij temat za uchwyt na inny termin albo użyj przycisków „Wyżej” i „Niżej”.",
@@ -884,7 +886,18 @@
       "end": "Temat „{title}” przeniesiony na termin: {date}.",
       "canceled": "Przenoszenie anulowane."
     },
-    "settingsLink": "Dni i godzina publikacji"
+    "settingsLink": "Dni i godzina publikacji",
+    "fromMaterial": {
+      "title": "Artykuł z Twoich materiałów",
+      "lead": "Masz notatki, konspekt albo zapis wystąpienia lub kazania? Wklej je, a zaproponujemy tematy, których ludzie szukają, i napiszemy artykuł na ich podstawie.",
+      "open": "Dodaj artykuł z materiałów",
+      "waiting": "Materiały czekające na wybór tematu",
+      "state": {
+        "suggesting": "Szukamy tematów",
+        "ready": "Wybierz temat",
+        "failed": "Nie udało się"
+      }
+    }
   },
   "Keywords": {
     "title": "Bank słów kluczowych",
@@ -963,10 +976,15 @@
       "brief": "zwykle 1–3 minuty",
       "field": "zwykle około minuty",
       "plan": "zwykle kilka minut",
-      "manual": "zwykle około minuty"
+      "manual": "zwykle około minuty",
+      "material": "zwykle 1–2 minuty"
     },
     "slow": "Trwa to dłużej niż zwykle, damy znać",
-    "away": "Możesz zamknąć tę stronę, praca trwa dalej."
+    "away": "Możesz zamknąć tę stronę, praca trwa dalej.",
+    "material": {
+      "read": "Czytamy materiał",
+      "search": "Sprawdzamy wyszukiwania"
+    }
   },
   "Articles": {
     "title": "Artykuły",
@@ -1760,5 +1778,90 @@
     },
     "never": "jeszcze nie było",
     "more": "Kolejne połączenia, na przykład z Google Search Console, pojawią się tutaj."
+  },
+  "Material": {
+    "title": "Artykuł z Twoich materiałów",
+    "lead": "Wklej swoje notatki, konspekt albo zapis wystąpienia lub kazania. Zaproponujemy trzy tematy z frazami, których ludzie szukają w Google. Artykuł będzie trzymał się Twoich myśli, przykładów i tonu.",
+    "back": "Wróć do kalendarza",
+    "form": {
+      "text": "Twoje materiały",
+      "textHint": "Od {min} do {max} znaków.",
+      "versesHint": "Cytatów z Biblii nie przepisujemy z materiału: wstawimy je dokładnie z przekładu, którego używamy.",
+      "count": "{count} / {max} znaków",
+      "file": "Wczytaj z pliku (.txt lub .docx)",
+      "fileLoading": "Wczytujemy plik…",
+      "fileLoaded": "Wczytano tekst z pliku. Sprawdź go przed wysłaniem.",
+      "fileTruncated": "Plik był dłuższy niż {max} znaków, więc wczytaliśmy tylko początek.",
+      "notes": "Uwagi dla autora (opcjonalnie)",
+      "notesHint": "Np. dla kogo jest artykuł albo na czym najbardziej Ci zależy.",
+      "links": "Linki do umieszczenia w artykule (opcjonalnie)",
+      "linksHint": "Strony z Twojej witryny, np. strona z nagraniem albo cyklem. Najwyżej {max}.",
+      "linkUrl": "Adres strony",
+      "linkDescription": "Co jest na tej stronie",
+      "linkDescriptionPlaceholder": "np. nagranie kazania",
+      "addLink": "Dodaj link",
+      "removeLink": "Usuń",
+      "date": "Data publikacji (opcjonalnie)",
+      "dateHint": "Bez daty wstawimy artykuł w najbliższy wolny termin. Datę możesz jeszcze zmienić przy wyborze tematu.",
+      "onlyMine": "Tylko mój materiał",
+      "onlyMineHint": "Bez wyszukiwania dodatkowych źródeł w internecie.",
+      "onlyMineWarning": "Uwaga: bez zewnętrznych źródeł artykuł nie będzie zawierał cytowań wiarygodnych stron. Google i czytelnicy bardziej ufają tekstom, które się na nie powołują, więc artykuł może zajmować niższe pozycje. Zostaw to pole puste, jeśli nie masz ważnego powodu. Twój materiał i tak pozostaje głównym źródłem.",
+      "submit": "Zaproponuj tematy",
+      "counts": "Artykuł zajmie jeden termin w kalendarzu i liczy się jak każdy inny artykuł w Twoim planie."
+    },
+    "work": {
+      "title": "Szukamy tematów w Twoim materiale"
+    },
+    "pick": {
+      "title": "Wybierz temat",
+      "lead": "Każdy temat opiera się na Twoim materiale. Liczby pokazują, ile osób szuka tej frazy w Google w całej Polsce i jak trudno się na nią wybić.",
+      "volume": "{volume} wyszukiwań/mies.",
+      "noData": "brak danych o wyszukiwaniach",
+      "kd": "trudność",
+      "words": "ok. {count} słów",
+      "clash": "Podobny temat jest już w kalendarzu lub na stronie: {clash}",
+      "own": "Własny tytuł",
+      "ownTitle": "Tytuł artykułu",
+      "ownKeyword": "Główna fraza (opcjonalnie)",
+      "date": "Data publikacji (opcjonalnie)",
+      "submit": "Dodaj do kalendarza"
+    },
+    "failed": {
+      "title": "Nie udało się zaproponować tematów",
+      "lead": "Możesz spróbować jeszcze raz albo od razu wpisać własny tytuł poniżej.",
+      "retry": "Spróbuj ponownie"
+    },
+    "material": {
+      "title": "Twój materiał",
+      "links": "Linki w artykule",
+      "onlyMine": "Tylko Twój materiał, bez dodatkowych źródeł",
+      "mixed": "Twój materiał, uzupełniony o źródła z internetu",
+      "show": "Pokaż cały materiał"
+    },
+    "discard": "Usuń materiał",
+    "discardConfirm": "Usunąć ten materiał? Tematy z niego nie trafią do kalendarza.",
+    "errors": {
+      "generic": "Coś poszło nie tak. Spróbuj ponownie.",
+      "bad_request": "Tej zmiany nie można wykonać.",
+      "no_brief": "Najpierw zatwierdź profil firmy.",
+      "material_short": "Materiał jest za krótki. Na krótki pomysł wystarczy „Dodaj własny temat” w kalendarzu.",
+      "material_long": "Materiał jest za długi. Skróć go do najważniejszej części.",
+      "link_invalid": "Wpisz pełny adres strony, np. https://twojastrona.pl/nagrania.",
+      "link_not_own_site": "Linki muszą prowadzić do stron w Twojej witrynie.",
+      "link_description": "Opisz krótko każdy link (co najmniej 3 znaki).",
+      "too_many_links": "Możesz dodać najwyżej 3 linki.",
+      "too_many_today": "Na dziś dodano już dużo materiałów. Kolejne dodasz jutro.",
+      "file_empty": "W pliku nie ma tekstu.",
+      "file_too_big": "Plik jest za duży (najwyżej 2 MB).",
+      "file_type": "Wczytamy tylko pliki .txt i .docx.",
+      "file_unreadable": "Nie udało się odczytać pliku. Skopiuj tekst i wklej go.",
+      "title_required": "Wpisz tytuł (co najmniej 3 znaki).",
+      "material_gone": "Ten materiał został już użyty albo usunięty.",
+      "date_too_soon": "Ta data jest za blisko: potrzebujemy kilku dni na napisanie i Twoją akceptację. Wybierz późniejszą.",
+      "date_taken": "W tym dniu jest już Twój temat. Wybierz inną datę.",
+      "too_many_today_titles": "Na dziś dodano już dużo tematów. Kolejne dodasz jutro.",
+      "choose": "Wybierz jeden z tematów albo wpisz własny tytuł.",
+      "too_many_retries": "Spróbowaliśmy już kilka razy. Wpisz własny tytuł poniżej."
+    }
   }
 }

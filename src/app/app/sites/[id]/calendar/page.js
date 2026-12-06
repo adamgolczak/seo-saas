@@ -13,6 +13,7 @@ import {
   ProgressSteps,
   TextLink,
   WorkProgress,
+  ui,
 } from "@/components/ui.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import {
@@ -27,7 +28,8 @@ import { getCustomerSite } from "@/lib/sites.js";
 import { getAccess } from "@/lib/customers.js";
 import { listCalendar } from "@/lib/planning/calendar.js";
 import { ACTIVE_STATUSES, attemptsFor, latestRuns, planningStopped } from "@/lib/planning/runs.js";
-import { localDate, scheduleOf, slotOnDate } from "@/lib/planning/schedule.js";
+import { minCustomerDate } from "@/lib/planning/schedule.js";
+import { openMaterials } from "@/lib/planning/material.js";
 import { manualProgress, planProgress, progressProps } from "@/lib/progress.js";
 import { queuedTopUpSince } from "@/jobs/live.js";
 
@@ -42,16 +44,6 @@ export default async function CalendarPage({ params }) {
   );
 }
 
-/** Earliest date a customer can pick for their own title (lead time, D33). */
-function minCustomerDate(site) {
-  const s = scheduleOf(site);
-  for (let i = 0; i < 30; i += 1) {
-    const ymd = localDate(new Date(Date.now() + i * 86_400_000), s.timezone);
-    if (slotOnDate(s, ymd)) return ymd;
-  }
-  return undefined;
-}
-
 async function Calendar({ params }) {
   const { id } = await params;
   const { user, customerId } = await requireCustomer();
@@ -62,10 +54,11 @@ async function Calendar({ params }) {
   const tp = await getTranslations("Progress");
   const format = await getFormatter();
   const isAdmin = user.role === "admin";
-  const [cal, runs, access] = await Promise.all([
+  const [cal, runs, access, materials] = await Promise.all([
     listCalendar(site.id),
     latestRuns(site.id, 10),
     getAccess(customerId),
+    openMaterials(site.id),
   ]);
   const isActive = (r) => ACTIVE_STATUSES.includes(r.status);
   const planActive = runs.find((r) => r.mode !== "manual" && isActive(r));
@@ -127,7 +120,13 @@ async function Calendar({ params }) {
             ) : null}
             {customer || it.customerEditedAt ? (
               <span className="text-muted text-xs">
-                {t(customer ? "item.badge.customer" : "item.badge.edited")}
+                {t(
+                  it.fromMaterial
+                    ? "item.badge.material"
+                    : customer
+                      ? "item.badge.customer"
+                      : "item.badge.edited",
+                )}
               </span>
             ) : null}
           </div>
@@ -307,6 +306,46 @@ async function Calendar({ params }) {
         <Panel title={t("add.title")}>
           <p className="text-muted text-sm">{t("add.lead")}</p>
           <AddTitleForm siteId={site.id} minDate={minCustomerDate(site)} />
+        </Panel>
+      ) : null}
+
+      {hasBrief ? (
+        <Panel
+          title={t("fromMaterial.title")}
+          actions={
+            access?.hasAccess ? (
+              <Link href={`/app/sites/${site.id}/calendar/material`} className={ui.primary}>
+                {t("fromMaterial.open")}
+              </Link>
+            ) : null
+          }
+        >
+          <p className="text-muted text-sm">{t("fromMaterial.lead")}</p>
+          {materials.length ? (
+            <div className="grid gap-2">
+              <p className="text-sm font-medium">{t("fromMaterial.waiting")}</p>
+              <ul className="grid gap-2">
+                {materials.map((m) => (
+                  <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                    <StateTag
+                      status={
+                        m.status === "failed" ? "bad" : m.status === "ready" ? "check" : "progress"
+                      }
+                    >
+                      {t(`fromMaterial.state.${m.status}`)}
+                    </StateTag>
+                    <Link
+                      href={`/app/sites/${site.id}/calendar/material/${m.id}`}
+                      className="hover:text-accent-hover min-w-0 flex-1 truncate underline-offset-4 hover:underline"
+                    >
+                      {m.text}
+                    </Link>
+                    <span className="text-muted text-xs">{shortDate(m.createdAt)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </Panel>
       ) : null}
 

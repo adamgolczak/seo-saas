@@ -35,6 +35,7 @@ export const PURPOSES = [
   "seeds",
   "keyword_data",
   "plan",
+  "material_topics",
   "serp",
   "page_fetch",
   "summary",

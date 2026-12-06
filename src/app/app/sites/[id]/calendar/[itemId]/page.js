@@ -23,6 +23,8 @@ import { InfoTip } from "@/components/app/info-tip.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { getTopic, MAX_SOURCES } from "@/lib/planning/topic.js";
+import { materialForItem } from "@/lib/planning/material.js";
+import { getDb } from "@/db/index.js";
 
 export default async function TopicPage({ params }) {
   const t = await getTranslations("Common");
@@ -42,7 +44,9 @@ async function Topic({ params }) {
   if (!site || !/^[0-9a-f-]{36}$/.test(itemId)) notFound();
   const data = await getTopic(site.id, itemId);
   if (!data) notFound();
+  const material = await materialForItem(getDb(), itemId);
   const t = await getTranslations("Topic");
+  const tm = await getTranslations("Material");
   const tc = await getTranslations("Calendar");
   const tk = await getTranslations("Keywords");
   const format = await getFormatter();
@@ -308,6 +312,35 @@ async function Topic({ params }) {
               <p className="text-muted text-sm">{t("paa.none")}</p>
             )}
           </Panel>
+
+          {material ? (
+            <Panel title={tm("material.title")}>
+              <p className="text-muted text-sm">
+                {tm(material.sourceMode === "only_mine" ? "material.onlyMine" : "material.mixed")}
+              </p>
+              {material.links?.length ? (
+                <div className="grid gap-1">
+                  <p className={ui.label}>{tm("material.links")}</p>
+                  <ul className="grid gap-1 text-sm">
+                    {material.links.map((l) => (
+                      <li key={l.url} className="break-all">
+                        {l.description}:{" "}
+                        <a href={l.url} className={ui.link} target="_blank" rel="noreferrer">
+                          {l.url}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              <details className="text-sm">
+                <summary className={`${ui.link} cursor-pointer`}>{tm("material.show")}</summary>
+                <p className="mt-2 max-h-[32rem] overflow-y-auto whitespace-pre-line">
+                  {material.text}
+                </p>
+              </details>
+            </Panel>
+          ) : null}
 
           <Panel title={t("notes.title")} context={t("notes.context")}>
             <p className="text-muted text-sm">{t("notes.lead")}</p>

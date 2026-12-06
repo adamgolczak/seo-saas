@@ -51,6 +51,15 @@ per article: DataForSEO SERP -> fetch top pages + linked official pages + custom
                     repair; still failing -> the topic swaps out, never shown
 ```
 
+Article from the customer's material (D78): `keyword-planner` `mode:
+"material"` suggests 3 topics from the notes or transcript; the app looks up
+each phrase in DataForSEO; the customer's pick runs `manual` mode (reusing
+that data) and goes on the calendar. The writer gets `material` (text, up to
+3 links that go first in `internal_link_targets`, `only_material`) and works
+in "Material mode"; the app checks after `lintArticle` that every material
+link appears once. The fact checker gets the material as a source without a
+URL.
+
 DataForSEO data the planner expects (verify exact endpoints and fields in the
 current docs): Labs keyword ideas and related keywords, Google Ads search
 volume, bulk keyword difficulty, search intent, AI keyword data (AI search

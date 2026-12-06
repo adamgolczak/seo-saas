@@ -12,6 +12,7 @@ export const QUEUES = {
   PLAN_TOPUP: "plan-topup",
   PLAN_SEEDS: "plan-seeds",
   PLAN_RUN: "plan-run",
+  MATERIAL_TOPICS: "material-topics",
   ARTICLE_RESEARCH: "article-research",
   ARTICLE_WRITE: "article-write",
   ARTICLE_FACT_CHECK: "article-fact-check",
@@ -48,6 +49,15 @@ export const QUEUE_OPTIONS = {
   [QUEUES.PLAN_TOPUP]: { policy: "short", retryLimit: 3, retryDelay: 30, retryBackoff: true },
   [QUEUES.PLAN_SEEDS]: { retryLimit: 1, retryDelay: 60 },
   [QUEUES.PLAN_RUN]: { retryLimit: 3, retryDelay: 60, retryBackoff: true, retryDelayMax: 900 },
+  // "Artykuł z Twoich materiałów" (D78): one Haiku call, then DataForSEO for
+  // the 3 suggested phrases (about $0.02 each). Each step is stored as it
+  // finishes, so a retry never asks or buys twice. The customer waits.
+  [QUEUES.MATERIAL_TOPICS]: {
+    retryLimit: 3,
+    retryDelay: 30,
+    retryBackoff: true,
+    retryDelayMax: 600,
+  },
   // Article research (M5): SERP (stored, bought once), page fetches (free)
   // and one Haiku summary (about $0.01). The pages and the SERP are stored
   // before the AI step, so a retry doesn't buy them twice.

@@ -83,3 +83,4 @@ set `quality_score` to `"<passed>/<total>"`. Report failures honestly: an honest
 | `meta` | title, meta title, meta description and slug follow the field rules |
 | `cta` | one CTA with `goal.cta_url` near the end |
 | `presets` | every active preset rule followed (verse placeholders, no advice, etc.) |
+| `material` | only when `material` is set (leave it out otherwise): the article follows the material's points, every `material.links` URL is linked exactly once, no fact goes beyond the material, sources and brief |

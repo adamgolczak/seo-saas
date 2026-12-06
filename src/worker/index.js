@@ -11,7 +11,7 @@ import { maintenance } from "../jobs/handlers/maintenance.js";
 import { polarWebhook } from "../jobs/handlers/polar-webhook.js";
 import { wpWakeup } from "../jobs/handlers/wp-wakeup.js";
 import { briefCrawl, briefGenerate } from "../jobs/handlers/brief.js";
-import { planRun, planSeeds, planTopUp } from "../jobs/handlers/planning.js";
+import { materialTopics, planRun, planSeeds, planTopUp } from "../jobs/handlers/planning.js";
 import {
   articleFactCheck,
   articleIndexCheck,
@@ -67,6 +67,11 @@ async function main() {
     QUEUES.PLAN_RUN,
     { batchSize: 1, localConcurrency: 2 },
     planRun(log.child({ queue: QUEUES.PLAN_RUN })),
+  );
+  await boss.work(
+    QUEUES.MATERIAL_TOPICS,
+    { batchSize: 1, localConcurrency: 2 },
+    materialTopics(log.child({ queue: QUEUES.MATERIAL_TOPICS })),
   );
   // Page fetches and one Haiku call per article; 2 at a time is plenty.
   await boss.work(
