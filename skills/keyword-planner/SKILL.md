@@ -134,11 +134,11 @@ their volumes together.
 - If an existing page in `site_pages` already targets the keyword (title or
   slug clearly matches), set `covered_by` to its URL and priority 3.
 - One search intent, one article. Two keywords belong in one article when
-  the same Google results would answer both ("jak się modlić przed snem"
-  and "jak się modlić wieczorem"): the smaller becomes a secondary of the
+  the same Google results would answer both ("serwis pieca gazowego" and
+  "przegląd pieca gazowego"): the smaller becomes a secondary of the
   bigger, never its own job. Different intents get separate articles that
-  link to each other ("jak zacząć się modlić" and "dlaczego Bóg nie
-  odpowiada na modlitwy"). Check every new job against each `queue` item's
+  link to each other ("przegląd pieca gazowego" and "piec gazowy nie
+  grzeje: co sprawdzić"). Check every new job against each `queue` item's
   `title` and `secondary_keywords` too: a topic an existing article already
   covers is not new. After your answer the app compares Google results and
   drops jobs that match a live article.
@@ -199,16 +199,16 @@ that.
 
 - Primary keyword (natural inflection) near the start; under 60 characters
   where possible.
-- A concrete angle: a problem solved, an outcome, a number ("Jak się modlić,
-  żeby Bóg wysłuchał? 5 wskazówek z Biblii").
+- A concrete angle: a problem solved, an outcome, a number ("Przegląd pieca
+  gazowego: ile kosztuje i kiedy jest obowiązkowy?").
 - No formula titles: "Czym jest X?" alone, "X: prosty przewodnik",
   "prostymi słowami", "wszystko, co musisz wiedzieć". A definition query
-  keeps its words but gets a reason to click ("Czym jest łaska Boża i
-  dlaczego nie da się jej zarobić?").
+  keeps its words but gets a reason to click ("Czym jest pompa ciepła i
+  kiedy się opłaca?").
 - Vary the shape across this run's jobs and the `queue` titles.
 
 **Primaries.** When the data holds a more specific question with its own
-problem ("jak się modlić, by Bóg wysłuchał"), make it its own primary instead
+problem ("dlaczego piec gazowy gaśnie"), make it its own primary instead
 of a secondary of the broad term, if its intent differs.
 
 ## Honesty rules

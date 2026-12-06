@@ -29,6 +29,18 @@ Every article answers its question from the Bible.
   practical advice. Prefer whole passages and Bible stories over many
   single verses.
 
+## Titles and intent: church examples
+
+- A title answers the real question behind the search: "Jak się modlić,
+  żeby Bóg wysłuchał? Co mówi Biblia", "Czym jest łaska Boża i dlaczego nie
+  da się jej zarobić?", not "Czym jest łaska Boża? Co mówi Biblia,
+  prostymi słowami".
+- Same intent, one article: "jak się modlić wieczorem" and "jak się modlić
+  przed snem". Different intents, separate articles: "jak zacząć się
+  modlić" and "dlaczego Bóg nie odpowiada na modlitwy".
+- "jak się modlić, by Bóg wysłuchał" is its own article, not a secondary of
+  "jak się modlić".
+
 ## Prayer in your own words
 
 Evangelical Christians pray in their own words, as a conversation with God,
