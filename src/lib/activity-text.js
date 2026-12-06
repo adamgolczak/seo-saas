@@ -73,6 +73,9 @@ export function detailOf(t, ev, format) {
     case "revision_done":
       out.push(t(p.pending ? "parts.revisionPending" : "parts.revisionReady"));
       break;
+    case "article_tk_repaired":
+      out.push(t(p.approved === false ? "parts.tkRepairedManual" : "parts.tkRepaired"));
+      break;
     default:
       out.push(t(`${ev.code}.detail`, p));
   }

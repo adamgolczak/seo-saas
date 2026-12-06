@@ -301,6 +301,9 @@ export const revisionRequests = pgTable(
     siteId: uuid("site_id").notNull(),
     requestedBy: text("requested_by").references(() => authUsers.id, { onDelete: "set null" }),
     requestText: text("request_text").notNull(),
+    // `customer` (counts against the quota) or `tk_repair` (the app's own
+    // repair at the auto-publish date, D74/D75: no quota, no requester).
+    kind: text("kind").notNull().default("customer"),
     baseVersionId: uuid("base_version_id")
       .notNull()
       .references(() => articleVersions.id, { onDelete: "restrict" }),
@@ -322,6 +325,7 @@ export const revisionRequests = pgTable(
     uniqueIndex("revision_requests_one_active")
       .on(t.articleId)
       .where(sql`status IN ('queued', 'running')`),
+    inCheck("revision_requests_kind_check", t.kind, ["customer", "tk_repair"]),
     inCheck("revision_requests_status_check", t.status, [
       "queued",
       "running",

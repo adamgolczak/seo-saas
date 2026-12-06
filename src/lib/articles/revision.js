@@ -44,6 +44,7 @@ import {
 } from "./writer.js";
 import { ReviewError } from "./review.js";
 import { articleTitle, logEvent } from "../events.js";
+import { finishTkRepair, tkFallback } from "./tk-repair.js";
 
 export const REVISION_TEXT_MIN = 3;
 export const REVISION_TEXT_MAX = 2000;
@@ -545,6 +546,19 @@ async function endRevision(tx, row, req, reason, { now = new Date() } = {}) {
     .update(revisionRequests)
     .set({ status: "failed", error: String(reason), finishedAt: now })
     .where(eq(revisionRequests.id, req.id));
+  if (req.kind === "tk_repair") {
+    // The app's own repair (D75): no quota to give back; remove the
+    // sentences with markers from the original instead.
+    await tx
+      .update(articleRuns)
+      .set({ status: "failed", error: `tk repair failed: ${reason}`, finishedAt: now })
+      .where(and(eq(articleRuns.revisionRequestId, req.id), inArray(articleRuns.status, ACTIVE)));
+    const [base] = await tx
+      .select()
+      .from(articleVersions)
+      .where(eq(articleVersions.id, req.baseVersionId));
+    return tkFallback(tx, row, req, base, { now });
+  }
   await tx
     .update(revisionQuota)
     .set({ used: sql`greatest(${revisionQuota.used} - 1, 0)` })
@@ -599,6 +613,7 @@ export async function failRevision(requestId, error, { now = new Date(), db = ge
  * The writer can only raise the manual flag, never lower it (R8).
  */
 async function finishRevision(tx, row, req, version, { now = new Date() } = {}) {
+  if (req.kind === "tk_repair") return finishTkRepair(tx, row, req, version, { now });
   const { article, site } = row;
   await tx
     .update(articleVersions)

@@ -71,6 +71,11 @@ const SAMPLES = {
   article_publish_retry: [{ title: "A" }],
   site_offline: [{ since: "2026-12-10T08:00:00.000Z" }],
   site_online: [{}],
+  article_tk_repaired: [
+    { title: "A", approved: true },
+    { title: "A", approved: false },
+  ],
+  article_tk_waiting: [{ title: "A" }],
 };
 
 describe("Dziennik pracy texts", () => {

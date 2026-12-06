@@ -1035,7 +1035,10 @@
       "paused": "Automatyczna publikacja czeka, aż skończymy. Potem dostaniesz co najmniej dobę na przeczytanie nowej wersji.",
       "manual": "Opublikujemy dopiero po Twojej akceptacji.",
       "failed": "Nie udało się wprowadzić ostatnich poprawek tak, żeby tekst przeszedł nasze kontrole. Tekst jest bez zmian, a poprawka nie została policzona. Spróbuj opisać zmianę inaczej albo popraw tekst sam.",
-      "note": "Uwaga do poprawek: {note}"
+      "note": "Uwaga do poprawek: {note}",
+      "tkTitle": "Uzupełniamy tekst przed publikacją",
+      "tkAway": "Brakowało informacji, które znasz tylko Ty. Piszemy te fragmenty bez nich, zwykle w kilka minut. Potem artykuł od razu się ukaże.",
+      "tkWaiting": "Nie udało nam się napisać tekstu bez informacji, które znasz tylko Ty. Uzupełnij zaznaczone miejsca i zaakceptuj artykuł, a opublikujemy go od razu."
     },
     "pending": {
       "text": "Mamy nową wersję od AI, ale w międzyczasie tekst się zmienił. Niczego nie podmieniliśmy bez Twojej zgody.",
@@ -1423,6 +1426,13 @@
         "title": "Twoja strona znów się z nami łączy",
         "detail": "Wtyczka odezwała się ponownie. Publikujemy dalej według planu."
       },
+      "article_tk_repaired": {
+        "title": "Uzupełniliśmy „{title}” przed publikacją"
+      },
+      "article_tk_waiting": {
+        "title": "„{title}” czeka na Twoje uzupełnienia",
+        "detail": "Nie udało nam się napisać tekstu bez informacji, które znasz tylko Ty. Uzupełnij zaznaczone miejsca i zaakceptuj artykuł, a opublikujemy go od razu."
+      },
       "parts": {
         "counts": "Sprawdziliśmy {fetched, plural, one {# frazę} few {# frazy} many {# fraz} other {# frazy}}. Do banku słów kluczowych: {bank}, odrzucone: {filtered}, duplikaty: {duplicates}.",
         "sameIntent": "Odpuściliśmy {count, plural, one {# temat} few {# tematy} many {# tematów} other {# tematu}}, bo Google pokazuje dla nich te same wyniki co dla Twoich artykułów.",
@@ -1445,7 +1455,9 @@
         "writtenInstead": "W jego terminie ukaże się „{title}”.",
         "backToReserve": "Temat wraca do rezerwy; spróbujemy napisać go ponownie.",
         "revisionReady": "Nowa wersja przeszła kontrolę jakości i czeka na Twoją akceptację.",
-        "revisionPending": "Tekst zmienił się w międzyczasie, więc nowa wersja czeka obok Twojej. Wybierz, którą zostawić."
+        "revisionPending": "Tekst zmienił się w międzyczasie, więc nowa wersja czeka obok Twojej. Wybierz, którą zostawić.",
+        "tkRepaired": "Brakowało informacji, które znasz tylko Ty, więc napisaliśmy te fragmenty bez nich. Artykuł ukaże się za chwilę; możesz go później zmienić w edytorze.",
+        "tkRepairedManual": "Brakowało informacji, które znasz tylko Ty, więc napisaliśmy te fragmenty bez nich. Artykuł czeka na Twoją akceptację."
       }
     }
   },

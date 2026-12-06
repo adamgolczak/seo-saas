@@ -113,6 +113,8 @@ async function Review({ params, searchParams }) {
   const showPending = view === "pending" && Boolean(rev.pending);
   const shown = showPending ? rev.pending : version;
   const revising = article.status === "revising";
+  // The app's own [TK] repair at the publish date (D74): not the customer's request.
+  const tkRepair = rev.active?.kind === "tk_repair";
   const markdown = shown.bodyFormat === "markdown";
   const html = markdown ? renderMarkdown(shown.bodyMarkdown) : shown.bodyHtml;
   const faq = Array.isArray(shown.faq) ? shown.faq.filter((q) => q?.question && q?.answer) : [];
@@ -185,7 +187,14 @@ async function Review({ params, searchParams }) {
         </div>
       </header>
 
-      {revising ? (
+      {revising && tkRepair ? (
+        <WorkProgress
+          title={t("revision.tkTitle")}
+          away={t("revision.tkAway")}
+          steps={REVISION_STEPS.map((s) => t(`revision.steps.${s}`))}
+          current={rev.active?.step ?? 0}
+        />
+      ) : revising ? (
         <section className="grid gap-2">
           <WorkProgress
             title={t("revision.workingTitle")}
@@ -227,7 +236,9 @@ async function Review({ params, searchParams }) {
       ) : null}
 
       {rev.failed && article.status === "in_review" && !rev.pending ? (
-        <Notice tone="warn">{t("revision.failed")}</Notice>
+        <Notice tone="warn">
+          {rev.failed.kind === "tk_repair" ? t("revision.tkWaiting") : t("revision.failed")}
+        </Notice>
       ) : null}
       {revisionNote ? <Notice>{t("revision.note", { note: revisionNote })}</Notice> : null}
 

@@ -156,9 +156,18 @@ describe("auto-publish and approval", () => {
 });
 
 describe("what blocks publishing", () => {
-  it("[TK] markers left (D74)", async () => {
-    const { article } = await dueArticle({ body: "## Cena\n\nKosztuje [TK: cena przeglądu] zł." });
-    expect((await run(article.id)).outcome).toBe("tk");
+  it("[TK] markers left (D74): manual sites wait, auto sites get the repair (step 7b)", async () => {
+    const body = "## Cena\n\nKosztuje [TK: cena przeglądu] zł.";
+    const manual = await dueArticle({ manual: true, body });
+    await getDb()
+      .update(articles)
+      .set({ status: "approved", approvedVersionId: manual.version.id })
+      .where(eq(articles.id, manual.article.id));
+    expect((await run(manual.article.id)).outcome).toBe("tk");
+    const auto = await dueArticle({ body });
+    const send = async () => {};
+    expect((await startPublish(auto.article.id, { wakeup, send })).outcome).toBe("tk_repair");
+    expect(await commandsOf(auto.article.id)).toEqual([]);
   });
 
   it("verse placeholders (filled in M6)", async () => {

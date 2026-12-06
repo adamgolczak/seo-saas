@@ -1086,8 +1086,8 @@ Agent's notes on the pipeline, step 3: image and schema (2026-12-06):
   - [x] 7a Publish job: due articles → `upsert_post`, ack → published,
         failed push → automatic retries, events (article published, site
         offline / back online)
-  - [ ] 7b D74: auto-publish date with `[TK]` markers left → automatic
-        Sonnet repair, then publish (manual sites wait)
+  - [x] 7b D74: auto-publish date with `[TK]` markers left → automatic
+        Sonnet repair, then publish (manual sites wait); fallback D75
   - [ ] 7c After publishing: editing pushes the update (incl. a changed alt
         text of an image already in WordPress; plugin `ensure_media` reuses
         the attachment and must update its alt); D23 import of WordPress
@@ -1428,6 +1428,34 @@ Agent's notes on step 7a, the publish job (2026-12-06):
   the M2 test post (which you tested), plus term IDs and article images.
 - Next, step 7b: the `[TK]` repair at the auto-publish date.
 
+Agent's notes on step 7b, [TK] repair (2026-12-06):
+- `src/lib/articles/tk-repair.js`. When the publish sweep finds `[TK]`
+  markers on an auto-publish site (never on manual sites, D74), it starts
+  a revision request of the new kind `tk_repair` (no requester, no quota;
+  migration `0017_tk_repair`). It runs the normal revision path (Sonnet
+  in revision mode, about $0.12, fixes, `lintArticle`, fact check, one
+  targeted repair) with a fixed instruction: write around each missing
+  fact, never invent it.
+- Passed with no markers left → the system approves the new version and
+  the next sweep (within a minute) publishes it. "Dziennik pracy":
+  "Uzupełniliśmy „…” przed publikacją".
+- D75 fallback (repair failed, or markers still left): the app removes
+  every sentence holding a marker (`resolveTk`, the code behind the
+  customer's "usuń zdanie"), runs `lintArticle` and approves it if it
+  passes (new `ai_revision` version, no fact check needed: only sentences
+  went). Otherwise the article waits in "Do akceptacji" with no approval
+  window and an entry asking the customer to fill the gaps in; approving
+  then publishes at once (D31). One repair per article.
+- If the customer edits while the repair runs, their text stands and the
+  article goes back to review (it publishes when due, if no markers are
+  left).
+- Review screen: while repairing it says "Uzupełniamy tekst przed
+  publikacją" (never shows the internal instruction as "Twoja prośba");
+  when it ends waiting, a notice asks to fill in and approve.
+- Tests: `tests/db/article-tk-repair.test.js`.
+- Next, step 7c: pushing edits after publishing, alt text of an image
+  already in WordPress, and the D23 import of WordPress edits.
+
 **You test:** generate articles for a test site, read them for Polish
 quality, request a revision, let one auto-publish, check the post, image and
 schema in WordPress; write one article from your own sources only and check
@@ -1551,3 +1579,4 @@ All decided 2026-12-01.
 | D72 | Fact check red flags after the lint gate passed | Same as D70: a targeted Sonnet repair with the red flags, re-lint and re-check, sharing D70's limit of two fixes per article; still red → the topic swaps out; the customer never sees it (decided 2026-12-06) |
 | D73 | Editor library for the visual Markdown editor | Tiptap 3 (`@tiptap/react`, `@tiptap/starter-kit`, the official `@tiptap/markdown`; MIT). Verse placeholders are an inline atom node with a custom Markdown tokenizer; a test checks an unedited article saves back to the same Markdown. Milkdown 7 was the alternative (decided 2026-12-06) |
 | D74 | `[TK: …]` markers (facts only the customer knows) | Block approval and auto-publish until none are left: the review highlights each in amber with a field to fill it in or remove the sentence. If an auto-publish date arrives with markers left, an automatic Sonnet repair writes around the missing fact and publishes (no manual work). Manual-approval sites just wait (decided 2026-12-06) |
+| D75 | [TK] repair that fails (D74) | Sonnet repair first; if it fails its checks or leaves markers, the app removes each sentence holding a marker, re-runs `lintArticle` and publishes if it passes; only if that also fails does the article wait for the customer (log entry, no approval window). One repair per article; manual sites never get one (decided 2026-12-06) |

@@ -89,6 +89,8 @@ export const SITE_EVENT_CODES = [
   "article_publish_retry",
   "site_offline",
   "site_online",
+  "article_tk_repaired",
+  "article_tk_waiting",
 ];
 
 export const siteEvents = pgTable(

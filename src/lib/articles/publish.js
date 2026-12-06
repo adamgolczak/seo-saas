@@ -11,7 +11,8 @@
 //   setting may have changed since the article was created).
 // - Never with [TK] markers left (D74), verse placeholders before M6 fills
 //   them, a gate that hasn't passed, or a revision queued or running (R9).
-//   The automatic [TK] repair at the auto-publish date is step 7b.
+//   [TK] markers on an auto-publish site start the automatic repair
+//   (tk-repair.js, D74/D75), which approves the result for the next sweep.
 // - Only while the site is active and connected (or stale: it may still
 //   pull) and the customer has access (keep mode publishes nothing, D5).
 //
@@ -45,6 +46,9 @@ import { requestWakeup } from "../plugin/nudge.js";
 import { articleTitle, logEvent } from "../events.js";
 import { findTk, VERSE_RE } from "./markdown.js";
 import { renderPublishHtml, sha256 } from "./publish-html.js";
+import { periodOf } from "./revision.js";
+import { startTkRepair } from "./tk-repair.js";
+import { sendJob } from "../../jobs/producer.js";
 
 /** Spread after the chosen hour (D60): 0 to 30 minutes, in seconds. */
 export const PUBLISH_SPREAD_S = 30 * 60;
@@ -211,7 +215,7 @@ const audit = (tx, a, action, data) =>
  */
 export async function startPublish(
   articleId,
-  { db = getDb(), now = new Date(), wakeup = requestWakeup } = {},
+  { db = getDb(), now = new Date(), wakeup = requestWakeup, send = sendJob } = {},
 ) {
   return db.transaction(async (tx) => {
     const [a] = await tx.select().from(articles).where(eq(articles.id, articleId)).for("update");
@@ -243,6 +247,10 @@ export async function startPublish(
       revisionOpen: Boolean(open),
       now,
     });
+    if (block === "tk" && !a.requiresManualApproval && !manualApproval(site)) {
+      const outcome = await startTkRepair(tx, { article: a, site, version, now, send, periodOf });
+      return { outcome };
+    }
     if (block) return { outcome: block };
 
     const autoApproved = a.status === "in_review";
@@ -302,10 +310,15 @@ export async function publishCandidates(db, now) {
 }
 
 /** `article-publish` job (every minute): start every due article. */
-export async function publishDue({ db = getDb(), now = new Date(), wakeup } = {}) {
+export async function publishDue({ db = getDb(), now = new Date(), wakeup, send } = {}) {
   let queued = 0;
   for (const { id } of await publishCandidates(db, now)) {
-    const { outcome } = await startPublish(id, { db, now, ...(wakeup ? { wakeup } : {}) });
+    const { outcome } = await startPublish(id, {
+      db,
+      now,
+      ...(wakeup ? { wakeup } : {}),
+      ...(send ? { send } : {}),
+    });
     if (outcome === "queued") queued += 1;
   }
   return queued;

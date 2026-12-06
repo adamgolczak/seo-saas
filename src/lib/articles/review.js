@@ -264,7 +264,7 @@ export async function withdrawApproval(
 // ---------------------------------------------------------------------------
 // Customer versions (D22)
 
-const COPY = [
+export const COPY = [
   "title",
   "slug",
   "metaTitle",
@@ -285,7 +285,7 @@ const COPY = [
 ];
 
 /** The writer's input of the article (lint context: brief, job, research, links). */
-async function lintContext(db, article) {
+export async function lintContext(db, article) {
   const [run] = await db
     .select({ input: articleRuns.input })
     .from(articleRuns)
