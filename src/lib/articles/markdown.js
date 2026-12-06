@@ -17,6 +17,9 @@ export const VERSE_RE = /\{\{(verse|ref):([^{}\n]*)\}\}/g;
 // OSIS reference: book (optionally numbered), chapter, verse, optional range.
 const OSIS = /^[1-4]?[A-Z][A-Za-z]{1,7}\.\d{1,3}\.\d{1,3}(-\d{1,3}(\.\d{1,3})?)?$/;
 
+/** Whether a placeholder's reference has the OSIS shape (D22). */
+export const isOsis = (ref) => OSIS.test(String(ref ?? "").trim());
+
 const escapeHtml = (s) =>
   String(s)
     .replace(/&/g, "&amp;")

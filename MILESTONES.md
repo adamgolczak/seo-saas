@@ -1058,11 +1058,12 @@ Agent's notes on the pipeline, step 3: image and schema (2026-12-06):
         sentence from the rail; every copy changes (FAQ, excerpt)
   - [x] Request revision (quota, `revising` progress, R10 pending AI version)
   - [ ] "Dlaczego ten temat" in the rail (with the topic page, step 5)
-- [ ] Article editor (D22): title, body (visual editor over Markdown), SEO
-      title, meta description, slug, excerpt, category, tags, author,
-      featured image (other Pixabay pick or upload), FAQ. Works before and
-      after publishing; saves a new version; doesn't use revision quota
-- [ ] Editor checks: `lintArticle` on every save shown as warnings; only
+- [x] Article editor (D22): title, body (visual editor over Markdown), SEO
+      title, meta description, slug, excerpt, category, tags, author, FAQ;
+      saves a new version; doesn't use revision quota; history with restore
+  - [ ] Featured image: other Pixabay pick or upload, alt text (step 4d)
+  - [ ] After publishing: editing pushes the update (with the publish step)
+- [x] Editor checks: `lintArticle` on every save shown as warnings; only
       broken verse placeholders block publishing
 - [ ] Edits made in WordPress are imported as the latest version before the
       app editor opens; never overwrite them silently (D23)
@@ -1122,6 +1123,30 @@ Agent's notes on step 4b, revision requests (2026-12-06):
   require no `queued`/`running` revision request (R9). With the pipeline
   e-mails: "Poprawki gotowe". The progress text doesn't promise an e-mail
   until then.
+
+Agent's notes on step 4c, the editor (2026-12-06):
+- `/app/sites/[id]/articles/[articleId]/edit`, opened by "Popraw sam".
+  Tiptap 3 (D73) with `@tiptap/extension-table` 3.35.1 added (official, MIT)
+  because the writer may use one table. Schema in
+  `src/lib/articles/editor-schema.js`; verse placeholders and `[TK]` are
+  inline atom chips (moved or deleted, not typed into).
+- Round trip: the writer's Markdown comes back byte for byte; tables,
+  `__bold__` and escapes come back in a form that renders the same. An
+  unedited body is never re-saved (the editor sends only changed fields).
+- `src/lib/articles/editor.js`: `saveEditor` (only changed fields, terms
+  and authors checked against the site, slug normalised), `restoreVersion`
+  ("Przywróć jako nową wersję"), `getEditor`. A conflict keeps the
+  customer's changes on screen; "Zapisz moje zmiany na nowej wersji" puts
+  only their changed fields on top of the newer version.
+- Lint findings are shown in Polish (`src/lib/articles/lint-messages.js`
+  maps the English findings to `Editor.lint.*`; unknown ones show raw).
+- WordPress HTML bodies (D29) show read-only with the lock notice; the
+  other fields still save. D23 (import WordPress edits before opening)
+  moves to the publish step: nothing is published yet.
+- Checked in a browser with a temporary page (removed): typing, toolbar,
+  chips, link check, unsaved marker. Not yet with a real article and login.
+- Next, step 4d: change the featured image (Pixabay search as a job, or
+  upload) and edit its alt text.
 
 **You test:** generate articles for a test site, read them for Polish
 quality, request a revision, let one auto-publish, check the post, image and

@@ -1,7 +1,8 @@
 "use server";
 // Article review (M5): approve, withdraw an approval (D69), fill in or remove
 // a [TK] marker (D74), ask for a revision (D8) and apply or discard an AI
-// version that arrived after the customer's own edit (R10).
+// version that arrived after the customer's own edit (R10). The editor
+// (D22, D73): save a new version, restore an old one as the newest.
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireCustomer } from "@/lib/session.js";
@@ -17,6 +18,8 @@ import {
   discardPendingVersion,
   requestRevision,
 } from "@/lib/articles/revision.js";
+import { restoreVersion, saveEditor } from "@/lib/articles/editor.js";
+import { lintMessages } from "@/lib/articles/lint-messages.js";
 import { logger } from "@/lib/logger.js";
 
 async function ownSite(formData) {
@@ -27,7 +30,9 @@ async function ownSite(formData) {
 }
 
 function fail(err, action) {
-  if (err instanceof ReviewError) return { ok: false, error: err.code };
+  if (err instanceof ReviewError) {
+    return { ok: false, error: err.code, currentVersionId: err.currentVersionId ?? null };
+  }
   logger.error("article action failed", { action, err: err.message });
   return { ok: false, error: "generic" };
 }
@@ -106,4 +111,53 @@ export async function revisionAction(_prev, formData) {
   }
   refresh();
   return { ok: true, intent, at: Date.now() };
+}
+
+/**
+ * Save the editor (`fields` as editorFields in lib/articles/editor.js). The
+ * page isn't re-rendered: the editor keeps its state and takes the new
+ * version as its base.
+ */
+export async function editorAction({ siteId, articleId, baseVersionId, fields }) {
+  const ctx = await requireCustomer();
+  const site = await getCustomerSite(ctx.customerId, String(siteId));
+  if (!site) return { ok: false, error: "not_found" };
+  try {
+    const out = await saveEditor({
+      siteId: site.id,
+      articleId: String(articleId),
+      baseVersionId: String(baseVersionId),
+      fields,
+      userId: ctx.user.id,
+    });
+    return {
+      ok: true,
+      unchanged: Boolean(out.unchanged),
+      versionId: out.version.id,
+      versionNo: out.version.versionNo,
+      broken: out.broken ?? [],
+      lint: out.lint ? lintMessages(out.lint) : null,
+      at: Date.now(),
+    };
+  } catch (err) {
+    return fail(err, "editor_save");
+  }
+}
+
+/** "Przywróć jako nową wersję" (`versionId`, on top of `baseVersionId`). */
+export async function restoreAction(_prev, formData) {
+  const { user, site } = await ownSite(formData);
+  const articleId = String(formData.get("articleId"));
+  try {
+    await restoreVersion({
+      siteId: site.id,
+      articleId,
+      baseVersionId: String(formData.get("baseVersionId")),
+      versionId: String(formData.get("versionId")),
+      userId: user.id,
+    });
+  } catch (err) {
+    return fail(err, "editor_restore");
+  }
+  redirect(`/app/sites/${site.id}/articles/${articleId}/edit`);
 }

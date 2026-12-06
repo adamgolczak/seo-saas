@@ -1,0 +1,335 @@
+// The article editor (D22, D29, D73; docs/ux-plan.md 3.4): what the editor
+// shows, saving the customer's changes as a new version and restoring an old
+// version as a new one. Saving goes through saveCustomerVersion (review.js):
+// compare-and-set on the base version, lintArticle as warnings, only broken
+// verse placeholders block. Own edits never use a revision unit.
+import { and, desc, eq, isNull } from "drizzle-orm";
+import { z } from "zod";
+import { getDb } from "../../db/index.js";
+import {
+  articleChecks,
+  articles,
+  articleVersions,
+  media,
+  siteAuthors,
+  wpTerms,
+} from "../../db/schema/index.js";
+import { EDITABLE, ReviewError, saveCustomerVersion } from "./review.js";
+import { slugify } from "./slug.js";
+
+export { slugify };
+
+export const LIMITS = {
+  title: 200,
+  slug: 120,
+  metaTitle: 120,
+  metaDescription: 320,
+  excerpt: 600,
+  body: 100_000,
+  faqItems: 10,
+  question: 300,
+  answer: 3000,
+  tags: 10,
+  tagName: 60,
+};
+const VERSIONS_SHOWN = 50;
+
+/** Who made a version, as the "Wersje" list says it. */
+export const versionAuthor = (origin) =>
+  origin === "customer_edit" ? "you" : origin === "wordpress_import" ? "wordpress" : "ai";
+
+const line = (max) =>
+  z
+    .string()
+    .max(max)
+    .transform((s) => s.replace(/\s+/g, " ").trim());
+const optional = (max) =>
+  z
+    .string()
+    .max(max)
+    .transform((s) => s.trim() || null)
+    .nullable();
+const termId = z.number().int().positive();
+
+export const editorFields = z
+  .object({
+    title: line(LIMITS.title).pipe(z.string().min(1, "empty_title")),
+    slug: z.string().max(LIMITS.slug * 2),
+    metaTitle: optional(LIMITS.metaTitle),
+    metaDescription: optional(LIMITS.metaDescription),
+    excerpt: optional(LIMITS.excerpt),
+    // Every field is optional: the editor sends only what changed. An unedited
+    // body is never re-saved, so it can't drift through the Markdown round trip.
+    bodyMarkdown: z.string().max(LIMITS.body).optional(),
+    faq: z
+      .array(
+        z.object({
+          question: line(LIMITS.question),
+          answer: z
+            .string()
+            .max(LIMITS.answer)
+            .transform((s) => s.trim()),
+        }),
+      )
+      .max(LIMITS.faqItems),
+    categoryWpTermId: termId.nullable(),
+    newCategoryName: optional(LIMITS.tagName),
+    tagWpTermIds: z.array(termId).max(LIMITS.tags),
+    newTagNames: z.array(line(LIMITS.tagName)).max(LIMITS.tags),
+    authorWpUserId: termId.nullable(),
+  })
+  .partial();
+
+const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/** The site's categories, tags and authors the editor can pick from. */
+export async function editorOptions(siteId, db = getDb()) {
+  const [terms, authors] = await Promise.all([
+    db
+      .select({ taxonomy: wpTerms.taxonomy, id: wpTerms.wpTermId, name: wpTerms.name })
+      .from(wpTerms)
+      .where(and(eq(wpTerms.siteId, siteId), isNull(wpTerms.removedAt)))
+      .orderBy(wpTerms.name),
+    db
+      .select({ id: siteAuthors.wpUserId, name: siteAuthors.name, roleText: siteAuthors.roleText })
+      .from(siteAuthors)
+      .where(
+        and(
+          eq(siteAuthors.siteId, siteId),
+          eq(siteAuthors.active, true),
+          eq(siteAuthors.wpState, "ok"),
+        ),
+      )
+      .orderBy(desc(siteAuthors.isDefault), siteAuthors.name),
+  ]);
+  return {
+    categories: terms
+      .filter((t) => t.taxonomy === "category")
+      .map(({ id, name }) => ({ id, name })),
+    tags: terms.filter((t) => t.taxonomy === "post_tag").map(({ id, name }) => ({ id, name })),
+    authors: authors.filter((a) => a.id != null),
+  };
+}
+
+/**
+ * Everything the editor screen needs, or null when the article isn't this
+ * site's. `versionId` opens an older version read-only.
+ */
+export async function getEditor(siteId, articleId, { versionId = null, db = getDb() } = {}) {
+  const [article] = await db
+    .select()
+    .from(articles)
+    .where(and(eq(articles.id, articleId), eq(articles.siteId, siteId)));
+  if (!article?.currentVersionId) return null;
+  const [versions, options] = await Promise.all([
+    db
+      .select({
+        id: articleVersions.id,
+        versionNo: articleVersions.versionNo,
+        origin: articleVersions.origin,
+        createdAt: articleVersions.createdAt,
+        gateStatus: articleVersions.gateStatus,
+      })
+      .from(articleVersions)
+      .where(eq(articleVersions.articleId, article.id))
+      .orderBy(desc(articleVersions.versionNo))
+      .limit(VERSIONS_SHOWN),
+    editorOptions(siteId, db),
+  ]);
+  const shownId =
+    versionId && versionId !== article.currentVersionId ? versionId : article.currentVersionId;
+  const [version] = await db
+    .select()
+    .from(articleVersions)
+    .where(and(eq(articleVersions.id, shownId), eq(articleVersions.articleId, article.id)));
+  if (!version) return null;
+  const [lint] = await db
+    .select()
+    .from(articleChecks)
+    .where(and(eq(articleChecks.articleVersionId, version.id), eq(articleChecks.kind, "lint")))
+    .orderBy(desc(articleChecks.createdAt))
+    .limit(1);
+  const image = version.featuredMediaId
+    ? ((
+        await db
+          .select({
+            id: media.id,
+            altText: media.altText,
+            width: media.width,
+            height: media.height,
+          })
+          .from(media)
+          .where(and(eq(media.id, version.featuredMediaId), eq(media.siteId, siteId)))
+      )[0] ?? null)
+    : null;
+  return {
+    article,
+    version,
+    current: version.id === article.currentVersionId,
+    // The article takes customer versions (a restore too).
+    canEdit: EDITABLE.includes(article.status),
+    editable: EDITABLE.includes(article.status) && version.id === article.currentVersionId,
+    lint: lint ?? null,
+    image,
+    versions,
+    options,
+  };
+}
+
+/**
+ * The columns that change. `fields` holds only what the customer changed in
+ * the editor (so after a conflict their changes go on top of the newer
+ * version without undoing it). Terms and authors they picked must be the
+ * site's; the body is ignored when the version is WordPress HTML (D29:
+ * edited in WordPress only).
+ */
+export function editorChanges(base, fields, options) {
+  const has = (k) => Object.hasOwn(fields, k) && fields[k] !== undefined;
+  const next = {};
+  if (has("title")) next.title = fields.title;
+  if (has("slug")) next.slug = slugify(fields.slug) || slugify(next.title ?? base.title);
+  for (const k of ["metaTitle", "metaDescription", "excerpt", "authorWpUserId"]) {
+    if (has(k)) next[k] = fields[k];
+  }
+  if (has("faq")) {
+    next.faq = fields.faq.filter((q) => q.question || q.answer);
+    if (next.faq.some((q) => !q.question || !q.answer)) throw new ReviewError("faq_incomplete");
+  }
+  if (
+    has("authorWpUserId") &&
+    fields.authorWpUserId != null &&
+    fields.authorWpUserId !== base.authorWpUserId &&
+    !options.authors.some((a) => a.id === fields.authorWpUserId)
+  ) {
+    throw new ReviewError("bad_author");
+  }
+  if (has("categoryWpTermId") || has("newCategoryName")) {
+    const id = has("categoryWpTermId") ? fields.categoryWpTermId : base.categoryWpTermId;
+    if (
+      has("categoryWpTermId") &&
+      id != null &&
+      id !== base.categoryWpTermId &&
+      !options.categories.some((c) => c.id === id)
+    ) {
+      throw new ReviewError("bad_term");
+    }
+    next.categoryWpTermId = id;
+    next.newCategoryName =
+      id == null ? (has("newCategoryName") ? fields.newCategoryName : base.newCategoryName) : null;
+  }
+  if (has("tagWpTermIds") || has("newTagNames")) {
+    const known = new Set([...options.tags.map((t) => t.id), ...(base.tagWpTermIds ?? [])]);
+    const byName = new Map(options.tags.map((t) => [t.name.toLowerCase(), t.id]));
+    const ids = has("tagWpTermIds") ? [...fields.tagWpTermIds] : [...(base.tagWpTermIds ?? [])];
+    if (ids.some((id) => !known.has(id))) throw new ReviewError("bad_term");
+    const names = [];
+    // A typed tag that exists in WordPress becomes that tag.
+    for (const name of has("newTagNames") ? fields.newTagNames : (base.newTagNames ?? [])) {
+      if (!name) continue;
+      const id = byName.get(name.toLowerCase());
+      if (id != null) ids.includes(id) || ids.push(id);
+      else if (!names.some((n) => n.toLowerCase() === name.toLowerCase())) names.push(name);
+    }
+    next.tagWpTermIds = ids.slice(0, LIMITS.tags);
+    next.newTagNames = names.slice(0, Math.max(0, LIMITS.tags - next.tagWpTermIds.length));
+  }
+  if (base.bodyFormat === "markdown" && has("bodyMarkdown")) {
+    const body = fields.bodyMarkdown.replace(/\n{3,}/g, "\n\n").trim();
+    if (!body) throw new ReviewError("empty_body");
+    next.bodyMarkdown = body;
+  }
+  return Object.fromEntries(Object.entries(next).filter(([k, v]) => !same(v, base[k])));
+}
+
+/**
+ * Save the editor as a new `customer_edit` version. `{ unchanged: true }`
+ * when nothing differs from the base; ReviewError `conflict` (with
+ * `currentVersionId`) when someone or something saved in between.
+ */
+export async function saveEditor({ siteId, articleId, baseVersionId, fields, userId }, deps = {}) {
+  const db = deps.db ?? getDb();
+  const parsed = editorFields.safeParse(fields);
+  if (!parsed.success) {
+    const code = parsed.error.issues.find((i) => i.message === "empty_title")
+      ? "empty_title"
+      : "bad_request";
+    throw new ReviewError(code);
+  }
+  const [row] = await db
+    .select({ article: articles, base: articleVersions })
+    .from(articles)
+    .innerJoin(articleVersions, eq(articleVersions.id, baseVersionId))
+    .where(
+      and(
+        eq(articles.id, articleId),
+        eq(articles.siteId, siteId),
+        eq(articleVersions.articleId, articleId),
+      ),
+    );
+  if (!row) throw new ReviewError("not_found");
+  if (row.article.currentVersionId !== baseVersionId) {
+    throw new ReviewError("conflict", { currentVersionId: row.article.currentVersionId });
+  }
+  const changes = editorChanges(row.base, parsed.data, await editorOptions(siteId, db));
+  if (!Object.keys(changes).length) return { unchanged: true, version: row.base };
+  try {
+    return await saveCustomerVersion(
+      { siteId, articleId, baseVersionId, changes, userId, reason: "editor" },
+      { ...deps, db },
+    );
+  } catch (err) {
+    if (err instanceof ReviewError && err.code === "conflict") {
+      const [a] = await db
+        .select({ id: articles.currentVersionId })
+        .from(articles)
+        .where(eq(articles.id, articleId));
+      err.currentVersionId = a?.id ?? null;
+    }
+    throw err;
+  }
+}
+
+/** Columns a restore copies from the old version (the rest come from the base). */
+const RESTORED = [
+  "title",
+  "slug",
+  "metaTitle",
+  "metaDescription",
+  "excerpt",
+  "authorWpUserId",
+  "faq",
+  "featuredMediaId",
+  "categoryWpTermId",
+  "tagWpTermIds",
+  "newCategoryName",
+  "newTagNames",
+  "bodyFormat",
+  "bodyMarkdown",
+  "bodyHtml",
+];
+
+/** "Przywróć jako nową wersję": an old version's text saved as the newest. */
+export async function restoreVersion(
+  { siteId, articleId, baseVersionId, versionId, userId },
+  deps = {},
+) {
+  const db = deps.db ?? getDb();
+  const [old] = await db
+    .select()
+    .from(articleVersions)
+    .innerJoin(articles, eq(articles.id, articleVersions.articleId))
+    .where(
+      and(
+        eq(articleVersions.id, versionId),
+        eq(articleVersions.articleId, articleId),
+        eq(articles.siteId, siteId),
+      ),
+    );
+  if (!old) throw new ReviewError("not_found");
+  const v = old.article_versions;
+  const changes = Object.fromEntries(RESTORED.map((k) => [k, v[k]]));
+  return saveCustomerVersion(
+    { siteId, articleId, baseVersionId, changes, userId, reason: "restore" },
+    { ...deps, db },
+  );
+}

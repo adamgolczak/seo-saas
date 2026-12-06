@@ -153,9 +153,11 @@ async function Review({ params, searchParams }) {
             <span className="text-muted text-xs">{date(article.publishAt)}</span>
           </div>
           <div className="flex flex-wrap items-start gap-2">
-            <button type="button" className={ui.secondary} disabled title={t("editSoon")}>
-              {t("edit")}
-            </button>
+            {EDITABLE.includes(article.status) ? (
+              <Link href={`${reviewHref}/edit`} className={ui.secondary}>
+                {t("edit")}
+              </Link>
+            ) : null}
             {REVISABLE.includes(article.status) || revising ? (
               <RevisionRequest
                 siteId={site.id}
