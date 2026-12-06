@@ -7,6 +7,7 @@ import { articles, calendarItems, keywords, sites } from "../db/schema/index.js"
 import { queryKey } from "./gates.js";
 import { itemTitle } from "./events.js";
 import { LIVE_STATUSES } from "./planning/calendar.js";
+import { matches, normalizeQuery } from "./search-query.js";
 
 // Articles that end a topic's life (never reached or left the customer's site).
 const DEAD = ["failed", "rejected_duplicate", "unpublished"];
@@ -165,6 +166,7 @@ export function parseBankQuery(params = {}) {
   const pick = (v, list) => (list.includes(one(v)) ? one(v) : null);
   const sort = pick(params.sort, BANK_SORTS);
   return {
+    q: normalizeQuery(one(params.q)) || null,
     role: pick(params.role, BANK_ROLES),
     intent: pick(params.intent, BANK_INTENTS),
     plan: pick(params.plan, ["yes", "no"]),
@@ -176,9 +178,10 @@ export function parseBankQuery(params = {}) {
 /** Skipped phrases count as role "skip" (they stay visible in grey with the reason). */
 const roleOf = (k) => (k.skipReason ? "skip" : k.role);
 
-export function filterBank(rows, { role, intent, plan }, ourKeys) {
+export function filterBank(rows, { q, role, intent, plan }, ourKeys) {
   return rows.filter(
     (k) =>
+      (!q || matches(k.keyword, q)) &&
       (!role || roleOf(k) === role) &&
       (!intent || k.intent === intent) &&
       (!plan || ourKeys.has(k.queryKey) === (plan === "yes")),

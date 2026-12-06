@@ -59,7 +59,7 @@ async function Keywords({ params, searchParams }) {
     const s = sp.toString();
     return s ? `${base}?${s}` : base;
   };
-  const filters = { role: query.role, intent: query.intent, plan: query.plan };
+  const filters = { q: query.q, role: query.role, intent: query.intent, plan: query.plan };
   const active = Object.values(filters).some(Boolean);
   const chartRows = filtered
     .filter((k) => !k.skipReason && !k.coveredByUrl && k.role !== "skip")
@@ -89,6 +89,12 @@ async function Keywords({ params, searchParams }) {
     <>
       <PageHeader title={t("title")} sub={t("lead")} />
       <KeywordFilters
+        search={{
+          name: "q",
+          label: t("filters.q"),
+          value: query.q,
+          placeholder: t("filters.qPlaceholder"),
+        }}
         fields={[
           {
             name: "role",

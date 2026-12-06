@@ -868,6 +868,8 @@
     "sortBy": "Sortuj według: {column}",
     "filters": {
       "label": "Filtry",
+      "q": "Fraza",
+      "qPlaceholder": "np. przegląd pieca",
       "role": "Rola",
       "intent": "Intencja",
       "plan": "Plan",
@@ -1537,6 +1539,32 @@
         "lead": "Sprawdzamy frazy w Google i układamy kalendarz artykułów.",
         "waiting": "Zaczniemy zaraz po zatwierdzeniu profilu."
       }
+    }
+  },
+  "Search": {
+    "open": "Szukaj",
+    "label": "Szukaj w panelu",
+    "placeholder": "Artykuły, tematy, frazy, strony panelu…",
+    "results": "Wyniki wyszukiwania",
+    "groups": {
+      "pages": "Strony panelu",
+      "articles": "Artykuły",
+      "topics": "Tematy",
+      "keywords": "Słowa kluczowe"
+    },
+    "short": "Wpisz co najmniej 2 znaki.",
+    "loading": "Szukamy…",
+    "none": "Nic nie znaleźliśmy dla „{query}”.",
+    "error": "Wyszukiwanie chwilowo nie działa. Spróbuj za chwilę.",
+    "count": "{count, plural, one {# wynik} few {# wyniki} many {# wyników} other {# wyniku}}",
+    "reserve": "w rezerwie",
+    "planned": "publikacja {date}",
+    "volume": "{volume} wyszukiwań / mies.",
+    "skipped": "pominięta",
+    "keys": {
+      "move": "wybierz",
+      "open": "otwórz",
+      "close": "zamknij"
     }
   },
   "KeywordChart": {

@@ -197,6 +197,7 @@ describe("keyword bank filters and sorting", () => {
   ];
   it("parses only known values", () => {
     expect(parseBankQuery({ role: "skip", intent: "x", plan: "yes", sort: "cpc" })).toEqual({
+      q: null,
       role: "skip",
       intent: null,
       plan: "yes",
@@ -204,6 +205,15 @@ describe("keyword bank filters and sorting", () => {
       dir: "desc",
     });
     expect(parseBankQuery({ sort: "nope", dir: "asc" })).toMatchObject({ sort: null, dir: null });
+    expect(parseBankQuery({ q: "  piec   gazowy " }).q).toBe("piec gazowy");
+    expect(parseBankQuery({ q: "   " }).q).toBeNull();
+  });
+  it("filters by phrase: every word, any order, without diacritics", () => {
+    const bank = [kw("przegląd pieca gazowego", 590), kw("awaria pieca", 140)];
+    const f = (q) => filterBank(bank, { q }, new Set()).map((r) => r.keyword);
+    expect(f("gazowego przeglad")).toEqual(["przegląd pieca gazowego"]);
+    expect(f("PIECA")).toEqual(["przegląd pieca gazowego", "awaria pieca"]);
+    expect(f("kocioł")).toEqual([]);
   });
   it("filters by role (skipped count as skip), intent and plan", () => {
     const ours = new Set([queryKey("a")]);

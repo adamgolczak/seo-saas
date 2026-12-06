@@ -266,7 +266,11 @@ the field (no placeholder-only labels).
   firmy, Autorzy, Połączenie z WordPress, Ustawienia). Group headers 12px /
   600 muted; items 36px with an 18px outline icon (one icon library, 1.7px
   stroke, e.g. Lucide); active item teal soft background and teal icon.
-- Search field on top of the sidebar: "Szukaj…" with ⌘K / Ctrl K hint.
+- Search in the top bar, left of the avatar (also on phones, where the
+  sidebar is a drawer): "Szukaj" with a ⌘K / Ctrl K hint, an icon only
+  below 640px. Opens a command list over the page (640px wide, 12vh from
+  the top): groups Strony panelu, Artykuły, Tematy, Słowa kluczowe; the
+  active row in teal soft; the matched word in 600.
 - Plan usage at the sidebar bottom: plan name, a thin teal meter, "3 z 8
   artykułów · 2 z 8 poprawek".
 - Avatar menu (top right): initials in a circle (no Gravatar: it would send

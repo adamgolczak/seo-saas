@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client.js";
+import { SiteSearch } from "./command-search.js";
 import { CONNECTION_DOT, currentSite, switchSitePath } from "./nav.js";
 import { SidebarNav } from "./sidebar.js";
 import { useMenu } from "./use-menu.js";
@@ -31,7 +32,8 @@ export function TopBarContent({ data, monthLabel, withSidebar = true }) {
     <>
       {withSidebar ? <MobileNav data={data} monthLabel={monthLabel} /> : null}
       <SiteSwitcher sites={data.sites} />
-      <div className="ml-auto">
+      <div className="ml-auto flex items-center gap-2 sm:gap-3">
+        {withSidebar ? <SiteSearch sites={data.sites} /> : null}
         <UserMenu user={data.user} planName={data.planName} supportEmail={data.supportEmail} />
       </div>
     </>

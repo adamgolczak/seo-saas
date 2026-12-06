@@ -792,12 +792,12 @@ and Pixabay docs check.
       AI), top 10 from `serp_snapshots`, PAA, phrases, notes and sources
 - [x] Ustawienia page (publish days and hour, approval mode, topic approval;
       built step 5c)
-- [ ] End of M5 (D68): dashboard "Przegląd", Mapa tematów, Dziennik pracy
+- [x] End of M5 (D68): dashboard "Przegląd", Mapa tematów, Dziennik pracy
       (`site_events` table, D67), keyword scatter (`dataviz` skill), ⌘K search
   - [x] 6a Dziennik pracy: `site_events` table, events from the jobs, page
   - [x] 6b Mapa tematów + stored money-page phrases
   - [x] 6c Przegląd dashboard + keyword scatter (also on Słowa kluczowe)
-  - [ ] 6d ⌘K search
+  - [x] 6d ⌘K search
   - [ ] Later with publishing: events `article_published` (with the
         indexing check) and connection problems (new codes need a migration:
         `site_events_code_check`)
@@ -1344,6 +1344,33 @@ Agent's notes on step 6c, Przegląd and keyword chart (2026-12-06):
 - CPC is in USD (DataForSEO docs: `cpc` is USD), shown as "CPC (USD)".
   Fixed the topic page too, which formatted it as zł.
 - Next, step 6d: ⌘K search.
+
+Agent's notes on step 6d, ⌘K search (2026-12-06):
+- ⌘K / Ctrl K, or the "Szukaj" button in the top bar, opens a command
+  list (native `<dialog>`: Esc and focus handling for free; ARIA
+  combobox + listbox, arrows / Enter / Esc, Ctrl Home / End).
+- One server action `searchAction(siteId, q)`
+  (`src/app/app/sites/search-actions.js`): checks the site is the
+  customer's, then `searchSite` (`src/lib/search.js`) runs three ILIKE
+  queries on that site's rows, top 8 each: articles (current version
+  title, else the topic's; failed / duplicate / unpublished hidden),
+  open topics (scheduled or reserve, by title or phrase) and bank phrases.
+  Rows starting with the query first, then publish date / volume.
+- Every word must appear, in any order, ignoring case and Polish
+  diacritics ("przeglad" finds "Przegląd"): `translate(lower(…))` in SQL,
+  `foldText` in JS (`src/lib/search-query.js`). LIKE wildcards are escaped.
+  No index: a site has hundreds of rows at most.
+- Panel pages are matched in the browser (no request); an empty query
+  lists them all. Typing waits 180 ms and drops answers to older queries.
+- A phrase result opens Słowa kluczowe with `?q=`: the bank got a "Fraza"
+  text filter in its filter row (same matching), which also scopes the
+  chart.
+- Placement: top bar, not the sidebar top as DESIGN.md said, so it also
+  works on phones (DESIGN.md updated). Not in the admin shell.
+- Checked in a browser with sample data (desktop and 390px). Not opened
+  on the real app (needs your login). Tests: `tests/search-query.test.js`,
+  `tests/db/search.test.js`, `tests/overview.test.js`.
+- Step 6 (D68) is done. Next in M5: publishing (see the open boxes above).
 
 **You test:** generate articles for a test site, read them for Polish
 quality, request a revision, let one auto-publish, check the post, image and
