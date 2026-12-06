@@ -353,6 +353,12 @@ async function Review({ params, searchParams }) {
                 </div>
               ) : null}
             </dl>
+            <Link
+              href={`/app/sites/${site.id}/calendar/${article.calendarItemId}`}
+              className={`${ui.link} justify-self-start`}
+            >
+              {t("rail.why")}
+            </Link>
           </Panel>
 
           <Panel title={data.tk.length ? t("rail.passed") : t("rail.quality")}>

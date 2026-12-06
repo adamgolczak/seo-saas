@@ -941,8 +941,9 @@ and Pixabay docs check.
     $0.005 to $0.01 (up to ~40K tokens in, ~4K out). With the writer in
     Batch (~$0.06 to $0.08) and the fact check (~$0.005) an article should
     stay near $0.10.
-- [ ] Your own sources per article (D18): URLs or pasted text, up to 10;
-      "my sources + research" by default, "only my sources" option
+- [x] Your own sources per article (D18): URLs or pasted text, up to 10;
+      "my sources + research" by default, "only my sources" option (topic
+      page, step 5a)
 - [x] Per-article notes passed to the writer in `job.notes` (D19)
 - [x] `content-writer` (Sonnet), via Batch API for scheduled articles (built
       2026-12-06, behind `ARTICLE_PIPELINE`)
@@ -1057,7 +1058,7 @@ Agent's notes on the pipeline, step 3: image and schema (2026-12-06):
   - [x] `[TK: …]` markers block approval (D74): fill in or remove the
         sentence from the rail; every copy changes (FAQ, excerpt)
   - [x] Request revision (quota, `revising` progress, R10 pending AI version)
-  - [ ] "Dlaczego ten temat" in the rail (with the topic page, step 5)
+  - [x] "Dlaczego ten temat" in the rail (links to the topic page, step 5a)
 - [x] Article editor (D22): title, body (visual editor over Markdown), SEO
       title, meta description, slug, excerpt, category, tags, author, FAQ;
       saves a new version; doesn't use revision quota; history with restore
@@ -1178,6 +1179,32 @@ Agent's notes on step 4d, featured image (2026-12-06):
 - Not checked in a browser: there is no article in the dev database yet.
 - Next, step 5: topic page ("Dlaczego ten temat"), calendar drag and drop,
   Ustawienia.
+
+Agent's notes on step 5a, topic page (2026-12-06):
+- `/app/sites/[id]/calendar/[itemId]`, opened from each calendar title and
+  from "Dlaczego ten temat" in the review rail. Header with origin, group
+  (filar), writing start and the item actions (Edytuj, Inny temat,
+  Akceptuję / Odrzuć temat); metrics strip; reasons; phrases; Google top
+  10 with tags; PAA; notes and own sources. No external call.
+- `src/lib/planning/topic.js`: reasons only when the data says so (max 5):
+  difficulty under 30; forums and blogs at least half of the top 10 with
+  at most 2 portals; demand (primary, and the group sum when it is
+  bigger); fits the profile (the plan run's seed, or a stem match against
+  `topics.in_scope`); no clash (a SERP snapshot exists and no
+  `same_intent` / `serp_covered` warning); pages to link to (money pages
+  first, then pages on the topic, worded "może prowadzić", because the
+  writer picks the links). Result tags: forum (forum / wątek / quora /
+  reddit in domain or path), portal (a list in code, `PORTALS`), blog
+  ("blog" in the domain or a /blog path); otherwise none.
+- Own sources (D18): up to 10 links or pasted texts (50 to 20 000 chars),
+  only while the topic is editable; "Tylko moje źródła" needs at least one
+  source and turns back to mixed when the last one is removed. The
+  research step already reads them.
+- Checked on the dev database topics (read only): reasons look right; the
+  dev topics have no SERP snapshots (planned before D64), so the top 10
+  shows "Sprawdzimy wyniki Google, zanim zaczniemy pisać". Not opened in a
+  browser (needs your login).
+- Next, step 5b: calendar drag and drop.
 
 **You test:** generate articles for a test site, read them for Polish
 quality, request a revision, let one auto-publish, check the post, image and

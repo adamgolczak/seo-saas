@@ -16,6 +16,7 @@ import {
   scheduleReserveItem,
 } from "@/lib/planning/calendar.js";
 import { PlanError, requestTopUp, startManualRun } from "@/lib/planning/runs.js";
+import { addSource, removeSource, setSourceMode } from "@/lib/planning/topic.js";
 import { logger } from "@/lib/logger.js";
 
 async function ownSite(formData) {
@@ -133,4 +134,54 @@ export async function planNowAction(_prev, formData) {
   }
   refresh();
   return { ok: true, message: "planQueued" };
+}
+
+/** Own sources of one topic (D18): add a link or pasted text. */
+export async function sourceAddAction(_prev, formData) {
+  const { site } = await ownSite(formData);
+  try {
+    await addSource({
+      siteId: site.id,
+      itemId: String(formData.get("itemId")),
+      kind: String(formData.get("kind")),
+      url: text(formData, "url"),
+      text: text(formData, "text"),
+      title: text(formData, "title"),
+    });
+  } catch (err) {
+    return fail(err, "source_add");
+  }
+  refresh();
+  return { ok: true, message: "sourceAdded" };
+}
+
+export async function sourceRemoveAction(_prev, formData) {
+  const { site } = await ownSite(formData);
+  try {
+    await removeSource({
+      siteId: site.id,
+      itemId: String(formData.get("itemId")),
+      sourceId: String(formData.get("sourceId")),
+    });
+  } catch (err) {
+    return fail(err, "source_remove");
+  }
+  refresh();
+  return { ok: true, message: "sourceRemoved" };
+}
+
+/** "Moje źródła i nasze badanie" or "Tylko moje źródła". */
+export async function sourceModeAction(_prev, formData) {
+  const { site } = await ownSite(formData);
+  try {
+    await setSourceMode({
+      siteId: site.id,
+      itemId: String(formData.get("itemId")),
+      sourceMode: String(formData.get("sourceMode")),
+    });
+  } catch (err) {
+    return fail(err, "source_mode");
+  }
+  refresh();
+  return { ok: true, message: "saved" };
 }

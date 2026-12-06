@@ -733,7 +733,8 @@
       "edit": "Edytuj",
       "replan": "Przygotuj ponownie",
       "volume": "{volume} wyszukiwań/mies.",
-      "kd": "trudność"
+      "kd": "trudność",
+      "open": "Dlaczego ten temat"
     },
     "warnings": {
       "clash_item": "Podobny temat jest już w kalendarzu: „{title}”. Dwa artykuły o tym samym mogą ze sobą konkurować w Google.",
@@ -802,7 +803,9 @@
       "restore": "Przywrócono.",
       "approve": "Zaakceptowano.",
       "schedule": "Zaplanowano.",
-      "replan": "Przygotowujemy temat ponownie."
+      "replan": "Przygotowujemy temat ponownie.",
+      "sourceAdded": "Dodano źródło.",
+      "sourceRemoved": "Usunięto źródło."
     },
     "errors": {
       "generic": "Coś poszło nie tak. Spróbuj ponownie.",
@@ -819,7 +822,14 @@
       "duplicate_topic": "Ten temat jest już w kalendarzu.",
       "no_days": "Wybierz co najmniej jeden dzień.",
       "bad_time": "Podaj godzinę w formacie GG:MM.",
-      "bad_request": "Tej zmiany nie można wykonać."
+      "bad_request": "Tej zmiany nie można wykonać.",
+      "bad_url": "Wpisz pełny adres strony, np. https://example.pl/artykul.",
+      "text_short": "Wklejony tekst jest za krótki (co najmniej 50 znaków).",
+      "text_long": "Wklejony tekst jest za długi (najwyżej 20 000 znaków). Wklej najważniejszy fragment.",
+      "too_many_sources": "Możesz dodać najwyżej 10 źródeł.",
+      "duplicate": "To źródło jest już na liście.",
+      "no_source": "Tego źródła już nie ma.",
+      "no_sources": "Najpierw dodaj co najmniej jedno źródło."
     }
   },
   "Keywords": {
@@ -989,7 +999,8 @@
       "passedFacts": "Fakty sprawdzone ze źródłami",
       "passedImage": "Zdjęcie z opisem alternatywnym",
       "google": "W Google",
-      "googleNote": "Tak może wyglądać wynik wyszukiwania."
+      "googleNote": "Tak może wyglądać wynik wyszukiwania.",
+      "why": "Dlaczego ten temat"
     },
     "revision": {
       "label": "Co zmienić?",
@@ -1198,5 +1209,104 @@
       "image_failed": "Nie udało się pobrać zdjęć. Spróbuj ponownie za chwilę."
     },
     "altSaved": "Zapisano opis zdjęcia."
+  },
+  "Topic": {
+    "crumb": "Kalendarz",
+    "reserve": "W rezerwie, bez daty",
+    "origin": {
+      "planner": "Zaproponowany przez nas",
+      "customer": "Twój temat"
+    },
+    "cluster": "grupa „{cluster}”",
+    "pillar": "filar",
+    "writeStart": "pisanie rusza {date}",
+    "written": "Artykuł jest już napisany.",
+    "openArticle": "Otwórz artykuł",
+    "lockedNote": "Piszemy już ten artykuł, więc temat jest zamknięty. Zmiany wprowadzisz w artykule.",
+    "metrics": {
+      "label": "Dane tematu",
+      "keyword": "Fraza główna",
+      "volume": "Wyszukiwań / mies.",
+      "group": "Cała grupa fraz",
+      "kd": "Trudność",
+      "intent": "Intencja",
+      "cpc": "CPC",
+      "noData": "brak danych",
+      "perMonth": "{volume} / mies."
+    },
+    "intent": {
+      "informational": "szukają wiedzy",
+      "commercial": "porównują",
+      "transactional": "chcą kupić",
+      "navigational": "szukają miejsca"
+    },
+    "why": {
+      "title": "Dlaczego ten temat",
+      "context": "z danych, bez zgadywania",
+      "none": "Za mało danych, żeby to uzasadnić liczbami. Temat pasuje do Twojej strony według planisty.",
+      "easy": "<b>Łatwo wejść do top 10:</b> trudność {kd} na 100.",
+      "serp_small": "<b>W top 10 są głównie fora i blogi,</b> {portals, plural, =0 {bez dużych portali} one {tylko 1 duży portal} few {tylko # duże portale} other {tylko # dużych portali}}.",
+      "demand": "<b>Stały popyt:</b> {volume} wyszukiwań miesięcznie.",
+      "demand_group": "<b>Stały popyt:</b> {volume} wyszukiwań miesięcznie samej frazy, {group} z frazami pobocznymi, które obejmie artykuł.",
+      "profile": "<b>Pasuje do Twojego profilu:</b> „{topic}” jest w tematach, o których piszemy.",
+      "no_clash": "<b>Nie konkuruje z Twoimi tekstami:</b> żaden opublikowany ani zaplanowany artykuł nie ma tej samej intencji (porównaliśmy wyniki Google).",
+      "links": "<b>Może prowadzić do Twojej strony:</b> {pages}."
+    },
+    "phrases": {
+      "title": "Frazy, które obejmie artykuł",
+      "keyword": "Fraza",
+      "role": "Rola",
+      "volume": "/mies.",
+      "kd": "Trudność",
+      "primary": "główna",
+      "secondary": "poboczna"
+    },
+    "serp": {
+      "title": "Kto jest dziś w top 10 Google",
+      "checked": "sprawdzone {date}",
+      "none": "Sprawdzimy wyniki Google, zanim zaczniemy pisać.",
+      "type": {
+        "forum": "forum",
+        "portal": "portal",
+        "blog": "blog"
+      },
+      "position": "Pozycja",
+      "result": "Wynik"
+    },
+    "paa": {
+      "title": "Ludzie pytają też w Google",
+      "context": "artykuł odpowie w sekcji FAQ",
+      "none": "Google nie pokazuje pytań dla tej frazy."
+    },
+    "notes": {
+      "title": "Twoje uwagi do tego tematu",
+      "context": "opcjonalnie",
+      "lead": "Wskazówki dla autora i własne źródła (do 10). Nie zużywają poprawek.",
+      "empty": "Brak uwag.",
+      "label": "Uwagi dla autora"
+    },
+    "sources": {
+      "title": "Twoje źródła",
+      "empty": "Nie dodano źródeł. Artykuł oprze się na naszym badaniu tematu.",
+      "modeLabel": "Na czym oprzeć artykuł",
+      "mixed": "Moje źródła i Wasze badanie tematu",
+      "only_mine": "Tylko moje źródła",
+      "onlyMineHint": "Artykuł nie powoła się na nic poza Twoimi źródłami.",
+      "add": "Dodaj źródło",
+      "kindUrl": "Link",
+      "kindText": "Wklejony tekst",
+      "url": "Adres strony",
+      "urlHint": "Przeczytamy tę stronę, zanim zaczniemy pisać.",
+      "text": "Tekst",
+      "textHint": "Np. fragment cennika, opis usługi, notatki. Od 50 do 20 000 znaków.",
+      "titleLabel": "Nazwa (opcjonalnie)",
+      "save": "Dodaj",
+      "cancel": "Anuluj",
+      "remove": "Usuń",
+      "removeLabel": "Usuń źródło {name}",
+      "pasted": "Wklejony tekst",
+      "chars": "{count} znaków",
+      "count": "{count} z {max}"
+    }
   }
 }

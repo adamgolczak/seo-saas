@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import {
@@ -109,7 +110,12 @@ async function Calendar({ params }) {
           <p className="text-muted text-xs">{date(it.scheduledPublishAt)}</p>
         ) : null}
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-[0.9375rem] font-semibold">{it.title}</p>
+          <Link
+            href={`/app/sites/${site.id}/calendar/${it.id}`}
+            className="hover:text-accent-hover text-[0.9375rem] font-semibold underline-offset-4 hover:underline"
+          >
+            {it.title}
+          </Link>
           {customer ? <Pill tone="ok">{t("item.badge.customer")}</Pill> : null}
           {it.topicApproval === "pending" ? (
             <Pill tone="warn">{t("item.badge.pending")}</Pill>
