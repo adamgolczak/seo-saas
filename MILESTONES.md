@@ -727,7 +727,22 @@ and Pixabay docs check.
 - [ ] Before building (D56): UX plan for the review queue and article editor
       with the `impeccable` skill;
       a small `DESIGN.md` (colours, type, spacing, components). User reviews
-      before the screens are built
+      before the screens are built. Written 2026-12-06: `docs/ux-plan.md`,
+      `DESIGN.md`, `PRODUCT.md` (sketches in `.impeccable/mocks/pro/`, not in
+      git). Waiting for Adam's review; open: editor library (D67–D70 decided)
+- [ ] Shell and design system (D65, D66): tokens in `globals.css`, Geist,
+      top bar with avatar menu, grouped icon sidebar with ⌘K search and plan
+      usage, shared components; restyle existing screens (`docs/ux-plan.md`
+      sections 2 and 7)
+- [ ] Articles list (tabs, status mapping) and review screen (desktop rail,
+      phone layout with foldable checks, inline approve / revision)
+- [ ] Topic page "Dlaczego ten temat": reasons built from stored data (no
+      AI), top 10 from `serp_snapshots`, PAA, phrases, notes and sources
+- [ ] Ustawienia page (publish days and hour, approval mode, topic approval)
+- [ ] End of M5 (D68): dashboard "Przegląd", Mapa tematów, Dziennik pracy
+      (`site_events` table, D67), keyword scatter (`dataviz` skill), ⌘K search
+- [ ] Store the planner's `money_page_opportunities` (today only in
+      `plan_attempts.output`) for "Frazy dla Twoich stron"
 - [ ] Together with the UX plan (asked 2026-12-06): nobody waits forever,
       no manual refresh needed. Found in M4 code:
       - Calendar: "Uzupełnij kalendarz teraz" only queues a top-up job; the
@@ -766,6 +781,8 @@ and Pixabay docs check.
       own words, calm comparisons, healing / mental-health care. Moved from
       M6 so the lifehouse test articles already follow it
 - [ ] `lintArticle` gate: one retry with failures appended, then `needs_review`
+      → D70 recovery (code fixes, one targeted repair, then topic swap; admin
+      failure statistics per rule)
 - [ ] Fact-check pass (Haiku); red flags block publishing
 - [ ] Pixabay image: download, convert to WebP, descriptive file name and alt text
 - [ ] JSON-LD built from the article's `faq` (Article, FAQPage, Person)
@@ -899,3 +916,9 @@ All decided 2026-12-01.
 | D62 | Church tradition profile | `skills/presets/church-evangelical.md`: evangelical core (prayer to the Father through Jesus in the Spirit, in your own words; vocabulary; Catholic practices skipped; 8 topic pillars with Christian life aimed for on purpose; questions Catholics ask, answered calmly and fairly; charismatic churches aim for the gifts of the Spirit; neutral where churches differ). Kept in git, every change shown to the user first. The app appends it to the system prompt only for its sites (`PROMPT_PRESETS` in `src/lib/brief/presets.js`), after the skill's files; church guidelines and statement of faith outrank it. Now: keyword planner, every `church` site. M5: writer. M6: tradition detection, fact check. Lessons from one church go into the profile only after review, never automatically (decided 2026-12-06) |
 | D63 | Article titles and primaries | Planner prompt: a title promises the answer to the searcher's real problem (concrete angle, outcome, number), primary keyword near the start, under ~60 characters; no formula titles ("Czym jest X?" alone, "prosty przewodnik", "prostymi słowami"); vary title shapes. A more specific question with its own problem becomes its own primary instead of a secondary of the broad term. Prompted by "Czym jest łaska Boża? … prostymi słowami" and the buried "jak się modlić, by Bóg wysłuchał" (decided 2026-12-06) |
 | D64 | No cannibalisation: same-intent check | Prompt: one search intent, one article; the planner now sees each queued article's `title` and `secondary_keywords`. App, after `checkPlan`: organic top 10 of every new primary is compared with the top 10 of every live article (scheduled, reserve, written); 4 or more shared URLs = same intent → planner topic dropped (noted on the run); the site's own page in the top 10 = covered → dropped. Own titles are never dropped, they get a `same_intent` / `serp_covered` warning (D17). A run that places nothing is `no_fit` (next seed at once, not counted against the plan-run caps). SERPs stored in `serp_snapshots`, bought once per query and market (about $0.002 each; the writer reuses them in M5). DataForSEO SERP calls now send `resolve_goto_urls: true` (no extra cost, up to +40 s; tested 2026-12-06: 8 of 8 organic URLs resolved). Threshold 4/10 is a heuristic, tune it in `src/lib/planning/intent.js` (decided 2026-12-06) |
+| D65 | Panel look | A professional SEO tool at Ahrefs' level of polish (Surfer SEO for the editor), in a look of our own: dark navy top bar, white grouped sidebar with icons, light work area, one petrol-teal accent `#0B7A84`, Geist, tabular numbers. SEO data visible to customers with plain Polish labels; reasoning behind topics shown from stored data. Light theme only in v1. Replaces the first idea of hiding SEO data (decided 2026-12-06; `DESIGN.md`, `docs/ux-plan.md`) |
+| D66 | Profile in the top bar | Initials avatar with a dropdown (account, billing and plan, help, admin panel for admins, log out). No Gravatar: it would send the e-mail hash to an outside service (GDPR). Billing leaves the sidebar; "Ustawienia" moves under "Twoja strona" (decided 2026-12-06) |
+| D67 | Source of "Dziennik pracy" | New `site_events` table: each job writes one row (event code + params jsonb, shown via i18n) when it happens, so the reason is kept as it was at that moment. One migration in M5 (decided 2026-12-06) |
+| D68 | When the dashboard work is built | End of M5, after the pipeline, review and editor: dashboard, Mapa tematów, Dziennik pracy, keyword chart, ⌘K search (decided 2026-12-06) |
+| D69 | Withdrawing an approval | "Cofnij" for 10 s after approving, then "Wycofaj akceptację" on the article until publishing starts (decided 2026-12-06) |
+| D70 | AI article still failing `lintArticle` after the retry (`needs_review`) | Fully automatic, no human fixing: (1) app code fixes mechanical failures (em dashes, stray H1, links not in sources or with generic anchors) and re-runs the gate; (2) one targeted Sonnet repair with only the remaining failures, minimal changes (~$0.05–0.06, re-check price before building); (3) still failing → the topic swaps out like D30 (next approved topic takes the date, the failed one goes to reserve with a note). The customer never sees failing text; `/admin` shows only failure statistics per rule, used to improve the writer prompt. `lint-article.mjs` stays unchanged and still decides (decided 2026-12-06) |
