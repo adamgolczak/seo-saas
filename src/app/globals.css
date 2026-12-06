@@ -32,6 +32,11 @@
   --color-status-review: #d08a11;
   --color-status-scheduled: #0b7a84;
   --color-status-reserve: #c9d3db;
+  /* In progress (approved, being written, planned): light teal, not the
+     accent, so it stays apart from "published" green (dataviz validator). */
+  --color-status-upcoming: #5aaeb6;
+  /* Recessive marks in charts (phrases that are not ours). */
+  --color-chart-muted: #a3adbb;
   --color-connected: #3ccb7f;
 
   --font-sans: var(--font-geist), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

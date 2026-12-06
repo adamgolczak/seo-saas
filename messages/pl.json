@@ -840,7 +840,8 @@
       "intent": "Intencja",
       "role": "Rola",
       "priority": "Priorytet",
-      "cluster": "Grupa"
+      "cluster": "Grupa",
+      "cpc": "CPC (USD)"
     },
     "intent": {
       "informational": "informacyjna",
@@ -860,6 +861,21 @@
       "low": "niska",
       "mid": "średnia",
       "high": "wysoka"
+    },
+    "chartTitle": "Szanse w słowach kluczowych",
+    "plannedTag": "w planie",
+    "noMatch": "Żadna fraza nie pasuje do filtrów.",
+    "sortBy": "Sortuj według: {column}",
+    "filters": {
+      "label": "Filtry",
+      "role": "Rola",
+      "intent": "Intencja",
+      "plan": "Plan",
+      "all": "wszystkie",
+      "planYes": "w planie",
+      "planNo": "poza planem",
+      "apply": "Pokaż",
+      "reset": "Wyczyść filtry"
     }
   },
   "Progress": {
@@ -1226,7 +1242,7 @@
       "group": "Cała grupa fraz",
       "kd": "Trudność",
       "intent": "Intencja",
-      "cpc": "CPC",
+      "cpc": "CPC (USD)",
       "noData": "brak danych",
       "perMonth": "{volume} / mies."
     },
@@ -1450,5 +1466,96 @@
       "lead": "Frazy zakupowe, na które może się pozycjonować strona Twojej oferty, a nie artykuł.",
       "page": "Twoja strona"
     }
+  },
+  "Overview": {
+    "strip": {
+      "label": "Stan strony",
+      "waiting": "Czeka na Ciebie",
+      "waitingCount": "{count, plural, one {# artykuł do akceptacji} few {# artykuły do akceptacji} many {# artykułów do akceptacji} other {# artykułu do akceptacji}}",
+      "nothingWaiting": "Nic nie czeka",
+      "next": "Następna publikacja",
+      "noNext": "Brak zaplanowanych",
+      "published": "{count} z {allowed} opublikowanych",
+      "publishedOnly": "{count, plural, one {# opublikowany} few {# opublikowane} many {# opublikowanych} other {# opublikowanego}}",
+      "covered": "Tematy pokrywają",
+      "coveredValue": "{volume} wyszukiwań / mies.",
+      "coveredHelp": "Co to znaczy?",
+      "coveredHint": "Suma miesięcznych wyszukiwań w Google fraz głównych i pobocznych z tematów zaplanowanych, napisanych i opublikowanych. To popyt, nie ruch na Twojej stronie.",
+      "revisions": "Poprawki AI w tym miesiącu",
+      "revisionsValue": "{used} z {allowed}"
+    },
+    "map": {
+      "title": "Mapa tematów",
+      "context": "{count, plural, one {# grupa} few {# grupy} many {# grup} other {# grupy}}",
+      "all": "Cała mapa",
+      "empty": "Grupy tematów pojawią się po pierwszym planowaniu.",
+      "pillar": "filar: „{keyword}” · {volume}/mies.",
+      "group": "{volume} wyszukiwań/mies. w grupie · {published} z {count} opublikowanych",
+      "planning": "Planujemy tematy dla tej grupy.",
+      "more": "{count, plural, one {Jeszcze # grupa} few {Jeszcze # grupy} many {Jeszcze # grup} other {Jeszcze # grupy}}",
+      "legend": {
+        "published": "opublikowany",
+        "review": "czeka na Ciebie",
+        "upcoming": "w przygotowaniu lub zaplanowany",
+        "reserve": "w rezerwie"
+      }
+    },
+    "chart": {
+      "title": "Szanse w słowach kluczowych",
+      "context": "{count, plural, one {# fraza} few {# frazy} many {# fraz} other {# frazy}} na wykresie",
+      "table": "Wszystkie frazy w tabeli"
+    },
+    "activity": {
+      "context": "co zrobiliśmy i dlaczego",
+      "all": "Cały dziennik"
+    },
+    "money": {
+      "context": "lepsze dla Twojej strony niż dla artykułu",
+      "volume": "/mies.",
+      "more": "{count, plural, one {Jeszcze # fraza} few {Jeszcze # frazy} many {Jeszcze # fraz} other {Jeszcze # frazy}} w mapie tematów"
+    },
+    "soon": {
+      "title": "Pozycje w Google i ruch",
+      "text": "Wkrótce: pozycje Twoich artykułów i dane z Google Search Console. Nowe artykuły zwykle potrzebują kilku tygodni, zanim pojawią się w wynikach."
+    },
+    "setup": {
+      "title": "Pierwsze kroki",
+      "progress": "{done} z {count} gotowe",
+      "lead": "Trzy kroki i zaczynamy pisać. Resztę robimy sami.",
+      "done": "gotowe",
+      "connect": {
+        "title": "Podłącz stronę WordPress",
+        "lead": "Wtyczka Artykuły SEO publikuje artykuły i pozwala nam poznać Twoją stronę.",
+        "action": "Jak podłączyć stronę"
+      },
+      "profile": {
+        "title": "Zatwierdź profil firmy",
+        "lead": "Na podstawie Twojej strony opisujemy, czym się zajmujesz i dla kogo. Ty sprawdzasz i zatwierdzasz."
+      },
+      "plan": {
+        "title": "Pierwszy plan tematów",
+        "lead": "Sprawdzamy frazy w Google i układamy kalendarz artykułów.",
+        "waiting": "Zaczniemy zaraz po zatwierdzeniu profilu."
+      }
+    }
+  },
+  "KeywordChart": {
+    "empty": "Brak fraz z danymi o wyszukiwaniach i trudności.",
+    "volume": "{volume} wyszukiwań / mies.",
+    "kd": "trudność {kd} ({band})",
+    "legend": {
+      "ours": "Nasze tematy",
+      "other": "Pozostałe frazy",
+      "corner": "Łatwe i popularne"
+    },
+    "xTitle": "Trudność wejścia do top 10 →",
+    "yTitle": "Wyszukiwania / mies.",
+    "corner": "łatwe i popularne",
+    "oursTip": "Piszemy o tym",
+    "hint": "Strzałki w lewo i w prawo pokazują kolejne frazy, od najłatwiejszej. Esc zamyka opis.",
+    "summary": "Wykres fraz według trudności i liczby wyszukiwań: {count, plural, one {# fraza} few {# frazy} many {# fraz} other {# frazy}}, w tym {ours} w naszych tematach.",
+    "note": "Każda kropka to fraza. Na turkusowe już piszemy. Najlepsze szanse są w zacienionym rogu: łatwe frazy (trudność poniżej 30), których szuka się częściej niż połowy pozostałych (od {volume} / mies.).",
+    "noteShort": "Każda kropka to fraza. Na turkusowe już piszemy.",
+    "missing": "Poza wykresem (brak danych): {count, plural, one {# fraza} few {# frazy} many {# fraz} other {# frazy}}."
   }
 }

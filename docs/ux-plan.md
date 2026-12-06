@@ -5,9 +5,8 @@ Agreed direction (2026-12-06): a professional SEO tool in plain Polish
 (sample data, not committed): `.impeccable/mocks/pro/` (dashboard, article
 list, review on desktop and phone, topic page).
 
-Status: approved by Adam 2026-12-06. Built: section 2 (shell) without ⌘K
-search; section 4 (waiting pattern) for the brief and planning. Next:
-section 7 step 3 (pipeline).
+Status: approved by Adam 2026-12-06. Built: sections 2, 3 and 4 except
+⌘K search (section 7 steps 1–6c). Next: step 6d (⌘K search).
 
 ## 1. Principles for every screen
 

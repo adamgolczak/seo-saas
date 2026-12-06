@@ -29,6 +29,7 @@ import {
 import { LIMITS, resetPlanLimits } from "@/lib/limits.js";
 import { addCustomerTitle } from "@/lib/planning/calendar.js";
 import { getTopicMap } from "@/lib/planning/topic-map.js";
+import { getOverview } from "@/lib/overview.js";
 import { closeDb, getDb, resetDb } from "../helpers/db.js";
 import {
   KEYWORDS,
@@ -806,5 +807,14 @@ describe("Mapa tematów and money-page phrases (step 6b)", () => {
       ["przegląd pieca gazowego", true, true, false],
       ["jak często serwis pieca", false, false, true],
     ]);
+
+    // Przegląd (step 6c): the planned topic covers its phrase; nothing waits yet.
+    const o = await getOverview(site.id);
+    expect(o.waiting).toBe(0);
+    expect(o.publishedThisMonth).toBe(0);
+    expect(o.coveredVolume).toBeGreaterThanOrEqual(590);
+    expect(o.next?.itemId).toBe(c.topics[0].id);
+    expect(o.chart.find((k) => k.keyword === "przegląd pieca gazowego")?.ours).toBe(true);
+    expect(o.chart.find((k) => k.keyword === "jak często serwis pieca")?.ours).toBe(false);
   });
 });

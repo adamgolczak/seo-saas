@@ -796,7 +796,7 @@ and Pixabay docs check.
       (`site_events` table, D67), keyword scatter (`dataviz` skill), ⌘K search
   - [x] 6a Dziennik pracy: `site_events` table, events from the jobs, page
   - [x] 6b Mapa tematów + stored money-page phrases
-  - [ ] 6c Przegląd dashboard + keyword scatter (also on Słowa kluczowe)
+  - [x] 6c Przegląd dashboard + keyword scatter (also on Słowa kluczowe)
   - [ ] 6d ⌘K search
   - [ ] Later with publishing: events `article_published` (with the
         indexing check) and connection problems (new codes need a migration:
@@ -1301,6 +1301,49 @@ Agent's notes on step 6b, Mapa tematów (2026-12-06):
   "Frazy dla Twoich stron". Texts in `TopicMap`.
 - Not opened in a browser (needs your login).
 - Next, step 6c: Przegląd dashboard + keyword scatter (`dataviz` skill).
+
+Agent's notes on step 6c, Przegląd and keyword chart (2026-12-06):
+- `/app/sites/[id]` is the dashboard (ux-plan §3.1): status strip (waiting
+  for you → Artykuły "Do akceptacji", next publication → its topic page,
+  published this month of the plan, "Tematy pokrywają X wyszukiwań / mies."
+  with a tooltip saying it is demand, not traffic, AI revisions this month
+  from the shell data), short Mapa tematów (up to 6 clusters, one segment
+  and one chip per topic coloured by stage, legend, "Planujemy" for empty
+  clusters, the planning progress row while it runs), the scatter, last 5
+  Dziennik pracy entries, top 5 "Frazy dla Twoich stron" and the "Wkrótce"
+  box for rankings. Texts in `Overview` and `KeywordChart`.
+- Until the site is set up (no approved profile, or no keywords and no
+  topics yet) a three-step checklist replaces the panels: connect, profile
+  (start button, progress, draft notice), first plan (progress while
+  planning runs). The old site page's profile and calendar boxes live on
+  in it.
+- Numbers in `src/lib/overview.js` (stored data only). Covered volume =
+  bank volumes of the primary + writer's secondary phrases of live topics
+  (scheduled or handed off; failed, duplicate and withdrawn articles left
+  out), each phrase once, skipped phrases not counted.
+- Scatter (`dataviz`, emphasis form): difficulty 0–100 on x (gridlines at
+  the band edges 30 and 60), volume on a log y snapped to powers of ten;
+  our phrases teal and larger, the rest grey; the "łatwe i popularne"
+  corner = difficulty under 30 and at least the median volume of the
+  plotted phrases (said in the note under the chart); at most 4 labels
+  (our biggest), placed without overlapping dots or each other, else left
+  to the tooltip. Hover = nearest point within 24 px; keyboard: focus the
+  chart, arrows walk the phrases left to right, Esc closes. Pure helpers in
+  `src/lib/keyword-chart.js`, drawing in `keyword-scatter.js` (client).
+  Rendered and checked in a browser with sample data (labels, tooltip,
+  keyboard), not inside the app (needs your login).
+- Colours validated with the skill's script: the accent teal is too close
+  to the published green for segments, so "in progress / scheduled" is now
+  light teal `#5AAEB6` (DESIGN.md updated, tokens `status-upcoming`,
+  `chart-muted`).
+- Słowa kluczowe: one filter row (rola, intencja, w planie / poza planem;
+  `next/form`, applies on change) above the chart and table, both scoped
+  by it; sortable Wyszukiwania, Trudność and CPC (links, `aria-sort`);
+  a "w planie" tag; skipped phrases filter as role "pominięta". The
+  Priorytet column is gone (the default order is still by priority).
+- CPC is in USD (DataForSEO docs: `cpc` is USD), shown as "CPC (USD)".
+  Fixed the topic page too, which formatted it as zł.
+- Next, step 6d: ⌘K search.
 
 **You test:** generate articles for a test site, read them for Polish
 quality, request a revision, let one auto-publish, check the post, image and

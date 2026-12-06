@@ -302,6 +302,7 @@ export async function listKeywordBank(siteId, db = getDb()) {
     .select({
       id: keywords.id,
       keyword: keywords.keyword,
+      queryKey: keywords.queryKey,
       variants: keywords.variants,
       searchVolume: keywords.searchVolume,
       aiSearchVolume: keywords.aiSearchVolume,

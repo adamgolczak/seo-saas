@@ -28,6 +28,8 @@ colors:
   status-review: "#D08A11"
   status-scheduled: "#0B7A84"
   status-reserve: "#C9D3DB"
+  status-upcoming: "#5AAEB6"
+  chart-muted: "#A3ADBB"
 typography:
   page-title:
     fontFamily: "Geist, system-ui, sans-serif"
@@ -160,8 +162,16 @@ Mode: Operate. Familiar patterns, standard controls, brand only in details.
   `#FCEBE9`, neutral `#5B6474` / `#EDEFF2`. Always text on soft background
   (all at least 4.6:1).
 - Article status colours (dots, segment bars): published `#1B7A47`, to
-  review `#D08A11`, scheduled `#0B7A84`, reserve `#C9D3DB`. Always next to a
-  text label or legend, never colour alone.
+  review `#D08A11`, in progress or scheduled `#5AAEB6` (light teal), reserve
+  `#C9D3DB`. Always next to a text label or legend, never colour alone.
+  The accent teal `#0B7A84` was dropped for segments in step 6c: the
+  `dataviz` validator measured it too close to the published green
+  (normal-vision ΔE 9.4, floor 15); the light teal passes (17.5).
+- Charts (`dataviz` skill, emphasis form): our data in the accent
+  `#0B7A84`, everything else in `#A3ADBB` (2.3:1 on white, so the chart
+  always has a table view), highlight areas in accent-soft `#E2F2F3`.
+  Solid 1px gridlines in `line`, axis text in `muted`, never series colour
+  on text.
 - Keyword difficulty badge (white text, all at least 5:1): low 0–29
   `#1D7F45`, medium 30–59 `#A15F00`, high 60+ `#B8321F`. Always paired with
   the word ("niska", "średnia", "wysoka") the first time it appears on a

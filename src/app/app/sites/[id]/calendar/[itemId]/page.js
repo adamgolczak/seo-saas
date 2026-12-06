@@ -179,7 +179,7 @@ async function Topic({ params }) {
           </Metric>
           <Metric label={t("metrics.cpc")}>
             {metrics.cpc != null
-              ? format.number(metrics.cpc, { style: "currency", currency: "PLN" })
+              ? format.number(metrics.cpc, { style: "currency", currency: "USD" })
               : noData}
           </Metric>
         </dl>
