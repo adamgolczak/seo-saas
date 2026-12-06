@@ -32,6 +32,23 @@ describe("fixMechanical", () => {
     expect(a.title).toContain("—");
   });
 
+  it("also fixes alt text, category and tags, and unlinks bad links in FAQ answers (M5 review #11)", () => {
+    const a = goodArticle();
+    a.image = { ...(a.image ?? {}), alt_text: "Kocioł — zdjęcie" };
+    a.category = "Porady — piece";
+    a.tags = ["serwis — piec"];
+    a.faq[0].answer = `${a.faq[0].answer} [Tu](https://obca.pl/x)`;
+    const { article, fixes } = fixMechanical(a, lintCtx());
+    expect(article.image.alt_text).toBe("Kocioł – zdjęcie");
+    expect(article.category).toBe("Porady – piece");
+    expect(article.tags).toEqual(["serwis – piec"]);
+    expect(article.faq[0].answer).toMatch(/ Tu$/);
+    expect(fixes).toContainEqual({ fix: "em_dash", count: 3 });
+    expect(fixes).toContainEqual(
+      expect.objectContaining({ fix: "unlinked", url: "https://obca.pl/x", in: "faq" }),
+    );
+  });
+
   it("drops an H1 that repeats the title and turns another into an H2", () => {
     const a = goodArticle();
     a.body_markdown = `# ${a.title}\n\n${a.body_markdown}\n\n# Coś jeszcze`;

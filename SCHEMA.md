@@ -482,6 +482,10 @@ suggested from it.
   review time, never lowered). At publish time the worker also checks the
   site's **current** effective manual flag, so a preset switched on later
   still stops auto-publishing (R8).
+- `approved_by NULL`: `customer` | `system` (the end of the approval window,
+  the [TK] repair). A site that turns manual sends `system` approvals back
+  to review, and publishing refuses them on a manual site (M5 review #6,
+  migration `0023_approval_and_late`).
 - `approval_due_at NULL`: auto-publish time. Cleared when a revision starts
   (status `revising`) and set again when it finishes. The auto-publish
   `UPDATE` also requires no `queued`/`running` revision request and
@@ -495,9 +499,15 @@ suggested from it.
   `index_check_due_at NULL` (next check; set 10 min after a publish or
   update ack), `index_check_attempts smallint` (failed checks in a row),
   `index_reported_ok boolean NULL` (last result told to the customer)
+- Failure and automatic recovery (D92, migration `0022_article_recovery`):
+  `failure_kind NULL` (`outage` | `permanent` | `stuck` | `content`),
+  `failed_at NULL`, `recovery_attempts smallint` (automatic retries made),
+  `recovery_due_at NULL` (when recovery looks again: 1 h, 6 h, 24 h, then
+  the topic swaps out; null = nothing more happens)
 - Partial unique `(site_id, wp_post_id) WHERE wp_post_id IS NOT NULL` **[C12]**
 - Indexes `(status, approval_due_at)`, `(status, publish_at)`, partial
-  `(index_check_due_at) WHERE index_check_due_at IS NOT NULL`
+  `(index_check_due_at) WHERE index_check_due_at IS NOT NULL`, partial
+  `(recovery_due_at) WHERE recovery_due_at IS NOT NULL`
 
 ### `article_runs` (R3)
 The exact input and output of every AI call in the pipeline.
@@ -573,7 +583,8 @@ The exact input and output of every AI call in the pipeline.
 - `revision_requests`: `id`, `article_id`, `site_id` (composite FK),
   `requested_by`, `request_text`, `base_version_id` (R10), `status`
   (`queued` | `running` | `done` | `failed` | `cancelled`), `period_month
-  date` (site time zone), `result_version_id NULL`, `created_at`,
+  date` (site time zone), `result_version_id NULL`, `swept_at NULL` (the
+  stuck sweep queued it once more, M5 review #3), `created_at`,
   `finished_at`. Partial unique `(article_id) WHERE status IN
   ('queued','running')`.
 - `revision_quota`: `site_id`, `period_month`, `used`, `allowed`, `PRIMARY

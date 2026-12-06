@@ -1603,8 +1603,12 @@ articles are only tested after step 3.
        are in "Step 2: you test" under C. Articles are only written after
        step 3 (`ARTICLE_PIPELINE` stays 0); the topic suggestions work now
 3. [ ] M5 review fixes. The 4 questions at the end of `M5_REVIEW.md` are
-       answered (D92 to D95, 2026-12-06). Fix order is given there; #1 (restoring a blocked
-       version publishes it) is critical. Effort xhigh
+       answered (D92 to D95, 2026-12-06). Built 2026-12-06: #1 to #10 and
+       #12 to #14 (D96 to D101, status per finding in `M5_REVIEW.md`,
+       migrations 0022 and 0023, 561 tests pass). Open: #11, the
+       `lint-article.mjs` diff waits for your OK (D95; the draft is
+       tested, the app-side part in `fixes.js` is done). Your checks are
+       in "Step 3: you test" below. Effort xhigh
 4. [ ] Your M5 tests: review the two new prompts (D7), set
        `ARTICLE_PIPELINE=1`, write articles on the non-church test site,
        read them for Polish quality, run the open test steps above, and
@@ -1623,6 +1627,27 @@ articles are only tested after step 3.
        (real people's data goes to Anthropic and DataForSEO), list of
        sub-processors. The lawyer review stays before paid launch
 9. [ ] Postponed tests: M2 A–D, M3 5b (authors), M4 steps, shell steps
+
+**Step 3: you test** (most of it only shows with `ARTICLE_PIPELINE=1`, so
+together with step 4; restart `npm run dev` and the worker first, they
+apply migrations 0022 and 0023):
+
+- [ ] Editor → Wersje: an AI version that failed the checks isn't listed,
+      and opening its old link shows the current version (#1)
+- [ ] With `ARTICLE_PIPELINE=1`: the 2 topics in the dev database whose
+      write start passed long ago are moved to the next free dates, not
+      written at once; Dziennik pracy says "Przesunęliśmy … na nowy termin"
+      (#5, D94)
+- [ ] Stop the worker while an article is being written (Artykuły shows
+      "Piszemy"), start it again: within about 25 minutes the article is
+      picked up again by itself (#3, D96)
+- [ ] Optional, to see recovery: set a wrong `ANTHROPIC_API_KEY`, let one
+      article fail (Artykuły: "Opóźniony, ponawiamy", Dziennik pracy:
+      "Przygotowanie … się opóźnia"), put the right key back: about an hour
+      later it continues by itself (#2, D92)
+- [ ] Ask for a revision, edit the text yourself while it runs, then
+      approve your text: it goes to Zaplanowane and the "wersja AI" banner
+      is gone (#4, D93)
 
 ### A. Keyword data and topic map
 
@@ -1968,3 +1993,9 @@ All decided 2026-12-01.
 | D93 | Approve while an AI version waits (M5 review #4) | Approving means "this text": it discards the waiting AI version (logged). On auto-publish sites the end of the window discards it too and publishes the customer's text (R10) (decided 2026-12-06) |
 | D94 | Late topics at handoff (M5 review #5) | Topics whose write start already passed are moved to the next free dates (planning's `reslot`) before writing. Every first draft gets at least 24 h of review (`resumeDue`, as revisions) (decided 2026-12-06) |
 | D95 | Lint coverage (M5 review #11) | Extend `lint-article.mjs` to FAQ answers (also: must match the body), image alt text, new category and tag names and the meta title (banned phrases, competitors, links). The lint diff is shown to Adam before it's applied (decided 2026-12-06) |
+| D96 | Stuck articles (M5 review #3) | An article in `researching`, `writing` or `revising` with no activity for 15 min and no live job on any article queue: research and writing fail as `stuck` and automatic recovery retries at once (counts as one of the D92 retries, no Dziennik entry for that first retry); a revision is queued once more (`revision_requests.swept_at`), stuck again it fails (unit back, text unchanged). A write waiting in a batch is left alone. Agent's call, 2026-12-06 |
+| D97 | Who approved (M5 review #6) | `articles.approved_by` (`customer` / `system`). The [TK] repair on a site that is manual by now goes to review without a window instead of approving. Switching to "always wait" sends `system` approvals (window end, [TK] repair, a failed push waiting for its retry) back to review; publishing refuses them on manual sites. Agent's call, 2026-12-06 |
+| D98 | When a topic is late (D94 detail) | Write start more than 12 h ago (writing gets about a day before the window; 12 h late still leaves every window its 24 h minimum). It takes the next free date; the rest of the calendar doesn't move. Dziennik entry `topic_moved_late`. Agent's call, 2026-12-06 |
+| D99 | Plugin commands per article (M5 review #7, #8, #10) | One post command per article at a time: a newer one waits while an older one is leased (it may have run with its ack lost; the plugin acks it with `repeated()`), so the newer one expects the real state. A leased command is superseded only when a newer one was acked, or by a WordPress edit import (pending and leased). Late acks: a failure ack of a settled command is only recorded; a success ack of a superseded command updates posts, media and terms but not the article; an ack never moves the article's WordPress baseline back in time. No plugin change. Agent's call, 2026-12-06 |
+| D100 | WordPress didn't publish our post (M5 review #13) | The ack reports draft, pending or future: the article becomes `unpublished`, Dziennik pracy says so ("WordPress nie opublikował …"), `publish_failed` incident for the admin. Publishing it in WordPress brings it back through the import (D23). No automatic retry (it would end the same way). Agent's call, 2026-12-06 |
+| D101 | Sweeps and batch submit (M5 review #12, #14) | Publish sweep, batch poll, handoff, recovery and each maintenance step catch and log errors per item, so one bad row can't stop the others (an admin incident after repeated failures comes with the M7 failed-jobs view). Batch submit: the batch row, its `api_calls` and the run's link are stored in one transaction; an earlier submit whose batch was never recorded is marked `unknown` at once. Not built: finding such an orphan batch through Anthropic's batch list (the window is the moment between the API reply and that transaction). Agent's call, 2026-12-06 |

@@ -3,7 +3,9 @@
 //   - em dashes → the Polish spaced half dash ( – )
 //   - an H1 in the body: dropped when it repeats the title, otherwise an H2
 //   - links to URLs the writer wasn't given, and generic anchors ("tutaj",
-//     "kliknij", ...): the link is removed, the words stay
+//     "kliknij", ...): the link is removed, the words stay (body and FAQ
+//     answers)
+//   - em dashes also in the image's alt text and category and tag names
 // A claim left without its link is caught by the fact check (`no_source`).
 // Runs on every writer reply, before the first lint, so an article whose only
 // problem is an em dash never costs a retry (agent's call, 2026-12-06).
@@ -83,6 +85,19 @@ export function fixMechanical(reply, ctx = {}) {
       return { ...q, question: dashes(q?.question), answer: dashes(q?.answer) };
     });
   }
+  // The image's alt text and category and tag names reach the site too.
+  if (article.image && typeof article.image === "object") {
+    dashCount += count(article.image.alt_text);
+    article.image = { ...article.image, alt_text: dashes(article.image.alt_text) };
+  }
+  dashCount += count(article.category);
+  article.category = dashes(article.category);
+  if (Array.isArray(article.tags)) {
+    article.tags = article.tags.map((t) => {
+      dashCount += count(t);
+      return dashes(t);
+    });
+  }
   if (dashCount) fixes.push({ fix: "em_dash", count: dashCount });
 
   let body = String(article.body_markdown ?? "");
@@ -96,19 +111,26 @@ export function fixMechanical(reply, ctx = {}) {
   });
   body = body.replace(/^\n+/, "");
 
-  // Links outside the allowed set, and generic anchors.
+  // Links outside the allowed set, and generic anchors (body and FAQ answers).
   const allowed = allowedUrls(ctx);
-  body = body.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (whole, anchor, url) => {
-    if (allowed.size && !allowed.has(bare(url))) {
-      fixes.push({ fix: "unlinked", reason: "not_allowed", url, anchor });
-      return anchor;
-    }
-    if (GENERIC_ANCHORS.has(fold(anchor).trim())) {
-      fixes.push({ fix: "unlinked", reason: "generic_anchor", url, anchor });
-      return anchor;
-    }
-    return whole;
-  });
+  const unlink = (text, where) =>
+    text.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (whole, anchor, url) => {
+      if (allowed.size && !allowed.has(bare(url))) {
+        fixes.push({ fix: "unlinked", reason: "not_allowed", url, anchor, ...where });
+        return anchor;
+      }
+      if (GENERIC_ANCHORS.has(fold(anchor).trim())) {
+        fixes.push({ fix: "unlinked", reason: "generic_anchor", url, anchor, ...where });
+        return anchor;
+      }
+      return whole;
+    });
+  body = unlink(body, {});
+  if (Array.isArray(article.faq)) {
+    article.faq = article.faq.map((q) =>
+      typeof q?.answer === "string" ? { ...q, answer: unlink(q.answer, { in: "faq" }) } : q,
+    );
+  }
 
   article.body_markdown = body;
   if (Array.isArray(article.internal_links)) {
