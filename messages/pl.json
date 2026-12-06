@@ -950,7 +950,12 @@
       "check": "Sprawdzamy",
       "ready": "Gotowe"
     },
-    "readyBy": "do akceptacji najpóźniej {date}"
+    "readyBy": "do akceptacji najpóźniej {date}",
+    "indexing": {
+      "ok": "Gotowy dla Google",
+      "pending": "Sprawdzamy, czy Google go znajdzie",
+      "problem": "Google może go nie znaleźć"
+    }
   },
   "Review": {
     "back": "Artykuły",
@@ -1058,7 +1063,28 @@
       "retrying": "Strona nie przyjęła jeszcze Twoich zmian. Ponowimy próbę sami, nic nie musisz robić.",
       "blocked": "Tej wersji nie wyślemy na stronę, dopóki nie poprawisz błędów zaznaczonych w edytorze. Na stronie jest poprzednia wersja."
     },
-    "wpImage": "Zdjęcie główne wybrano w WordPressie. Zobaczysz je na stronie."
+    "wpImage": "Zdjęcie główne wybrano w WordPressie. Zobaczysz je na stronie.",
+    "indexing": {
+      "ok": "Gotowy do indeksowania: strona działa, nie blokuje wyszukiwarek i jest w mapie witryny.",
+      "okNote": "Sprawdzono {date}. Google zwykle dodaje nowe strony w ciągu kilku dni do kilku tygodni.",
+      "pending": "Za kilka minut sprawdzimy, czy Google może znaleźć ten artykuł.",
+      "none": "Nie sprawdzaliśmy jeszcze, czy Google może znaleźć ten artykuł.",
+      "problemTitle": "Google może nie znaleźć tego artykułu:",
+      "problemNote": "Sprawdzono {date}. Sprawdzimy jeszcze kilka razy sami. Gdy coś poprawisz, kliknij „Sprawdź ponownie”.",
+      "recheck": "Sprawdź ponownie",
+      "check": "Sprawdź teraz",
+      "queued": "Sprawdzamy. Wynik pojawi się tu w ciągu kilku minut.",
+      "tooSoon": "Sprawdziliśmy przed chwilą. Spróbuj za dwie minuty.",
+      "problems": {
+        "unreachable": "Strona artykułu się nie otwiera: serwer nie odpowiada.",
+        "http": "Strona artykułu zwraca błąd {status}.",
+        "redirect": "Adres artykułu przekierowuje na inną stronę ({url}).",
+        "noindex": "Strona ma ustawienie „noindex”, więc Google jej nie pokaże. Sprawdź w WordPressie Ustawienia → Czytanie (opcja „Proś wyszukiwarki o nieindeksowanie witryny” ma być wyłączona) i ustawienia wpisów we wtyczce SEO.",
+        "canonical": "Adres kanoniczny wskazuje inną stronę ({url}), więc Google może pokazać tamtą zamiast artykułu.",
+        "not_in_sitemap": "Artykułu nie ma w mapie witryny ({url}), więc Google trafi na niego później.",
+        "no_sitemap": "Nie znaleźliśmy mapy witryny, z której Google dowiaduje się o nowych artykułach. Włącz ją we wtyczce SEO (np. Yoast SEO, Rank Math) albo wyłącz w Ustawienia → Czytanie opcję „Proś wyszukiwarki o nieindeksowanie witryny”."
+      }
+    }
   },
   "Editor": {
     "back": "Wróć do podglądu",
@@ -1477,7 +1503,15 @@
         "wpEdited": "Ktoś zmienił ten artykuł w WordPressie. To teraz najnowsza wersja w aplikacji, niczego nie nadpisaliśmy.",
         "wpEditedUnsent": "Twoich zmian z aplikacji, których nie zdążyliśmy wysłać, nie nałożyliśmy na tę edycję. Są w historii wersji.",
         "wpOff": "Artykuł nie jest już publiczny. Sami go nie przywrócimy.",
-        "wpLive": "Opublikowano go ponownie w WordPressie."
+        "wpLive": "Opublikowano go ponownie w WordPressie.",
+        "index_unreachable": "Strona artykułu się nie otwiera.",
+        "index_http": "Strona artykułu zwraca błąd {status}.",
+        "index_redirect": "Adres artykułu przekierowuje na inną stronę.",
+        "index_noindex": "Strona ma ustawienie „noindex”, więc Google jej nie pokaże.",
+        "index_canonical": "Adres kanoniczny wskazuje inną stronę.",
+        "index_not_in_sitemap": "Artykułu nie ma w mapie witryny.",
+        "index_no_sitemap": "Strona nie ma mapy witryny.",
+        "indexWhatToDo": "Co poprawić, piszemy na stronie artykułu. Sprawdzimy jeszcze kilka razy sami."
       },
       "article_updated": {
         "title": "Zaktualizowaliśmy „{title}” na Twojej stronie",
@@ -1489,6 +1523,13 @@
       "article_wp_status": {
         "titleOff": "„{title}” zdjęto ze strony w WordPressie",
         "titleLive": "„{title}” znów jest na Twojej stronie"
+      },
+      "article_index_ok": {
+        "title": "„{title}” jest gotowy do indeksowania w Google",
+        "detail": "Strona działa, nie blokuje wyszukiwarek i jest w mapie witryny. Google zwykle dodaje nowe strony w ciągu kilku dni do kilku tygodni."
+      },
+      "article_index_problem": {
+        "title": "Google może nie znaleźć „{title}”"
       }
     }
   },

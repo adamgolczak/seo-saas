@@ -86,7 +86,17 @@ async function Articles({ params, searchParams }) {
       unpublished: ["neutral", "unpublished"],
     };
     const [tone, key] = map[r.status] ?? ["neutral", "failed"];
-    return <Pill tone={tone}>{t(`state.${key}`)}</Pill>;
+    const pill = <Pill tone={tone}>{t(`state.${key}`)}</Pill>;
+    // Indexing check (D10) under a live article.
+    const idx = r.indexing && r.indexing !== "none" ? r.indexing : null;
+    if (!idx) return pill;
+    const color = { ok: "text-ok", problem: "text-bad", pending: "text-muted" }[idx];
+    return (
+      <div className="grid justify-items-start gap-1">
+        {pill}
+        <span className={`${color} text-xs`}>{t(`indexing.${idx}`)}</span>
+      </div>
+    );
   }
 
   return (

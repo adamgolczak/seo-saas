@@ -85,6 +85,18 @@ const SAMPLES = {
     { title: "A", live: false },
     { title: "A", live: true },
   ],
+  article_index_ok: [{ title: "A", url: "https://firma.pl/a/" }],
+  article_index_problem: [
+    {
+      title: "A",
+      url: "https://firma.pl/a/",
+      problems: ["http", "noindex", "canonical", "not_in_sitemap"],
+      status: 404,
+      canonical: "https://firma.pl/",
+      sitemap: "https://firma.pl/wp-sitemap.xml",
+    },
+    { title: "A", problems: ["unreachable", "no_sitemap"], status: null },
+  ],
 };
 
 describe("Dziennik pracy texts", () => {
@@ -119,6 +131,19 @@ describe("Dziennik pracy texts", () => {
     expect(titleOf(t, { code: "plan_done", params: { planned: 5, seed: "x" } })).toBe(
       "Zaplanowaliśmy 5 nowych tematów z frazy „x”",
     );
+  });
+
+  it("lists every indexing problem in the event", () => {
+    const d = detailOf(
+      t,
+      { code: "article_index_problem", params: SAMPLES.article_index_problem[0] },
+      format,
+    );
+    expect(d).toContain("zwraca błąd 404.");
+    expect(d).toContain("„noindex”");
+    expect(d).toContain("Adres kanoniczny wskazuje inną stronę.");
+    expect(d).toContain("Artykułu nie ma w mapie witryny.");
+    expect(d).toContain("Co poprawić, piszemy na stronie artykułu.");
   });
 
   it("links to the article, the topic or the profile", () => {

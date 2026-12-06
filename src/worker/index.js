@@ -14,6 +14,7 @@ import { briefCrawl, briefGenerate } from "../jobs/handlers/brief.js";
 import { planRun, planSeeds, planTopUp } from "../jobs/handlers/planning.js";
 import {
   articleFactCheck,
+  articleIndexCheck,
   articleImage,
   articlePublish,
   articleResearch,
@@ -105,10 +106,16 @@ async function main() {
     QUEUES.ARTICLE_PUBLISH,
     articlePublish(log.child({ queue: QUEUES.ARTICLE_PUBLISH })),
   );
+  await boss.work(
+    QUEUES.ARTICLE_INDEX_CHECK,
+    articleIndexCheck(log.child({ queue: QUEUES.ARTICLE_INDEX_CHECK })),
+  );
   await boss.schedule(QUEUES.MAINTENANCE, "*/10 * * * *");
   await boss.schedule(QUEUES.BATCH_POLL, "*/5 * * * *");
   // Publishing (D60: the hour + 0–30 min): checked every minute.
   await boss.schedule(QUEUES.ARTICLE_PUBLISH, "* * * * *");
+  // Indexing checks after publishing (D10).
+  await boss.schedule(QUEUES.ARTICLE_INDEX_CHECK, "*/5 * * * *");
   // Daily calendar top-up (fills free slots ~5 weeks ahead), early morning in Poland.
   await boss.schedule(QUEUES.PLAN_TOPUP, "15 5 * * *", {}, { tz: "Europe/Warsaw" });
 

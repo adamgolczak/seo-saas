@@ -39,6 +39,7 @@ import { brokenVerses, countWords, VERSE_RE } from "./markdown.js";
 import { sha256 } from "./publish-html.js";
 import { COPY, lintContext, lintShape } from "./review.js";
 import { htmlText, importBody } from "./wp-html.js";
+import { indexCheckSoon } from "./indexing.js";
 
 const WP_STATUSES = ["publish", "draft", "pending", "private", "future", "trash"];
 
@@ -249,6 +250,12 @@ export async function importWpChanges(articleId, { db = getDb(), now = new Date(
         publishAttempts: 0,
       });
       if (live && version) set.publishedVersionId = version.id;
+      // Indexing check (D10): again when the post goes live or moves.
+      if (live && (a.status !== "published" || set.wpPermalink !== a.wpPermalink)) {
+        Object.assign(set, indexCheckSoon(now));
+      } else if (!live) {
+        set.indexCheckDueAt = null;
+      }
     }
     await tx.update(articles).set(set).where(eq(articles.id, a.id));
     await done(latest.id, { resultVersionId: version?.id ?? null });

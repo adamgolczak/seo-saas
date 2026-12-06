@@ -14,7 +14,7 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
 | 2 | WordPress plugin and connect flow | waiting for test (re-test A–D postponed to before launch, 2026-12-04) | xhigh | none |
 | 3 | Onboarding (site brief) | waiting for test (authors test 5b postponed to before launch, 2026-12-04) | high | Haiku 5.5 |
 | 4 | Keyword planning and calendar | waiting for test | high | Haiku 5.5 or Sonnet 5.5 (decision D6) |
-| 5 | Article pipeline | todo | xhigh | Sonnet 5.5 (writer), Haiku 5.5 (summaries, fact check), Batch API |
+| 5 | Article pipeline | waiting for test (all steps built 2026-12-06; fresh-session review next) | xhigh | Sonnet 5.5 (writer), Haiku 5.5 (summaries, fact check), Batch API |
 | 6 | Presets (verses, church) | todo | high | none new |
 | 7 | Operations | todo | high | none new |
 
@@ -799,9 +799,10 @@ and Pixabay docs check.
   - [x] 6b Mapa tematów + stored money-page phrases
   - [x] 6c Przegląd dashboard + keyword scatter (also on Słowa kluczowe)
   - [x] 6d ⌘K search
-  - [ ] Later with publishing: events `article_published` (with the
+  - [x] Later with publishing: events `article_published` (with the
         indexing check) and connection problems (new codes need a migration:
-        `site_events_code_check`). Done in 7a except the indexing check (7d)
+        `site_events_code_check`). Done in 7a and 7d (`article_index_ok`,
+        `article_index_problem`)
 - [x] Store the planner's `money_page_opportunities` (today only in
       `plan_attempts.output`) for "Frazy dla Twoich stron" (step 6b)
 - [x] Together with the UX plan (asked 2026-12-06): nobody waits forever,
@@ -1083,7 +1084,7 @@ Agent's notes on the pipeline, step 3: image and schema (2026-12-06):
 - [x] Publish at the chosen hour + random 0–30 min, never earlier, and say so
       under "Dni i godzina publikacji" (D60). The sentence is on Ustawienia
       (step 5c); the random minute is step 7a
-- [ ] Step 7, publishing, in parts:
+- [x] Step 7, publishing, in parts:
   - [x] 7a Publish job: due articles → `upsert_post`, ack → published,
         failed push → automatic retries, events (article published, site
         offline / back online)
@@ -1093,8 +1094,8 @@ Agent's notes on the pipeline, step 3: image and schema (2026-12-06):
         text of an image already in WordPress; plugin `ensure_media` reuses
         the attachment and must update its alt); D23 import of WordPress
         edits before the editor opens
-  - [ ] 7d Indexing check (D10) after publishing
-- [ ] Sitemap / indexing check after publishing (step 7d)
+  - [x] 7d Indexing check (D10) after publishing (built 2026-12-06, D77)
+- [x] Sitemap / indexing check after publishing (step 7d)
 - [x] Tests: lint gate integration (`tests/article-writer.test.js`,
       `tests/db/article-writer.test.js`)
 - [ ] Suggest a fresh-session review (`/clear`, Opus 5.5): article state machine (approval window,
@@ -1513,7 +1514,62 @@ Agent's notes on step 7c, after publishing (2026-12-06, D76):
   before step 10.
 - Tests: `tests/wp-html.test.js`, `tests/db/article-wp-edits.test.js`.
   Not tried against the local WordPress yet.
-- Next, step 7d: the indexing check after publishing (D10).
+
+Agent's notes on step 7d, indexing check (2026-12-06):
+- `src/lib/articles/indexing.js`. Four checks from the outside, like a
+  crawler: page answers 200 (a redirect to another page is a problem; http
+  → https, www or a trailing slash are not), no noindex (meta `robots` /
+  `googlebot` or `X-Robots-Tag`, `none` counts; Google's robots meta docs
+  read 2026-12-06), the canonical names the post (a missing one is fine,
+  per Google), and the post is in the sitemap: robots.txt `Sitemap:`
+  lines, then `/wp-sitemap.xml` (core; off while "Proś wyszukiwarki o
+  nieindeksowanie witryny" is on), `/sitemap_index.xml` (Yoast, Rank
+  Math), `/sitemap.xml`. Post sub-sitemaps are read newest first, at most
+  10 sitemap requests per check; a sitemap too big to read in full counts
+  as unknown, not a problem.
+- It does not ask Google whether the page is indexed (Search Console,
+  after M7). The customer reads "Gotowy do indeksowania", never
+  "zaindeksowany".
+- When (D77): 10 min after every publish or update ack (and when
+  WordPress publishes the post again or changes its address); the
+  `article-index-check` sweep runs every 5 min (5 articles a run, claimed
+  with a 30 min lease). A failure is checked again after 1 h, 6 h and
+  24 h, then stops. The customer is told after two failures in a row and
+  again whenever the result changes (Dziennik pracy event + review rail +
+  list). "Sprawdź ponownie" (at most every 2 min) runs it at once and
+  reports a failure straight away.
+- Requests go through the crawler's guarded fetch (`fetchSiteUrl` now also
+  returns headers and takes `meta.operation`): `api_calls` rows with
+  provider `wordpress`, purpose `page_fetch`, operation `indexing.get`,
+  cost 0, per customer and article.
+- Screens: review rail "W Google" shows the result, the problems in plain
+  Polish with what to change in WordPress, and the button; Artykuły →
+  Opublikowane shows "Gotowy dla Google" / "Sprawdzamy…" / "Google może
+  go nie znaleźć" under the status.
+- Migration `0019_indexing` (3 columns on `articles`, 2 event codes).
+- Tried against the local WordPress (Yoast): passes (robots.txt →
+  `sitemap_index.xml` → `post-sitemap.xml`); with "Proś wyszukiwarki o
+  nieindeksowanie witryny" on it reports noindex (Yoast keeps its sitemap).
+  Setting restored.
+- Tests: `tests/indexing.test.js`, `tests/db/article-indexing.test.js`.
+- Not done (later): admin view of indexing problems across sites (M7
+  dashboard); robots.txt `Disallow` isn't checked (not in D10).
+
+Step 7d test steps (no API costs; restart `npm run worker` first so the
+new sweep runs):
+- [ ] 1. Publish an article on the test WordPress (or edit a published one
+      and save). About 10–15 minutes later its review screen, "W Google",
+      says "Gotowy do indeksowania…", Artykuły → Opublikowane shows "Gotowy
+      dla Google", and Dziennik pracy has "„…” jest gotowy do indeksowania".
+- [ ] 2. In WordPress, Ustawienia → Czytanie, turn on "Proś wyszukiwarki o
+      nieindeksowanie witryny". On the review screen click "Sprawdź
+      ponownie" (or "Sprawdź teraz"): within ~5 minutes it shows the
+      noindex problem and Dziennik pracy has "Google może nie znaleźć …".
+- [ ] 3. Turn the setting off again, wait 2 minutes, "Sprawdź ponownie":
+      back to "Gotowy do indeksowania", with a new Dziennik entry.
+
+Next: M5 is built. Fresh-session review of the article pipeline (see the
+last box above), then your test steps of M5, then M6.
 
 **You test:** generate articles for a test site, read them for Polish
 quality, request a revision, let one auto-publish, check the post, image and
@@ -1640,3 +1696,4 @@ All decided 2026-12-01.
 | D74 | `[TK: …]` markers (facts only the customer knows) | Block approval and auto-publish until none are left: the review highlights each in amber with a field to fill it in or remove the sentence. If an auto-publish date arrives with markers left, an automatic Sonnet repair writes around the missing fact and publishes (no manual work). Manual-approval sites just wait (decided 2026-12-06) |
 | D75 | [TK] repair that fails (D74) | Sonnet repair first; if it fails its checks or leaves markers, the app removes each sentence holding a marker, re-runs `lintArticle` and publishes if it passes; only if that also fails does the article wait for the customer (log entry, no approval window). One repair per article; manual sites never get one (decided 2026-12-06) |
 | D76 | Edits after publishing (step 7c, with D23 / D29) | A published article stays editable; a saved edit or new alt text is pushed at once and the article stays `published`. A WordPress edit becomes the newest, current and published version; an app edit not yet sent isn't pushed over it (kept in the history, said on the review screen). Body stays Markdown only if it renders back the same, else HTML. Status follows WordPress (bin/draft/deleted → `unpublished`, the app never republishes by itself). A WordPress-chosen featured image is kept. Alt text is written to WordPress only when changed in the app. Agent's call, 2026-12-06 |
+| D77 | Indexing check schedule and wording (step 7d, D10) | First check 10 min after each publish or update ack; a failure is checked again after 1 h, 6 h, 24 h, then stops. The customer is told after two failures in a row (caches may lag) and whenever the result changes; "Sprawdź ponownie" runs it at once and reports straight away. A missing canonical and a sitemap too large to read are not problems. Wording: "gotowy do indeksowania", never "zaindeksowany" (that needs Search Console, after M7). Agent's call, 2026-12-06 |

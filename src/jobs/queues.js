@@ -20,6 +20,7 @@ export const QUEUES = {
   IMAGE_REQUEST: "image-request",
   BATCH_POLL: "batch-poll",
   ARTICLE_PUBLISH: "article-publish",
+  ARTICLE_INDEX_CHECK: "article-index-check",
 };
 
 export const QUEUE_OPTIONS = {
@@ -81,6 +82,10 @@ export const QUEUE_OPTIONS = {
   // the plugin's pull is the external call). A failed sweep is simply done
   // again by the next one.
   [QUEUES.ARTICLE_PUBLISH]: { policy: "short", retryLimit: 0 },
+  // Every 5 minutes (and at once for "Sprawdź ponownie"): due indexing
+  // checks, a few free requests to the customer's site each (D10). The
+  // checks repeat themselves on a schedule, so a failed sweep isn't retried.
+  [QUEUES.ARTICLE_INDEX_CHECK]: { policy: "short", retryLimit: 0 },
 };
 
 /** Create every queue (idempotent). Run at worker and producer start. */

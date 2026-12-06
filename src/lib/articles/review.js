@@ -9,9 +9,10 @@
 // A published article stays editable: a saved edit goes to WordPress at once
 // (publish.js `queueUpdate`, step 7c). Edits made in WordPress are imported
 // as the newest version before the review screen or the editor opens (D23,
-// wp-import.js).
+// wp-import.js). Its indexing check (D10) shows on both screens (indexing.js).
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
+import { indexingState, latestIndexCheck } from "./indexing.js";
 import {
   articleChecks,
   articleRuns,
@@ -68,6 +69,9 @@ export async function listSiteArticles(siteId, db = getDb()) {
       requiresManualApproval: articles.requiresManualApproval,
       job: articles.job,
       wpPermalink: articles.wpPermalink,
+      indexCheckDueAt: articles.indexCheckDueAt,
+      indexCheckAttempts: articles.indexCheckAttempts,
+      indexOk: sql`(SELECT c.ok FROM indexing_checks c WHERE c.article_id = ${articles.id} ORDER BY c.checked_at DESC LIMIT 1)`,
       itemTitle: sql`coalesce(${calendarItems.customerTitle}, ${calendarItems.primaryKeyword})`,
       writeStartAt: calendarItems.writeStartAt,
       version: articleVersions,
@@ -106,6 +110,10 @@ export async function listSiteArticles(siteId, db = getDb()) {
       hasVersion: r.versions > 0,
       tkCount: v ? findTk(textOf(v)).length : 0,
       permalink: r.wpPermalink,
+      indexing:
+        r.status === "published"
+          ? indexingState(r, r.indexOk === null ? null : { ok: r.indexOk })?.state
+          : null,
     });
   }
   // Newest publications first; at most the last PUBLISHED_SHOWN.
@@ -175,7 +183,16 @@ export async function getReview(siteId, articleId, db = getDb()) {
       .orderBy(articles.publishAt),
   ]);
   const tk = version ? findTk(textOf(version)) : [];
+  const indexing =
+    article.status === "published"
+      ? indexingState(article, await latestIndexCheck(article.id, db))
+      : null;
+  // A check due within 15 minutes: the screen refreshes until it lands.
+  if (indexing?.state === "pending" && article.indexCheckDueAt) {
+    indexing.soon = article.indexCheckDueAt.getTime() - Date.now() < 15 * 60 * 1000;
+  }
   return {
+    indexing,
     article,
     item: row.item,
     version,

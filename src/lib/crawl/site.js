@@ -46,7 +46,8 @@ function decode(bytes, contentType) {
 
 /**
  * GET one URL of the site, following same-site redirects. Resolves
- * { url (final), status, contentType, body } or { url, status: "offsite" }.
+ * { url (final), status, contentType, headers, body } or { url, status: "offsite" }.
+ * `meta.operation` names the call in `api_calls` (default "crawl.get").
  */
 export async function fetchSiteUrl(
   url,
@@ -56,7 +57,7 @@ export async function fetchSiteUrl(
   let current = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const res = await withApiCall(
-      { provider: "wordpress", ...meta, operation: "crawl.get" },
+      { provider: "wordpress", ...meta, operation: meta?.operation ?? "crawl.get" },
       async () => {
         const r = await request(current, {
           headers: {
@@ -77,7 +78,13 @@ export async function fetchSiteUrl(
       continue;
     }
     const contentType = String(res.headers?.["content-type"] ?? "");
-    return { url: current, status: res.status, contentType, body: decode(res.bytes, contentType) };
+    return {
+      url: current,
+      status: res.status,
+      contentType,
+      headers: res.headers ?? {},
+      body: decode(res.bytes, contentType),
+    };
   }
   return { url: current, status: "too_many_redirects" };
 }

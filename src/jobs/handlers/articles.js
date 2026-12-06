@@ -14,6 +14,7 @@ import { failImageRequest, runImageRequest } from "../../lib/articles/image-chan
 import { factCheckRevision, failRevision, reviseArticle } from "../../lib/articles/revision.js";
 import { pollBatches } from "../../lib/ai/batch.js";
 import { publishDue } from "../../lib/articles/publish.js";
+import { indexChecksDue } from "../../lib/articles/indexing.js";
 import { getConfig } from "../../lib/config.js";
 
 export const articleResearch = (log) => {
@@ -159,6 +160,16 @@ export const batchPoll = (log) => async () => {
 };
 
 /** Every minute: approved (or auto-approved) articles whose time came go to WordPress. */
+/** Indexing checks after publishing (D10, step 7d), every 5 minutes. */
+export const articleIndexCheck =
+  (log) =>
+  async ([job] = []) => {
+    if (!getConfig().articlePipeline) return { checked: 0 };
+    const out = await indexChecksDue({ jobId: job?.id ?? null, log });
+    if (out.checked) log.info("index checks", out);
+    return out;
+  };
+
 export const articlePublish = (log) => async () => {
   if (!getConfig().articlePipeline) return { queued: 0 };
   const queued = await publishDue();

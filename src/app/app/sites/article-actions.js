@@ -3,7 +3,8 @@
 // a [TK] marker (D74), ask for a revision (D8) and apply or discard an AI
 // version that arrived after the customer's own edit (R10). The editor
 // (D22, D73): save a new version, restore an old one as the newest, and
-// find a new featured image (Pixabay search and pick, or an upload).
+// find a new featured image (Pixabay search and pick, or an upload). After
+// publishing: run the indexing check again (D10).
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireCustomer } from "@/lib/session.js";
@@ -27,6 +28,7 @@ import {
   startImageSearch,
   uploadImage,
 } from "@/lib/articles/image-change.js";
+import { requestIndexCheck } from "@/lib/articles/indexing.js";
 import { logger } from "@/lib/logger.js";
 
 async function ownSite(formData) {
@@ -244,5 +246,21 @@ export async function imageUploadAction(formData) {
     return { ok: true, status: "done", media };
   } catch (err) {
     return fail(err, "image_upload");
+  }
+}
+
+/** "Sprawdź ponownie" (D10): run a live article's indexing check now. */
+export async function indexCheckAction(_prev, formData) {
+  const { site } = await ownSite(formData);
+  try {
+    const { outcome } = await requestIndexCheck({
+      siteId: site.id,
+      articleId: String(formData.get("articleId")),
+    });
+    if (outcome === "not_live") return { ok: false, error: "status" };
+    refresh();
+    return { ok: outcome === "queued", outcome, at: Date.now() };
+  } catch (err) {
+    return fail(err, "index_check");
   }
 }

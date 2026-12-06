@@ -30,6 +30,8 @@
 // saved in the app, or a new alt text of its image, is pushed at once
 // (`queueUpdate`); a failed update retries by itself like a first push.
 // Edits made in WordPress come back through wp-import.js (D23).
+//
+// Every publish or update ack arms the indexing check (D10, indexing.js).
 import { createHash } from "node:crypto";
 import { and, desc, eq, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
@@ -55,6 +57,7 @@ import { renderPublishHtml, sha256 } from "./publish-html.js";
 import { periodOf } from "./revision.js";
 import { startTkRepair } from "./tk-repair.js";
 import { importPendingReports } from "./wp-import.js";
+import { indexCheckSoon } from "./indexing.js";
 import { sendJob } from "../../jobs/producer.js";
 
 /** Spread after the chosen hour (D60): 0 to 30 minutes, in seconds. */
@@ -440,7 +443,7 @@ async function retryUpdate(tx, a, { now, wakeup }) {
 // ---------------------------------------------------------------------------
 // Outbox hooks (called inside ackCommand's transaction)
 
-/** The plugin published the post: the article is live (D10 check: step 7d). */
+/** The plugin published the post: the article is live; its indexing check (D10) in 10 minutes. */
 export async function onPublishAcked(tx, cmd, result, now = new Date()) {
   if (cmd.kind !== "upsert_post" || result.status !== "publish") return;
   const [a] = await tx.select().from(articles).where(eq(articles.id, cmd.articleId)).for("update");
@@ -448,7 +451,7 @@ export async function onPublishAcked(tx, cmd, result, now = new Date()) {
     // An update of the live post (step 7c).
     await tx
       .update(articles)
-      .set({ publishAttempts: 0, publishRetryAt: null, updatedAt: now })
+      .set({ publishAttempts: 0, publishRetryAt: null, updatedAt: now, ...indexCheckSoon(now) })
       .where(eq(articles.id, a.id));
     await audit(tx, a, "article.updated", { version: cmd.articleVersionId });
     await logEvent(tx, {
@@ -463,7 +466,13 @@ export async function onPublishAcked(tx, cmd, result, now = new Date()) {
   if (!a || a.status !== "publishing") return;
   await tx
     .update(articles)
-    .set({ status: "published", publishAttempts: 0, publishRetryAt: null, updatedAt: now })
+    .set({
+      status: "published",
+      publishAttempts: 0,
+      publishRetryAt: null,
+      updatedAt: now,
+      ...indexCheckSoon(now),
+    })
     .where(eq(articles.id, a.id));
   await audit(tx, a, "article.published", {
     version: cmd.articleVersionId,

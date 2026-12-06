@@ -74,6 +74,11 @@ export const articles = pgTable(
     wpModifiedGmt: tstz("wp_modified_gmt"),
     wpContentHash: text("wp_content_hash"),
     wpChangedAt: tstz("wp_changed_at"),
+    // Indexing check (D10, step 7d): when the next check is due, failed
+    // checks in a row, and the last result told to the customer (null: none).
+    indexCheckDueAt: tstz("index_check_due_at"),
+    indexCheckAttempts: smallint("index_check_attempts").notNull().default(0),
+    indexReportedOk: boolean("index_reported_ok"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -120,6 +125,9 @@ export const articles = pgTable(
     index("articles_status_approval_due_idx").on(t.status, t.approvalDueAt),
     index("articles_status_publish_idx").on(t.status, t.publishAt),
     index("articles_customer_idx").on(t.customerId, t.createdAt),
+    index("articles_index_check_due_idx")
+      .on(t.indexCheckDueAt)
+      .where(sql`index_check_due_at IS NOT NULL`),
     inCheck("articles_status_check", t.status, ARTICLE_STATUSES),
   ],
 );

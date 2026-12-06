@@ -83,6 +83,13 @@ export function detailOf(t, ev, format) {
     case "article_wp_status":
       out.push(t(p.live ? "parts.wpLive" : "parts.wpOff"));
       break;
+    case "article_index_problem":
+      for (const code of Array.isArray(p.problems) ? p.problems : []) {
+        if (t.has(`parts.index_${code}`))
+          out.push(t(`parts.index_${code}`, { status: p.status ?? "" }));
+      }
+      out.push(t("parts.indexWhatToDo"));
+      break;
     default:
       out.push(t(`${ev.code}.detail`, p));
   }

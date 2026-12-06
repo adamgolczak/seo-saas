@@ -14,6 +14,7 @@ import {
   ui,
 } from "@/components/ui.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
+import { IndexCheckButton } from "@/components/app/index-check-button.js";
 import {
   ApproveControls,
   PendingVersionActions,
@@ -140,6 +141,9 @@ async function Review({ params, searchParams }) {
       ? "quota"
       : null;
   const reviewHref = `${listHref}/${article.id}`;
+  // Indexing check (D10): refresh while one is due within 15 minutes.
+  const indexing = data.indexing;
+  const indexSoon = Boolean(indexing?.soon);
   const revisionNote =
     shown.origin === "ai_revision" && typeof shown.writerOutput?.revision_note === "string"
       ? shown.writerOutput.revision_note.trim()
@@ -148,8 +152,8 @@ async function Review({ params, searchParams }) {
   return (
     <>
       <LiveRefresh
-        active={revising || Boolean(data.update && !data.update.block)}
-        everyMs={revising ? 5_000 : 10_000}
+        active={revising || Boolean(data.update && !data.update.block) || indexSoon}
+        everyMs={revising ? 5_000 : indexSoon && !data.update ? 30_000 : 10_000}
       />
       <header className="grid gap-3">
         {back}
@@ -418,6 +422,45 @@ async function Review({ params, searchParams }) {
           </Panel>
 
           <Panel title={t("rail.google")}>
+            {indexing ? (
+              <div className="grid gap-1.5 text-sm">
+                {indexing.state === "ok" ? (
+                  <>
+                    <p className="text-ok">✓ {t("indexing.ok")}</p>
+                    <p className="text-muted text-xs">
+                      {t("indexing.okNote", { date: date(indexing.checkedAt) })}
+                    </p>
+                  </>
+                ) : indexing.state === "problem" ? (
+                  <>
+                    <p className="text-bad font-medium">{t("indexing.problemTitle")}</p>
+                    <ul className="grid list-disc gap-1 pl-4">
+                      {indexing.problems.map((p) => (
+                        <li key={p.code}>
+                          {t.has(`indexing.problems.${p.code}`)
+                            ? t(`indexing.problems.${p.code}`, {
+                                status: p.status ?? "",
+                                url: p.url ?? "",
+                              })
+                            : p.code}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="text-muted text-xs">
+                      {t("indexing.problemNote", { date: date(indexing.checkedAt) })}
+                    </p>
+                    <IndexCheckButton siteId={site.id} articleId={article.id} />
+                  </>
+                ) : indexing.state === "pending" ? (
+                  <p className="text-muted">{t("indexing.pending")}</p>
+                ) : (
+                  <>
+                    <p className="text-muted">{t("indexing.none")}</p>
+                    <IndexCheckButton siteId={site.id} articleId={article.id} first />
+                  </>
+                )}
+              </div>
+            ) : null}
             <div className="grid gap-0.5">
               <p className="text-muted truncate text-xs">{snippetUrl}</p>
               <p className="line-clamp-2 text-base leading-snug text-[#1a0dab]">{snippetTitle}</p>

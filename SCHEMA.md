@@ -465,8 +465,13 @@ starts belongs to the article (R4).
 - WordPress: `wp_post_id NULL`, `wp_permalink`, `wp_slug`,
   `wp_modified_gmt` and `wp_content_hash` (from the latest ack; the baseline
   for detecting WordPress edits, D23), `wp_changed_at NULL`
+- Indexing check (D10, step 7d, migration `0019_indexing`):
+  `index_check_due_at NULL` (next check; set 10 min after a publish or
+  update ack), `index_check_attempts smallint` (failed checks in a row),
+  `index_reported_ok boolean NULL` (last result told to the customer)
 - Partial unique `(site_id, wp_post_id) WHERE wp_post_id IS NOT NULL` **[C12]**
-- Indexes `(status, approval_due_at)`, `(status, publish_at)`
+- Indexes `(status, approval_due_at)`, `(status, publish_at)`, partial
+  `(index_check_due_at) WHERE index_check_due_at IS NOT NULL`
 
 ### `article_runs` (R3)
 The exact input and output of every AI call in the pipeline.
@@ -575,6 +580,11 @@ The exact input and output of every AI call in the pipeline.
 - `id`, `article_id`, `url` (real permalink), `checked_at`, `http_status`,
   `has_noindex`, `canonical_url`, `canonical_ok`, `in_sitemap`,
   `sitemap_url`, `ok`, `details jsonb`
+- One row per check (step 7d). `canonical_ok` is true when the page has
+  no canonical; `in_sitemap` NULL means the sitemap was too large to read
+  in full (not a problem). `details`: `problems` (codes shown to the
+  customer), `noindexSource` (meta | header), `sitemapsRead`, `error`,
+  `redirect`
 
 ## 7. Plugin commands (outbox) and WordPress edits (M2, M5) [C12]
 
