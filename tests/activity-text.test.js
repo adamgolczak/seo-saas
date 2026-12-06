@@ -54,6 +54,7 @@ const SAMPLES = {
   ],
   topic_swapped_unapproved: [{ title: "A", written: "B" }],
   topic_to_reserve_unapproved: [{ title: "A" }],
+  topic_moved_late: [{ title: "A", date: "2026-12-10T08:00:00.000Z" }],
   article_ready: [
     { title: "A", manual: true, dueAt: null },
     { title: "A", manual: false, dueAt: "2026-12-10T08:00:00.000Z" },

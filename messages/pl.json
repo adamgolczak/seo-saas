@@ -1526,6 +1526,9 @@
         "title": "Przenieśliśmy „{title}” do rezerwy",
         "detail": "Temat nie był zatwierdzony, gdy trzeba było zacząć pisać, a żaden zatwierdzony temat nie mógł zająć jego terminu."
       },
+      "topic_moved_late": {
+        "title": "Przesunęliśmy „{title}” na nowy termin"
+      },
       "article_ready": {
         "title": "Napisaliśmy „{title}”"
       },
@@ -1586,6 +1589,7 @@
         "duplicate": "Okazało się, że na Twojej stronie jest już artykuł na ten temat.",
         "qualityFailed": "Tekst nie przeszedł naszej kontroli jakości mimo poprawek, więc go nie pokażemy.",
         "technicalFailed": "Przez problem techniczny nie zdążyliśmy go przygotować.",
+        "movedLate": "Nie mogliśmy zacząć go pisać na czas, więc dostał najbliższy wolny termin: {date}.",
         "writtenInstead": "W jego terminie ukaże się „{title}”.",
         "backToReserve": "Temat wraca do rezerwy; spróbujemy napisać go ponownie.",
         "revisionReady": "Nowa wersja przeszła kontrolę jakości i czeka na Twoją akceptację.",

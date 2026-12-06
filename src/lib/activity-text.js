@@ -78,6 +78,17 @@ export function detailOf(t, ev, format) {
       if (p.written) out.push(t("parts.writtenInstead", { title: p.written }));
       if (p.toReserve) out.push(t("parts.backToReserve"));
       break;
+    case "topic_moved_late":
+      out.push(
+        t("parts.movedLate", {
+          date: format.dateTime(new Date(p.date), {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+          }),
+        }),
+      );
+      break;
     case "revision_done":
       out.push(t(p.pending ? "parts.revisionPending" : "parts.revisionReady"));
       break;

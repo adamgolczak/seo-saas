@@ -43,6 +43,9 @@ import {
   writerInputOf,
 } from "./writer.js";
 import { ReviewError } from "./review.js";
+import { resumeDue, REVIEW_GRACE_MS } from "./status.js";
+
+export { resumeDue, REVIEW_GRACE_MS };
 import { articleTitle, logEvent } from "../events.js";
 import { finishTkRepair, tkFallback } from "./tk-repair.js";
 
@@ -54,7 +57,6 @@ export const MAX_REVISION_FIXES = 1;
 export const REVISABLE = ["in_review", "approved"];
 const ACTIVE = ["queued", "running"];
 /** An auto-publish article gets at least this long to read a revision. */
-export const REVIEW_GRACE_MS = 24 * 60 * 60 * 1000;
 /** Steps shown while revising (docs/ux-plan.md section 4). */
 export const REVISION_STEPS = ["read", "revise", "check", "ready"];
 
@@ -67,16 +69,6 @@ export function periodOf(timezone, now = new Date()) {
   }).formatToParts(now);
   const get = (type) => parts.find((p) => p.type === type).value;
   return `${get("year")}-${get("month")}-01`;
-}
-
-/**
- * When an auto-publish article publishes after a revision: its date, unless
- * that leaves the customer less than REVIEW_GRACE_MS to read the new text.
- * Manual sites never auto-publish.
- */
-export function resumeDue({ publishAt, manual }, now = new Date()) {
-  if (manual) return null;
-  return new Date(Math.max(new Date(publishAt).getTime(), now.getTime() + REVIEW_GRACE_MS));
 }
 
 // ---------------------------------------------------------------------------
@@ -279,9 +271,7 @@ export async function applyPendingVersion(
         approvedBy: null,
         approvalDueAt:
           a.status === "approved"
-            ? a.requiresManualApproval
-              ? null
-              : a.publishAt
+            ? resumeDue({ publishAt: a.publishAt, manual: a.requiresManualApproval }, now)
             : a.approvalDueAt,
         updatedAt: now,
       })

@@ -26,7 +26,7 @@ import {
 import { lintArticle } from "../gates.js";
 import { brokenVerses, countWords, findTk, resolveTk, VERSE_RE } from "./markdown.js";
 import { queueUpdate, updateBlock } from "./publish.js";
-import { approvalBlock, tabOf } from "./status.js";
+import { approvalBlock, resumeDue, tabOf } from "./status.js";
 import { importIfChanged } from "./wp-import.js";
 
 export class ReviewError extends Error {
@@ -314,7 +314,8 @@ export async function withdrawApproval(
         status: "in_review",
         approvedVersionId: null,
         approvedBy: null,
-        approvalDueAt: a.requiresManualApproval ? null : a.publishAt,
+        // Never a window that already ended (M5 review #9): at least 24 h.
+        approvalDueAt: resumeDue({ publishAt: a.publishAt, manual: a.requiresManualApproval }, now),
         updatedAt: now,
       })
       .where(eq(articles.id, a.id));
@@ -465,7 +466,10 @@ export async function saveCustomerVersion(
                 status: "in_review",
                 approvedVersionId: null,
                 approvedBy: null,
-                approvalDueAt: a.requiresManualApproval ? null : a.publishAt,
+                approvalDueAt: resumeDue(
+                  { publishAt: a.publishAt, manual: a.requiresManualApproval },
+                  now,
+                ),
               }
           : {}),
         updatedAt: now,

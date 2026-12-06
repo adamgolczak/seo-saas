@@ -81,6 +81,7 @@ export const SITE_EVENT_CODES = [
   "own_title_checked",
   "topic_swapped_unapproved",
   "topic_to_reserve_unapproved",
+  "topic_moved_late",
   "article_ready",
   "article_delayed",
   "article_swapped",

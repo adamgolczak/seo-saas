@@ -11,16 +11,63 @@
 //
 // Nothing happens while `ARTICLE_PIPELINE` is off, for customers without
 // access, on sites that aren't active, or before a brief is approved.
-import { and, asc, eq, gt, inArray, isNull, lte } from "drizzle-orm";
+//
+// Late items (D94, M5 review #5): an item whose write start passed more than
+// LATE_AFTER_MS ago (the pipeline was off, no access, site inactive, no
+// brief, a D70 partner on an old date) isn't written for a date it can't
+// keep. It moves to the site's next free date and is written from there;
+// the rest of the calendar stays as it is.
+import { and, asc, eq, gt, inArray, isNull, lte, ne } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
 import { articles, auditLog, calendarItems, customerAccess, sites } from "../../db/schema/index.js";
 import { getConfig } from "../config.js";
-import { manualApproval } from "../planning/schedule.js";
+import { manualApproval, nextFreeSlots, scheduleOf } from "../planning/schedule.js";
 import { sendJob } from "../../jobs/producer.js";
 import { QUEUES } from "../../jobs/queues.js";
 import { itemTitle, logEvent } from "../events.js";
 
 const APPROVED = ["approved", "not_required"];
+
+/**
+ * Writing gets about a day before the approval window starts; once half of
+ * it is gone the item takes the next free date instead. Every window keeps
+ * at least the 24 h minimum review this way.
+ */
+export const LATE_AFTER_MS = 12 * 60 * 60 * 1000;
+
+/** Move a late item to the site's next free date (the caller holds the site lock). */
+async function moveLate(tx, site, item, now) {
+  const others = await tx
+    .select({ at: calendarItems.scheduledPublishAt })
+    .from(calendarItems)
+    .where(
+      and(
+        eq(calendarItems.siteId, site.id),
+        inArray(calendarItems.status, ["scheduled", "handed_off"]),
+        ne(calendarItems.id, item.id),
+      ),
+    );
+  const taken = new Set(others.filter((o) => o.at).map((o) => o.at.getTime()));
+  const [slot] = nextFreeSlots(scheduleOf(site), taken, 1, { now });
+  if (!slot) return null;
+  await tx
+    .update(calendarItems)
+    .set({ scheduledPublishAt: slot.publishAt, writeStartAt: slot.writeStartAt, updatedAt: now })
+    .where(eq(calendarItems.id, item.id));
+  await audit(tx, site, "calendar.late_moved", {
+    item: item.id,
+    from: item.scheduledPublishAt?.toISOString() ?? null,
+    to: slot.publishAt.toISOString(),
+  });
+  await logEvent(tx, {
+    siteId: site.id,
+    code: "topic_moved_late",
+    calendarItemId: item.id,
+    params: { title: itemTitle(item), date: slot.publishAt.toISOString() },
+    at: now,
+  });
+  return slot;
+}
 
 function audit(tx, site, action, data) {
   return tx.insert(auditLog).values({
@@ -98,7 +145,8 @@ async function createArticle(tx, site, item, send) {
 /**
  * Hand off one due item. Returns `{ outcome, articleId? }` with outcome
  * `handed_off`, `swapped` (another item was written in its place),
- * `to_reserve`, or a reason it waits: `not_due`, `no_brief`, `no_job`.
+ * `to_reserve`, `moved_late` (D94), or a reason it waits: `not_due`,
+ * `no_brief`, `no_job`.
  */
 export async function handOffItem(itemId, { db = getDb(), now = new Date(), send = sendJob } = {}) {
   return db.transaction(async (tx) => {
@@ -125,6 +173,10 @@ export async function handOffItem(itemId, { db = getDb(), now = new Date(), send
       return { outcome: "not_due" };
     }
     if (!site.activeBriefVersionId) return { outcome: "no_brief" };
+
+    if (new Date(item.writeStartAt).getTime() < now.getTime() - LATE_AFTER_MS) {
+      if (await moveLate(tx, site, item, now)) return { outcome: "moved_late" };
+    }
 
     if (!APPROVED.includes(item.topicApproval)) {
       const other = await swapPartner(tx, item);
@@ -192,7 +244,7 @@ export async function handOffDue({ db = getDb(), now = new Date(), send = sendJo
   let count = 0;
   for (const { id } of await dueItems(db, now)) {
     const { outcome } = await handOffItem(id, { db, now, send });
-    if (["handed_off", "swapped", "to_reserve"].includes(outcome)) count += 1;
+    if (["handed_off", "swapped", "to_reserve", "moved_late"].includes(outcome)) count += 1;
   }
   return count;
 }

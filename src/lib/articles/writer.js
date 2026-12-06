@@ -53,6 +53,7 @@ import { fixMechanical } from "./fixes.js";
 import { swapPartner } from "./handoff.js";
 import { itemTitle, logEvent } from "../events.js";
 import { markFailed } from "./failure.js";
+import { resumeDue } from "./status.js";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -1001,7 +1002,8 @@ export async function passToCustomer(tx, { article }, version, now) {
       status: "in_review",
       currentVersionId: version.id,
       requiresManualApproval: manual,
-      approvalDueAt: manual ? null : article.publishAt,
+      // At least 24 h to read it, even when it arrives late (D94, M5 review #5).
+      approvalDueAt: resumeDue({ publishAt: article.publishAt, manual }, now),
     })
     .where(
       and(

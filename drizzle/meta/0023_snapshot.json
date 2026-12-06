@@ -1,5 +1,5 @@
 {
-  "id": "90e54fe4-4d28-4dc5-84db-6b61e87b3981",
+  "id": "fca182d3-e9df-498a-96e4-f413f3b9263e",
   "prevId": "aa472c81-c438-4621-9137-14f78eb1284a",
   "version": "7",
   "dialect": "postgresql",
@@ -8464,7 +8464,7 @@
       "checkConstraints": {
         "site_events_code_check": {
           "name": "site_events_code_check",
-          "value": "\"site_events\".\"code\" IN ('brief_ready', 'plan_done', 'plan_no_fit', 'plan_failed', 'own_title_checked', 'topic_swapped_unapproved', 'topic_to_reserve_unapproved', 'article_ready', 'article_delayed', 'article_swapped', 'revision_done', 'revision_failed', 'article_published', 'article_publish_retry', 'site_offline', 'site_online', 'article_tk_repaired', 'article_tk_waiting', 'article_updated', 'article_wp_edited', 'article_wp_status', 'article_index_ok', 'article_index_problem')"
+          "value": "\"site_events\".\"code\" IN ('brief_ready', 'plan_done', 'plan_no_fit', 'plan_failed', 'own_title_checked', 'topic_swapped_unapproved', 'topic_to_reserve_unapproved', 'topic_moved_late', 'article_ready', 'article_delayed', 'article_swapped', 'revision_done', 'revision_failed', 'article_published', 'article_publish_retry', 'site_offline', 'site_online', 'article_tk_repaired', 'article_tk_waiting', 'article_updated', 'article_wp_edited', 'article_wp_status', 'article_index_ok', 'article_index_problem')"
         }
       },
       "isRLSEnabled": false

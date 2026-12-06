@@ -33,6 +33,7 @@ import { articleTitle, logEvent } from "../events.js";
 import { countWords, findTk, resolveTk } from "./markdown.js";
 import { COPY, lintContext, lintShape } from "./review.js";
 import { manualApproval } from "../planning/schedule.js";
+import { resumeDue } from "./status.js";
 
 /** The `customer_request` the writer gets in revision mode. */
 export const TK_REPAIR_REQUEST =
@@ -221,7 +222,11 @@ async function customerEdited(tx, article, now) {
     .update(articles)
     .set({
       status: "in_review",
-      approvalDueAt: article.requiresManualApproval ? null : now,
+      // Their text gets the usual 24 h to finish (M5 review #9).
+      approvalDueAt: resumeDue(
+        { publishAt: article.publishAt, manual: article.requiresManualApproval },
+        now,
+      ),
       updatedAt: now,
     })
     .where(eq(articles.id, article.id));
