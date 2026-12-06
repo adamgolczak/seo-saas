@@ -11,7 +11,13 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 
 export const SKILLS_DIR = path.join(process.cwd(), "skills");
-export const SKILL_NAMES = ["site-brief-builder", "keyword-planner", "content-writer"];
+export const SKILL_NAMES = [
+  "site-brief-builder",
+  "keyword-planner",
+  "source-summarizer",
+  "content-writer",
+  "fact-checker",
+];
 
 const cache = new Map();
 

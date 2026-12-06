@@ -514,6 +514,11 @@ The exact input and output of every AI call in the pipeline.
 ### `research_packs`
 - `id`, `article_id`, `source_mode`, `serp_notes`, `sources jsonb` (exactly
   what the writer got), `serp_raw jsonb`, `created_at`
+- `serp_raw` (M5): `{ top, pages, source_meta, rejected, dropped }`: the
+  organic top 10 used, every page sent to the summarizer with its text (the
+  fact check reads the same text), per source its page, origin,
+  publication and year, the summarizer's rejected pages, and the facts or
+  sources the app dropped (quote not on the page, no facts, over 8)
 
 ### `revision_requests` and `revision_quota` (D8) [C15]
 - `revision_requests`: `id`, `article_id`, `site_id` (composite FK),

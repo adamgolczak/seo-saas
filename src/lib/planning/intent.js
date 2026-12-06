@@ -80,8 +80,15 @@ export function intentClashes(jobs, others, siteUrl) {
   return out;
 }
 
-/** The stored top 10 for a query, bought (and stored) when missing. */
-async function snapshotFor(db, { site, keyword, market, meta, serp }) {
+/**
+ * The stored top 10 for a query, bought (and stored) when missing, or when
+ * older than `maxAgeMs` (the writer's research wants a recent one; the
+ * same-intent check takes any age).
+ */
+export async function snapshotFor(
+  db,
+  { site, keyword, market, meta, serp, maxAgeMs = null, now = Date.now() },
+) {
   const key = queryKey(keyword);
   const where = and(
     eq(serpSnapshots.siteId, site.id),
@@ -90,7 +97,7 @@ async function snapshotFor(db, { site, keyword, market, meta, serp }) {
     eq(serpSnapshots.languageCode, market.languageCode),
   );
   const [hit] = await db.select().from(serpSnapshots).where(where);
-  if (hit) return hit;
+  if (hit && (maxAgeMs == null || now - new Date(hit.fetchedAt).getTime() <= maxAgeMs)) return hit;
   const res = await serp({ keyword, market, meta });
   const values = {
     siteId: site.id,

@@ -870,8 +870,76 @@ and Pixabay docs check.
       the customer (`customerEditedAt`), so D61 spreading never moves it
       back. Design it in the UX plan; one server action that sets the new
       order in one transaction
-- [ ] SERP research and page fetching
-- [ ] Source summaries (Haiku) into the research pack
+- [x] SERP research and page fetching (built 2026-12-06, runs only with
+      `ARTICLE_PIPELINE=1`)
+- [x] Source summaries (Haiku) into the research pack (built 2026-12-06;
+      the new prompt waits for your review, below)
+- [ ] Your review of the two new prompts (D7): `skills/source-summarizer/`
+      and `skills/fact-checker/`. Until then `ARTICLE_PIPELINE` stays 0
+
+  Agent's notes on the pipeline, step 1 (2026-12-06):
+  - Docs re-checked for M5 (Anthropic, 2026-12-06): `claude-sonnet-5-5`
+    $2 / $10 per MTok, `claude-haiku-5-5` $0.10 / $0.50 (up to 100K-token
+    prompts), Batch API half price (Sonnet $1 / $5, Haiku $0.05 / $0.25),
+    batches finish within 24 h (most within 1 h), results kept 29 days,
+    `custom_id` 1 to 64 characters `[a-zA-Z0-9_-]`, expired requests are
+    not billed, `fallbacks` is not allowed in a batch request.
+  - New prompts, written from D53 and D54, for your review:
+    - `skills/source-summarizer/` (SKILL.md, `references/source-rules.md`,
+      `references/output-format.md`): one Haiku call per article reads all
+      fetched pages, writes `serp_notes` (what the top results cover, gaps,
+      format), keeps at most 8 citable sources (customer sources always
+      first), rejects the rest with a reason (competitor, vendor blog,
+      undated listicle, forum, outdated, …). Every key fact carries the exact
+      quote from the page.
+    - `skills/fact-checker/` (SKILL.md, `references/claims.md`,
+      `references/output-format.md`): splits the article into single
+      claims (RAGAS faithfulness), judges each only against the writer's
+      sources or the brief, checks that every link supports the exact claim
+      it is on (DeepEval citation faithfulness). Red flags: `no_source`,
+      `contradicts_source`, `wrong_link`, `business_mismatch`; style issues
+      are notes only. Not called by the code yet (comes after the writer).
+    - Credits: `cite-me` (NicoSKOOL/content-revival, MIT, same holder as
+      `NOTICE-ai-ranking-LICENSE`) in `skills/README.md`;
+      `skills/fact-checker/NOTICE-apache-2.0` keeps the Apache-2.0 licence
+      with both projects' copyright lines. `CLAUDE.md` lists the five skills.
+  - Handoff (`src/lib/articles/handoff.js`, `maintenance` step `handOff`,
+    every 10 min): a scheduled item whose `write_start_at` came becomes an
+    article (`researching`, frozen `brief_version_id` and job with the
+    customer's notes, manual flag from the site), the item turns
+    `handed_off` and `article-research` is queued, in one transaction.
+    Only for active sites of customers with access, after a brief is
+    approved; an own title still waiting for its data lookup waits.
+    D30: an unapproved topic swaps dates with the next approved planner
+    topic (never a customer-added, moved or edited one) and that one is
+    written; with none it goes back to reserve. The reminder e-mail comes
+    with the pipeline e-mails.
+  - Switch `ARTICLE_PIPELINE` (default 0, in `.env.example`): with 0 no
+    item is handed off, so nothing is bought.
+  - Research (`src/lib/articles/research.js`, `pages.js`, queue
+    `article-research`, 3 retries): SERP from `serp_snapshots` when under
+    30 days old, otherwise bought fresh ($0.002); up to 8 top results read
+    (not the customer's own site, Google redirects, social, video,
+    marketplaces, forbidden competitors) plus up to 3 official pages they
+    link to (gov.pl, edu, europa.eu, …, most linked first); customer
+    sources first (URLs read, pasted text as is); "only my sources" reads
+    nothing else. Private addresses always refused, redirects to any public
+    host (max 4), every fetch logged in `api_calls` (`page_fetch`, cost 0),
+    text capped at 12K characters a page, 20K a customer source, 140K in
+    all (~40K tokens, far below Haiku's 100K price step).
+  - The app keeps a key fact only when its quote is on the fetched page
+    (quotes, dashes and spaces folded), uses the fetched URL never the
+    model's copy, and drops research sources left without facts. The pack
+    (`research_packs`) holds exactly what the writer gets; `serp_raw` keeps
+    the pages and what was dropped (`SCHEMA.md`). Article moves to
+    `writing`; the writer job is the next step.
+  - A retry reuses the stored pages (the summary run holds its input
+    before the AI call). After the last retry the article is `failed`
+    (admin view comes with the articles screens).
+  - Cost per article, estimated: SERP $0 to $0.002, Haiku summary about
+    $0.005 to $0.01 (up to ~40K tokens in, ~4K out). With the writer in
+    Batch (~$0.06 to $0.08) and the fact check (~$0.005) an article should
+    stay near $0.10.
 - [ ] Your own sources per article (D18): URLs or pasted text, up to 10;
       "my sources + research" by default, "only my sources" option
 - [ ] Per-article notes passed to the writer in `job.notes` (D19)

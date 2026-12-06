@@ -12,6 +12,7 @@ import { polarWebhook } from "../jobs/handlers/polar-webhook.js";
 import { wpWakeup } from "../jobs/handlers/wp-wakeup.js";
 import { briefCrawl, briefGenerate } from "../jobs/handlers/brief.js";
 import { planRun, planSeeds, planTopUp } from "../jobs/handlers/planning.js";
+import { articleResearch } from "../jobs/handlers/articles.js";
 
 const log = logger.child({ proc: "worker" });
 
@@ -56,6 +57,12 @@ async function main() {
     QUEUES.PLAN_RUN,
     { batchSize: 1, localConcurrency: 2 },
     planRun(log.child({ queue: QUEUES.PLAN_RUN })),
+  );
+  // Page fetches and one Haiku call per article; 2 at a time is plenty.
+  await boss.work(
+    QUEUES.ARTICLE_RESEARCH,
+    { batchSize: 1, localConcurrency: 2 },
+    articleResearch(log.child({ queue: QUEUES.ARTICLE_RESEARCH })),
   );
   await boss.schedule(QUEUES.MAINTENANCE, "*/10 * * * *");
   // Daily calendar top-up (fills free slots ~5 weeks ahead), early morning in Poland.

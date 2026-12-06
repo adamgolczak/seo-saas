@@ -16,6 +16,11 @@ export const MODELS = Object.freeze({
   // keyword-planner: Haiku first, one retry on Sonnet when checkPlan fails (D6)
   planner: "claude-haiku-5-5",
   plannerRetry: "claude-sonnet-5-5",
+  // source-summarizer and fact-checker (CLAUDE.md: Haiku for source
+  // summaries and fact check); content-writer on Sonnet (M5).
+  summarizer: "claude-haiku-5-5",
+  factCheck: "claude-haiku-5-5",
+  writer: "claude-sonnet-5-5",
 });
 
 // Haiku 5.5 prices a whole request higher when its prompt (input + cache

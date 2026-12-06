@@ -12,6 +12,7 @@ export const QUEUES = {
   PLAN_TOPUP: "plan-topup",
   PLAN_SEEDS: "plan-seeds",
   PLAN_RUN: "plan-run",
+  ARTICLE_RESEARCH: "article-research",
 };
 
 export const QUEUE_OPTIONS = {
@@ -39,6 +40,15 @@ export const QUEUE_OPTIONS = {
   [QUEUES.PLAN_TOPUP]: { policy: "short", retryLimit: 3, retryDelay: 30, retryBackoff: true },
   [QUEUES.PLAN_SEEDS]: { retryLimit: 1, retryDelay: 60 },
   [QUEUES.PLAN_RUN]: { retryLimit: 3, retryDelay: 60, retryBackoff: true, retryDelayMax: 900 },
+  // Article research (M5): SERP (stored, bought once), page fetches (free)
+  // and one Haiku summary (about $0.01). The pages and the SERP are stored
+  // before the AI step, so a retry doesn't buy them twice.
+  [QUEUES.ARTICLE_RESEARCH]: {
+    retryLimit: 3,
+    retryDelay: 60,
+    retryBackoff: true,
+    retryDelayMax: 900,
+  },
 };
 
 /** Create every queue (idempotent). Run at worker and producer start. */

@@ -9,8 +9,9 @@ the vehicle.
 
 - `PLAN.md`: the product plan. Read it fully before any work. If code and
   plan disagree, ask, don't guess.
-- `skills/site-brief-builder/`, `skills/keyword-planner/` and
-  `skills/content-writer/`: the AI prompts. Read `skills/README.md` for how
+- `skills/site-brief-builder/`, `skills/keyword-planner/`,
+  `skills/source-summarizer/`, `skills/content-writer/` and
+  `skills/fact-checker/`: the AI prompts. Read `skills/README.md` for how
   they fit together.
   Each skill is one Claude API call: system prompt = `SKILL.md` + its
   `references/*.md`, user message = the input JSON described in `SKILL.md`.

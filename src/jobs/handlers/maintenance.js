@@ -6,6 +6,7 @@ import { enqueueDailySyncs, markStaleSites, sitesToNudge } from "../../lib/plugi
 import { pruneNonces } from "../../lib/plugin/verify.js";
 import { requestWakeup } from "../../lib/plugin/nudge.js";
 import { sweepStuckRuns } from "../stuck-runs.js";
+import { handOffDue } from "../../lib/articles/handoff.js";
 
 export function maintenance(log, steps = defaultSteps()) {
   return async () => {
@@ -24,6 +25,8 @@ function defaultSteps() {
     oldNonces: () => pruneNonces(),
     // Brief and plan runs with no progress for 15 min: re-queue once, then fail.
     stuckRuns: () => sweepStuckRuns(),
+    // Calendar items whose write time came become articles (ARTICLE_PIPELINE=1).
+    handOff: () => handOffDue(),
     // Daily re-sync, then nudge quiet sites so WP-Cron runs even without visitors.
     dailySyncs: async () => {
       const ids = await enqueueDailySyncs();

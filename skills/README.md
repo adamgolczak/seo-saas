@@ -1,6 +1,6 @@
 # SEO article skills
 
-Three skills, run in this order by the pipeline:
+Five skills, run in this order by the pipeline:
 
 1. `site-brief-builder/`: onboarding. Turns the crawled site, WordPress users and
    customer answers into one JSON brief (each field marked by its source) plus up
@@ -8,9 +8,16 @@ Three skills, run in this order by the pipeline:
 2. `keyword-planner/`: proposes seeds, then turns DataForSEO data for one seed into
    clusters and article jobs, deduplicated against everything researched, queued
    or published. `scripts/check-plan.mjs` validates the output.
-3. `content-writer/`: writes one article (or a revision) from the brief, a job and
+3. `source-summarizer/`: reads the pages the app fetched for one article (top
+   Google results, official pages they link to, the customer's own sources),
+   keeps only citable sources and returns the research pack: notes on the top
+   results plus a summary and quoted key facts per source. The app drops every
+   fact whose quote it can't find on the page.
+4. `content-writer/`: writes one article (or a revision) from the brief, a job and
    a research pack, returning JSON for the review queue and the WordPress plugin.
    `scripts/lint-article.mjs` is the hard quality gate.
+5. `fact-checker/`: checks the finished article claim by claim against the
+   exact sources the writer got and the brief; red flags block publishing (D7).
 
 ## How the app uses them
 
@@ -25,15 +32,16 @@ files, as `<file path="presets/<name>.md">`. Today:
 planner (the content writer gets it in M6, together with tradition
 detection). The church's own guidelines and statement of faith outrank it.
 
-Suggested models: Haiku for the brief builder, keyword planner and source
-summaries; Sonnet for the content writer. Scheduled work can use the Batch API.
+Suggested models: Haiku for the brief builder, keyword planner, source
+summaries and fact check; Sonnet for the content writer. Scheduled work can use the Batch API.
 
 ```
 onboarding:  crawl site + plugin sync -> site-brief-builder -> customer review screen
 monthly:     keyword-planner (seeds) -> DataForSEO calls per seed -> keyword-planner (plan)
              -> checkPlan() -> content calendar (customer can reorder or skip)
-per article: DataForSEO SERP -> fetch + summarise top pages (Haiku)
-             -> content-writer (Sonnet) -> lintArticle()
+per article: DataForSEO SERP -> fetch top pages + linked official pages + customer
+             sources -> source-summarizer (Haiku) -> quotes checked on the pages
+             -> content-writer (Sonnet) -> lintArticle() -> fact-checker (Haiku)
              -> ok: fill {{verse:...}} placeholders, add Bible credit line if any,
                     fetch Pixabay image, build JSON-LD from faq, review queue
              -> fail: one retry with failures appended, then needs_review
@@ -70,7 +78,14 @@ Adapted from NicoSKOOL (Nicolas Gorrono / AI Ranking), MIT licence:
 - https://github.com/NicoSKOOL/keyword-fanout-map
 - https://github.com/NicoSKOOL/seo-content-writer
 
+- https://github.com/NicoSKOOL/content-revival (`cite-me` source rules, used in
+  `source-summarizer`; same licence as `NOTICE-ai-ranking-LICENSE`)
+
 See `NOTICE-the-four-systems-LICENSE` and `NOTICE-ai-ranking-LICENSE`.
+
+`fact-checker` adapts the method of two Apache-2.0 projects, RAGAS
+"faithfulness" and DeepEval "citation faithfulness" (prompts rewritten, no
+code copied). See `fact-checker/NOTICE-apache-2.0`.
 
 ## For later features (read for ideas)
 

@@ -31,6 +31,7 @@ const schema = z
     DATAFORSEO_PASSWORD: optional,
     DATAFORSEO_BASE_URL: z.url().default("https://api.dataforseo.com"),
     DATAFORSEO_AI_VOLUME: z.enum(["0", "1"]).default("0"),
+    ARTICLE_PIPELINE: z.enum(["0", "1"]).default("0"),
   })
   .superRefine((e, ctx) => {
     if (e.NODE_ENV !== "production") return;
@@ -88,6 +89,9 @@ export function parseConfig(env) {
       // itself; off in development (decision D49).
       aiVolume: e.DATAFORSEO_AI_VOLUME === "1",
     }),
+    // Article pipeline (M5): off until the new prompts are reviewed. When off,
+    // no calendar item is handed off to writing, so nothing is bought.
+    articlePipeline: e.ARTICLE_PIPELINE === "1",
     // Wake-up calls go to customer-supplied URLs: block private networks
     // in production (SSRF), allow them locally for the Docker WordPress.
     allowPrivateSiteUrls: e.ALLOW_PRIVATE_SITE_URLS
