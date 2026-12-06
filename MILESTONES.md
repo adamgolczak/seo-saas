@@ -760,6 +760,10 @@ and Pixabay docs check.
       "my sources + research" by default, "only my sources" option
 - [ ] Per-article notes passed to the writer in `job.notes` (D19)
 - [ ] `content-writer` (Sonnet), via Batch API for scheduled articles
+- [ ] Writer gets the prompt presets too (`presets: promptPresetsFor(site)`,
+      D62): church articles grounded in Scripture, vocabulary, prayer in your
+      own words, calm comparisons, healing / mental-health care. Moved from
+      M6 so the lifehouse test articles already follow it
 - [ ] `lintArticle` gate: one retry with failures appended, then `needs_review`
 - [ ] Fact-check pass (Haiku); red flags block publishing
 - [ ] Pixabay image: download, convert to WebP, descriptive file name and alt text
@@ -796,6 +800,15 @@ Decided: D12 (table from UBG data, user checks). Needs: your OK before downloadi
 - [ ] Fill `{{verse:…}}` and `{{ref:…}}` placeholders
 - [ ] Append the Bible credit line to every article that quotes UBG
 - [ ] Forced manual approval for church (and health, legal) sites
+- [ ] Tradition detection (D62), before launch: the brief builder sets
+      `preset_inputs.tradition` (evangelical / catholic / orthodox /
+      lutheran_reformed / unknown) and `charismatic` (true / false), asking
+      the church when unsure. `promptPresetsFor()` sends
+      `church-evangelical` only to evangelical churches (today: every
+      `church` site). Catholic parish = no evangelical profile
+- [ ] Fact check uses the church preset for doctrinal red flags
+- [ ] Seasonal topics (Christmas, Easter, Pentecost): planner knows the
+      upcoming dates
 - [ ] Tests: verse placeholder filling, credit line, manual approval
 
 **You test:** onboard a church site, check the preset switches on silently,
@@ -882,3 +895,4 @@ All decided 2026-12-01.
 | D59 | Keyword data source for a seed | `keyword_suggestions/live` (searches containing the seed phrase) first; when it returns under 10 rows, `keyword_ideas/live` too, keeping only rows that share a topic word with the seed (the brief's city doesn't count). Same price per call ($0.012 + $0.00012/row, docs checked 2026-12-06); usually ~$0.026 per seed, up to ~$0.05 with the fallback (decided 2026-12-06) |
 | D60 | Publish time | The customer picks the hour (D9); the post goes out at that hour plus a random 0–30 minutes, never earlier (the approval window ends at the hour). Said under "Dni i godzina publikacji", e.g. "Artykuły ukazują się między 9:00 a 9:30, o losowej minucie, żeby wyglądały naturalnie". No date backdating: WordPress gets the real publish time. Google doesn't penalise a fixed hour; this is cosmetic (decided 2026-12-06) |
 | D61 | Spreading topics in the calendar | At most 2 dated planner topics from one seed (one plan run) at a time, never two of them on neighbouring dates; the rest waits in reserve. A dated topic keeps its date when the rules allow; a slot nothing fits stays free and the next planning (another seed) fills it. Customer titles and topics the customer moved or edited are never moved, but planner ones still count. `LIMITS.topicsPerSeed`, `spreadTopics()` in `schedule.js`, applied in `fillFromReserve()` (decided 2026-12-06 after lifehouse got 4 prayer topics in a row) |
+| D62 | Church tradition profile | `skills/presets/church-evangelical.md`: evangelical core (prayer to the Father through Jesus in the Spirit, in your own words; vocabulary; Catholic practices skipped; 8 topic pillars with Christian life aimed for on purpose; questions Catholics ask, answered calmly and fairly; charismatic churches aim for the gifts of the Spirit; neutral where churches differ). Kept in git, every change shown to the user first. The app appends it to the system prompt only for its sites (`PROMPT_PRESETS` in `src/lib/brief/presets.js`), after the skill's files; church guidelines and statement of faith outrank it. Now: keyword planner, every `church` site. M5: writer. M6: tradition detection, fact check. Lessons from one church go into the profile only after review, never automatically (decided 2026-12-06) |

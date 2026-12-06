@@ -3,6 +3,10 @@
 // Files are concatenated verbatim; each reference is wrapped in a <file> tag
 // with its relative path, because SKILL.md refers to them by that path.
 // Never paraphrase or shorten these prompts in code.
+//
+// Prompt presets (skills/presets/*.md, D62) are the one exception to "every
+// reference": the app appends them only for the sites they are for (e.g.
+// churches), after the skill's own files, wrapped the same way.
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 
@@ -44,4 +48,27 @@ export async function loadSkill(name, { skillsDir = SKILLS_DIR, useCache = true 
   const skill = Object.freeze({ name, skillMd, references, system });
   if (useCache) cache.set(key, skill);
   return skill;
+}
+
+const presetCache = new Map();
+
+/** A prompt preset file, wrapped as `<file path="presets/<name>.md">`. */
+export async function loadPreset(name, { skillsDir = SKILLS_DIR, useCache = true } = {}) {
+  const key = `${skillsDir}::${name}`;
+  if (useCache && presetCache.has(key)) return presetCache.get(key);
+  if (!/^[a-z0-9-]+$/.test(name)) throw new Error(`Invalid preset name: ${name}`);
+  const rel = `presets/${name}.md`;
+  const content = await readFile(path.join(/* turbopackIgnore: true */ skillsDir, rel), "utf8");
+  const block = `<file path="${rel}">\n${content}\n</file>`;
+  if (useCache) presetCache.set(key, block);
+  return block;
+}
+
+/** System prompt for a skill plus the given presets (in order). */
+export async function systemPrompt(skillName, presets = []) {
+  const { system } = await loadSkill(skillName);
+  if (!presets.length) return system;
+  const blocks = [];
+  for (const name of presets) blocks.push(await loadPreset(name));
+  return [system, ...blocks].join("\n\n");
 }

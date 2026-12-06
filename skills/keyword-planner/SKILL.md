@@ -24,6 +24,10 @@ in the brief: never propose a seed, keyword or article it rules out, and
 prefer topics it asks for. It is not a list of keywords: never copy its
 wording into seeds or titles unless it is also a real query.
 
+For `industry.code` `church`, the app may append `presets/church-evangelical.md`.
+Follow it in every mode; it ranks below `brief.guidelines` and
+`statement_of_faith`, above the rest of the brief.
+
 ### `mode: "seeds"`
 
 Input: `brief`, `seeds_researched` (`[{seed, last_researched, result}]`).

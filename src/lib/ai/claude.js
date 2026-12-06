@@ -8,7 +8,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { getConfig } from "../config.js";
 import { withApiCall } from "../costs.js";
-import { loadSkill } from "../skills.js";
+import { systemPrompt } from "../skills.js";
 
 export const MODELS = Object.freeze({
   // site-brief-builder (CLAUDE.md: Haiku for the brief builder)
@@ -96,6 +96,7 @@ export function skillMessages(input, retry) {
 /**
  * Run one skill. `meta` is the `api_calls` attribution (customerId, siteId,
  * briefRunId, pgbossJobId, purpose ...). `retry` see skillMessages().
+ * `presets`: prompt preset names appended to the system prompt (D62).
  * Returns { json, text, message, apiCallId }.
  * Refusals and cut-off replies throw PermanentAiError after the call is
  * logged (it was billed).
@@ -109,8 +110,9 @@ export async function runSkill({
   meta,
   sdk,
   retry = null,
+  presets = [],
 }) {
-  const { system } = await loadSkill(skill);
+  const system = await systemPrompt(skill, presets);
   const anthropic = sdk ?? getClient();
   let apiCallId = null;
   const message = await withApiCall(

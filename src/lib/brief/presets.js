@@ -28,6 +28,18 @@ export const INDUSTRY_FLAGS = {
   church: ["verse_placeholders", "force_manual_approval", "doctrinal_check"],
 };
 
+// Prompt presets (skills/presets/*.md, D62) the app appends to a skill's
+// system prompt for a site's industry. Until M6 detects the church's
+// tradition, every church site gets the evangelical core.
+export const PROMPT_PRESETS = {
+  church: ["church-evangelical"],
+};
+
+/** Prompt preset names for a site (by its stored industry code). */
+export function promptPresetsFor(site) {
+  return PROMPT_PRESETS[site?.industryCode] ?? [];
+}
+
 /** Flags (brief names) the model's brief asks to switch on. */
 export function detectedFlags(brief) {
   const code = brief?.industry?.code?.value;

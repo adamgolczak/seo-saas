@@ -18,6 +18,13 @@ Each skill runs as one Claude API call: system prompt = `SKILL.md` plus its
 `references/*.md`; user message = the input JSON described in `SKILL.md`; parse
 the JSON reply (strip stray code fences first).
 
+Prompt presets in `presets/` are the one exception to "every reference": the
+app appends a preset only for the sites it is for, after the skill's own
+files, as `<file path="presets/<name>.md">`. Today:
+`presets/church-evangelical.md` for church sites, sent to the keyword
+planner (the content writer gets it in M6, together with tradition
+detection). The church's own guidelines and statement of faith outrank it.
+
 Suggested models: Haiku for the brief builder, keyword planner and source
 summaries; Sonnet for the content writer. Scheduled work can use the Batch API.
 

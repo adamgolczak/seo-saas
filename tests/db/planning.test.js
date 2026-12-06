@@ -94,6 +94,25 @@ async function planOnce(site, primaries, { research = fakeResearch().research } 
 }
 
 describe("top-up, seeds and plan runs", () => {
+  it("church sites get the evangelical preset in every planner call; others don't (D62)", async () => {
+    const { site } = await plannedSite();
+    const general = await planOnce(site, ["przegląd pieca gazowego"]);
+    expect(general.planner.sent.length).toBeGreaterThanOrEqual(2);
+    for (const p of general.planner.sent)
+      expect(p.system).not.toContain('<file path="presets/church-evangelical.md">');
+
+    const { site: church } = await plannedSite({ site: { industryCode: "church" } });
+    const res = await planOnce(church, ["przegląd pieca gazowego"]);
+    const modes = res.planner.sent.map((p) => JSON.parse(p.messages[0].content).mode);
+    expect(modes).toEqual(expect.arrayContaining(["seeds", "plan"]));
+    for (const p of res.planner.sent) {
+      expect(p.system).toContain('<file path="presets/church-evangelical.md">');
+      expect(p.system.indexOf('<file path="presets/church-evangelical.md">')).toBeGreaterThan(
+        p.system.indexOf('<file path="references/output-format.md">'),
+      );
+    }
+  });
+
   it("plans a fresh site: seeds, DataForSEO data, gate, bank and calendar", async () => {
     const { site } = await plannedSite();
     const { research, calls } = fakeResearch();

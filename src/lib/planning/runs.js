@@ -31,6 +31,7 @@ import { QUEUES } from "../../jobs/queues.js";
 import { MODELS, runSkill } from "../ai/claude.js";
 import { renderBrief } from "../brief/runs.js";
 import { briefForModel } from "../brief/merge.js";
+import { promptPresetsFor } from "../brief/presets.js";
 import { getAccess } from "../customers.js";
 import { marketFromBrief } from "../dataforseo/market.js";
 import { researchSeed } from "../dataforseo/research.js";
@@ -402,6 +403,7 @@ export async function runSeeds(runId, { pgbossJobId, sdk, db = getDb() } = {}) {
     input,
     model: MODELS.planner,
     sdk,
+    presets: promptPresetsFor(site),
     meta: {
       purpose: "seeds",
       customerId: site.customerId,
@@ -547,6 +549,7 @@ async function attemptOnce({ run, site, input, model, retry, pgbossJobId, sdk })
       model,
       sdk,
       retry,
+      presets: promptPresetsFor(site),
       meta,
       maxTokens: 64_000,
     });
