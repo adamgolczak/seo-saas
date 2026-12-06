@@ -18,6 +18,56 @@
     "admin": "Administracja",
     "sites": "Strony"
   },
+  "Shell": {
+    "brand": "Artykuły SEO",
+    "skip": "Przejdź do treści",
+    "openMenu": "Otwórz menu",
+    "closeMenu": "Zamknij menu",
+    "nav": {
+      "label": "Nawigacja panelu",
+      "overview": "Przegląd",
+      "articles": "Artykuły",
+      "calendar": "Kalendarz",
+      "keywords": "Słowa kluczowe",
+      "topics": "Mapa tematów",
+      "activity": "Dziennik pracy",
+      "brief": "Profil firmy",
+      "authors": "Autorzy",
+      "connection": "Połączenie z WordPress",
+      "settings": "Ustawienia",
+      "soon": "wkrótce",
+      "groups": {
+        "content": "Treści",
+        "seo": "SEO",
+        "site": "Twoja strona"
+      },
+      "waiting": "{count, plural, one {artykuł czeka na Ciebie} few {artykuły czekają na Ciebie} other {artykułów czeka na Ciebie}}"
+    },
+    "site": {
+      "switch": "Zmień stronę",
+      "all": "Wszystkie strony",
+      "none": "Dodaj stronę WordPress",
+      "status": {
+        "connected": "wtyczka połączona",
+        "stale": "brak kontaktu z wtyczką",
+        "pending": "czeka na połączenie",
+        "disconnected": "wtyczka odłączona"
+      }
+    },
+    "user": {
+      "menu": "Menu konta",
+      "account": "Moje konto",
+      "billing": "Płatności i plan",
+      "admin": "Panel administratora",
+      "logout": "Wyloguj"
+    },
+    "usage": {
+      "plan": "Plan {plan} · {month}",
+      "noPlan": "Bez planu · {month}",
+      "meter": "Artykuły w tym miesiącu",
+      "line": "{articles} z {articlesAllowed} artykułów · {revisions} z {revisionsAllowed} poprawek"
+    }
+  },
   "Auth": {
     "email": "Adres e-mail",
     "password": "Hasło",
@@ -98,8 +148,7 @@
     "hasAccess": "Masz aktywny dostęp.",
     "complimentary": "Masz bezpłatny dostęp do {date}. Nie musisz nic płacić.",
     "success": "Dziękujemy! Płatność jest przetwarzana. Status zaktualizuje się za chwilę.",
-    "unavailable": "Płatności są chwilowo niedostępne. Spróbuj później.",
-    "back": "Wróć do panelu"
+    "unavailable": "Płatności są chwilowo niedostępne. Spróbuj później."
   },
   "Admin": {
     "title": "Klienci",
@@ -159,7 +208,6 @@
     "noAccess": "Bez aktywnej subskrypcji możesz przeglądać strony, ale nie podłączysz nowej.",
     "lastCheckin": "ostatni kontakt {when}",
     "neverCheckedIn": "brak kontaktu",
-    "back": "Wróć do listy stron",
     "status": {
       "pending": "oczekuje na połączenie",
       "connected": "połączona",
@@ -260,6 +308,15 @@
       "open": "Otwórz kalendarz",
       "keywords": "Słowa kluczowe",
       "needsBrief": "Kalendarz powstanie po zatwierdzeniu profilu firmy."
+    },
+    "overview": {
+      "title": "Przegląd",
+      "sub": "{host} · {status}",
+      "connectionDetails": "Szczegóły połączenia"
+    },
+    "connectionPage": {
+      "title": "Połączenie z WordPress",
+      "sub": "{host} · {status}"
     }
   },
   "Connect": {
@@ -320,7 +377,6 @@
   "Brief": {
     "title": "Profil firmy",
     "lead": "Na tym profilu opieramy każdy artykuł. Sprawdź pola zaznaczone kolorem, popraw to, co się nie zgadza, i zatwierdź. Twoje zmiany zawsze mają pierwszeństwo.",
-    "back": "Wróć do strony",
     "authorsLink": "Autorzy artykułów",
     "versionInfo": "Wersja {no}, {when}",
     "status": {
@@ -556,7 +612,6 @@
   "Authors": {
     "title": "Autorzy artykułów",
     "lead": "Artykuły podpisuje prawdziwa osoba z Twojej firmy. Wpisz, na czym zna się każdy autor: do każdego tematu dobierzemy najlepszego.",
-    "back": "Wróć do profilu firmy",
     "none": "Nie ma jeszcze autorów. Dodaj autora poniżej: utworzymy mu konto w WordPressie.",
     "role": "Rola w firmie",
     "expertise": "Na czym się zna",
@@ -613,7 +668,6 @@
   "Calendar": {
     "title": "Kalendarz artykułów",
     "lead": "Tu widzisz, o czym i kiedy napiszemy. Możesz zmienić kolejność, pominąć temat, poprosić o inny albo dodać własny. Zmiany są możliwe, dopóki nie zaczniemy pisać artykułu (kilka dni przed publikacją).",
-    "back": "Wróć do strony",
     "keywordsLink": "Bank słów kluczowych",
     "needsBrief": "Najpierw zatwierdź profil firmy. Na jego podstawie dobieramy tematy.",
     "openBrief": "Otwórz profil firmy",
@@ -648,7 +702,6 @@
     },
     "item": {
       "keyword": "Fraza: {keyword}",
-      "stats": "{volume} wyszukiwań/mies., trudność {kd}",
       "noData": "brak danych",
       "cluster": "Grupa tematów: {cluster}",
       "writeStart": "Pisanie od {date}",
@@ -669,7 +722,9 @@
       "approve": "Akceptuję temat",
       "reject": "Odrzuć temat",
       "edit": "Edytuj",
-      "replan": "Przygotuj ponownie"
+      "replan": "Przygotuj ponownie",
+      "volume": "{volume} wyszukiwań/mies.",
+      "kd": "trudność"
     },
     "warnings": {
       "clash_item": "Podobny temat jest już w kalendarzu: „{title}”. Dwa artykuły o tym samym mogą ze sobą konkurować w Google.",
@@ -761,7 +816,6 @@
   "Keywords": {
     "title": "Bank słów kluczowych",
     "lead": "Frazy, które sprawdziliśmy dla Twojej strony, z danymi o wyszukiwaniach w Polsce. Najlepsze z nich trafiają do kalendarza.",
-    "back": "Wróć do kalendarza",
     "empty": "Jeszcze nic nie sprawdziliśmy.",
     "noData": "brak danych",
     "col": {
@@ -786,6 +840,11 @@
       "skip": "pominięta"
     },
     "covered": "już na stronie",
-    "count": "{count, plural, one {# fraza} few {# frazy} many {# fraz} other {# frazy}}"
+    "count": "{count, plural, one {# fraza} few {# frazy} many {# fraz} other {# frazy}}",
+    "kdBand": {
+      "low": "niska",
+      "mid": "średnia",
+      "high": "wysoka"
+    }
   }
 }

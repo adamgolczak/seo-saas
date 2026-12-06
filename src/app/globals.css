@@ -1,22 +1,73 @@
 @import "tailwindcss";
 
-/* Design tokens. Use them as Tailwind classes: bg-background, text-muted, ... */
+/*
+ * Design tokens from DESIGN.md. Use them as Tailwind classes:
+ * bg-ground, bg-surface, border-line, text-ink, text-muted, bg-accent, ...
+ * Light theme only in v1 (no dark mode).
+ */
 @theme {
-  --color-background: #ffffff;
-  --color-foreground: #171717;
-  --color-muted: #6b6b6b;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-shell: #0f1729;
+  --color-shell-raised: #1c2740;
+  --color-shell-muted: #aeb6c4;
+  --color-ground: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #fafbfc;
+  --color-line: #e2e5ea;
+  --color-ink: #111827;
+  --color-muted: #5b6474;
+  --color-accent: #0b7a84;
+  --color-accent-hover: #08636b;
+  --color-accent-soft: #e2f2f3;
+  --color-ok: #1b7a47;
+  --color-ok-soft: #e4f3ea;
+  --color-warn: #9a5800;
+  --color-warn-soft: #fcf0da;
+  --color-bad: #b42318;
+  --color-bad-soft: #fcebe9;
+  --color-neutral-soft: #edeff2;
+  --color-kd-low: #1d7f45;
+  --color-kd-mid: #a15f00;
+  --color-kd-high: #b8321f;
+  --color-status-published: #1b7a47;
+  --color-status-review: #d08a11;
+  --color-status-scheduled: #0b7a84;
+  --color-status-reserve: #c9d3db;
+  --color-connected: #3ccb7f;
+
+  --font-sans: var(--font-geist), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+
+  --shadow-float: 0 12px 32px rgba(15, 23, 41, 0.16);
+  --shadow-bar: 0 -4px 12px rgba(15, 23, 41, 0.06);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-background: #0a0a0a;
-    --color-foreground: #ededed;
-    --color-muted: #9a9a9a;
-    color-scheme: dark;
-  }
+/* `dark:` classes never apply (no dark mode in v1). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
 }
 
 body {
-  @apply bg-background text-foreground min-h-screen font-sans antialiased;
+  @apply bg-ground text-ink min-h-screen font-sans text-sm antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One focus ring everywhere (DESIGN.md: 2px teal, 2px offset). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .page-title {
+    @apply text-[1.375rem] leading-[1.3] font-[650] tracking-[-0.01em];
+  }
+  .panel-title {
+    @apply text-[0.9375rem] leading-[1.4] font-[650];
+  }
 }

@@ -80,6 +80,13 @@ export async function createSite(
   });
 }
 
+/** "https://example.pl/" → "example.pl" (for labels). */
+export function siteHost(url) {
+  return String(url ?? "")
+    .replace(/^https?:\/\//, "")
+    .replace(/\/$/, "");
+}
+
 export async function listCustomerSites(customerId, db = getDb()) {
   return db
     .select()

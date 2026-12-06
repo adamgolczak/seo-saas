@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Notice } from "@/components/ui.js";
+import { Notice, PageHeader, PageSkeleton, Panel } from "@/components/ui.js";
 import { requireCustomer } from "@/lib/session.js";
 import { listCustomerSites } from "@/lib/sites.js";
 import { ConnectionBadge } from "@/components/app/connection-badge.js";
@@ -10,11 +10,11 @@ import { AdminAddSiteForm } from "@/components/app/brief-forms.js";
 export default async function SitesPage() {
   const t = await getTranslations("Common");
   return (
-    <main className="mx-auto grid max-w-4xl gap-6 px-4 py-8">
-      <Suspense fallback={<p className="text-muted">{t("loading")}</p>}>
+    <div className="grid w-full max-w-5xl content-start gap-5">
+      <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Sites />
       </Suspense>
-    </main>
+    </div>
   );
 }
 
@@ -25,24 +25,23 @@ async function Sites() {
   const rows = await listCustomerSites(customerId);
   return (
     <>
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
+      <PageHeader title={t("title")} />
       {!access?.hasAccess ? <Notice tone="warn">{t("noAccess")}</Notice> : null}
       {rows.length ? (
-        <ul className="grid gap-3">
+        <ul className="border-line bg-surface divide-line divide-y rounded-lg border">
           {rows.map((s) => (
-            <li
-              key={s.id}
-              className="flex flex-wrap items-center gap-3 rounded-md border border-neutral-300 p-4 dark:border-neutral-700"
-            >
-              <Link
-                href={`/app/sites/${s.id}`}
-                className="font-medium underline underline-offset-4"
-              >
-                {s.name}
-              </Link>
-              <span className="text-muted text-sm">{s.url}</span>
+            <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
+              <div className="grid min-w-0 gap-0.5">
+                <Link
+                  href={`/app/sites/${s.id}`}
+                  className="text-ink hover:text-accent-hover font-semibold underline-offset-4 hover:underline"
+                >
+                  {s.name}
+                </Link>
+                <span className="text-muted truncate text-xs">{s.url}</span>
+              </div>
               <ConnectionBadge status={s.connectionStatus} />
-              <span className="text-muted ml-auto text-sm">
+              <span className="text-muted ml-auto text-xs">
                 {s.lastCheckinAt
                   ? t("lastCheckin", { when: format.relativeTime(s.lastCheckinAt) })
                   : t("neverCheckedIn")}
@@ -53,12 +52,15 @@ async function Sites() {
       ) : (
         <p className="text-muted">{t("empty")}</p>
       )}
-      <section className="grid gap-3 rounded-md border border-neutral-300 p-4 dark:border-neutral-700">
-        <h2 className="text-lg font-semibold">{t("howTo.title")}</h2>
+      <Panel title={t("howTo.title")}>
         <ol className="grid list-decimal gap-2 pl-5">
           <li>
             {/* A file download from a route handler, not a page: plain <a>. */}
-            <a href="/api/plugin/download/latest" download className="underline underline-offset-4">
+            <a
+              href="/api/plugin/download/latest"
+              download
+              className="text-accent-hover decoration-accent/40 hover:decoration-accent underline underline-offset-4"
+            >
               {t("howTo.download")}
             </a>
           </li>
@@ -66,13 +68,12 @@ async function Sites() {
           <li>{t("howTo.connect")}</li>
           <li>{t("howTo.confirm")}</li>
         </ol>
-      </section>
+      </Panel>
       {user.role === "admin" && access?.hasAccess ? (
-        <section className="grid gap-3 rounded-md border border-dashed border-neutral-400 p-4 dark:border-neutral-600">
-          <h2 className="text-lg font-semibold">{t("adminAdd.title")}</h2>
-          <p className="text-muted text-sm">{t("adminAdd.lead")}</p>
+        <Panel title={t("adminAdd.title")} className="border-dashed">
+          <p className="text-muted">{t("adminAdd.lead")}</p>
           <AdminAddSiteForm />
-        </section>
+        </Panel>
       ) : null}
     </>
   );

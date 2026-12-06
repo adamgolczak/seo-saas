@@ -2,6 +2,7 @@
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { resetLimitAction } from "@/app/admin/actions.js";
+import { ui } from "@/components/ui.js";
 
 /** Admin only (D58): reset a site's planning caps, with a reason for the log. */
 export function ResetLimitForm({ siteId }) {
@@ -16,13 +17,13 @@ export function ResetLimitForm({ siteId }) {
         placeholder={t("resetReason")}
         aria-label={t("resetReason")}
         maxLength={500}
-        className="w-40 rounded border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
+        className={`${ui.input} w-44`}
       />
-      <button disabled={pending} className="underline">
+      <button disabled={pending} className={ui.link}>
         {t("resetLimit")}
       </button>
-      {state?.error ? <span className="text-red-600">{t(state.error)}</span> : null}
-      {state?.ok ? <span className="text-green-700">{t("resetDone")}</span> : null}
+      {state?.error ? <span className="text-bad">{t(state.error)}</span> : null}
+      {state?.ok ? <span className="text-ok">{t("resetDone")}</span> : null}
     </form>
   );
 }

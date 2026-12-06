@@ -4,10 +4,10 @@
 import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import { saveFieldAction, startBriefAction } from "@/app/app/sites/brief-actions.js";
+import { ui } from "@/components/ui.js";
 
-const input =
-  "w-full rounded-md border border-neutral-300 bg-transparent px-3 py-2 text-base outline-none focus:border-neutral-500 dark:border-neutral-700";
-const linkButton = "text-sm underline underline-offset-4 disabled:opacity-50";
+const input = ui.input;
+const linkButton = ui.link;
 
 const lines = (s) =>
   String(s ?? "")
@@ -87,7 +87,12 @@ function Display({ field, value }) {
         <ul className="grid gap-1">
           {value.map((v) => (
             <li key={v} className="break-all">
-              <a href={v} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+              <a
+                href={v}
+                target="_blank"
+                rel="noreferrer"
+                className="text-accent-hover decoration-accent/40 hover:decoration-accent underline underline-offset-4"
+              >
                 {v}
               </a>
             </li>
@@ -111,10 +116,7 @@ function Display({ field, value }) {
       return (
         <ul className="grid gap-2">
           {value.map((it, i) => (
-            <li
-              key={i}
-              className="rounded-md border border-neutral-200 p-2 dark:border-neutral-800"
-            >
+            <li key={i} className="border-line rounded-md border p-2">
               {field.item.map((sub) =>
                 it[sub.key] == null ||
                 (Array.isArray(it[sub.key]) && !it[sub.key].length) ? null : (
@@ -199,10 +201,7 @@ function Editor({ field, draft, setDraft }) {
       return (
         <div className="grid gap-3">
           {draft.map((it, i) => (
-            <fieldset
-              key={i}
-              className="grid gap-2 rounded-md border border-neutral-200 p-3 dark:border-neutral-800"
-            >
+            <fieldset key={i} className="border-line grid gap-2 rounded-md border p-3">
               {field.item.map((sub) => (
                 <label key={sub.key} className="grid gap-1 text-sm">
                   <span>{t(`itemFields.${sub.key}`)}</span>
@@ -232,7 +231,7 @@ function Editor({ field, draft, setDraft }) {
               ))}
               <button
                 type="button"
-                className={`${linkButton} justify-self-start text-red-700 dark:text-red-300`}
+                className={`${linkButton} text-bad justify-self-start`}
                 onClick={() => setDraft(draft.filter((_, j) => j !== i))}
               >
                 {t("removeItem")}
@@ -290,23 +289,19 @@ export function Result({ state }) {
   const t = useTranslations("Brief");
   if (state?.error) {
     const key = t.has(`errors.${state.error}`) ? `errors.${state.error}` : "errors.generic";
-    return <span className="text-sm text-red-600">{t(key)}</span>;
+    return <span className="text-bad text-sm">{t(key)}</span>;
   }
   if (state?.message && RESULT_KEYS[state.message]) {
-    return (
-      <span className="text-sm text-green-700 dark:text-green-400">
-        {t(RESULT_KEYS[state.message])}
-      </span>
-    );
+    return <span className="text-ok text-sm">{t(RESULT_KEYS[state.message])}</span>;
   }
   return null;
 }
 
 const badgeTone = {
-  site: "border-neutral-300 dark:border-neutral-700",
-  customer: "border-green-500 text-green-800 dark:text-green-300",
-  inferred: "border-amber-400 text-amber-800 dark:text-amber-200",
-  missing: "border-red-400 text-red-700 dark:text-red-300",
+  site: "bg-neutral-soft text-muted",
+  customer: "bg-ok-soft text-ok",
+  inferred: "bg-warn-soft text-warn",
+  missing: "bg-bad-soft text-bad",
 };
 
 export function BriefField({ siteId, field, obj, highlight, question, conflicts, busy }) {
@@ -324,12 +319,12 @@ export function BriefField({ siteId, field, obj, highlight, question, conflicts,
   return (
     <div
       id={`f-${field.path}`}
-      className={`grid scroll-mt-20 gap-2 py-3 pr-1 ${highlight ? "border-l-4 border-amber-400 pl-3" : "pl-4"}`}
+      className={`grid scroll-mt-20 gap-2 py-3 pr-1 ${highlight ? "border-status-review border-l-4 pl-3" : "pl-4"}`}
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{t(`fields.${field.path}`)}</span>
         <span
-          className={`rounded-full border px-2 py-0.5 text-xs ${badgeTone[source] ?? badgeTone.missing}`}
+          className={`inline-flex h-[22px] items-center rounded-full px-2 text-xs font-semibold ${badgeTone[source] ?? badgeTone.missing}`}
         >
           {t(`source.${source}`)}
           {source !== "missing" && source !== "customer" && obj?.confidence
@@ -337,9 +332,9 @@ export function BriefField({ siteId, field, obj, highlight, question, conflicts,
             : ""}
         </span>
       </div>
-      {question ? <p className="text-sm text-amber-800 dark:text-amber-200">{question}</p> : null}
+      {question ? <p className="text-warn text-sm">{question}</p> : null}
       {conflicts.map((c, i) => (
-        <p key={i} className="text-sm text-amber-800 dark:text-amber-200">
+        <p key={i} className="text-warn text-sm">
           {t("conflict", { values: c.values.join(" / ") })}
           {c.note ? ` ${c.note}` : ""}
         </p>
@@ -352,10 +347,7 @@ export function BriefField({ siteId, field, obj, highlight, question, conflicts,
           <input type="hidden" name="value" value={JSON.stringify(fromDraft(field, draft))} />
           <Editor field={field} draft={draft} setDraft={setDraft} />
           <div className="flex flex-wrap items-center gap-4">
-            <button
-              className="rounded-md bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900"
-              disabled={saving}
-            >
+            <button className={ui.primary} disabled={saving}>
               {t("save")}
             </button>
             <button

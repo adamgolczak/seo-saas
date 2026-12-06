@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { TextLink } from "@/components/ui.js";
+import { PageHeader, PageSkeleton, Panel, TextLink, ui } from "@/components/ui.js";
 import {
   AddAuthorButton,
   AuthorForm,
@@ -17,15 +17,15 @@ import { getLatestVersion, listAuthorCandidates, listSiteAuthors } from "@/lib/b
 export default async function AuthorsPage({ params }) {
   const t = await getTranslations("Common");
   return (
-    <main className="mx-auto grid max-w-3xl gap-6 px-4 py-8">
-      <Suspense fallback={<p className="text-muted">{t("loading")}</p>}>
+    <div className="grid w-full max-w-3xl content-start gap-5">
+      <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Authors params={params} />
       </Suspense>
-    </main>
+    </div>
   );
 }
 
-const box = "grid gap-3 rounded-md border border-neutral-300 p-4 dark:border-neutral-700";
+const box = ui.box;
 
 async function Authors({ params }) {
   const { id } = await params;
@@ -45,47 +45,38 @@ async function Authors({ params }) {
 
   return (
     <>
-      <p>
-        <TextLink href={`/app/sites/${site.id}/brief`}>{t("back")}</TextLink>
-      </p>
       <AutoRefresh active={authors.some((a) => a.wpState === "creating")} />
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
-      <p>{t("lead")}</p>
+      <PageHeader title={t("title")} sub={t("lead")} />
 
       {authors.length === 0 ? <p className="text-muted">{t("none")}</p> : null}
       {authors.map((a) => (
         <section key={a.id} className={`${box} ${a.active ? "" : "opacity-70"}`}>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-semibold">{a.name}</h2>
+            <h2 className="panel-title">{a.name}</h2>
             {a.isDefault ? (
-              <span className="rounded-full border border-green-500 px-2 py-0.5 text-xs text-green-800 dark:text-green-300">
+              <span className="border-ok text-ok rounded-full border px-2 py-0.5 text-xs">
                 {t("isDefault")}
               </span>
             ) : null}
             {!a.active ? (
-              <span className="rounded-full border border-neutral-300 px-2 py-0.5 text-xs dark:border-neutral-700">
+              <span className="border-line rounded-full border px-2 py-0.5 text-xs">
                 {t("inactive")}
               </span>
             ) : null}
           </div>
           {a.wpState === "creating" ? <p className="text-sm">{t("creating")}</p> : null}
           {a.wpState === "failed" ? (
-            <p className="text-sm text-red-700 dark:text-red-300">
-              {t("failed", { reason: wpError(a.wpError) })}
-            </p>
+            <p className="text-bad text-sm">{t("failed", { reason: wpError(a.wpError) })}</p>
           ) : null}
           {a.wpState === "ok" && a.wpError ? (
-            <p className="text-sm text-red-700 dark:text-red-300">{t("bioFailed")}</p>
+            <p className="text-bad text-sm">{t("bioFailed")}</p>
           ) : null}
-          {a.expertiseSource === "ai" ? (
-            <p className="text-sm text-amber-800 dark:text-amber-200">{t("aiFilled")}</p>
-          ) : null}
+          {a.expertiseSource === "ai" ? <p className="text-warn text-sm">{t("aiFilled")}</p> : null}
           <AuthorForm siteId={site.id} author={a} />
         </section>
       ))}
 
-      <section className={box}>
-        <h2 className="text-lg font-semibold">{t("new.title")}</h2>
+      <Panel title={t("new.title")}>
         {connected ? (
           <>
             <p className="text-muted text-sm">{t("new.lead")}</p>
@@ -94,11 +85,10 @@ async function Authors({ params }) {
         ) : (
           <p className="text-muted text-sm">{t("new.connectFirst")}</p>
         )}
-      </section>
+      </Panel>
 
       {candidates.length ? (
-        <section className={box}>
-          <h2 className="text-lg font-semibold">{t("add.title")}</h2>
+        <Panel title={t("add.title")}>
           <ul className="grid gap-2">
             {candidates.map((c) => (
               <li key={c.wpUserId} className="flex flex-wrap items-center gap-3">
@@ -121,7 +111,7 @@ async function Authors({ params }) {
               </ul>
             </details>
           ) : null}
-        </section>
+        </Panel>
       ) : null}
     </>
   );

@@ -1,16 +1,16 @@
 import { Suspense } from "react";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Notice, TextLink } from "@/components/ui.js";
+import { Notice, PageHeader, PageSkeleton, Panel, TextLink } from "@/components/ui.js";
 import { requireCustomer } from "@/lib/session.js";
 
 export default async function DashboardPage() {
   const t = await getTranslations("Common");
   return (
-    <main className="mx-auto grid max-w-4xl gap-6 px-4 py-8">
-      <Suspense fallback={<p className="text-muted">{t("loading")}</p>}>
+    <div className="grid w-full max-w-3xl content-start gap-5">
+      <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Dashboard />
       </Suspense>
-    </main>
+    </div>
   );
 }
 
@@ -24,15 +24,15 @@ async function Dashboard() {
   const reason = access?.reason in ACCESS_KEYS ? access.reason : "none";
   return (
     <>
-      <h1 className="text-2xl font-semibold">{t("hello", { name: user.name })}</h1>
+      <PageHeader title={t("hello", { name: user.name })} sub={user.email} />
       {access?.pastDue ? <Notice tone="warn">{t("pastDueBanner")}</Notice> : null}
-      <Notice tone={access?.hasAccess ? "ok" : "warn"}>{t(`access.${reason}`, { date })}</Notice>
-      <p>
-        <TextLink href="/app/billing">{t("billingLink")}</TextLink>
-      </p>
-      <p>
-        <TextLink href="/app/sites">{t("sitesLink")}</TextLink>
-      </p>
+      <Panel>
+        <Notice tone={access?.hasAccess ? "ok" : "warn"}>{t(`access.${reason}`, { date })}</Notice>
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <TextLink href="/app/billing">{t("billingLink")}</TextLink>
+          <TextLink href="/app/sites">{t("sitesLink")}</TextLink>
+        </div>
+      </Panel>
     </>
   );
 }

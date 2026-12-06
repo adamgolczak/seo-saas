@@ -13,12 +13,11 @@ import {
   updateAuthorAction,
 } from "@/app/app/sites/brief-actions.js";
 import { Result } from "./brief-field.js";
+import { ui } from "@/components/ui.js";
 
-const input =
-  "w-full rounded-md border border-neutral-300 bg-transparent px-3 py-2 text-base outline-none focus:border-neutral-500 dark:border-neutral-700";
-const primary =
-  "rounded-md bg-neutral-900 px-4 py-2 font-medium text-white disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900";
-const linkButton = "text-sm underline underline-offset-4 disabled:opacity-50";
+const input = ui.input;
+const primary = ui.primary;
+const linkButton = ui.link;
 
 /** Re-render the page every few seconds while a run is working. */
 export function AutoRefresh({ active, everyMs = 3000 }) {
@@ -89,7 +88,7 @@ export function GuidelinesForm({ siteId, value, proposal = null }) {
     <form action={action} className="grid gap-2">
       <input type="hidden" name="siteId" value={siteId} />
       {proposal && !used ? (
-        <div className="grid gap-2 rounded-md bg-neutral-100 p-3 text-sm dark:bg-neutral-900">
+        <div className="bg-neutral-soft grid gap-2 rounded-md p-3 text-sm">
           <p className="font-medium">{t("guidelines.proposalTitle")}</p>
           <p className="whitespace-pre-line">{proposal}</p>
           <p className="text-muted">{t("guidelines.proposalLead")}</p>
@@ -123,10 +122,9 @@ function AuthorResult({ state }) {
   const t = useTranslations("Authors");
   if (state?.error) {
     const key = t.has(`errors.${state.error}`) ? `errors.${state.error}` : "errors.generic";
-    return <span className="text-sm text-red-600">{t(key)}</span>;
+    return <span className="text-bad text-sm">{t(key)}</span>;
   }
-  if (state?.ok)
-    return <span className="text-sm text-green-700 dark:text-green-400">{t("saved")}</span>;
+  if (state?.ok) return <span className="text-ok text-sm">{t("saved")}</span>;
   return null;
 }
 
@@ -202,7 +200,7 @@ export function AuthorForm({ siteId, author }) {
           <button
             name="intent"
             value="remove"
-            className={`${linkButton} text-red-700 dark:text-red-300`}
+            className={`${linkButton} text-bad`}
             disabled={pending}
           >
             {t("remove")}
@@ -241,9 +239,7 @@ export function AdminAddSiteForm() {
       <button className={primary} disabled={pending}>
         {t("submit")}
       </button>
-      {state?.error ? (
-        <span className="text-sm text-red-600">{t(`errors.${state.error}`)}</span>
-      ) : null}
+      {state?.error ? <span className="text-bad text-sm">{t(`errors.${state.error}`)}</span> : null}
     </form>
   );
 }
@@ -283,7 +279,7 @@ export function NewAuthorForm({ siteId }) {
           {t("new.submit")}
         </button>
         {state?.ok ? (
-          <span className="text-sm text-green-700 dark:text-green-400">{t("new.queued")}</span>
+          <span className="text-ok text-sm">{t("new.queued")}</span>
         ) : (
           <AuthorResult state={state} />
         )}

@@ -1,7 +1,17 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Notice, TextLink } from "@/components/ui.js";
+import {
+  KdBadge,
+  kdBand,
+  Notice,
+  PageHeader,
+  PageSkeleton,
+  Panel,
+  Pill,
+  TextLink,
+  ui,
+} from "@/components/ui.js";
 import { AutoRefresh } from "@/components/app/brief-forms.js";
 import {
   AddTitleForm,
@@ -20,16 +30,13 @@ import { localDate, scheduleOf, slotOnDate } from "@/lib/planning/schedule.js";
 export default async function CalendarPage({ params }) {
   const t = await getTranslations("Common");
   return (
-    <main className="mx-auto grid max-w-4xl gap-6 px-4 py-8">
-      <Suspense fallback={<p className="text-muted">{t("loading")}</p>}>
+    <div className="grid w-full max-w-5xl content-start gap-5">
+      <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Calendar params={params} />
       </Suspense>
-    </main>
+    </div>
   );
 }
-
-const box = "grid gap-3 rounded-md border border-neutral-300 p-4 dark:border-neutral-700";
-const badge = "rounded border px-1.5 py-0.5 text-xs";
 
 /** Earliest date a customer can pick for their own title (lead time, D33). */
 function minCustomerDate(site) {
@@ -47,6 +54,7 @@ async function Calendar({ params }) {
   const site = await getCustomerSite(customerId, id);
   if (!site) notFound();
   const t = await getTranslations("Calendar");
+  const tk = await getTranslations("Keywords");
   const format = await getFormatter();
   const isAdmin = user.role === "admin";
   const [cal, runs, access] = await Promise.all([
@@ -77,13 +85,6 @@ async function Calendar({ params }) {
     });
   const shortDate = (d) =>
     format.dateTime(d, { day: "numeric", month: "short", timeZone: site.timezone });
-  const stats = (it) =>
-    it.searchVolume == null && it.keywordDifficulty == null
-      ? t("item.noData")
-      : t("item.stats", {
-          volume: it.searchVolume ?? t("item.noData"),
-          kd: it.keywordDifficulty ?? t("item.noData"),
-        });
   const hasBrief = Boolean(site.activeBriefVersionId);
   const busy = Boolean(active) || preparing.size > 0 || (noFit && !noFitCapped);
 
@@ -95,33 +96,44 @@ async function Calendar({ params }) {
   function Item({ it, actions }) {
     const customer = it.origin === "customer";
     return (
-      <li className="grid gap-2 border-t border-neutral-200 pt-3 first:border-t-0 first:pt-0 dark:border-neutral-800">
+      <li className="border-line grid gap-2 border-t py-3.5 first:border-t-0 first:pt-0 last:pb-0">
         {it.scheduledPublishAt ? (
-          <p className="text-muted text-sm">{date(it.scheduledPublishAt)}</p>
+          <p className="text-muted text-xs">{date(it.scheduledPublishAt)}</p>
         ) : null}
-        <p className="font-medium">{it.title}</p>
-        <div className="flex flex-wrap gap-2">
-          {customer ? (
-            <span className={`${badge} border-green-500 text-green-800 dark:text-green-300`}>
-              {t("item.badge.customer")}
-            </span>
-          ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-[0.9375rem] font-semibold">{it.title}</p>
+          {customer ? <Pill tone="ok">{t("item.badge.customer")}</Pill> : null}
           {it.topicApproval === "pending" ? (
-            <span className={`${badge} border-amber-400 text-amber-800 dark:text-amber-200`}>
-              {t("item.badge.pending")}
-            </span>
+            <Pill tone="warn">{t("item.badge.pending")}</Pill>
           ) : null}
-          {preparing.has(it.id) ? <span className={badge}>{t("item.badge.preparing")}</span> : null}
-          {it.status === "scheduled" && !it.editable ? (
-            <span className={badge}>{t("item.badge.locked")}</span>
-          ) : null}
-          {!customer && it.customerEditedAt ? (
-            <span className={badge}>{t("item.badge.edited")}</span>
-          ) : null}
+          {preparing.has(it.id) ? <Pill tone="info">{t("item.badge.preparing")}</Pill> : null}
+          {it.status === "scheduled" && !it.editable ? <Pill>{t("item.badge.locked")}</Pill> : null}
+          {!customer && it.customerEditedAt ? <Pill>{t("item.badge.edited")}</Pill> : null}
         </div>
-        <p className="text-sm">
-          {t("item.keyword", { keyword: it.primaryKeyword })} ·{" "}
-          <span className="text-muted">{stats(it)}</span>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span>{t("item.keyword", { keyword: it.primaryKeyword })}</span>
+          <span className="text-muted" aria-hidden="true">
+            ·
+          </span>
+          <span className="text-muted">
+            {it.searchVolume == null
+              ? t("item.noData")
+              : t("item.volume", {
+                  volume: format.number(it.searchVolume, { useGrouping: "always" }),
+                })}
+          </span>
+          {kdBand(it.keywordDifficulty) ? (
+            <>
+              <span className="text-muted" aria-hidden="true">
+                ·
+              </span>
+              <span className="text-muted">{t("item.kd")}</span>
+              <KdBadge
+                value={it.keywordDifficulty}
+                label={tk(`kdBand.${kdBand(it.keywordDifficulty)}`)}
+              />
+            </>
+          ) : null}
         </p>
         {it.cluster ? (
           <p className="text-muted text-sm">{t("item.cluster", { cluster: it.cluster })}</p>
@@ -135,15 +147,19 @@ async function Calendar({ params }) {
         {(it.warnings ?? []).map((w, i) => {
           const text = warningText(w);
           return text ? (
-            <p key={i} className="text-sm text-amber-800 dark:text-amber-200">
+            <p key={i} className="text-warn text-sm">
               {text}
             </p>
           ) : null;
         })}
-        {actions.length ? <ItemButtons siteId={site.id} itemId={it.id} actions={actions} /> : null}
-        {it.editable && it.status === "scheduled" ? (
-          <EditItem siteId={site.id} item={it} customer={customer} />
-        ) : null}
+        <div className="flex flex-wrap items-start gap-2">
+          {actions.length ? (
+            <ItemButtons siteId={site.id} itemId={it.id} actions={actions} />
+          ) : null}
+          {it.editable && it.status === "scheduled" ? (
+            <EditItem siteId={site.id} item={it} customer={customer} />
+          ) : null}
+        </div>
       </li>
     );
   }
@@ -169,11 +185,7 @@ async function Calendar({ params }) {
   return (
     <>
       <AutoRefresh active={busy} everyMs={5000} />
-      <p>
-        <TextLink href={`/app/sites/${site.id}`}>{t("back")}</TextLink>
-      </p>
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
-      <p className="text-sm">{t("lead")}</p>
+      <PageHeader title={t("title")} sub={t("lead")} />
 
       {!hasBrief ? (
         <Notice tone="warn">
@@ -199,14 +211,15 @@ async function Calendar({ params }) {
       {noFit ? <Notice>{noFitCapped ? t("run.noFitLater") : t("run.noFit")}</Notice> : null}
 
       {hasBrief ? (
-        <section className={box}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold">{t("scheduled.title")}</h2>
-            <div className="flex flex-wrap items-center gap-4">
+        <Panel
+          title={t("scheduled.title")}
+          actions={
+            <>
               <TextLink href={`/app/sites/${site.id}/keywords`}>{t("keywordsLink")}</TextLink>
               {!active && access?.hasAccess ? <PlanNowButton siteId={site.id} /> : null}
-            </div>
-          </div>
+            </>
+          }
+        >
           {cal.scheduled.length ? (
             <ol className="grid gap-3">
               {cal.scheduled.map((it, i, list) => (
@@ -216,12 +229,11 @@ async function Calendar({ params }) {
           ) : (
             <p className="text-muted text-sm">{t("empty")}</p>
           )}
-        </section>
+        </Panel>
       ) : null}
 
       {cal.reserve.length ? (
-        <section className={box}>
-          <h2 className="text-lg font-semibold">{t("reserve.title")}</h2>
+        <Panel title={t("reserve.title")}>
           <p className="text-muted text-sm">{t("reserve.lead")}</p>
           <ul className="grid gap-3">
             {cal.reserve.map((it) => (
@@ -236,20 +248,18 @@ async function Calendar({ params }) {
               />
             ))}
           </ul>
-        </section>
+        </Panel>
       ) : null}
 
       {hasBrief ? (
-        <section className={box}>
-          <h2 className="text-lg font-semibold">{t("add.title")}</h2>
+        <Panel title={t("add.title")}>
           <p className="text-muted text-sm">{t("add.lead")}</p>
           <AddTitleForm siteId={site.id} minDate={minCustomerDate(site)} />
-        </section>
+        </Panel>
       ) : null}
 
       {cal.skipped.length ? (
-        <section className={box}>
-          <h2 className="text-lg font-semibold">{t("skipped.title")}</h2>
+        <Panel title={t("skipped.title")}>
           <ul className="grid gap-3">
             {cal.skipped.map((it) => (
               <li key={it.id} className="grid gap-1">
@@ -263,11 +273,10 @@ async function Calendar({ params }) {
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       ) : null}
 
-      <section className={box}>
-        <h2 className="text-lg font-semibold">{t("settings.title")}</h2>
+      <Panel title={t("settings.title")}>
         <ScheduleSettingsForm
           siteId={site.id}
           days={site.publishDays}
@@ -275,11 +284,10 @@ async function Calendar({ params }) {
           topicApproval={site.topicApprovalRequired}
           forced={site.presetForceManualApproval}
         />
-      </section>
+      </Panel>
 
       {isAdmin ? (
-        <section className={box}>
-          <h2 className="text-lg font-semibold">{t("admin.title")}</h2>
+        <Panel title={t("admin.title")}>
           {runs.length ? (
             <ul className="grid gap-2 text-sm">
               {runs.map((r) => (
@@ -317,7 +325,7 @@ async function Calendar({ params }) {
           ) : (
             <p className="text-muted text-sm">{t("admin.none")}</p>
           )}
-        </section>
+        </Panel>
       ) : null}
     </>
   );

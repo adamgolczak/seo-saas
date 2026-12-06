@@ -724,16 +724,67 @@ D10 (basic indexing check), D18, D19, D53 (summarizer base), D54 (fact-checker
 base), D55 (citations feature, later), D56 (UX plan first). Needs: Anthropic (incl. Batch API)
 and Pixabay docs check.
 
-- [ ] Before building (D56): UX plan for the review queue and article editor
+- [x] Before building (D56): UX plan for the review queue and article editor
       with the `impeccable` skill;
       a small `DESIGN.md` (colours, type, spacing, components). User reviews
       before the screens are built. Written 2026-12-06: `docs/ux-plan.md`,
       `DESIGN.md`, `PRODUCT.md` (sketches in `.impeccable/mocks/pro/`, not in
-      git). Waiting for Adam's review; open: editor library (D67–D70 decided)
-- [ ] Shell and design system (D65, D66): tokens in `globals.css`, Geist,
-      top bar with avatar menu, grouped icon sidebar with ⌘K search and plan
-      usage, shared components; restyle existing screens (`docs/ux-plan.md`
-      sections 2 and 7)
+      git). Approved by Adam 2026-12-06; still open: editor library (ask
+      before the editor step)
+- [x] Shell and design system (D65, D66): tokens in `globals.css`, Geist,
+      top bar with avatar menu, grouped icon sidebar and plan usage, shared
+      components; restyle existing screens (`docs/ux-plan.md` sections 2
+      and 7). Built 2026-12-06, waiting for your test (steps below). ⌘K
+      search comes with the end-of-M5 work (D68), not in the shell
+
+  Agent's notes on the shell (2026-12-06):
+  - Files: `src/components/shell/` (layout, top bar, sidebar, avatar menu,
+    phone drawer, nav config), `src/lib/shell.js` (sites, plan name, this
+    month's usage per site, articles waiting), shared pieces and class
+    strings in `src/components/ui.js` (`ui.*`, `Button`, `Panel`,
+    `PageHeader`, `Pill`, `KdBadge`, `ProgressSteps`, `PageSkeleton`).
+    New dependency: `lucide-react` 1.88.0 (icons, ISC licence).
+  - Sidebar items for screens not built yet (Artykuły, Mapa tematów,
+    Dziennik pracy, Ustawienia) show greyed with "wkrótce"; flip `soon` in
+    `src/components/shell/nav.js` when each route exists.
+  - New page `/app/sites/[id]/connection` ("Połączenie z WordPress"): the
+    connection details, sync and disconnect, data read from WordPress, the
+    plugin how-to (when not connected) and the admin test post moved here
+    from the site page. The site page is now a short "Przegląd" until the
+    dashboard (D68). `/app/connect` stays the plugin's handshake page.
+  - Plan usage counts this month's articles per site (publish date in the
+    site's time zone, failed/duplicate not counted) and `revision_quota`.
+    Assumes `articles_per_month` is per site; with 1 site per plan that's
+    the same thing.
+  - Avatar menu has no "Pomoc i kontakt" yet: it needs a support address
+    or page. Tell me which and I'll add it.
+  - Polish number format groups only from 10 000; tables pass
+    `useGrouping: "always"` so volumes read "2 900" as in `DESIGN.md`.
+  - No dark mode: `dark:` classes never apply (custom variant in
+    `globals.css`) and were removed from the screens.
+  - No behaviour changed; lint, 273 tests and `next build` pass.
+
+  Shell test steps (no API costs):
+
+  - [ ] 1. Open the app (http://192.168.1.237:3100, the `APP_URL`; plain
+        localhost fails Better Auth's origin check). Dark top bar, white
+        sidebar with groups Treści / SEO / Twoja strona, plan box at the
+        bottom ("Plan Starter · grudzień", meter, "0 z 8 artykułów · 0 z 8
+        poprawek").
+  - [ ] 2. Click through Przegląd, Kalendarz, Słowa kluczowe, Profil firmy,
+        Autorzy, Połączenie z WordPress: active item highlighted, every
+        screen works as before (approve topics, reorder, edit, save the
+        profile).
+  - [ ] 3. Avatar menu (top right): name and e-mail, Moje konto, Płatności
+        i plan with the plan tag, Panel administratora (admin only),
+        Wyloguj. Esc and clicking outside close it.
+  - [ ] 4. As admin with several sites: the site chip in the top bar is a
+        dropdown; switching keeps you on the same screen (e.g. Kalendarz).
+  - [ ] 5. Phone (or a window under 1024px): menu button opens the sidebar
+        as a drawer; tapping an item closes it. Buttons are at least 40px
+        tall under 640px.
+  - [ ] 6. Polish letters render in Geist (ą ę ł ń ó ś ź ż), numbers read
+        "2 900" in Słowa kluczowe and Kalendarz.
 - [ ] Articles list (tabs, status mapping) and review screen (desktop rail,
       phone layout with foldable checks, inline approve / revision)
 - [ ] Topic page "Dlaczego ten temat": reasons built from stored data (no

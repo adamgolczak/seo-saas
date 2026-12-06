@@ -2,6 +2,7 @@
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { setComplimentaryAction } from "@/app/admin/actions.js";
+import { ui } from "@/components/ui.js";
 
 export function ComplimentaryForm({ customerId, until, note }) {
   const t = useTranslations("Admin");
@@ -14,7 +15,7 @@ export function ComplimentaryForm({ customerId, until, note }) {
         name="until"
         defaultValue={until ?? ""}
         aria-label={t("complimentaryUntil")}
-        className="rounded border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
+        className={`${ui.input} w-auto`}
       />
       <input
         name="note"
@@ -22,18 +23,18 @@ export function ComplimentaryForm({ customerId, until, note }) {
         placeholder={t("note")}
         aria-label={t("note")}
         maxLength={500}
-        className="w-40 rounded border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
+        className={`${ui.input} w-44`}
       />
-      <button name="intent" value="set" disabled={pending} className="underline">
+      <button name="intent" value="set" disabled={pending} className={ui.link}>
         {t("set")}
       </button>
       {until ? (
-        <button name="intent" value="clear" disabled={pending} className="underline">
+        <button name="intent" value="clear" disabled={pending} className={ui.link}>
           {t("clear")}
         </button>
       ) : null}
-      {state?.error ? <span className="text-red-600">{t(state.error)}</span> : null}
-      {state?.ok ? <span className="text-green-700">{t("saved")}</span> : null}
+      {state?.error ? <span className="text-bad">{t(state.error)}</span> : null}
+      {state?.ok ? <span className="text-ok">{t("saved")}</span> : null}
     </form>
   );
 }

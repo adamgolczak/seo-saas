@@ -1,10 +1,5 @@
-import { AppHeader } from "@/components/app/app-header.js";
+import { AppShell } from "@/components/shell/app-shell.js";
 
 export default function AdminLayout({ children }) {
-  return (
-    <>
-      <AppHeader />
-      {children}
-    </>
-  );
+  return <AppShell withSidebar={false}>{children}</AppShell>;
 }

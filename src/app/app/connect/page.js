@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
-import { Card, Notice, TextLink } from "@/components/ui.js";
+import { Card, Notice, TextLink, PageSkeleton } from "@/components/ui.js";
 import { requireCustomer } from "@/lib/session.js";
 import { parseConnectRequest, returnTo } from "@/lib/plugin/connect.js";
 import { homeUrlKey } from "@/lib/plugin/url-key.js";
@@ -17,7 +17,7 @@ const log = logger.child({ mod: "connect" });
 export default async function ConnectPage({ searchParams }) {
   const t = await getTranslations("Common");
   return (
-    <Suspense fallback={<p className="text-muted px-4 py-8">{t("loading")}</p>}>
+    <Suspense fallback={<PageSkeleton label={t("loading")} />}>
       <Connect searchParams={searchParams} />
     </Suspense>
   );
@@ -53,7 +53,7 @@ async function Connect({ searchParams }) {
         <Notice tone="error">{t("errors.urlTaken")}</Notice>
         <a
           href={returnTo(req.returnUrl, { state: req.state, error: "url_taken" })}
-          className="text-sm underline underline-offset-4"
+          className="text-accent-hover decoration-accent/40 hover:decoration-accent text-sm underline underline-offset-4"
         >
           {t("backToWordPress")}
         </a>

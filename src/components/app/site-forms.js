@@ -2,17 +2,17 @@
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { disconnectAction, syncNowAction, testPostAction } from "@/app/app/sites/actions.js";
+import { ui } from "@/components/ui.js";
 
 function Result({ state }) {
   const t = useTranslations("Sites");
-  if (state?.error)
-    return <span className="text-sm text-red-600">{t(`errors.${state.error}`)}</span>;
+  if (state?.error) return <span className="text-bad text-sm">{t(`errors.${state.error}`)}</span>;
   if (state?.message)
-    return <span className="text-sm text-green-700">{t(`messages.${state.message}`)}</span>;
+    return <span className="text-ok text-sm">{t(`messages.${state.message}`)}</span>;
   return null;
 }
 
-const linkButton = "text-sm underline underline-offset-4 disabled:opacity-50";
+const linkButton = ui.link;
 
 export function SyncButton({ siteId }) {
   const t = useTranslations("Sites");
@@ -40,7 +40,7 @@ export function DisconnectButton({ siteId }) {
       }}
     >
       <input type="hidden" name="siteId" value={siteId} />
-      <button className={`${linkButton} text-red-700 dark:text-red-300`} disabled={pending}>
+      <button className={`${linkButton} text-bad`} disabled={pending}>
         {t("disconnect")}
       </button>
       <Result state={state} />

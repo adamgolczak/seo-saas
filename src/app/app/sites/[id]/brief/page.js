@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Notice, TextLink } from "@/components/ui.js";
+import { Notice, PageHeader, PageSkeleton, Panel, TextLink, ui } from "@/components/ui.js";
 import { BriefField } from "@/components/app/brief-field.js";
 import {
   ApproveButton,
@@ -21,15 +21,13 @@ import { ACTIVE_STATUSES, getLatestRun, getLatestVersion } from "@/lib/brief/run
 export default async function BriefPage({ params }) {
   const t = await getTranslations("Common");
   return (
-    <main className="mx-auto grid max-w-3xl gap-6 px-4 py-8">
-      <Suspense fallback={<p className="text-muted">{t("loading")}</p>}>
+    <div className="grid w-full max-w-3xl content-start gap-5">
+      <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Brief params={params} />
       </Suspense>
-    </main>
+    </div>
   );
 }
-
-const box = "grid gap-3 rounded-md border border-neutral-300 p-4 dark:border-neutral-700";
 
 /** Registry field a question or conflict path belongs to (itself or a parent). */
 function fieldFor(path) {
@@ -74,13 +72,7 @@ async function Brief({ params }) {
   const header = (
     <>
       <AutoRefresh active={busy} />
-      <p>
-        <TextLink href={`/app/sites/${site.id}`}>{t("back")}</TextLink>
-      </p>
-      <div className="grid gap-1">
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <p className="text-muted">{site.name}</p>
-      </div>
+      <PageHeader title={t("title")} sub={site.name} />
       {runNotice}
     </>
   );
@@ -155,15 +147,15 @@ async function Brief({ params }) {
       <p>{t("lead")}</p>
 
       {isDraft ? (
-        <section className={box}>
+        <section className="border-status-review/50 bg-warn-soft/40 grid justify-items-start gap-3 rounded-lg border p-4">
           <p>{site.activeBriefVersionId ? t("newDraftNotice") : t("draftNotice")}</p>
           <ApproveButton siteId={site.id} versionId={version.id} />
         </section>
       ) : null}
 
       {questions.length ? (
-        <section className={`${box} border-amber-400`}>
-          <h2 className="text-lg font-semibold">{t("questions.title")}</h2>
+        <section className="border-status-review/50 bg-warn-soft/40 grid gap-3 rounded-lg border p-4">
+          <h2 className="panel-title">{t("questions.title")}</h2>
           <p className="text-muted text-sm">{t("questions.lead")}</p>
           <ol className="grid list-decimal gap-2 pl-5">
             {questions.map((q, i) => (
@@ -171,13 +163,16 @@ async function Brief({ params }) {
                 {q.question}{" "}
                 {q.target &&
                 (!FIELD_BY_PATH.get(q.target).onlyWhenRelevant || !isEmptyValue(presetValue)) ? (
-                  <a href={`#f-${q.target}`} className="text-sm underline underline-offset-4">
+                  <a
+                    href={`#f-${q.target}`}
+                    className="text-accent-hover decoration-accent/40 hover:decoration-accent text-sm underline underline-offset-4"
+                  >
                     {t("questions.goTo")}
                   </a>
                 ) : q.field.startsWith("authors") ? (
                   <Link
                     href={`/app/sites/${site.id}/authors`}
-                    className="text-sm underline underline-offset-4"
+                    className="text-accent-hover decoration-accent/40 hover:decoration-accent text-sm underline underline-offset-4"
                   >
                     {t("authorsLink")}
                   </Link>
@@ -196,42 +191,35 @@ async function Brief({ params }) {
         const main = fields.filter((f) => f.main);
         const more = fields.filter((f) => !f.main);
         return (
-          <section key={section.key} className={box}>
-            <h2 className="text-lg font-semibold">{t(`sections.${section.key}`)}</h2>
-            <div className="divide-y divide-neutral-200 dark:divide-neutral-800">
-              {main.map(fieldEl)}
-            </div>
+          <Panel key={section.key} title={t(`sections.${section.key}`)}>
+            <div className="divide-line divide-y">{main.map(fieldEl)}</div>
             {more.length ? (
               <details open={more.some((f) => questionFor.has(f.path))}>
                 <summary className="cursor-pointer text-sm font-medium">{t("more")}</summary>
-                <div className="divide-y divide-neutral-200 dark:divide-neutral-800">
-                  {more.map(fieldEl)}
-                </div>
+                <div className="divide-line divide-y">{more.map(fieldEl)}</div>
               </details>
             ) : null}
-          </section>
+          </Panel>
         );
       })}
 
-      <section className={box}>
-        <h2 className="text-lg font-semibold">{t("guidelines.title")}</h2>
+      <Panel title={t("guidelines.title")}>
         <p className="text-muted text-sm">{t("guidelines.lead")}</p>
         <GuidelinesForm
           siteId={site.id}
           value={site.guidelines}
           proposal={guidelinesProposal(brief, site.guidelines)}
         />
-      </section>
+      </Panel>
 
       {findings.length ? (
-        <section className={box}>
-          <h2 className="text-lg font-semibold">{t("findings.title")}</h2>
+        <Panel title={t("findings.title")}>
           <ul className="grid list-disc gap-1 pl-5 text-sm">
             {findings.map((f, i) => (
               <li key={i}>{f.code ? t(`findings.${f.code}`) : f.finding}</li>
             ))}
           </ul>
-        </section>
+        </Panel>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-6">

@@ -9,27 +9,25 @@ import {
   planNowAction,
   scheduleSettingsAction,
 } from "@/app/app/sites/calendar-actions.js";
+import { ui } from "@/components/ui.js";
 
-const input =
-  "w-full rounded-md border border-neutral-300 bg-transparent px-3 py-2 text-base outline-none focus:border-neutral-500 dark:border-neutral-700";
-const primary =
-  "rounded-md bg-neutral-900 px-4 py-2 font-medium text-white disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900";
-const small =
-  "rounded-md border border-neutral-300 px-2 py-1 text-sm disabled:opacity-50 dark:border-neutral-700";
+const input = ui.input;
+const primary = ui.primary;
+const small = ui.small;
 
 export function CalendarResult({ state }) {
   const t = useTranslations("Calendar");
   if (state?.error) {
     const key = t.has(`errors.${state.error}`) ? `errors.${state.error}` : "errors.generic";
     return (
-      <span role="alert" className="text-sm text-red-600">
+      <span role="alert" className="text-bad text-sm">
         {t(key)}
       </span>
     );
   }
   if (state?.message && t.has(`result.${state.message}`)) {
     return (
-      <span role="status" className="text-sm text-green-700 dark:text-green-400">
+      <span role="status" className="text-ok text-sm">
         {t(`result.${state.message}`)}
       </span>
     );
@@ -98,7 +96,7 @@ export function EditItem({ siteId, item, customer }) {
   return (
     <form
       action={action}
-      className="grid gap-3 rounded-md border border-neutral-300 p-3 dark:border-neutral-700"
+      className="border-line bg-surface-subtle grid basis-full gap-3 rounded-md border p-3"
     >
       <input type="hidden" name="siteId" value={siteId} />
       <input type="hidden" name="itemId" value={item.id} />

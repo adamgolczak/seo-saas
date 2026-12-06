@@ -2,6 +2,7 @@
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { archiveSiteAction } from "@/app/admin/actions.js";
+import { ui } from "@/components/ui.js";
 
 /** Admin only (D43): archive a site to free its URL for another account. */
 export function ArchiveSiteForm({ siteId, url }) {
@@ -21,13 +22,13 @@ export function ArchiveSiteForm({ siteId, url }) {
         placeholder={t("archiveReason")}
         aria-label={t("archiveReason")}
         maxLength={500}
-        className="w-40 rounded border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
+        className={`${ui.input} w-44`}
       />
-      <button disabled={pending} className="text-red-700 underline dark:text-red-300">
+      <button disabled={pending} className={ui.linkDanger}>
         {t("archive")}
       </button>
-      {state?.error ? <span className="text-red-600">{t(state.error)}</span> : null}
-      {state?.ok ? <span className="text-green-700">{t("archived")}</span> : null}
+      {state?.error ? <span className="text-bad">{t(state.error)}</span> : null}
+      {state?.ok ? <span className="text-ok">{t("archived")}</span> : null}
     </form>
   );
 }

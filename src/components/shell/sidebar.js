@@ -1,0 +1,123 @@
+"use client";
+import Link from "next/link";
+import { useParams, usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Plug } from "lucide-react";
+import { NAV_GROUPS, currentSite, siteHref } from "./nav.js";
+
+const itemBase =
+  "flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium transition-colors";
+
+export function SidebarNav({ sites, planName, monthLabel, onNavigate }) {
+  const t = useTranslations("Shell");
+  const params = useParams();
+  const pathname = usePathname();
+  const site = currentSite(sites, params?.id);
+
+  return (
+    <nav aria-label={t("nav.label")} className="flex h-full flex-col gap-3.5 px-3 py-3.5">
+      {site ? (
+        NAV_GROUPS.map((group) => (
+          <div key={group.key ?? "top"} className="grid gap-px">
+            {group.key ? (
+              <p className="text-muted px-2.5 pb-1 text-xs font-semibold">
+                {t(`nav.groups.${group.key}`)}
+              </p>
+            ) : null}
+            {group.items.map((item) => {
+              const href = siteHref(site.id, item.path);
+              const active = item.exact ? pathname === href : pathname.startsWith(href);
+              const Icon = item.icon;
+              const count = item.badge === "waiting" ? site.waiting : 0;
+              if (item.soon) {
+                return (
+                  <span
+                    key={item.key}
+                    className={`${itemBase} text-muted/80 cursor-default`}
+                    aria-disabled="true"
+                  >
+                    <Icon size={18} strokeWidth={1.7} className="text-muted/60 flex-none" />
+                    <span className="truncate">{t(`nav.${item.key}`)}</span>
+                    <span className="bg-neutral-soft text-muted ml-auto rounded px-1.5 text-[0.6875rem] font-semibold">
+                      {t("nav.soon")}
+                    </span>
+                  </span>
+                );
+              }
+              return (
+                <Link
+                  key={item.key}
+                  href={href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
+                  className={`${itemBase} ${
+                    active
+                      ? "bg-accent-soft text-accent-hover font-semibold"
+                      : "text-ink hover:bg-ground"
+                  }`}
+                >
+                  <Icon
+                    size={18}
+                    strokeWidth={1.7}
+                    className={`flex-none ${active ? "text-accent" : "text-muted"}`}
+                  />
+                  <span className="truncate">{t(`nav.${item.key}`)}</span>
+                  {count ? (
+                    <span className="bg-warn-soft text-warn ml-auto rounded-full px-1.5 text-xs font-semibold">
+                      {count}
+                      <span className="sr-only"> {t("nav.waiting", { count })}</span>
+                    </span>
+                  ) : null}
+                </Link>
+              );
+            })}
+          </div>
+        ))
+      ) : (
+        <div className="grid gap-px">
+          <Link
+            href="/app/sites"
+            onClick={onNavigate}
+            aria-current={pathname === "/app/sites" ? "page" : undefined}
+            className={`${itemBase} ${
+              pathname === "/app/sites"
+                ? "bg-accent-soft text-accent-hover font-semibold"
+                : "text-ink hover:bg-ground"
+            }`}
+          >
+            <Plug size={18} strokeWidth={1.7} className="text-muted flex-none" />
+            <span>{t("site.none")}</span>
+          </Link>
+        </div>
+      )}
+      {site ? <PlanUsage usage={site.usage} planName={planName} monthLabel={monthLabel} /> : null}
+    </nav>
+  );
+}
+
+function PlanUsage({ usage, planName, monthLabel }) {
+  const t = useTranslations("Shell.usage");
+  const pct = usage.articlesAllowed
+    ? Math.min(100, Math.round((usage.articles / usage.articlesAllowed) * 100))
+    : 0;
+  return (
+    <div className="border-line text-muted mt-auto grid gap-1.5 border-t px-2.5 pt-3 pb-1 text-xs">
+      <p className="text-ink font-semibold">
+        {planName
+          ? t("plan", { plan: planName, month: monthLabel })
+          : t("noPlan", { month: monthLabel })}
+      </p>
+      <div
+        role="meter"
+        aria-label={t("meter")}
+        aria-valuemin={0}
+        aria-valuemax={usage.articlesAllowed}
+        aria-valuenow={usage.articles}
+        className="bg-neutral-soft h-1.5 overflow-hidden rounded-sm"
+      >
+        <span className="bg-accent block h-full" style={{ width: `${pct}%` }} />
+      </div>
+      <p>{t("line", usage)}</p>
+    </div>
+  );
+}

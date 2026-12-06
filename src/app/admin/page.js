@@ -7,16 +7,17 @@ import { ResetLimitForm } from "@/components/app/reset-limit-form.js";
 import { listCustomersForAdmin } from "@/lib/customers.js";
 import { listSitesForAdmin } from "@/lib/sites.js";
 import { requireAdmin } from "@/lib/session.js";
+import { PageSkeleton, ui } from "@/components/ui.js";
 
 export default async function AdminPage() {
   const t = await getTranslations("Common");
   return (
-    <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8">
-      <Suspense fallback={<p className="text-muted">{t("loading")}</p>}>
+    <div className="grid w-full content-start gap-5">
+      <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Customers />
         <Sites />
       </Suspense>
-    </main>
+    </div>
   );
 }
 
@@ -30,48 +31,47 @@ async function Customers() {
   const rows = await listCustomersForAdmin();
   return (
     <>
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
+      <h1 className="page-title">{t("title")}</h1>
       {rows.length === 0 ? (
         <p className="text-muted">{t("empty")}</p>
       ) : (
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-neutral-300 dark:border-neutral-700">
-              <th className="py-2 pr-4">{t("customer")}</th>
-              <th className="py-2 pr-4">{t("owner")}</th>
-              <th className="py-2 pr-4">{t("access")}</th>
-              <th className="py-2 pr-4">{t("until")}</th>
-              <th className="py-2">{t("complimentary")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr
-                key={r.id}
-                className="border-b border-neutral-200 align-top dark:border-neutral-800"
-              >
-                <td className="py-2 pr-4">{r.name}</td>
-                <td className="py-2 pr-4">{r.owner_email}</td>
-                <td className="py-2 pr-4">
-                  {r.has_access ? t("yes") : t("no")} ({r.reason}
-                  {r.past_due ? `, ${t("pastDue")}` : ""})
-                </td>
-                <td className="py-2 pr-4">
-                  {r.access_until
-                    ? format.dateTime(new Date(r.access_until), { dateStyle: "medium" })
-                    : ""}
-                </td>
-                <td className="py-2">
-                  <ComplimentaryForm
-                    customerId={r.id}
-                    until={ymdWarsaw(r.complimentary_until)}
-                    note={r.complimentary_note}
-                  />
-                </td>
+        <div className={`${ui.panel} overflow-x-auto`}>
+          <table className={ui.table}>
+            <thead>
+              <tr>
+                <th className={ui.th}>{t("customer")}</th>
+                <th className={ui.th}>{t("owner")}</th>
+                <th className={ui.th}>{t("access")}</th>
+                <th className={ui.th}>{t("until")}</th>
+                <th className={ui.th}>{t("complimentary")}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td className={ui.td}>{r.name}</td>
+                  <td className={ui.td}>{r.owner_email}</td>
+                  <td className={ui.td}>
+                    {r.has_access ? t("yes") : t("no")} ({r.reason}
+                    {r.past_due ? `, ${t("pastDue")}` : ""})
+                  </td>
+                  <td className={ui.td}>
+                    {r.access_until
+                      ? format.dateTime(new Date(r.access_until), { dateStyle: "medium" })
+                      : ""}
+                  </td>
+                  <td className={ui.td}>
+                    <ComplimentaryForm
+                      customerId={r.id}
+                      until={ymdWarsaw(r.complimentary_until)}
+                      note={r.complimentary_note}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </>
   );
@@ -85,66 +85,65 @@ async function Sites() {
   const rows = await listSitesForAdmin();
   return (
     <section className="grid gap-3">
-      <h2 className="text-xl font-semibold">{t("sitesTitle")}</h2>
+      <h2 className="page-title mt-4">{t("sitesTitle")}</h2>
       {rows.length === 0 ? (
         <p className="text-muted">{t("sitesEmpty")}</p>
       ) : (
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-neutral-300 dark:border-neutral-700">
-              <th className="py-2 pr-4">{t("site")}</th>
-              <th className="py-2 pr-4">{t("customer")}</th>
-              <th className="py-2 pr-4">{t("connection")}</th>
-              <th className="py-2 pr-4">{t("lastCheckin")}</th>
-              <th className="py-2 pr-4">{t("planLimit")}</th>
-              <th className="py-2">{t("archive")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((s) => (
-              <tr
-                key={s.id}
-                className="border-b border-neutral-200 align-top dark:border-neutral-800"
-              >
-                <td className="py-2 pr-4">
-                  {s.home_url_key ?? s.url}
-                  <div className="text-muted text-xs">{s.id}</div>
-                </td>
-                <td className="py-2 pr-4">
-                  {s.customer_name}
-                  <div className="text-muted text-xs">{s.owner_email}</div>
-                </td>
-                <td className="py-2 pr-4">
-                  <ConnectionBadge status={s.connection_status} />
-                </td>
-                <td className="py-2 pr-4">
-                  {s.last_checkin_at
-                    ? format.dateTime(new Date(s.last_checkin_at), {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })
-                    : "—"}
-                </td>
-                <td className="py-2 pr-4">
-                  <ResetLimitForm siteId={s.id} />
-                  {s.last_limit_reset_at ? (
-                    <div className="text-muted text-xs">
-                      {t("lastReset", {
-                        when: format.dateTime(new Date(s.last_limit_reset_at), {
-                          dateStyle: "short",
-                          timeStyle: "short",
-                        }),
-                      })}
-                    </div>
-                  ) : null}
-                </td>
-                <td className="py-2">
-                  <ArchiveSiteForm siteId={s.id} url={s.home_url_key ?? s.url} />
-                </td>
+        <div className={`${ui.panel} overflow-x-auto`}>
+          <table className={ui.table}>
+            <thead>
+              <tr>
+                <th className={ui.th}>{t("site")}</th>
+                <th className={ui.th}>{t("customer")}</th>
+                <th className={ui.th}>{t("connection")}</th>
+                <th className={ui.th}>{t("lastCheckin")}</th>
+                <th className={ui.th}>{t("planLimit")}</th>
+                <th className={ui.th}>{t("archive")}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((s) => (
+                <tr key={s.id}>
+                  <td className={ui.td}>
+                    {s.home_url_key ?? s.url}
+                    <div className="text-muted text-xs">{s.id}</div>
+                  </td>
+                  <td className={ui.td}>
+                    {s.customer_name}
+                    <div className="text-muted text-xs">{s.owner_email}</div>
+                  </td>
+                  <td className={ui.td}>
+                    <ConnectionBadge status={s.connection_status} />
+                  </td>
+                  <td className={ui.td}>
+                    {s.last_checkin_at
+                      ? format.dateTime(new Date(s.last_checkin_at), {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })
+                      : "—"}
+                  </td>
+                  <td className={ui.td}>
+                    <ResetLimitForm siteId={s.id} />
+                    {s.last_limit_reset_at ? (
+                      <div className="text-muted text-xs">
+                        {t("lastReset", {
+                          when: format.dateTime(new Date(s.last_limit_reset_at), {
+                            dateStyle: "short",
+                            timeStyle: "short",
+                          }),
+                        })}
+                      </div>
+                    ) : null}
+                  </td>
+                  <td className={ui.td}>
+                    <ArchiveSiteForm siteId={s.id} url={s.home_url_key ?? s.url} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );
