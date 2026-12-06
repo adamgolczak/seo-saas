@@ -596,14 +596,50 @@ here are real and cost money: about $0.03 per seed, $0.02 per own title.
 
 Test findings (M4):
 
-- (none yet)
+- 2026-12-06, lifehousepoznan.pl (church): calendar stayed empty. Not a
+  crash: seeds run + 2 plan runs all `ok`, 0 items, then the daily cap (2 plan
+  runs) stopped further runs. Cause: brief `topics.in_scope` mirrored the
+  site's subpages (Baby Room, LifeGrupy, chrzest, Szkoła Liderów), so all 8
+  seeds were local "X Poznań" phrases. DataForSEO `keyword_ideas` returned
+  unrelated matches (Catholic parishes, other denominations; for "pierwsza
+  wizyta w kościele Poznań" 98 of 100 were "okulista poznań" etc.) and Haiku
+  rightly skipped them all (9 keywords in the bank, all `skip`). The
+  planner's note ("data doesn't fit, try other seeds") isn't shown to the
+  customer in plain words. Remaining 6 seeds are the same kind.
+  Fix before M5 (D57):
+  - [ ] `keyword-planner` seeds mode: for the `church` preset, mostly
+        nationwide faith / Bible questions without a city ("jak się modlić",
+        "jak zacząć czytać Biblię", "co Biblia mówi o lęku", "chrzest
+        dorosłych"), at most 1 to 2 local seeds. Prompt edit shown to user first
+  - [ ] `site-brief-builder`: `topics.in_scope` = questions people search that
+        the business can credibly answer, not a list of its pages; existing
+        subpages go to `already_covered` and fitting ones to `money_pages`;
+        church preset defaults to Bible and faith. Prompt edit shown first
+  - [ ] AI-proposed guidelines (D57): draft shown on the brief screen, only
+        used after the customer clicks to accept or edits it
+  - [ ] Empty plan run (0 items because the data doesn't fit): plain Polish
+        message in the calendar, try the next seed automatically, and don't
+        count it against the daily cap
+  - [ ] Check DataForSEO docs for a phrase-containing keyword endpoint for
+        narrow seeds (current `keyword_ideas` returns loosely related terms)
+  - [ ] Admin "Resetuj limit" per site in `/admin` (D58): stores who, when
+        and why; cap counting starts after the reset; plan_runs and costs
+        stay untouched; customers never see it
+  - [ ] All limits in one file (e.g. `src/lib/limits.js`): plan runs, seeds
+        runs, own titles, revisions, articles per month, sites per plan
+  - [ ] Re-plan lifehousepoznan.pl after the fixes (clear the 6 unused seeds)
 
 ## 5. Article pipeline
 
 Decided: D7 (new skills, reviewed by user first), D8 (8 per month, pooled),
-D10 (basic indexing check), D18, D19. Needs: Anthropic (incl. Batch API)
+D10 (basic indexing check), D18, D19, D53 (summarizer base), D54 (fact-checker
+base), D55 (citations feature, later), D56 (UX plan first). Needs: Anthropic (incl. Batch API)
 and Pixabay docs check.
 
+- [ ] Before building (D56): UX plan for the review queue and article editor
+      with the `impeccable` skill;
+      a small `DESIGN.md` (colours, type, spacing, components). User reviews
+      before the screens are built
 - [ ] SERP research and page fetching
 - [ ] Source summaries (Haiku) into the research pack
 - [ ] Your own sources per article (D18): URLs or pasted text, up to 10;
@@ -652,6 +688,8 @@ generate an article, compare every verse with the UBG text.
 ## 7. Operations
 
 - [ ] Admin dashboard: cost per customer, failed jobs, churn signals
+- [ ] Admin "Limity" view (D58): usage per site and cap (e.g. 2 of 2), when
+      it frees up, reset button; customers only see a friendly message
 - [ ] Connection monitoring: no check-in for N hours → incident + alerts
 - [ ] Publishing failure alerts (customer and Adam)
 - [ ] Monthly email to the customer (Polish)
@@ -719,3 +757,9 @@ All decided 2026-12-01.
 | D50 | "Swap" on the calendar | "Inny temat" = a different topic on the same date (reserve first, otherwise the next planning). "Pomiń" = later planner topics move up one date. Rejecting a proposed topic works like swap (decided 2026-12-04) |
 | D51 | Data for the customer's own titles | Small fresh lookup: `keyword_ideas` (50 rows) + SERP for the customer's phrase (or the title), about $0.02 + Haiku per title (decided 2026-12-04) |
 | D52 | Planning cadence and caps | Calendar kept ~5 weeks ahead; daily top-up 05:15 Warsaw plus after every change; planned jobs beyond the free slots wait in `reserve`; caps: 2 plan runs per site per day, 8 per 30 days, 1 seeds run per day, 10 own titles per day. Agent's call, 2026-12-04 |
+| D53 | Base for `skills/source-summarizer/` | NicoSKOOL `cite-me` (in `content-revival`, MIT) source rules: primary studies / .gov / .edu / official docs / first-party data first, then recognised industry authorities; reject generic help-centre pages, undated listicles, SEO-vendor blogs and competitors' marketing pages; every source needs URL, publication and year, and the claim must actually be on the fetched page. Rejected sources kept with a reason (like `sources_considered` in the-four-systems, MIT). Add credit and NOTICE as for the other skills (decided 2026-12-05) |
+| D54 | Base for `skills/fact-checker/` | No ready-made skill exists (Nico has none). Built on two Apache-2.0 projects: RAGAS "faithfulness" (split the article into single claims, check each only against the provided sources) and DeepEval "citation faithfulness" (the link on each claim must point to a source that supports that exact claim, not just any source). D7 red flags on top; prices and services checked against the brief. Add credit and NOTICE (Apache-2.0 needs the licence kept). Not used: FActScore / SAFE / Loki (check against the open web, slower and costlier), MiniCheck / Vectara HHEM (self-hosted models) (decided 2026-12-05) |
+| D55 | Anthropic API citations feature for the fact check | For later, not now. The API can return the exact source sentence behind a claim, which could make the D54 link check more reliable. Before using it: read the current docs, and check whether it's priced on top of normal tokens (decided 2026-12-05) |
+| D56 | Panel UX and design | Before M5: UX plan for the review queue and article editor plus a small `DESIGN.md`, made with the `impeccable` skill (product UI and dashboards). Later: `dataviz` for charts (site stats, M7 cost dashboard), `design-taste-frontend` only for our own marketing site. Nico's `seo-os-ai-ranking` dashboard looked at and not used: it's an agency tool on another stack (decided 2026-12-06) |
+| D57 | AI-proposed guidelines | Amends D46: the brief builder may propose `guidelines` (e.g. church: "piszemy głównie o Biblii i wierze, nie powielamy podstron, linkujemy do nich"). Shown as a draft on the brief screen; planner and writer use it only after the customer accepts or edits it. Accepted text is customer-sourced (decided 2026-12-06) |
+| D58 | Planning limits for admins | No reset exists today (caps count `plan_runs` in a rolling 24 h / 30 days window). Now, with the M4 fixes: admin-only "Resetuj limit" per site (logged who / when / why, counting restarts from it, history and costs kept) and all limits in one file. M7: admin "Limity" view with usage and when each cap frees up. Customers never see the numbers, only a friendly message (decided 2026-12-06) |
