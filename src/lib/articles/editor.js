@@ -3,7 +3,7 @@
 // version as a new one. Saving goes through saveCustomerVersion (review.js):
 // compare-and-set on the base version, lintArticle as warnings, only broken
 // verse placeholders block. Own edits never use a revision unit.
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, notLike, or } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../../db/index.js";
 import {
@@ -37,6 +37,23 @@ export const LIMITS = {
   tagName: 60,
 };
 const VERSIONS_SHOWN = 50;
+
+/**
+ * AI text the customer may see and restore: it passed lintArticle and the
+ * fact check. AI versions that failed the gates (or whose checks never
+ * finished) stay hidden and can't be restored (D70, M5 review #1). Customer
+ * and WordPress versions are always shown; restoring re-checks them.
+ */
+export function visibleVersion(v) {
+  return !v.origin.startsWith("ai_") || v.gateStatus === "passed";
+}
+
+const visibleSql = (currentVersionId) =>
+  or(
+    notLike(articleVersions.origin, "ai\\_%"),
+    eq(articleVersions.gateStatus, "passed"),
+    eq(articleVersions.id, currentVersionId),
+  );
 
 /** Who made a version, as the "Wersje" list says it. */
 export const versionAuthor = (origin) =>
@@ -143,17 +160,24 @@ export async function getEditor(siteId, articleId, { versionId = null, db = getD
         gateStatus: articleVersions.gateStatus,
       })
       .from(articleVersions)
-      .where(eq(articleVersions.articleId, article.id))
+      .where(and(eq(articleVersions.articleId, article.id), visibleSql(article.currentVersionId)))
       .orderBy(desc(articleVersions.versionNo))
       .limit(VERSIONS_SHOWN),
     editorOptions(siteId, db),
   ]);
   const shownId =
     versionId && versionId !== article.currentVersionId ? versionId : article.currentVersionId;
-  const [version] = await db
+  let [version] = await db
     .select()
     .from(articleVersions)
     .where(and(eq(articleVersions.id, shownId), eq(articleVersions.articleId, article.id)));
+  // A hidden AI version opens the current one instead (D70).
+  if (version && version.id !== article.currentVersionId && !visibleVersion(version)) {
+    [version] = await db
+      .select()
+      .from(articleVersions)
+      .where(eq(articleVersions.id, article.currentVersionId));
+  }
   if (!version) return null;
   const [lint] = await db
     .select()
@@ -387,6 +411,9 @@ export async function restoreVersion(
     );
   if (!old) throw new ReviewError("not_found");
   const v = old.article_versions;
+  // The server action takes any version id: AI text that failed the gates
+  // never becomes a customer version (CLAUDE.md, D22, M5 review #1).
+  if (!visibleVersion(v)) throw new ReviewError("not_restorable");
   const changes = Object.fromEntries(RESTORED.map((k) => [k, v[k]]));
   return saveCustomerVersion(
     { siteId, articleId, baseVersionId, changes, userId, reason: "restore" },

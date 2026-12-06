@@ -5,14 +5,20 @@ import { requeueStaleWebhooks } from "../../lib/polar-webhooks.js";
 import { enqueueDailySyncs, markStaleSites, sitesToNudge } from "../../lib/plugin/checkin.js";
 import { pruneNonces } from "../../lib/plugin/verify.js";
 import { requestWakeup } from "../../lib/plugin/nudge.js";
-import { sweepStuckRuns } from "../stuck-runs.js";
+import { sweepStuckArticles, sweepStuckRuns } from "../stuck-runs.js";
 import { handOffDue } from "../../lib/articles/handoff.js";
+import { recoverFailedArticles } from "../../lib/articles/recovery.js";
 
 export function maintenance(log, steps = defaultSteps()) {
   return async () => {
+    // One failing step is logged and the others still run (M5 review #12).
     for (const [name, step] of Object.entries(steps)) {
-      const count = await step();
-      if (count) log.info("maintenance", { step: name, count });
+      try {
+        const count = await step();
+        if (count) log.info("maintenance", { step: name, count });
+      } catch (err) {
+        log.error("maintenance step failed", { step: name, err: err.message });
+      }
     }
   };
 }
@@ -25,6 +31,12 @@ function defaultSteps() {
     oldNonces: () => pruneNonces(),
     // Brief and plan runs with no progress for 15 min: re-queue once, then fail.
     stuckRuns: () => sweepStuckRuns(),
+    // Articles with no progress and no live job: fail as `stuck` (or, for a
+    // revision, re-queue once), then automatic recovery picks them up.
+    stuckArticles: () => sweepStuckArticles(),
+    // Failed articles whose retry time came: run the failed step again, or
+    // swap the topic out once retries are used up (D92).
+    recovery: () => recoverFailedArticles(),
     // Calendar items whose write time came become articles (ARTICLE_PIPELINE=1).
     handOff: () => handOffDue(),
     // Daily re-sync, then nudge quiet sites so WP-Cron runs even without visitors.

@@ -64,6 +64,7 @@ export async function listSiteArticles(siteId, db = getDb()) {
     .select({
       id: articles.id,
       status: articles.status,
+      recoveryDueAt: articles.recoveryDueAt,
       publishAt: articles.publishAt,
       approvalDueAt: articles.approvalDueAt,
       requiresManualApproval: articles.requiresManualApproval,
@@ -98,6 +99,8 @@ export async function listSiteArticles(siteId, db = getDb()) {
     out[tab].push({
       id: r.id,
       status: r.status,
+      // Failed for a technical reason, automatic recovery still to come (D92).
+      delayed: r.status === "failed" && Boolean(r.recoveryDueAt),
       title: v?.title ?? r.job?.suggested_title ?? r.itemTitle,
       authorName: r.authorName ?? null,
       wordCount: v?.wordCount ?? null,
@@ -275,10 +278,20 @@ export async function approveArticle(
       .set({
         status: "approved",
         approvedVersionId: versionId,
+        approvedBy: "customer",
+        // Approving means "this text": an AI version still waiting (R10) is
+        // dropped, so nothing holds the publication back (D93).
+        pendingAiVersionId: null,
         approvalDueAt: null,
         updatedAt: now,
       })
       .where(eq(articles.id, a.id));
+    if (a.pendingAiVersionId) {
+      await audit(tx, a, userId, "article.ai_version_discarded", {
+        version: a.pendingAiVersionId,
+        reason: "approved",
+      });
+    }
     await audit(tx, a, userId, "article.approved", { version: versionId });
     return { status: "approved" };
   });
@@ -300,6 +313,7 @@ export async function withdrawApproval(
       .set({
         status: "in_review",
         approvedVersionId: null,
+        approvedBy: null,
         approvalDueAt: a.requiresManualApproval ? null : a.publishAt,
         updatedAt: now,
       })
@@ -446,10 +460,11 @@ export async function saveCustomerVersion(
         currentVersionId: version.id,
         ...(a.status === "approved"
           ? keepApproval
-            ? { approvedVersionId: version.id }
+            ? { approvedVersionId: version.id, approvedBy: "customer" }
             : {
                 status: "in_review",
                 approvedVersionId: null,
+                approvedBy: null,
                 approvalDueAt: a.requiresManualApproval ? null : a.publishAt,
               }
           : {}),

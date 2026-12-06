@@ -210,6 +210,7 @@ export async function requestRevision(
       .set({
         status: "revising",
         approvedVersionId: null,
+        approvedBy: null,
         approvalDueAt: null,
         // A new request supersedes an AI version still waiting (R10).
         pendingAiVersionId: null,
@@ -275,6 +276,7 @@ export async function applyPendingVersion(
         pendingAiVersionId: null,
         status: "in_review",
         approvedVersionId: null,
+        approvedBy: null,
         approvalDueAt:
           a.status === "approved"
             ? a.requiresManualApproval
@@ -632,6 +634,7 @@ async function finishRevision(tx, row, req, version, { now = new Date() } = {}) 
     .set({
       status: "in_review",
       approvedVersionId: null,
+      approvedBy: null,
       requiresManualApproval: manual,
       approvalDueAt: resumeDue({ publishAt: article.publishAt, manual }, now),
       ...(pending ? { pendingAiVersionId: version.id } : {}),

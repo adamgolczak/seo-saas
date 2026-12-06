@@ -21,3 +21,22 @@ export async function hasLiveJob(queue, runId) {
   const jobs = await boss.findJobs(queue, { key: runId });
   return jobs.some((j) => LIVE.has(j.state));
 }
+
+/** Queues an article's pipeline jobs run on (each job's data has `articleId`). */
+export const ARTICLE_QUEUES = [
+  QUEUES.ARTICLE_RESEARCH,
+  QUEUES.ARTICLE_WRITE,
+  QUEUES.ARTICLE_FACT_CHECK,
+  QUEUES.ARTICLE_IMAGE,
+  QUEUES.ARTICLE_REVISE,
+];
+
+/** True when any pipeline job of this article is waiting, retrying or running. */
+export async function hasLiveArticleJob(articleId) {
+  const boss = await getProducer();
+  for (const queue of ARTICLE_QUEUES) {
+    const jobs = await boss.findJobs(queue, { data: { articleId } });
+    if (jobs.some((j) => LIVE.has(j.state))) return true;
+  }
+  return false;
+}

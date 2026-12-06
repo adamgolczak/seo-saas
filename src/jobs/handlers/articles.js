@@ -1,5 +1,6 @@
-// Article pipeline jobs (M5). An article fails visibly (to the admin) on a
-// permanent error or after its last retry; until then pg-boss retries.
+// Article pipeline jobs (M5). On a permanent error or after its last retry an
+// article fails and waits for automatic recovery (D92, failure.js); until
+// then pg-boss retries.
 import { QUEUE_OPTIONS, QUEUES } from "../queues.js";
 import { failResearch, researchArticle } from "../../lib/articles/research.js";
 import {
@@ -16,6 +17,7 @@ import { pollBatches } from "../../lib/ai/batch.js";
 import { publishDue } from "../../lib/articles/publish.js";
 import { indexChecksDue } from "../../lib/articles/indexing.js";
 import { getConfig } from "../../lib/config.js";
+import { failureKindOf } from "../../lib/articles/failure.js";
 
 export const articleResearch = (log) => {
   const limit = QUEUE_OPTIONS[QUEUES.ARTICLE_RESEARCH].retryLimit;
@@ -29,7 +31,9 @@ export const articleResearch = (log) => {
       const last = err.permanent || (job.retryCount ?? 0) >= limit;
       log.warn("article research failed", { articleId, err: err.message, code: err.code, last });
       if (last) {
-        await failResearch(articleId, err.code ? `${err.code}: ${err.message}` : err.message);
+        await failResearch(articleId, err.code ? `${err.code}: ${err.message}` : err.message, {
+          kind: failureKindOf(err),
+        });
         return { failed: true };
       }
       throw err;
@@ -46,7 +50,8 @@ function articleJob(
   queue,
   name,
   run,
-  onLast = (job, message) => failArticle(job.data.articleId, message),
+  onLast = (job, message, err) =>
+    failArticle(job.data.articleId, message, { kind: failureKindOf(err) }),
 ) {
   const limit = QUEUE_OPTIONS[queue].retryLimit;
   return async ([job]) => {
@@ -59,7 +64,7 @@ function articleJob(
       const last = err.permanent || (job.retryCount ?? 0) >= limit;
       log.warn(`${name} failed`, { articleId, err: err.message, code: err.code, last });
       if (last) {
-        await onLast(job, `${name}: ${err.code ? `${err.code}: ` : ""}${err.message}`);
+        await onLast(job, `${name}: ${err.code ? `${err.code}: ` : ""}${err.message}`, err);
         return { failed: true };
       }
       throw err;
@@ -89,10 +94,10 @@ export const articleFactCheck = (log) =>
             pgbossJobId: job.id,
           })
         : factCheckArticle(job.data.articleId, job.data.versionId, { pgbossJobId: job.id }),
-    (job, message) =>
+    (job, message, err) =>
       job.data.revisionRequestId
         ? failRevisionOf(job, message)
-        : failArticle(job.data.articleId, message),
+        : failArticle(job.data.articleId, message, { kind: failureKindOf(err) }),
   );
 
 export const articleRevise = (log) =>

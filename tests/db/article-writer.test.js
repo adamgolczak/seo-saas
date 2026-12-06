@@ -399,6 +399,7 @@ describe("lint gate and D70 recovery", () => {
     expect(ev.params).toEqual({
       title: expect.any(String),
       duplicate: false,
+      technical: false,
       written: expect.any(String),
       toReserve: true,
     });

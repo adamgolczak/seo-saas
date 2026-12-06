@@ -82,6 +82,7 @@ export const SITE_EVENT_CODES = [
   "topic_swapped_unapproved",
   "topic_to_reserve_unapproved",
   "article_ready",
+  "article_delayed",
   "article_swapped",
   "revision_done",
   "revision_failed",

@@ -58,8 +58,10 @@ const SAMPLES = {
     { title: "A", manual: true, dueAt: null },
     { title: "A", manual: false, dueAt: "2026-12-10T08:00:00.000Z" },
   ],
+  article_delayed: [{ title: "A" }],
   article_swapped: [
     { title: "A", duplicate: false, written: "B", toReserve: true },
+    { title: "A", duplicate: false, technical: true, written: "B", toReserve: true },
     { title: "A", duplicate: true, written: null, toReserve: false },
   ],
   revision_done: [

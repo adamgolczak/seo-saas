@@ -166,4 +166,49 @@ describe("history", () => {
       restoreVersion({ ...args, baseVersionId: v2.id, versionId: version.id }),
     ).rejects.toMatchObject({ code: "conflict" });
   });
+
+  it("hides AI versions that failed the gates and refuses to restore them (M5 review #1)", async () => {
+    const { site, user, article, version } = await reviewArticle();
+    const args = { siteId: site.id, articleId: article.id, userId: user.id };
+    // v1 failed lint (blocked), v2 is the passed retry; a pending AI version too.
+    await db()
+      .update(articleVersions)
+      .set({ gateStatus: "blocked" })
+      .where(eq(articleVersions.id, version.id));
+    const [v2] = await db()
+      .insert(articleVersions)
+      .values({
+        articleId: article.id,
+        versionNo: 2,
+        origin: "ai_lint_retry",
+        title: "Poprawiony",
+        bodyMarkdown: "Tekst po poprawce.",
+        gateStatus: "passed",
+      })
+      .returning();
+    const [v3] = await db()
+      .insert(articleVersions)
+      .values({
+        articleId: article.id,
+        versionNo: 3,
+        origin: "ai_revision",
+        title: "Niesprawdzony",
+        bodyMarkdown: "Tekst bez fact checku.",
+        gateStatus: "pending",
+      })
+      .returning();
+    await db().update(articles).set({ currentVersionId: v2.id }).where(eq(articles.id, article.id));
+
+    const editor = await getEditor(site.id, article.id);
+    expect(editor.versions.map((v) => v.versionNo)).toEqual([2]);
+    for (const hidden of [version, v3]) {
+      const opened = await getEditor(site.id, article.id, { versionId: hidden.id });
+      expect(opened).toMatchObject({ current: true });
+      expect(opened.version.id).toBe(v2.id);
+      await expect(
+        restoreVersion({ ...args, baseVersionId: v2.id, versionId: hidden.id }),
+      ).rejects.toMatchObject({ code: "not_restorable" });
+    }
+    expect((await reload(articles, article.id)).currentVersionId).toBe(v2.id);
+  });
 });

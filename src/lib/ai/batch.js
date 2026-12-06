@@ -17,6 +17,7 @@ import { getDb } from "../../db/index.js";
 import { apiCalls, providerBatches } from "../../db/schema/index.js";
 import { finishApiCall, startApiCall } from "../costs.js";
 import { getClient, readReply, usageUnits } from "./claude.js";
+import { logger } from "../logger.js";
 
 /** `custom_id` must match `^[a-zA-Z0-9_-]{1,64}$` (docs, 2026-12-06). */
 export const CUSTOM_ID = /^[a-zA-Z0-9_-]{1,64}$/;
@@ -148,34 +149,56 @@ async function settle(db, batchRow, line, maxTokensFor) {
  * runs it has finished. Returns how many results were handed over.
  * `maxTokensFor(customId)` tells readReply the request's limit (for errors).
  */
-export async function pollBatches({ onResult, maxTokensFor = () => null, sdk, db = getDb() }) {
+export async function pollBatches({
+  onResult,
+  maxTokensFor = () => null,
+  sdk,
+  db = getDb(),
+  log = logger,
+}) {
   const anthropic = sdk ?? getClient();
   const open = await db.select().from(providerBatches).where(ne(providerBatches.status, "ended"));
   let count = 0;
+  // One batch or result that throws is logged and skipped, so it can't stop
+  // every other customer's results (M5 review #12). A run whose result
+  // couldn't be handled stays `running` with its call settled; the stuck
+  // sweep fails it and automatic recovery resubmits it (D92).
   for (const row of open) {
-    const batch = await anthropic.messages.batches.retrieve(row.providerBatchId);
-    if (batch.processing_status !== "ended") {
-      if (batch.processing_status !== row.status) {
-        await db
-          .update(providerBatches)
-          .set({ status: batch.processing_status, raw: batch })
-          .where(eq(providerBatches.id, row.id));
+    try {
+      const batch = await anthropic.messages.batches.retrieve(row.providerBatchId);
+      if (batch.processing_status !== "ended") {
+        if (batch.processing_status !== row.status) {
+          await db
+            .update(providerBatches)
+            .set({ status: batch.processing_status, raw: batch })
+            .where(eq(providerBatches.id, row.id));
+        }
+        continue;
       }
-      continue;
+      for await (const line of await anthropic.messages.batches.results(row.providerBatchId)) {
+        try {
+          const { out, fresh } = await settle(db, row, line, maxTokensFor);
+          await onResult({ ...out, fresh });
+          count += 1;
+        } catch (err) {
+          log.error("batch result failed", {
+            batch: row.providerBatchId,
+            customId: line?.custom_id ?? null,
+            err: err.message,
+          });
+        }
+      }
+      await db
+        .update(providerBatches)
+        .set({
+          status: "ended",
+          endedAt: batch.ended_at ? new Date(batch.ended_at) : new Date(),
+          raw: batch,
+        })
+        .where(eq(providerBatches.id, row.id));
+    } catch (err) {
+      log.error("batch poll failed", { batch: row.providerBatchId, err: err.message });
     }
-    for await (const line of await anthropic.messages.batches.results(row.providerBatchId)) {
-      const { out, fresh } = await settle(db, row, line, maxTokensFor);
-      await onResult({ ...out, fresh });
-      count += 1;
-    }
-    await db
-      .update(providerBatches)
-      .set({
-        status: "ended",
-        endedAt: batch.ended_at ? new Date(batch.ended_at) : new Date(),
-        raw: batch,
-      })
-      .where(eq(providerBatches.id, row.id));
   }
   return count;
 }

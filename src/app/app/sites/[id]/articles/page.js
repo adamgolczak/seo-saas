@@ -85,7 +85,9 @@ async function Articles({ params, searchParams }) {
       published: ["ok", "published"],
       unpublished: ["empty", "unpublished"],
     };
-    const [tone, key] = map[r.status] ?? ["empty", "failed"];
+    const [tone, key] = r.delayed
+      ? ["progress", "delayed"]
+      : (map[r.status] ?? ["empty", "failed"]);
     const pill = <StateTag status={tone}>{t(`state.${key}`)}</StateTag>;
     // Indexing check (D10) under a live article.
     const idx = r.indexing && r.indexing !== "none" ? r.indexing : null;

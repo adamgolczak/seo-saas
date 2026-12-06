@@ -1,0 +1,2 @@
+ALTER TABLE "articles" ADD COLUMN "approved_by" text;--> statement-breakpoint
+ALTER TABLE "articles" ADD CONSTRAINT "articles_approved_by_check" CHECK ("articles"."approved_by" IS NULL OR "articles"."approved_by" IN ('customer', 'system'));

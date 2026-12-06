@@ -66,7 +66,15 @@ export function detailOf(t, ev, format) {
       );
       break;
     case "article_swapped":
-      out.push(t(p.duplicate ? "parts.duplicate" : "parts.qualityFailed"));
+      out.push(
+        t(
+          p.duplicate
+            ? "parts.duplicate"
+            : p.technical
+              ? "parts.technicalFailed"
+              : "parts.qualityFailed",
+        ),
+      );
       if (p.written) out.push(t("parts.writtenInstead", { title: p.written }));
       if (p.toReserve) out.push(t("parts.backToReserve"));
       break;

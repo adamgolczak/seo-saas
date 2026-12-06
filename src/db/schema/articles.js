@@ -17,7 +17,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { createdAt, id, inCheck, tstz, updatedAt } from "./_helpers.js";
+import { createdAt, id, inCheck, inCheckNullable, tstz, updatedAt } from "./_helpers.js";
 import { authUsers } from "./auth.js";
 import { customers } from "./billing.js";
 import { sites } from "./sites.js";
@@ -62,6 +62,11 @@ export const articles = pgTable(
     pendingAiVersionId: uuid("pending_ai_version_id"),
     status: text("status").notNull().default("researching"),
     requiresManualApproval: boolean("requires_manual_approval").notNull().default(false),
+    // Who approved `approved_version_id`: `customer`, or `system` (the end of
+    // the approval window, the [TK] repair). A site that turns manual sends
+    // system approvals back to review, and publishing refuses them there
+    // (M5 review #6). Null while nothing is approved.
+    approvedBy: text("approved_by"),
     approvalDueAt: tstz("approval_due_at"),
     publishAt: tstz("publish_at").notNull(),
     // Publish step: failed pushes so far and when the next one may start.
@@ -79,6 +84,16 @@ export const articles = pgTable(
     indexCheckDueAt: tstz("index_check_due_at"),
     indexCheckAttempts: smallint("index_check_attempts").notNull().default(0),
     indexReportedOk: boolean("index_reported_ok"),
+    // Failure and automatic recovery (D92, M5 review #2 and #3). `failure_kind`:
+    // `outage` (a job ran out of retries), `permanent` (an error that repeats,
+    // such as a revoked API key), `stuck` (no progress and no live job) or
+    // `content` (D70 swap). Outage, permanent and stuck failures are picked
+    // up again at `recovery_due_at` (1 h, 6 h, 24 h); after that the topic
+    // swaps out. Null `recovery_due_at`: nothing more will happen.
+    failureKind: text("failure_kind"),
+    failedAt: tstz("failed_at"),
+    recoveryAttempts: smallint("recovery_attempts").notNull().default(0),
+    recoveryDueAt: tstz("recovery_due_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -128,7 +143,17 @@ export const articles = pgTable(
     index("articles_index_check_due_idx")
       .on(t.indexCheckDueAt)
       .where(sql`index_check_due_at IS NOT NULL`),
+    index("articles_recovery_due_idx")
+      .on(t.recoveryDueAt)
+      .where(sql`recovery_due_at IS NOT NULL`),
     inCheck("articles_status_check", t.status, ARTICLE_STATUSES),
+    inCheckNullable("articles_approved_by_check", t.approvedBy, ["customer", "system"]),
+    inCheckNullable("articles_failure_kind_check", t.failureKind, [
+      "outage",
+      "permanent",
+      "stuck",
+      "content",
+    ]),
   ],
 );
 
@@ -324,6 +349,8 @@ export const revisionRequests = pgTable(
       onDelete: "restrict",
     }),
     error: text("error"),
+    // The stuck sweep re-queued it once (M5 review #3); stuck again = failed.
+    sweptAt: tstz("swept_at"),
     createdAt: createdAt(),
     finishedAt: tstz("finished_at"),
   },

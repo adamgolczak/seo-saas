@@ -873,7 +873,28 @@ export async function saveApprovalSettings(
         .set({ requiresManualApproval: true, approvalDueAt: null, updatedAt: new Date() })
         .where(and(eq(articles.siteId, siteId), inArray(articles.status, REVIEW_STATUSES)))
         .returning({ id: articles.id });
-      held = rows.length;
+      // Approved by the app (window end, [TK] repair), not by the customer:
+      // back to review (M5 review #6). The row lock makes a repair that
+      // finishes meanwhile land here too.
+      const back = await tx
+        .update(articles)
+        .set({
+          status: "in_review",
+          approvedVersionId: null,
+          approvedBy: null,
+          requiresManualApproval: true,
+          approvalDueAt: null,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(articles.siteId, siteId),
+            eq(articles.status, "approved"),
+            eq(articles.approvedBy, "system"),
+          ),
+        )
+        .returning({ id: articles.id });
+      held = rows.length + back.length;
     }
     const fields = [["publishing.approval", approvalMode]];
     if (approvalMode === "auto_after_days") fields.push(["publishing.auto_after_days", days]);

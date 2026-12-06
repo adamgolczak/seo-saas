@@ -8,10 +8,12 @@ import {
   articleRuns,
   articles,
   articleVersions,
+  auditLog,
   media,
   revisionQuota,
   revisionRequests,
   siteEvents,
+  sites,
 } from "@/db/schema/index.js";
 import {
   applyPendingVersion,
@@ -25,6 +27,7 @@ import {
   reviseArticle,
 } from "@/lib/articles/revision.js";
 import { approveArticle, getReview, resolveTkMarker } from "@/lib/articles/review.js";
+import { startPublish } from "@/lib/articles/publish.js";
 import { QUEUES } from "@/jobs/queues.js";
 import { closeDb, getDb, resetDb } from "../helpers/db.js";
 import { reviewArticle } from "../helpers/review.js";
@@ -374,7 +377,7 @@ describe("an AI version after the customer's own edit (R10)", () => {
     return { ...ctx, mine, aiVersionId: versionId };
   }
 
-  it("keeps the customer's text and offers the AI version; applying it ends an approval", async () => {
+  it("keeps the customer's text and offers the AI version; applying it replaces their text", async () => {
     const { site, user, article, mine, aiVersionId } = await editedWhileRevising();
     let a = await reload(articles, article.id);
     expect(a).toMatchObject({
@@ -383,13 +386,8 @@ describe("an AI version after the customer's own edit (R10)", () => {
       pendingAiVersionId: aiVersionId,
     });
     expect((await revisionState(a)).pending.id).toBe(aiVersionId);
+    const dueBefore = a.approvalDueAt.getTime();
 
-    await approveArticle({
-      siteId: site.id,
-      articleId: article.id,
-      versionId: mine.id,
-      userId: user.id,
-    });
     const args = { siteId: site.id, articleId: article.id, userId: user.id };
     await expect(applyPendingVersion({ ...args, versionId: mine.id })).rejects.toMatchObject({
       code: "conflict",
@@ -402,7 +400,49 @@ describe("an AI version after the customer's own edit (R10)", () => {
       pendingAiVersionId: null,
       approvedVersionId: null,
     });
-    expect(a.approvalDueAt.getTime()).toBe(a.publishAt.getTime());
+    expect(a.approvalDueAt.getTime()).toBe(dueBefore);
+  });
+
+  it("approving keeps the customer's text and drops the waiting AI version (D93)", async () => {
+    const { site, user, article, mine, aiVersionId } = await editedWhileRevising();
+    await approveArticle({
+      siteId: site.id,
+      articleId: article.id,
+      versionId: mine.id,
+      userId: user.id,
+    });
+    expect(await reload(articles, article.id)).toMatchObject({
+      status: "approved",
+      approvedVersionId: mine.id,
+      approvedBy: "customer",
+      pendingAiVersionId: null,
+    });
+    const args = { siteId: site.id, articleId: article.id, userId: user.id };
+    await expect(applyPendingVersion({ ...args, versionId: aiVersionId })).rejects.toMatchObject({
+      code: "conflict",
+    });
+    const actions = (await db().select().from(auditLog).where(eq(auditLog.siteId, site.id))).map(
+      (r) => r.action,
+    );
+    expect(actions).toContain("article.ai_version_discarded");
+  });
+
+  it("when the window ends, an auto-publish site publishes the customer's text (D93)", async () => {
+    const { site, article, mine } = await editedWhileRevising();
+    const past = new Date(Date.now() - 60 * 60 * 1000);
+    await db().update(sites).set({ connectionStatus: "connected" }).where(eq(sites.id, site.id));
+    await db()
+      .update(articles)
+      .set({ publishAt: past, approvalDueAt: past })
+      .where(eq(articles.id, article.id));
+    const out = await startPublish(article.id, { wakeup: async () => {} });
+    expect(out.outcome).toBe("queued");
+    expect(await reload(articles, article.id)).toMatchObject({
+      status: "publishing",
+      approvedVersionId: mine.id,
+      approvedBy: "system",
+      pendingAiVersionId: null,
+    });
   });
 
   it("discarding keeps the customer's text", async () => {

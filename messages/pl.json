@@ -1021,6 +1021,7 @@
       "revising": "Poprawiamy według Twoich uwag",
       "needsReview": "Dopracowujemy tekst",
       "failed": "Nie udało się, zajmujemy się tym",
+      "delayed": "Opóźniony, ponawiamy",
       "approved": "Zaakceptowany",
       "publishing": "Publikujemy…",
       "published": "Opublikowany",
@@ -1046,6 +1047,9 @@
     "preparingAway": "Możesz zamknąć tę stronę. Gdy będzie gotowy do akceptacji, znajdziesz go w zakładce „Do akceptacji”.",
     "failedTitle": "Ten temat nie wyszedł",
     "failedText": "Artykuł nie przeszedł naszych kontroli, więc go nie pokazujemy. W jego miejsce piszemy kolejny temat z kalendarza.",
+    "failedTextTechnical": "Przez problem techniczny nie zdążyliśmy przygotować tego artykułu. W jego miejsce piszemy kolejny temat z kalendarza, a ten wraca do rezerwy.",
+    "delayedTitle": "Ten artykuł się opóźnia",
+    "delayedText": "Mieliśmy chwilowy problem techniczny przy jego przygotowaniu. Spróbujemy ponownie automatycznie, nic nie musisz robić.",
     "approve": "Zatwierdź artykuł",
     "approved": "Zaakceptowany ✓",
     "undo": "Cofnij",
@@ -1330,6 +1334,7 @@
       "conflict": "Artykuł zmienił się w międzyczasie.",
       "status": "Tego artykułu nie można teraz edytować.",
       "not_found": "Nie znaleźliśmy tego artykułu.",
+      "not_restorable": "Tej wersji nie można przywrócić, bo nie przeszła naszych kontroli jakości.",
       "empty_title": "Tytuł nie może być pusty.",
       "empty_body": "Treść nie może być pusta.",
       "faq_incomplete": "Uzupełnij pytanie i odpowiedź albo usuń puste pytanie.",
@@ -1524,6 +1529,10 @@
       "article_ready": {
         "title": "Napisaliśmy „{title}”"
       },
+      "article_delayed": {
+        "title": "Przygotowanie „{title}” się opóźnia",
+        "detail": "Mieliśmy chwilowy problem techniczny. Spróbujemy ponownie automatycznie, nic nie musisz robić."
+      },
       "article_swapped": {
         "title": "Odłożyliśmy temat „{title}”"
       },
@@ -1576,6 +1585,7 @@
         "autoPublish": "Opublikujemy go {date}, chyba że wcześniej poprosisz o poprawkę albo coś zmienisz.",
         "duplicate": "Okazało się, że na Twojej stronie jest już artykuł na ten temat.",
         "qualityFailed": "Tekst nie przeszedł naszej kontroli jakości mimo poprawek, więc go nie pokażemy.",
+        "technicalFailed": "Przez problem techniczny nie zdążyliśmy go przygotować.",
         "writtenInstead": "W jego terminie ukaże się „{title}”.",
         "backToReserve": "Temat wraca do rezerwy; spróbujemy napisać go ponownie.",
         "revisionReady": "Nowa wersja przeszła kontrolę jakości i czeka na Twoją akceptację.",

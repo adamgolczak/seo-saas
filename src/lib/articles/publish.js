@@ -52,6 +52,7 @@ import { manualApproval } from "../planning/schedule.js";
 import { enqueueCommand } from "../plugin/outbox.js";
 import { requestWakeup } from "../plugin/nudge.js";
 import { articleTitle, logEvent } from "../events.js";
+import { logger } from "../logger.js";
 import { findTk, VERSE_RE } from "./markdown.js";
 import { renderPublishHtml, sha256 } from "./publish-html.js";
 import { periodOf } from "./revision.js";
@@ -119,6 +120,10 @@ export function publishBlock({ article, site, hasAccess, version, revisionOpen, 
   const due = publishDueAt(article);
   if (!due) return "status";
   if (article.status === "in_review" && manualApproval(site)) return "manual";
+  // Approved by the app, not the customer, on a site that turned manual (M5 review #6).
+  if (article.status === "approved" && article.approvedBy === "system" && manualApproval(site)) {
+    return "manual";
+  }
   if (due > now) return "not_due";
   if (site.status !== "active" || site.archivedAt) return "site";
   if (!PULLING.includes(site.connectionStatus)) return "not_connected";
@@ -253,7 +258,7 @@ export async function startPublish(
   { db = getDb(), now = new Date(), wakeup = requestWakeup, send = sendJob } = {},
 ) {
   return db.transaction(async (tx) => {
-    const [a] = await tx.select().from(articles).where(eq(articles.id, articleId)).for("update");
+    let [a] = await tx.select().from(articles).where(eq(articles.id, articleId)).for("update");
     if (!a) return { outcome: "status" };
     if (a.status === "published") return retryUpdate(tx, a, { now, wakeup });
     const [site] = await tx.select().from(sites).where(eq(sites.id, a.siteId));
@@ -275,6 +280,30 @@ export async function startPublish(
         ),
       )
       .limit(1);
+    // The window ended with an AI version still waiting for the customer
+    // (R10): their own text stands and goes out (D93).
+    if (a.pendingAiVersionId && !open) {
+      const without = { ...a, pendingAiVersionId: null };
+      const probe = publishBlock({
+        article: without,
+        site,
+        hasAccess: Boolean(access?.hasAccess),
+        version,
+        revisionOpen: false,
+        now,
+      });
+      if (!probe || probe === "tk") {
+        await tx
+          .update(articles)
+          .set({ pendingAiVersionId: null, updatedAt: now })
+          .where(eq(articles.id, a.id));
+        await audit(tx, a, "article.ai_version_discarded", {
+          version: a.pendingAiVersionId,
+          reason: "window_end",
+        });
+        a = without;
+      }
+    }
     const block = publishBlock({
       article: a,
       site,
@@ -309,6 +338,7 @@ export async function startPublish(
       .set({
         status: "publishing",
         approvedVersionId: version.id,
+        approvedBy: autoApproved ? "system" : a.approvedBy,
         approvalDueAt: null,
         publishRetryAt: null,
         updatedAt: now,
@@ -352,17 +382,29 @@ export async function publishCandidates(db, now) {
  * still waiting (D23; normally imported on arrival), then start every due
  * article.
  */
-export async function publishDue({ db = getDb(), now = new Date(), wakeup, send } = {}) {
+export async function publishDue({
+  db = getDb(),
+  now = new Date(),
+  wakeup,
+  send,
+  log = logger,
+} = {}) {
   await importPendingReports({ db, now });
   let queued = 0;
   for (const { id } of await publishCandidates(db, now)) {
-    const { outcome } = await startPublish(id, {
-      db,
-      now,
-      ...(wakeup ? { wakeup } : {}),
-      ...(send ? { send } : {}),
-    });
-    if (outcome === "queued") queued += 1;
+    // One article that throws is logged and skipped; it can't hold back
+    // every other site's publications (M5 review #12).
+    try {
+      const { outcome } = await startPublish(id, {
+        db,
+        now,
+        ...(wakeup ? { wakeup } : {}),
+        ...(send ? { send } : {}),
+      });
+      if (outcome === "queued") queued += 1;
+    } catch (err) {
+      log.error("publish failed", { articleId: id, err: err.message });
+    }
   }
   return queued;
 }

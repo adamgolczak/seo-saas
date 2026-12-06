@@ -32,6 +32,7 @@ import { QUEUES } from "../../jobs/queues.js";
 import { articleTitle, logEvent } from "../events.js";
 import { countWords, findTk, resolveTk } from "./markdown.js";
 import { COPY, lintContext, lintShape } from "./review.js";
+import { manualApproval } from "../planning/schedule.js";
 
 /** The `customer_request` the writer gets in revision mode. */
 export const TK_REPAIR_REQUEST =
@@ -92,6 +93,7 @@ export async function startTkRepair(tx, { article, site, version, now, send, per
     .set({
       status: "revising",
       approvedVersionId: null,
+      approvedBy: null,
       approvalDueAt: null,
       pendingAiVersionId: null,
       updatedAt: now,
@@ -111,7 +113,13 @@ export async function startTkRepair(tx, { article, site, version, now, send, per
 async function waitForCustomer(tx, article, now, requestId = null) {
   await tx
     .update(articles)
-    .set({ status: "in_review", approvedVersionId: null, approvalDueAt: null, updatedAt: now })
+    .set({
+      status: "in_review",
+      approvedVersionId: null,
+      approvedBy: null,
+      approvalDueAt: null,
+      updatedAt: now,
+    })
     .where(eq(articles.id, article.id));
   if (requestId) {
     await tx
@@ -130,28 +138,41 @@ async function waitForCustomer(tx, article, now, requestId = null) {
   return { outcome: "tk_waiting" };
 }
 
-/** Approve a version the app made (repair or fallback): the sweep publishes it. */
-async function approveRepaired(tx, article, version, now, how) {
+/**
+ * Approve a version the app made (repair or fallback): the sweep publishes
+ * it. On a site that switched to manual approval while the repair ran (or
+ * an article flagged manual meanwhile) it waits for the customer instead,
+ * with no window (M5 review #6).
+ */
+async function approveRepaired(tx, row, version, now, how) {
+  const { article, site } = row;
+  const manual = article.requiresManualApproval || manualApproval(site);
   await tx
     .update(articles)
     .set({
       currentVersionId: version.id,
-      approvedVersionId: version.id,
       pendingAiVersionId: null,
-      status: "approved",
+      ...(manual
+        ? {
+            status: "in_review",
+            approvedVersionId: null,
+            approvedBy: null,
+            requiresManualApproval: true,
+          }
+        : { status: "approved", approvedVersionId: version.id, approvedBy: "system" }),
       approvalDueAt: null,
       updatedAt: now,
     })
     .where(eq(articles.id, article.id));
-  await audit(tx, article, "article.tk_repaired", { version: version.id, how });
+  await audit(tx, article, "article.tk_repaired", { version: version.id, how, manual });
   await logEvent(tx, {
     siteId: article.siteId,
     code: "article_tk_repaired",
     articleId: article.id,
-    params: { title: version.title, approved: true },
+    params: { title: version.title, approved: !manual },
     at: now,
   });
-  return { outcome: "tk_repaired", how, versionId: version.id };
+  return { outcome: manual ? "tk_repaired_manual" : "tk_repaired", how, versionId: version.id };
 }
 
 /**
@@ -191,7 +212,7 @@ export async function finishTkRepair(tx, row, req, version, { now = new Date() }
     });
     return { outcome: "tk_repaired_manual", versionId: version.id };
   }
-  return approveRepaired(tx, article, version, now, "ai");
+  return approveRepaired(tx, row, version, now, "ai");
 }
 
 /** The customer changed the text while the repair ran: theirs stands. */
@@ -264,5 +285,5 @@ export async function tkFallback(tx, row, req, from, { now = new Date() } = {}) 
     .update(revisionRequests)
     .set({ status: "done", resultVersionId: version.id, finishedAt: now })
     .where(eq(revisionRequests.id, req.id));
-  return approveRepaired(tx, article, version, now, "sentences_removed");
+  return approveRepaired(tx, row, version, now, "sentences_removed");
 }

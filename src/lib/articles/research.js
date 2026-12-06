@@ -25,6 +25,7 @@ import { serpForKeyword } from "../dataforseo/research.js";
 import { snapshotFor } from "../planning/intent.js";
 import { gatherPages } from "./pages.js";
 import { materialForItem } from "../planning/material.js";
+import { markFailed } from "./failure.js";
 import { sendJob } from "../../jobs/producer.js";
 import { QUEUES } from "../../jobs/queues.js";
 
@@ -327,20 +328,10 @@ export async function researchArticle(
   return { sources: pack.research.sources.length, dropped: pack.dropped.length };
 }
 
-/** After the last retry or a permanent error: the article fails visibly to the admin. */
-export async function failResearch(articleId, error, db = getDb()) {
-  await db
-    .update(articles)
-    .set({ status: "failed" })
-    .where(and(eq(articles.id, articleId), eq(articles.status, "researching")));
-  await db
-    .update(articleRuns)
-    .set({ status: "failed", error, finishedAt: new Date() })
-    .where(
-      and(
-        eq(articleRuns.articleId, articleId),
-        eq(articleRuns.kind, "summary"),
-        inArray(articleRuns.status, ["queued", "running"]),
-      ),
-    );
+/**
+ * After the last retry or a permanent error: the article fails without
+ * moving topics and waits for automatic recovery (failure.js, D92).
+ */
+export function failResearch(articleId, error, { kind = "outage", now, db = getDb() } = {}) {
+  return markFailed(articleId, error, { kind, from: ["researching"], now, db });
 }

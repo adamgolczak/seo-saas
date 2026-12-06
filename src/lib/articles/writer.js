@@ -52,6 +52,7 @@ import { fold, keywordStems } from "../../../skills/content-writer/scripts/lint-
 import { fixMechanical } from "./fixes.js";
 import { swapPartner } from "./handoff.js";
 import { itemTitle, logEvent } from "../events.js";
+import { markFailed } from "./failure.js";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -300,7 +301,7 @@ export async function writeArticle(
   );
 }
 
-async function inBatch(db, run) {
+export async function inBatch(db, run) {
   if (!run.apiCallId) return false;
   const [call] = await db.select().from(apiCalls).where(eq(apiCalls.id, run.apiCallId));
   return !!call?.providerBatchId && call.outcome === "pending";
@@ -345,7 +346,11 @@ export async function acceptBatchResult(
     .from(apiCalls)
     .where(eq(apiCalls.batchCustomId, out.customId));
   if (out.error.permanent || n >= MAX_SUBMITS) {
-    await failArticle(run.articleId, error, db);
+    await failArticle(run.articleId, error, {
+      kind: out.error.permanent ? "permanent" : "outage",
+      now,
+      db,
+    });
     return { outcome: "failed" };
   }
   await db.transaction(async (tx) => {
@@ -617,14 +622,19 @@ async function recover(tx, row, { cause, failures, previousText, baseVersionId, 
  * (`skip_reason = write_failed`), the next approved planner topic takes the
  * date (the handoff writes it within 10 minutes) and the topic goes back to
  * reserve as a new item with a `write_failed` warning, unless it already
- * failed once or duplicates an existing post. Only for content failures; a
- * broken API or config fails the article without moving topics (failArticle),
- * so an outage can't run through the whole calendar.
+ * failed once or duplicates an existing post. Content failures come here at
+ * once; a broken API or config fails the article without moving topics
+ * (failArticle), so an outage can't run through the whole calendar, and only
+ * swaps out once automatic recovery gave up (recovery.js, `opts.kind`).
  */
 export async function swapOut(tx, row, reason, { now = new Date() } = {}, opts = {}) {
   const status = opts.status ?? "failed";
+  const kind = opts.kind ?? "content";
   const { article, site } = row;
-  await tx.update(articles).set({ status }).where(eq(articles.id, article.id));
+  await tx
+    .update(articles)
+    .set({ status, failureKind: kind, failedAt: now, recoveryDueAt: null })
+    .where(eq(articles.id, article.id));
   await tx
     .update(articleRuns)
     .set({ status: "failed", error: `swapped out: ${reason}`, finishedAt: now })
@@ -672,6 +682,7 @@ export async function swapOut(tx, row, reason, { now = new Date() } = {}, opts =
     params: {
       title: itemTitle(item ?? { job: article.job }),
       duplicate: status === "rejected_duplicate",
+      technical: kind !== "content",
       written: partner ? itemTitle(partner) : null,
       toReserve: Boolean(reserveId),
     },
@@ -745,19 +756,11 @@ async function toReserve(tx, item, { reason, failures, now }) {
 
 /**
  * After the last retry of a job or an error that will repeat (API key, a
- * 400): the article fails visibly to the admin; the calendar isn't touched.
+ * 400): the article fails without moving topics and waits for automatic
+ * recovery (failure.js, D92). `kind`: `outage` or `permanent`.
  */
-export async function failArticle(articleId, error, db = getDb()) {
-  await db
-    .update(articles)
-    .set({ status: "failed" })
-    .where(and(eq(articles.id, articleId), inArray(articles.status, ["researching", "writing"])));
-  await db
-    .update(articleRuns)
-    .set({ status: "failed", error, finishedAt: new Date() })
-    .where(
-      and(eq(articleRuns.articleId, articleId), inArray(articleRuns.status, ["queued", "running"])),
-    );
+export function failArticle(articleId, error, { kind = "outage", now, db = getDb() } = {}) {
+  return markFailed(articleId, error, { kind, now, db });
 }
 
 // ---------------------------------------------------------------------------

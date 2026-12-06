@@ -94,9 +94,19 @@ async function Review({ params, searchParams }) {
         <h1 className="page-title">
           {job.suggested_title ?? data.item.customerTitle ?? data.item.primaryKeyword}
         </h1>
-        {failed ? (
+        {failed && article.recoveryDueAt ? (
+          <Panel title={t("delayedTitle")}>
+            <p className="text-muted text-sm">{t("delayedText")}</p>
+          </Panel>
+        ) : failed ? (
           <Panel title={t("failedTitle")}>
-            <p className="text-muted text-sm">{t("failedText")}</p>
+            <p className="text-muted text-sm">
+              {t(
+                article.failureKind && article.failureKind !== "content"
+                  ? "failedTextTechnical"
+                  : "failedText",
+              )}
+            </p>
           </Panel>
         ) : (
           <WorkProgress

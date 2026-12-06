@@ -14,6 +14,7 @@ import {
   sites,
 } from "@/db/schema/index.js";
 import { startPublish } from "@/lib/articles/publish.js";
+import { saveApprovalSettings } from "@/lib/planning/calendar.js";
 import { factCheckRevision, failRevision, reviseArticle } from "@/lib/articles/revision.js";
 import { findTk } from "@/lib/articles/markdown.js";
 import { QUEUES } from "@/jobs/queues.js";
@@ -135,6 +136,51 @@ describe("the repair", () => {
     });
     expect(await eventCodes(site.id)).toContain("article_tk_repaired");
     expect((await startPublish(article.id, { wakeup: noWakeup })).outcome).toBe("queued");
+  });
+
+  it("a site that switched to manual while the repair ran waits for the customer (M5 review #6)", async () => {
+    const { article, site, req } = await repairing();
+    const writer = fakeAnthropic(() => goodArticle());
+    const { send } = fakeSend();
+    const res = await reviseArticle(req.id, { sdk: writer.sdk, send });
+    // The customer switches to "always wait" before the repair's fact check ends.
+    await getDb().update(sites).set({ approvalMode: "always_manual" }).where(eq(sites.id, site.id));
+    await factCheckRevision(article.id, res.versionId, req.id, { sdk: passingCheck().sdk, send });
+    const a = await reload(articles, article.id);
+    expect(a).toMatchObject({
+      status: "in_review",
+      currentVersionId: res.versionId,
+      approvedVersionId: null,
+      approvalDueAt: null,
+      requiresManualApproval: true,
+    });
+    // Nothing due: it waits for the customer.
+    expect((await startPublish(article.id, { wakeup: noWakeup })).outcome).toBe("status");
+  });
+
+  it("switching to manual sends a system approval back to review; publishing refuses it", async () => {
+    const { article, site, req, user } = await repairing();
+    await failRevision(req.id, "article revise: overloaded"); // fallback approves it
+    let a = await reload(articles, article.id);
+    expect(a).toMatchObject({ status: "approved", approvedBy: "system" });
+
+    // Publishing refuses a system approval on a site that turned manual.
+    await getDb().update(sites).set({ approvalMode: "always_manual" }).where(eq(sites.id, site.id));
+    expect((await startPublish(article.id, { wakeup: noWakeup })).outcome).toBe("manual");
+    await getDb()
+      .update(sites)
+      .set({ approvalMode: "auto_after_days" })
+      .where(eq(sites.id, site.id));
+
+    // Saving "always wait" moves it back to review.
+    await saveApprovalSettings({ siteId: site.id, approvalMode: "always_manual", userId: user.id });
+    a = await reload(articles, article.id);
+    expect(a).toMatchObject({
+      status: "in_review",
+      approvedVersionId: null,
+      approvedBy: null,
+      requiresManualApproval: true,
+    });
   });
 
   it("a failed repair falls back to removing the sentences with markers (D75)", async () => {
