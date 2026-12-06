@@ -1675,6 +1675,20 @@ another pillar, next to "modlitwa za kogoś" and "codzienna modlitwa".
       label ("ze strony", "wpisane przez Ciebie", "propozycja AI"), the
       question shown inside the card, edit in place
 - [ ] Same review of pills elsewhere (calendar, articles list)
+- [ ] Connections split into pages the same way as the profile (D81):
+      "Połączenia" in the sidebar with a sub-menu and dots
+      - "Przegląd połączeń": one card per connector with its dot, state
+        and last check-in; room for more connectors later (PrestaShop,
+        Google Search Console after M7)
+      - "WordPress": today's `/app/sites/[id]/connection` page (details,
+        sync, disconnect, data read, plugin how-to, admin test post),
+        moved under the new route; old URL redirects
+      - Dots from `sites.connection_status`: green = `connected`, amber =
+        `stale`, grey = `pending` (never connected), red = `disconnected`
+      - Only the screens and routes now. A connector layer in the data
+        model (one table of connections per site) waits until a second
+        connector is actually built; today the plugin fields live on
+        `sites`
 
 ### C. Article from your own material ("Artykuł z Twoich materiałów")
 
@@ -1838,3 +1852,4 @@ All decided 2026-12-01.
 | D78 | "Artykuł z Twoich materiałów" (notes or a transcript → SEO article) | In the Starter plan. Each one takes a calendar date and counts as 1 of the 8 articles a month, like other topics (D16: higher plans are about volume) (decided 2026-12-06) |
 | D79 | How material gets in | A plain notes field (pasted text or a .txt / .docx file) plus "links to include": pages on the customer's own site, e.g. the page listing the sermon videos. Not called a YouTube feature, and nothing is fetched from YouTube (decided 2026-12-06) |
 | D80 | Company profile split into pages | Overview page plus section pages (Firma, Rynek, Klienci, Ton i styl, Tematy) with a sidebar sub-menu; green / amber / grey dots computed from the data; one "Zatwierdź profil" on the overview, as today; no "więcej szczegółów" fold, secondary fields indented (decided 2026-12-06) |
+| D81 | Connections split into pages | Like the profile (D80): "Połączenia" overview with a card per connector, "WordPress" as its own page, so PrestaShop and other connectors can be added later. Dots: green connected, amber stale, grey never connected, red disconnected. UI and routes now; data-model connector layer only when a second connector is built (decided 2026-12-06) |
