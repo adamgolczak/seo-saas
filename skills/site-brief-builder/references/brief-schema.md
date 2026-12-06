@@ -72,7 +72,7 @@ The app maps these to DataForSEO location and language codes.
 - `phrases_avoided` (F) array
 - `sample_paragraph` (F) string: a real paragraph from the site the writer should match, copied verbatim
 - `own_words` (F) array: real short lines from the site or the owner, verbatim. The writer echoes them
-- `say_dont_say` (F) array of `{always, never}` pairs, e.g. `{"always": "fachowiec", "never": "specjalista z wieloletnim doświadczeniem"}`. The single highest-value voice field
+- `say_dont_say` (F) array of `{always, never}` pairs, e.g. `{"always": "fachowiec", "never": "specjalista z wieloletnim doświadczeniem"}`. The single highest-value voice field. Each pair is a real substitution: `always` replaces `never` in the same sentence with the same meaning. Only pairs the site itself shows (it uses one wording and clearly avoids the other) or the customer gave. Never infer a pair from beliefs or doctrine. If there are none, return an empty list and ask (the "never" question)
 
 ## topics
 - `in_scope` (F) array, 8 to 15: questions or subjects people search for, in searchers' words. Never the business's page or programme names
@@ -113,6 +113,8 @@ Default `banned_phrases` for Polish sites (source `inferred`, confidence `high`)
 - `cta_url` (F) string: contact, booking or product page URL
 - `cta_text` (F) string: short CTA in the site language
 - `cta_outcome` (F) string: what happens after the click (e.g. "oddzwaniamy w ciągu 2 godzin"), used to make the CTA concrete
+
+`cta_url`, `cta_text` and `cta_outcome` describe one action and must agree. When `existing_brief` has `cta_text` from the customer, pick the page that matches it (for example "w niedzielę" → the Sunday service page) and describe that page's outcome.
 
 ## authors
 Array of:
