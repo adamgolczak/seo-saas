@@ -178,6 +178,7 @@
     "qualityLater": "Po poprawce",
     "qualityFixes": "Poprawione automatycznie: {list}",
     "qualitySwapped": "Powody wymiany: {list}",
+    "qualityNoImage": "Bez zdjęcia (no_results: Pixabay nic nie znalazł, error: brak klucza lub awaria): {list}",
     "qualityHint": "Reguły, które często nie przechodzą, poprawiamy w prompcie pisarza. Klient nigdy nie widzi takich wersji.",
     "sitesTitle": "Strony",
     "sitesEmpty": "Brak stron.",

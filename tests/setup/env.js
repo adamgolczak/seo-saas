@@ -13,3 +13,4 @@ process.env.STORAGE_DIR ??= "/tmp/seoa-test-storage";
 process.env.DATAFORSEO_LOGIN ??= "test-login";
 process.env.DATAFORSEO_PASSWORD ??= "test-password";
 process.env.DATAFORSEO_BASE_URL ??= "https://dfs.test";
+process.env.PIXABAY_API_KEY ??= "test-pixabay-key";

@@ -44,7 +44,8 @@ per article: DataForSEO SERP -> fetch top pages + linked official pages + custom
              -> content-writer (Sonnet, Batch API when the approval window allows)
              -> app fixes mechanical failures -> lintArticle() -> fact-checker (Haiku)
              -> ok: fill {{verse:...}} placeholders, add Bible credit line if any,
-                    fetch Pixabay image, build JSON-LD from faq, review queue
+                    fetch Pixabay image, review queue (JSON-LD is built from
+                    faq when the post is pushed, so edits reach it)
              -> fail (lint or red flags, D70): one retry with failures appended
                     (lint) or a targeted repair (red flags), then one more targeted
                     repair; still failing -> the topic swaps out, never shown

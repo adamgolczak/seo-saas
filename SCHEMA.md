@@ -546,6 +546,13 @@ The exact input and output of every AI call in the pipeline.
   `bytes`, `sha256`
 - `wp_media_id NULL`, `wp_url NULL`; partial unique `(site_id, wp_media_id)`
 
+### `image_searches` (M5)
+- `id`, `query_key` (unique: sha256 of the search parameters, never the
+  key), `params jsonb`, `hits jsonb` (id, pageURL, tags, largeImageURL,
+  webformatURL, size, user), `total_hits`, `fetched_at`
+- Pixabay asks for searches to be cached 24 hours; older rows are refreshed
+  by the next identical search. Shared by all sites (no customer data).
+
 ### `indexing_checks` (D10) [D21]
 - `id`, `article_id`, `url` (real permalink), `checked_at`, `http_status`,
   `has_noindex`, `canonical_url`, `canonical_ok`, `in_sitemap`,

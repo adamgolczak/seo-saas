@@ -162,3 +162,43 @@ export function fakeAnthropic(reply) {
   };
   return { sdk, sent, endAll };
 }
+
+/** A Pixabay search hit; `n` makes the ID and URLs unique. */
+export const pixabayHit = (n, over = {}) => ({
+  id: 1000 + n,
+  pageURL: `https://pixabay.com/photos/boiler-${1000 + n}/`,
+  type: "photo",
+  tags: "boiler, heating",
+  previewURL: `https://cdn.pixabay.com/photo/p${n}_150.jpg`,
+  webformatURL: `https://pixabay.com/get/w${n}_640.jpg`,
+  largeImageURL: `https://pixabay.com/get/l${n}_1280.jpg`,
+  imageWidth: 4000,
+  imageHeight: 2667,
+  user: "someone",
+  ...over,
+});
+
+/**
+ * Fake fetch for Pixabay. `hitsFor(q, lang)` returns the hits of a search;
+ * downloads answer with a small real JPEG. `calls` lists every URL.
+ */
+export async function fakePixabay(hitsFor = () => [pixabayHit(1)], { failSearch = null } = {}) {
+  const sharp = (await import("sharp")).default;
+  const jpeg = await sharp({
+    create: { width: 1400, height: 900, channels: 3, background: { r: 40, g: 120, b: 100 } },
+  })
+    .jpeg()
+    .toBuffer();
+  const calls = [];
+  const fetchImpl = async (url) => {
+    calls.push(url);
+    const u = new URL(url);
+    if (u.pathname === "/api/") {
+      if (failSearch) return new Response(failSearch.text, { status: failSearch.status });
+      const hits = hitsFor(u.searchParams.get("q"), u.searchParams.get("lang"));
+      return Response.json({ total: hits.length, totalHits: hits.length, hits });
+    }
+    return new Response(jpeg, { headers: { "content-type": "image/jpeg" } });
+  };
+  return { fetchImpl, calls, searches: () => calls.filter((c) => c.includes("/api/")) };
+}

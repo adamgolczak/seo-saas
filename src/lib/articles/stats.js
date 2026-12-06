@@ -58,6 +58,11 @@ export async function qualityStats({ days = 30 } = {}, db = getDb()) {
     WHERE action = 'article.swapped_out' AND at >= ${since}
     GROUP BY 1
   `);
+  const noImage = await db.execute(sql`
+    SELECT data->>'reason' AS reason, count(*)::int AS n FROM audit_log
+    WHERE action = 'article.no_image' AND at >= ${since}
+    GROUP BY 1
+  `);
   const checks = await db.execute(sql`
     SELECT c.kind, c.failures, c.warnings, v.origin
     FROM article_checks c JOIN article_versions v ON v.id = c.article_version_id
@@ -81,6 +86,7 @@ export async function qualityStats({ days = 30 } = {}, db = getDb()) {
     days,
     outcomes: Object.fromEntries(outcomes.rows.map((r) => [r.status, r.n])),
     swapped: Object.fromEntries(swapped.rows.map((r) => [r.reason, r.n])),
+    noImage: Object.fromEntries(noImage.rows.map((r) => [r.reason, r.n])),
     rules: [...rules.values()].sort((a, b) => b.first + b.later - (a.first + a.later)),
     fixes: Object.fromEntries(fixes),
   };

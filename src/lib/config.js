@@ -33,6 +33,7 @@ const schema = z
     DATAFORSEO_BASE_URL: z.url().default("https://api.dataforseo.com"),
     DATAFORSEO_AI_VOLUME: z.enum(["0", "1"]).default("0"),
     ARTICLE_PIPELINE: z.enum(["0", "1"]).default("0"),
+    PIXABAY_API_KEY: optional,
   })
   .superRefine((e, ctx) => {
     if (e.NODE_ENV !== "production") return;
@@ -46,6 +47,7 @@ const schema = z
       "SITE_SECRET_KEYS",
       "DATAFORSEO_LOGIN",
       "DATAFORSEO_PASSWORD",
+      "PIXABAY_API_KEY",
     ]) {
       if (!e[key]) ctx.addIssue({ code: "custom", path: [key], message: "required in production" });
     }
@@ -95,6 +97,9 @@ export function parseConfig(env) {
     // Article pipeline (M5): off until the new prompts are reviewed. When off,
     // no calendar item is handed off to writing, so nothing is bought.
     articlePipeline: e.ARTICLE_PIPELINE === "1",
+    // Featured images (free API). Without it articles go to review without
+    // an image (the customer can add one) and /admin counts them.
+    pixabayApiKey: e.PIXABAY_API_KEY,
     // Wake-up calls go to customer-supplied URLs: block private networks
     // in production (SSRF), allow them locally for the Docker WordPress.
     allowPrivateSiteUrls: e.ALLOW_PRIVATE_SITE_URLS

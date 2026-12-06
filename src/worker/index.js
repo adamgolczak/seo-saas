@@ -14,6 +14,7 @@ import { briefCrawl, briefGenerate } from "../jobs/handlers/brief.js";
 import { planRun, planSeeds, planTopUp } from "../jobs/handlers/planning.js";
 import {
   articleFactCheck,
+  articleImage,
   articleResearch,
   articleWrite,
   batchPoll,
@@ -78,6 +79,12 @@ async function main() {
     QUEUES.ARTICLE_FACT_CHECK,
     { batchSize: 1, localConcurrency: 2 },
     articleFactCheck(log.child({ queue: QUEUES.ARTICLE_FACT_CHECK })),
+  );
+  // Pixabay allows 100 requests a minute per key; 2 at a time is plenty.
+  await boss.work(
+    QUEUES.ARTICLE_IMAGE,
+    { batchSize: 1, localConcurrency: 2 },
+    articleImage(log.child({ queue: QUEUES.ARTICLE_IMAGE })),
   );
   await boss.work(QUEUES.BATCH_POLL, batchPoll(log.child({ queue: QUEUES.BATCH_POLL })));
   await boss.schedule(QUEUES.MAINTENANCE, "*/10 * * * *");

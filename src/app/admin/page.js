@@ -187,6 +187,9 @@ async function Quality() {
           {Object.keys(s.fixes).length ? (
             <p className="text-muted text-sm">{t("qualityFixes", { list: list(s.fixes) })}</p>
           ) : null}
+          {Object.keys(s.noImage).length ? (
+            <p className="text-muted text-sm">{t("qualityNoImage", { list: list(s.noImage) })}</p>
+          ) : null}
           {s.rules.length ? (
             <table className={ui.table}>
               <thead>

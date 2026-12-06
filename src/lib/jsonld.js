@@ -118,3 +118,45 @@ export function buildPostSchema({ post, author, faq }) {
     standalone: { "@context": "https://schema.org", "@graph": graph },
   };
 }
+
+/** Markdown in a FAQ answer → plain text (links keep their words). */
+export function plainText(markdown) {
+  return String(markdown ?? "")
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/(\*\*|__)(.+?)\1/g, "$2")
+    .replace(/(^|[^\w*])[*_]([^*_\n]+)[*_](?=[^\w*]|$)/g, "$1$2")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const LANGUAGE_TAGS = { pl: "pl-PL", en: "en-GB" };
+
+/**
+ * The schema of an article version (M5): Article + FAQPage from the
+ * version's `faq`, Person from the site author (`site_authors` row: name,
+ * role_text → jobTitle, expertise → knowsAbout). Built when the post is
+ * pushed, so editor changes to the FAQ or author always reach the page.
+ */
+export function articleSchema({ version, author = null, keyword = null, language = "pl" }) {
+  const faq = (Array.isArray(version.faq) ? version.faq : [])
+    .map((f) => ({ question: plainText(f?.question), answer: plainText(f?.answer) }))
+    .filter((f) => f.question && f.answer);
+  return buildPostSchema({
+    post: {
+      title: version.title,
+      description: version.metaDescription ?? version.excerpt ?? undefined,
+      language: LANGUAGE_TAGS[language] ?? language,
+      keywords: keyword ? [keyword] : [],
+    },
+    author: author?.name
+      ? {
+          name: author.name,
+          jobTitle: author.roleText ?? undefined,
+          knowsAbout: author.expertise?.length ? author.expertise : undefined,
+        }
+      : null,
+    faq,
+  });
+}

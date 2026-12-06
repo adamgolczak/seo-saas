@@ -11,6 +11,8 @@ import {
   articleVersions,
   auditLog,
   calendarItems,
+  imageSearches,
+  media,
   priceBook,
   providerBatches,
   researchPacks,
@@ -24,13 +26,14 @@ import {
   writeArticle,
 } from "@/lib/articles/writer.js";
 import { pollBatches } from "@/lib/ai/batch.js";
+import { imageArticle, passWithoutImage } from "@/lib/articles/image.js";
 import { qualityStats } from "@/lib/articles/stats.js";
 import { markStaleApiCalls } from "@/lib/costs.js";
 import { QUEUES } from "@/jobs/queues.js";
 import { queryKey } from "@/lib/gates.js";
 import { closeDb, getDb, resetDb } from "../helpers/db.js";
 import { plannedSite } from "../helpers/planning.js";
-import { fakeAnthropic, GOV, goodArticle } from "../helpers/writer.js";
+import { fakeAnthropic, fakePixabay, GOV, goodArticle, pixabayHit } from "../helpers/writer.js";
 
 beforeEach(resetDb);
 afterAll(closeDb);
@@ -235,15 +238,28 @@ describe("writing through the Batch API", () => {
 
     const checker = passingCheck();
     expect(await factCheckArticle(article.id, v.id, { sdk: checker.sdk, send })).toEqual({
-      outcome: "in_review",
+      outcome: "fact_check_passed",
       versionId: v.id,
     });
+    expect(sent.at(-1)).toEqual({
+      queue: QUEUES.ARTICLE_IMAGE,
+      articleId: article.id,
+      versionId: v.id,
+      opts: { singletonKey: v.id },
+    });
+    expect((await reload(articles, article.id)).status).toBe("writing");
     const factInput = JSON.parse(checker.sent[0].params.messages[0].content);
     expect(checker.sent[0].params.model).toBe("claude-haiku-5-5");
     expect(factInput.sources[0]).toMatchObject({ id: "s1", url: GOV, publication: "gov.pl" });
     expect(factInput.sources[0].text).toContain("raz w roku");
     expect(factInput.article.title).toBe(v.title);
 
+    // The featured image, then the customer's review.
+    const pixabay = await fakePixabay();
+    expect(await imageArticle(article.id, v.id, { fetchImpl: pixabay.fetchImpl })).toMatchObject({
+      outcome: "in_review",
+      versionId: v.id,
+    });
     const a = await reload(articles, article.id);
     expect(a).toMatchObject({ status: "in_review", currentVersionId: v.id });
     expect(a.approvalDueAt.getTime()).toBe(a.publishAt.getTime());
@@ -469,5 +485,144 @@ describe("fact check", () => {
     expect(last).toContain(REPAIR_INSTRUCTION);
     const repair = (await runsOf(article.id)).find((r) => r.kind === "lint_retry");
     expect(repair.input).toMatchObject({ mode: "repair", cause: "fact_check" });
+  });
+});
+
+describe("featured image", () => {
+  /** An article whose version passed lint and the fact check (direct write). */
+  async function checkedArticle(site, values = {}, reply = goodArticle()) {
+    const { article } = await writingArticle(site, values);
+    const { send } = fakeSend();
+    await writeArticle(article.id, { sdk: fakeAnthropic(() => reply).sdk, send });
+    const [v] = await versionsOf(article.id);
+    await factCheckArticle(article.id, v.id, { sdk: passingCheck().sdk, send });
+    return { article, version: v };
+  }
+
+  it("searches the writer's query, re-hosts the photo as WebP and caches the search", async () => {
+    const { site } = await activeSite();
+    const { article, version } = await checkedArticle(
+      site,
+      {},
+      goodArticle({
+        image: { pixabay_query: "gas boiler", alt_text: "Serwisant przy piecu gazowym" },
+      }),
+    );
+    const pixabay = await fakePixabay();
+    const out = await imageArticle(article.id, version.id, { fetchImpl: pixabay.fetchImpl });
+    expect(out).toMatchObject({ outcome: "in_review" });
+
+    const search = new URL(pixabay.searches()[0]);
+    expect(Object.fromEntries(search.searchParams)).toMatchObject({
+      key: "test-pixabay-key",
+      q: "gas boiler",
+      lang: "en",
+      image_type: "photo",
+      orientation: "horizontal",
+      safesearch: "true",
+    });
+    expect(pixabay.calls[1]).toBe(pixabayHit(1).largeImageURL);
+
+    const [m] = await db().select().from(media).where(eq(media.articleId, article.id));
+    expect(m).toMatchObject({
+      source: "pixabay",
+      pixabayId: 1001,
+      pixabayPageUrl: pixabayHit(1).pageURL,
+      fileName: "serwisant-przy-piecu-gazowym.webp",
+      altText: "Serwisant przy piecu gazowym",
+      originalMime: "image/jpeg",
+      width: 1400,
+    });
+    expect((await reload(articleVersions, version.id)).featuredMediaId).toBe(m.id);
+
+    // Both calls are in the cost ledger, free, on the customer.
+    const calls = await db().select().from(apiCalls).where(eq(apiCalls.provider, "pixabay"));
+    expect(calls.map((c) => [c.operation, c.purpose, c.outcome, Number(c.costUsd)])).toEqual([
+      ["api/search", "image", "ok", 0],
+      ["image/download", "image", "ok", 0],
+    ]);
+    expect(calls[0].customerId).toBe(site.customerId);
+    // The key never reaches the cache.
+    const [cached] = await db().select().from(imageSearches);
+    expect(JSON.stringify(cached)).not.toContain("test-pixabay-key");
+
+    // The same search within 24 h is answered from the cache; a photo the
+    // site already has is skipped.
+    const second = await checkedArticle(site, { primaryQueryKey: "q2", publishIn: 2.5 });
+    const p2 = await fakePixabay((q) => (q === "gas boiler" ? [pixabayHit(1), pixabayHit(2)] : []));
+    await db().delete(imageSearches);
+    await imageArticle(second.article.id, second.version.id, { fetchImpl: p2.fetchImpl });
+    const [m2] = await db().select().from(media).where(eq(media.articleId, second.article.id));
+    expect(m2.pixabayId).toBe(1002);
+    const third = await checkedArticle(site, { primaryQueryKey: "q3", publishIn: 2 });
+    const p3 = await fakePixabay(() => []);
+    await imageArticle(third.article.id, third.version.id, { fetchImpl: p3.fetchImpl });
+    // "gas boiler" comes from the cache; both its photos are used, so the
+    // Polish keyword is tried before settling for a repeat.
+    expect(p3.searches().map((u) => new URL(u).searchParams.get("q"))).toEqual(["przegląd pieca"]);
+    // Every photo was used: a repeat beats no image.
+    const [m3] = await db().select().from(media).where(eq(media.articleId, third.article.id));
+    expect(m3.pixabayId).toBe(1001);
+  });
+
+  it("tries shorter queries, then the keyword in Polish; nothing found → review without an image", async () => {
+    const { site } = await activeSite();
+    const { article, version } = await checkedArticle(
+      site,
+      {},
+      goodArticle({ image: { pixabay_query: "old gas boiler repair", alt_text: "Piec" } }),
+    );
+    const pixabay = await fakePixabay(() => []);
+    expect(
+      await imageArticle(article.id, version.id, { fetchImpl: pixabay.fetchImpl }),
+    ).toMatchObject({ outcome: "in_review", mediaId: null });
+    expect(pixabay.searches().map((u) => new URL(u).searchParams.get("q"))).toEqual([
+      "old gas boiler repair",
+      "old gas boiler",
+      "old gas",
+      "przegląd pieca",
+    ]);
+    expect((await reload(articles, article.id)).status).toBe("in_review");
+    expect((await reload(articleVersions, version.id)).featuredMediaId).toBeNull();
+    const [audit] = await db()
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.action, "article.no_image"));
+    expect(audit.data).toMatchObject({ article: article.id, reason: "no_results" });
+    expect((await qualityStats()).noImage).toEqual({ no_results: 1 });
+  });
+
+  it("a bad key fails for good; giving up sends the article to review without an image", async () => {
+    const { site } = await activeSite();
+    const { article, version } = await checkedArticle(site);
+    const pixabay = await fakePixabay(undefined, {
+      failSearch: { status: 400, text: "[ERROR 400] Invalid or missing API key" },
+    });
+    const err = await imageArticle(article.id, version.id, { fetchImpl: pixabay.fetchImpl }).catch(
+      (e) => e,
+    );
+    expect(err).toMatchObject({ code: "http_400", permanent: true });
+    const [call] = await db().select().from(apiCalls).where(eq(apiCalls.provider, "pixabay"));
+    expect(call).toMatchObject({ outcome: "error", httpStatus: 400 });
+    expect((await reload(articles, article.id)).status).toBe("writing");
+
+    await passWithoutImage(article.id, version.id, "http_400: bad key");
+    expect((await reload(articles, article.id)).status).toBe("in_review");
+    expect((await qualityStats()).noImage).toEqual({ error: 1 });
+  });
+
+  it("never runs for a version without both passing gates", async () => {
+    const { site } = await activeSite();
+    const { article } = await writingArticle(site);
+    const { send } = fakeSend();
+    await writeArticle(article.id, { sdk: fakeAnthropic(() => goodArticle()).sdk, send });
+    const [v] = await versionsOf(article.id);
+    const pixabay = await fakePixabay();
+    expect(await imageArticle(article.id, v.id, { fetchImpl: pixabay.fetchImpl })).toEqual({
+      skipped: "gates",
+    });
+    expect(await passWithoutImage(article.id, v.id, "x")).toEqual({ skipped: "gates" });
+    expect(pixabay.calls).toEqual([]);
+    expect((await reload(articles, article.id)).status).toBe("writing");
   });
 });

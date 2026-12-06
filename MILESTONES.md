@@ -1013,9 +1013,38 @@ and Pixabay docs check.
     (draft + retry + repair + three fact checks) about $0.25. Nothing has
     run against the real API yet.
   - Not yet: e-mail when an article is ready (with the pipeline e-mails),
-    Pixabay image and JSON-LD (next), articles screens.
-- [ ] Pixabay image: download, convert to WebP, descriptive file name and alt text
-- [ ] JSON-LD built from the article's `faq` (Article, FAQPage, Person)
+    Pixabay image and JSON-LD (done, see below), articles screens.
+
+Agent's notes on the pipeline, step 3: image and schema (2026-12-06):
+  - Pixabay docs checked 2026-12-06 (pixabay.com/api/docs): key in the
+    query string, `lang=pl` supported, 100 requests a minute per key,
+    searches must be cached 24 hours (new table `image_searches`), images
+    must be downloaded, never hotlinked. Licence summary: free commercial
+    use, no attribution needed; no recognisable brands for goods and
+    services, no misleading use of people (the writer already prefers
+    objects and scenes over faces).
+  - Order: lint → fact check → image (own job `article-image`) →
+    `in_review`. The image runs once, on the version that passed both
+    gates, and refuses to run otherwise.
+  - Search: the writer's `image.pixabay_query`, then shorter (down to two
+    words), then the primary keyword in Polish; at most 4 searches. Landscape
+    photos at least 1200 px wide, safe search on, most popular first. The
+    first photo not used on this site yet wins; if all were used, a repeat
+    beats no image. Downloaded at 1280 px (largeImageURL; the bigger sizes
+    need approved full API access), stored as WebP by `media.js`. The file
+    name comes from the alt text ("serwisant-przy-piecu.webp"), or the slug.
+  - An image never holds an article back: nothing found, a missing key or a
+    Pixabay outage after 3 retries → the article goes to review without one,
+    and /admin "Jakość artykułów" counts it ("Bez zdjęcia", audit
+    `article.no_image`). The customer can pick one in the editor (later step).
+  - Cost: free; both calls (search, download) are in `api_calls` at $0,
+    and a cached search makes no call.
+  - New env var `PIXABAY_API_KEY` (required in production). You add it to
+    `.env`: free key at https://pixabay.com/api/docs/ while logged in.
+- [x] Pixabay image: download, convert to WebP, descriptive file name and alt text
+- [x] JSON-LD built from the article's `faq` (Article, FAQPage, Person):
+      `articleSchema()` in `src/lib/jsonld.js`; the publish step (auto-publish,
+      below) calls it when it builds the post, so editor changes reach it
 - [ ] Review queue: approve, request revision (quota)
 - [ ] Article editor (D22): title, body (visual editor over Markdown), SEO
       title, meta description, slug, excerpt, category, tags, author,

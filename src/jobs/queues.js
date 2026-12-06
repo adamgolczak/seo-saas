@@ -15,6 +15,7 @@ export const QUEUES = {
   ARTICLE_RESEARCH: "article-research",
   ARTICLE_WRITE: "article-write",
   ARTICLE_FACT_CHECK: "article-fact-check",
+  ARTICLE_IMAGE: "article-image",
   BATCH_POLL: "batch-poll",
 };
 
@@ -59,6 +60,9 @@ export const QUEUE_OPTIONS = {
   [QUEUES.ARTICLE_WRITE]: { retryLimit: 2, retryDelay: 120, retryBackoff: true },
   // Fact check (Haiku, about $0.005 a try).
   [QUEUES.ARTICLE_FACT_CHECK]: { retryLimit: 2, retryDelay: 60, retryBackoff: true },
+  // Featured image (Pixabay, free; 100 requests a minute per key). After the
+  // last try the article goes to review without an image instead of failing.
+  [QUEUES.ARTICLE_IMAGE]: { retryLimit: 3, retryDelay: 60, retryBackoff: true },
   // Every 5 minutes; a failed poll is simply done again by the next one.
   [QUEUES.BATCH_POLL]: { policy: "short", retryLimit: 0 },
 };

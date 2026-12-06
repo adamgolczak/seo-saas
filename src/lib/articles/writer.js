@@ -5,7 +5,8 @@
 //   write run (content-writer, Sonnet; Batch API when there is time, D33)
 //     → mechanical fixes (fixes.js) → version → lintArticle
 //       passed → fact check (fact-checker, Haiku, its own job)
-//                  no red flags → gate passed → `in_review`
+//                  no red flags → featured image (image.js, Pixabay, its
+//                                 own job) → gate passed → `in_review`
 //                  red flags    → recovery
 //       failed → recovery
 //   recovery (D70): at most two more Sonnet calls per article. The first is
@@ -79,7 +80,7 @@ export class WriteError extends Error {
 const customIdFor = (runId) => `ar-${runId}`;
 const runIdFrom = (customId) => (customId?.startsWith("ar-") ? customId.slice(3) : null);
 
-async function loadArticle(db, articleId, { lock = false } = {}) {
+export async function loadArticle(db, articleId, { lock = false } = {}) {
   const q = db
     .select({ article: articles, site: sites, item: calendarItems })
     .from(articles)
@@ -91,7 +92,7 @@ async function loadArticle(db, articleId, { lock = false } = {}) {
   return row;
 }
 
-function metaFor(row, purpose, pgbossJobId) {
+export function metaFor(row, purpose, pgbossJobId) {
   return {
     purpose,
     customerId: row.site.customerId,
@@ -864,7 +865,15 @@ export async function factCheckArticle(
       warnings: result.notes,
       articleRunId: run.id,
     });
-    if (result.ok) return passToCustomer(tx, locked, version, now);
+    if (result.ok) {
+      await send(
+        QUEUES.ARTICLE_IMAGE,
+        { articleId, versionId: version.id },
+        { singletonKey: version.id },
+        tx,
+      );
+      return { outcome: "fact_check_passed", versionId: version.id };
+    }
     await tx
       .update(articleVersions)
       .set({ gateStatus: "blocked", gateUpdatedAt: now })
@@ -885,12 +894,12 @@ export async function factCheckArticle(
 }
 
 /**
- * Both gates passed: the version becomes current and the article goes to
+ * Both gates passed (and the image step is done): the version becomes current and the article goes to
  * the customer's review. Auto-approval sites publish at `publish_at` unless
  * the customer acts (the approval window, D33); manual sites never do.
  * The writer can only raise the manual flag, never lower it (R8).
  */
-async function passToCustomer(tx, { article }, version, now) {
+export async function passToCustomer(tx, { article }, version, now) {
   await tx
     .update(articleVersions)
     .set({ gateStatus: "passed", gateUpdatedAt: now })

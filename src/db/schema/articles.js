@@ -381,6 +381,22 @@ export const media = pgTable(
   ],
 );
 
+// Pixabay search answers, kept 24 hours: the API terms ask for requests to
+// be cached that long (pixabay.com/api/docs, checked 2026-12-06). Shared by
+// all sites; the hits hold no customer data.
+export const imageSearches = pgTable(
+  "image_searches",
+  {
+    id: id(),
+    queryKey: text("query_key").notNull(),
+    params: jsonb("params").notNull(),
+    hits: jsonb("hits").notNull(),
+    totalHits: integer("total_hits"),
+    fetchedAt: tstz("fetched_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("image_searches_query_key_unique").on(t.queryKey)],
+);
+
 export const indexingChecks = pgTable(
   "indexing_checks",
   {

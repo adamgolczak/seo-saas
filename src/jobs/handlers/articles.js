@@ -9,6 +9,7 @@ import {
   WRITER_MAX_TOKENS,
   writeArticle,
 } from "../../lib/articles/writer.js";
+import { imageArticle, passWithoutImage } from "../../lib/articles/image.js";
 import { pollBatches } from "../../lib/ai/batch.js";
 
 export const articleResearch = (log) => {
@@ -64,6 +65,25 @@ export const articleFactCheck = (log) =>
   articleJob(log, QUEUES.ARTICLE_FACT_CHECK, "fact check", (job) =>
     factCheckArticle(job.data.articleId, job.data.versionId, { pgbossJobId: job.id }),
   );
+
+/** Featured image. Giving up never fails the article: it goes to review without one. */
+export const articleImage = (log) => {
+  const limit = QUEUE_OPTIONS[QUEUES.ARTICLE_IMAGE].retryLimit;
+  return async ([job]) => {
+    const { articleId, versionId } = job.data;
+    try {
+      const result = await imageArticle(articleId, versionId, { pgbossJobId: job.id });
+      log.info("article image done", { articleId, ...result });
+      return result;
+    } catch (err) {
+      const last = err.permanent || (job.retryCount ?? 0) >= limit;
+      log.warn("article image failed", { articleId, err: err.message, code: err.code, last });
+      if (!last) throw err;
+      const message = `${err.code ? `${err.code}: ` : ""}${err.message}`;
+      return passWithoutImage(articleId, versionId, message);
+    }
+  };
+};
 
 /** Every 5 minutes: collect finished Anthropic batches. */
 export const batchPoll = (log) => async () => {
