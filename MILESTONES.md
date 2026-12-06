@@ -687,6 +687,10 @@ Test findings (M4):
       site's guidelines ("Modlimy się do Ojca przez Jezusa w Duchu Świętym.
       Nie piszemy o modlitwach do świętych, za wstawiennictwem świętych,
       nowennach ani litaniach."). Writer must not use it.
+    - "Jak się modlić wieczorem: prosta modlitwa na koniec dnia": you
+      reject it too (near-duplicate, and the title promises a set prayer
+      text; the church prays in its own words). Evening prayer can be a
+      section of "Jak się modlić?" via that topic's notes.
     - Seasonal topics (Christmas on 12-24): the planner doesn't know the
       calendar. Idea for later.
 
@@ -742,6 +746,14 @@ and Pixabay docs check.
         it and that we email when it's ready)
       - Polling with `router.refresh()` stays (no WebSocket in v1); stop
         polling when the tab is hidden
+- [ ] Calendar reorder by drag and drop (asked 2026-12-06): drag a topic
+      onto another date; topics in between shift by one slot. "Wyżej" /
+      "Niżej" stay as the keyboard and screen-reader fallback (and on
+      touch, if dragging is awkward there). Only editable items can be
+      dragged or be dropped on (D24); everything moved counts as moved by
+      the customer (`customerEditedAt`), so D61 spreading never moves it
+      back. Design it in the UX plan; one server action that sets the new
+      order in one transaction
 - [ ] SERP research and page fetching
 - [ ] Source summaries (Haiku) into the research pack
 - [ ] Your own sources per article (D18): URLs or pasted text, up to 10;
