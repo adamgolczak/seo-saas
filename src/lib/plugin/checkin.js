@@ -2,7 +2,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../../db/index.js";
-import { incidents, sites } from "../../db/schema/index.js";
+import { incidents, siteEvents, sites } from "../../db/schema/index.js";
 
 const url = z.url({ protocol: /^https?$/ }).max(2000);
 const version = z.string().max(40);
@@ -64,7 +64,10 @@ export async function applyCheckin(tx, siteId, rawEnv) {
     .where(eq(sites.id, siteId));
   if (before?.status === "stale") set.connectionStatus = "connected";
   await tx.update(sites).set(set).where(eq(sites.id, siteId));
-  if (before?.status === "stale") await resolveSiteOffline(tx, siteId);
+  if (before?.status === "stale") {
+    await resolveSiteOffline(tx, siteId);
+    await tx.insert(siteEvents).values({ siteId, code: "site_online" });
+  }
   return env;
 }
 
@@ -104,8 +107,9 @@ export async function noteUrlMismatch(site, reportedKey, db = getDb()) {
 }
 
 /**
- * Maintenance: connected sites silent for STALE_AFTER_HOURS become `stale`
- * and get an open `site_offline` incident (alerts come in M7). Returns count.
+ * Maintenance: connected sites silent for STALE_AFTER_HOURS become `stale`,
+ * get an open `site_offline` incident (alerts come in M7) and a "Dziennik
+ * pracy" entry (the check-in that ends it writes `site_online`). Returns count.
  */
 export async function markStaleSites(db = getDb()) {
   const res = await db.execute(sql`
@@ -114,6 +118,9 @@ export async function markStaleSites(db = getDb()) {
       WHERE connection_status = 'connected' AND archived_at IS NULL
         AND last_checkin_at < now() - make_interval(hours => ${STALE_AFTER_HOURS})
       RETURNING id, customer_id, last_checkin_at
+    ), logged AS (
+      INSERT INTO site_events (site_id, code, params)
+      SELECT id, 'site_offline', jsonb_build_object('since', last_checkin_at) FROM stale
     )
     INSERT INTO incidents (customer_id, site_id, kind, details)
     SELECT customer_id, id, 'site_offline', jsonb_build_object('last_checkin_at', last_checkin_at)

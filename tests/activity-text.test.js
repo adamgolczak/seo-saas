@@ -67,6 +67,10 @@ const SAMPLES = {
     { title: "A", pending: true },
   ],
   revision_failed: [{ title: "A" }],
+  article_published: [{ title: "A", url: "https://hydro.pl/a/" }],
+  article_publish_retry: [{ title: "A" }],
+  site_offline: [{ since: "2026-12-10T08:00:00.000Z" }],
+  site_online: [{}],
 };
 
 describe("Dziennik pracy texts", () => {

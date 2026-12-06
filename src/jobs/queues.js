@@ -19,6 +19,7 @@ export const QUEUES = {
   ARTICLE_REVISE: "article-revise",
   IMAGE_REQUEST: "image-request",
   BATCH_POLL: "batch-poll",
+  ARTICLE_PUBLISH: "article-publish",
 };
 
 export const QUEUE_OPTIONS = {
@@ -76,6 +77,10 @@ export const QUEUE_OPTIONS = {
   [QUEUES.IMAGE_REQUEST]: { retryLimit: 2, retryDelay: 3, retryBackoff: true },
   // Every 5 minutes; a failed poll is simply done again by the next one.
   [QUEUES.BATCH_POLL]: { policy: "short", retryLimit: 0 },
+  // Every minute: due articles become plugin commands (database work only;
+  // the plugin's pull is the external call). A failed sweep is simply done
+  // again by the next one.
+  [QUEUES.ARTICLE_PUBLISH]: { policy: "short", retryLimit: 0 },
 };
 
 /** Create every queue (idempotent). Run at worker and producer start. */

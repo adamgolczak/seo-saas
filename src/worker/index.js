@@ -15,6 +15,7 @@ import { planRun, planSeeds, planTopUp } from "../jobs/handlers/planning.js";
 import {
   articleFactCheck,
   articleImage,
+  articlePublish,
   articleResearch,
   articleRevise,
   articleWrite,
@@ -100,8 +101,14 @@ async function main() {
     articleRevise(log.child({ queue: QUEUES.ARTICLE_REVISE })),
   );
   await boss.work(QUEUES.BATCH_POLL, batchPoll(log.child({ queue: QUEUES.BATCH_POLL })));
+  await boss.work(
+    QUEUES.ARTICLE_PUBLISH,
+    articlePublish(log.child({ queue: QUEUES.ARTICLE_PUBLISH })),
+  );
   await boss.schedule(QUEUES.MAINTENANCE, "*/10 * * * *");
   await boss.schedule(QUEUES.BATCH_POLL, "*/5 * * * *");
+  // Publishing (D60: the hour + 0–30 min): checked every minute.
+  await boss.schedule(QUEUES.ARTICLE_PUBLISH, "* * * * *");
   // Daily calendar top-up (fills free slots ~5 weeks ahead), early morning in Poland.
   await boss.schedule(QUEUES.PLAN_TOPUP, "15 5 * * *", {}, { tz: "Europe/Warsaw" });
 

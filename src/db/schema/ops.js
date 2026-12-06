@@ -85,6 +85,10 @@ export const SITE_EVENT_CODES = [
   "article_swapped",
   "revision_done",
   "revision_failed",
+  "article_published",
+  "article_publish_retry",
+  "site_offline",
+  "site_online",
 ];
 
 export const siteEvents = pgTable(

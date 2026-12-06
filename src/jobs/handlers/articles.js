@@ -13,6 +13,8 @@ import { imageArticle, passWithoutImage } from "../../lib/articles/image.js";
 import { failImageRequest, runImageRequest } from "../../lib/articles/image-change.js";
 import { factCheckRevision, failRevision, reviseArticle } from "../../lib/articles/revision.js";
 import { pollBatches } from "../../lib/ai/batch.js";
+import { publishDue } from "../../lib/articles/publish.js";
+import { getConfig } from "../../lib/config.js";
 
 export const articleResearch = (log) => {
   const limit = QUEUE_OPTIONS[QUEUES.ARTICLE_RESEARCH].retryLimit;
@@ -154,4 +156,12 @@ export const batchPoll = (log) => async () => {
   });
   if (count) log.info("batch poll", { results: count });
   return { results: count };
+};
+
+/** Every minute: approved (or auto-approved) articles whose time came go to WordPress. */
+export const articlePublish = (log) => async () => {
+  if (!getConfig().articlePipeline) return { queued: 0 };
+  const queued = await publishDue();
+  if (queued) log.info("article publish", { queued });
+  return { queued };
 };

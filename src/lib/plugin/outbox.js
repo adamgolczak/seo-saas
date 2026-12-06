@@ -19,6 +19,7 @@ import {
   wpTerms,
   wpUsers,
 } from "../../db/schema/index.js";
+import { onPublishAcked, onPublishFailed } from "../articles/publish.js";
 
 export const LEASE_SECONDS = 10 * 60;
 export const MAX_LEASES = 5;
@@ -195,6 +196,7 @@ async function failCommand(tx, cmd, error, { incident = true } = {}) {
     .set({ status: "failed", error: String(error).slice(0, 2000) })
     .where(eq(outboxCommands.id, cmd.id));
   if (cmd.kind === "upsert_author") await authorCommandFailed(tx, cmd, error);
+  if (cmd.articleId) await onPublishFailed(tx, cmd, error);
   if (incident && POST_KINDS.includes(cmd.kind)) {
     const [site] = await tx
       .select({ customerId: sites.customerId })
@@ -459,7 +461,7 @@ async function applyPostAck(tx, siteId, cmd, result) {
   }
   if (cmd.articleId) {
     // The article's WordPress baseline (D23) and the exact version pushed (R1).
-    // Article status changes (published / unpublished) are M5's state machine.
+    // The status change (publishing → published) is the publish step's.
     const set = {
       wpPostId: result.wp_post_id ?? undefined,
       wpPermalink: result.permalink ?? undefined,
@@ -471,6 +473,7 @@ async function applyPostAck(tx, siteId, cmd, result) {
       set.publishedVersionId = cmd.articleVersionId;
     }
     await tx.update(articles).set(set).where(eq(articles.id, cmd.articleId));
+    await onPublishAcked(tx, cmd, result);
   }
 }
 

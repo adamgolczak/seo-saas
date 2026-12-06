@@ -800,7 +800,7 @@ and Pixabay docs check.
   - [x] 6d ⌘K search
   - [ ] Later with publishing: events `article_published` (with the
         indexing check) and connection problems (new codes need a migration:
-        `site_events_code_check`)
+        `site_events_code_check`). Done in 7a except the indexing check (7d)
 - [x] Store the planner's `money_page_opportunities` (today only in
       `plan_attempts.output`) for "Frazy dla Twoich stron" (step 6b)
 - [x] Together with the UX plan (asked 2026-12-06): nobody waits forever,
@@ -1077,11 +1077,23 @@ Agent's notes on the pipeline, step 3: image and schema (2026-12-06):
       broken verse placeholders block publishing
 - [ ] Edits made in WordPress are imported as the latest version before the
       app editor opens; never overwrite them silently (D23)
-- [ ] Auto-publish after the approval window; manual-only sites never auto-publish
-- [ ] Publish at the chosen hour + random 0–30 min, never earlier, and say so
+- [x] Auto-publish after the approval window; manual-only sites never auto-publish
+      (step 7a)
+- [x] Publish at the chosen hour + random 0–30 min, never earlier, and say so
       under "Dni i godzina publikacji" (D60). The sentence is on Ustawienia
-      (step 5c); the random minute comes with the publish step
-- [ ] Sitemap / indexing check after publishing
+      (step 5c); the random minute is step 7a
+- [ ] Step 7, publishing, in parts:
+  - [x] 7a Publish job: due articles → `upsert_post`, ack → published,
+        failed push → automatic retries, events (article published, site
+        offline / back online)
+  - [ ] 7b D74: auto-publish date with `[TK]` markers left → automatic
+        Sonnet repair, then publish (manual sites wait)
+  - [ ] 7c After publishing: editing pushes the update (incl. a changed alt
+        text of an image already in WordPress; plugin `ensure_media` reuses
+        the attachment and must update its alt); D23 import of WordPress
+        edits before the editor opens
+  - [ ] 7d Indexing check (D10) after publishing
+- [ ] Sitemap / indexing check after publishing (step 7d)
 - [x] Tests: lint gate integration (`tests/article-writer.test.js`,
       `tests/db/article-writer.test.js`)
 - [ ] Suggest a fresh-session review (`/clear`, Opus 5.5): article state machine (approval window,
@@ -1371,6 +1383,50 @@ Agent's notes on step 6d, ⌘K search (2026-12-06):
   on the real app (needs your login). Tests: `tests/search-query.test.js`,
   `tests/db/search.test.js`, `tests/overview.test.js`.
 - Step 6 (D68) is done. Next in M5: publishing (see the open boxes above).
+
+Agent's notes on step 7a, the publish job (2026-12-06):
+- `src/lib/articles/publish.js`. New queue `article-publish`, every minute
+  (database work only; the plugin's pull is the external call). Off while
+  `ARTICLE_PIPELINE=0`, like the rest of the pipeline.
+- When: `approved` at `publish_at` + the article's minute (0–30, derived
+  from a sha256 of its ID, so it is stable without a column; D60), at once
+  when approved after that (D31). `in_review` on an auto-publish site: at
+  the later of that minute and `approval_due_at` (a revision can push it
+  out, `resumeDue`); the system approves the current version (audit
+  `article.auto_approved`). Manual sites never auto-publish; the site's
+  setting is checked live, not only the article's frozen flag.
+- Blocks (re-checked in the publishing transaction, `publishBlock`): gate
+  not passed, `[TK]` left (repair is 7b), verse placeholders (M6 fills them;
+  until then such an article waits), a revision queued or running or an AI
+  version waiting (R9, R10), site not active or not `connected` / `stale`,
+  customer without access (D5).
+- The transaction moves the article to `publishing` (the editor, revisions
+  and "Wycofaj akceptację" stop there), stores the HTML on the version
+  (`rendered_html`, `rendered_hash`), queues `upsert_post` and the nudge.
+  WordPress gets no date: the real publish time (D60).
+- Post HTML: `src/lib/articles/publish-html.js`, same `marked` setup as the
+  preview (raw HTML escaped, unsafe links and images dropped); other sites'
+  links open in a new tab with `rel="noopener"`, no `nofollow`. WordPress
+  HTML bodies (D29) go out unchanged. Payload: title, slug, excerpt,
+  author, category / tags (known term IDs with name and slug, or new
+  names), featured image (sha256 checked by the plugin), SEO title /
+  description / focus keyword (Yoast, Rank Math, or ours), JSON-LD from
+  `articleSchema()` with the site author's details.
+- Ack with status `publish` → `published` (+ `published_version_id`,
+  permalink) and a "Dziennik pracy" entry. A command that fails for good
+  → back to `approved`, retried after 30 min, 2 h, 6 h, then daily, with
+  no end (the admin has the `publish_failed` incident; the customer's log
+  says once that it is delayed and that nothing is needed from them).
+  Migration `0016_publish`: `articles.publish_attempts`,
+  `publish_retry_at`, four event codes.
+- Connection events: a site going `stale` writes `site_offline` ("nic nie
+  publikujemy… nadrobimy zaległe publikacje"); the check-in that ends it
+  writes `site_online`. Overdue articles then publish at once.
+- Tests: `tests/db/article-publish.test.js` (timing, D31, manual sites,
+  every block, ack, failure and retry), `tests/publish-html.test.js`.
+- Not tried against the local WordPress yet: the payload has the shape of
+  the M2 test post (which you tested), plus term IDs and article images.
+- Next, step 7b: the `[TK]` repair at the auto-publish date.
 
 **You test:** generate articles for a test site, read them for Polish
 quality, request a revision, let one auto-publish, check the post, image and

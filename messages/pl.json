@@ -1407,6 +1407,22 @@
         "title": "Nie udało się poprawić „{title}”",
         "detail": "Poprawka nie przeszła naszej kontroli jakości. Tekst został bez zmian; możesz poprosić o poprawkę jeszcze raz."
       },
+      "article_published": {
+        "title": "Opublikowaliśmy „{title}”",
+        "detail": "Artykuł jest już na Twojej stronie."
+      },
+      "article_publish_retry": {
+        "title": "Publikacja „{title}” się opóźnia",
+        "detail": "WordPress nie przyjął artykułu za pierwszym razem. Ponowimy próbę sami, nic nie musisz robić."
+      },
+      "site_offline": {
+        "title": "Twoja strona przestała się z nami łączyć",
+        "detail": "Od kilku godzin wtyczka się nie odzywa, więc na razie nic nie publikujemy. Gdy strona wróci, nadrobimy zaległe publikacje."
+      },
+      "site_online": {
+        "title": "Twoja strona znów się z nami łączy",
+        "detail": "Wtyczka odezwała się ponownie. Publikujemy dalej według planu."
+      },
       "parts": {
         "counts": "Sprawdziliśmy {fetched, plural, one {# frazę} few {# frazy} many {# fraz} other {# frazy}}. Do banku słów kluczowych: {bank}, odrzucone: {filtered}, duplikaty: {duplicates}.",
         "sameIntent": "Odpuściliśmy {count, plural, one {# temat} few {# tematy} many {# tematów} other {# tematu}}, bo Google pokazuje dla nich te same wyniki co dla Twoich artykułów.",

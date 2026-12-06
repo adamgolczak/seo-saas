@@ -1,0 +1,4 @@
+ALTER TABLE "site_events" DROP CONSTRAINT "site_events_code_check";--> statement-breakpoint
+ALTER TABLE "articles" ADD COLUMN "publish_attempts" smallint DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "articles" ADD COLUMN "publish_retry_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "site_events" ADD CONSTRAINT "site_events_code_check" CHECK ("site_events"."code" IN ('brief_ready', 'plan_done', 'plan_no_fit', 'plan_failed', 'own_title_checked', 'topic_swapped_unapproved', 'topic_to_reserve_unapproved', 'article_ready', 'article_swapped', 'revision_done', 'revision_failed', 'article_published', 'article_publish_retry', 'site_offline', 'site_online'));

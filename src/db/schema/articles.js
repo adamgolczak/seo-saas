@@ -64,6 +64,9 @@ export const articles = pgTable(
     requiresManualApproval: boolean("requires_manual_approval").notNull().default(false),
     approvalDueAt: tstz("approval_due_at"),
     publishAt: tstz("publish_at").notNull(),
+    // Publish step: failed pushes so far and when the next one may start.
+    publishAttempts: smallint("publish_attempts").notNull().default(0),
+    publishRetryAt: tstz("publish_retry_at"),
     // WordPress
     wpPostId: bigint("wp_post_id", { mode: "number" }),
     wpPermalink: text("wp_permalink"),
