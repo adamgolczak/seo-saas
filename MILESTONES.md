@@ -1647,6 +1647,11 @@ articles are only tested after step 3.
        properly (Adam's call 2026-12-07). 3 sessions, effort high. All
        three built 2026-12-07 (D119 to D121); your checks are under each
        session in D below; the P3 list waits until after testers
+11. [ ] Collaboration (D108, D122), moved before testers by your call
+       2026-12-07, so testers (complimentary Pro) can try it. Two
+       sessions, effort high: (a) team members, (b) review link. Plan
+       limits only as data (`plans` flags); Polar side of D110 stays later.
+       Details under "Planned features" → "Collaboration"
 
 **Step 3: you test** (most of it only shows with `ARTICLE_PIPELINE=1`, so
 together with step 4; restart `npm run dev` and the worker first, they
@@ -2326,7 +2331,13 @@ and downgrades mid-period).
 
 ### Collaboration (D108)
 
-Team members (builds on `customer_members`, D26):
+Moved before testers (step 11 of "Road to manual testers", D122). Plan
+gating only as data in this step: `plans.max_members` (Starter 1, Pro 5)
+and `plans.review_links` (Starter `false`, Pro `true`), complimentary
+accounts count as Pro, locked parts show "w planie Pro". Polar products,
+prices and upgrades stay in D110.
+
+Session (a), team members (builds on `customer_members`, D26):
 
 - [ ] The owner invites by e-mail from "Moje konto" → "Zespół". The invitation
       link is single use and expires after 7 days; the owner can resend or
@@ -2342,7 +2353,14 @@ Team members (builds on `customer_members`, D26):
 - [ ] Who did what: approvals, edits and revision requests show the
       person's name (Dziennik pracy, article history)
 
-Review link for authors (Pro only, D110):
+Session (b), review link (Pro only, D110):
+
+- [ ] Who may get a link is a setting per site, default "Tylko autorzy":
+      links go only to the article's credited author. "Każdy" also lets
+      the customer send one to anyone by name and e-mail, no author entry
+      needed (e.g. an elder board). "Może akceptować" is set per recipient
+      in both modes (your call 2026-12-07; confirm the details before
+      session b)
 
 - [ ] Review screen → "Wyślij do autora": a private link for the article's
       credited author (`site_authors`), no account needed. The app never
@@ -2362,8 +2380,6 @@ Review link for authors (Pro only, D110):
       `noindex`, rate limited. A new AI version keeps the link working and
       shows the current version
 
-Open point: whether the customer may also send a review link to someone
-who isn't an author (e.g. an elder board).
 
 ### Instant writing (D109)
 
@@ -2496,7 +2512,7 @@ All decided 2026-12-01.
 | D105 | Seasonal topics (M6) | Church sites: the planner gets `today` and `feasts` for the next 120 days (Easter computed; orthodox churches get none for now); a feast item carries `publish_before` (a feast date, else dropped by the app). The app dates it in the latest free slot within 21 days before the feast; if none fits it waits in reserve and is skipped once the feast has passed. Prompt edits approved (decided 2026-12-06) |
 | D106 | How verses are shown (M6) | Placeholders stay in `body_markdown`; filled when rendered (review, preview, publish). `{{verse:…}}` → „text” (Abbr r,w UBG), bracketed words in italics; `{{ref:…}}` → "Abbr r,w"; ranges "Rz 8,28-30", across chapters "Rz 8,28–9,2"; common OSIS aliases accepted (Phil/Php, Ps/Psa…). Credit line once at the end, only when a `{{verse:…}}` is quoted. Marked HTML (`data-verse`, credit paragraph) so a WordPress import turns it back. A reference UBG doesn't have blocks: AI output = lint failure (D70), customer edit = blocking like a broken placeholder (D22). Agent's call, 2026-12-06 |
 | D107 | Ultrawide layout and neutral wording | `max-w-page` 2400px, `max-w-form` 1600px; form and detail pages get a right sidebar from 1280px (material form: material left, date / "Tylko mój materiał" / submit / "Jak to działa" right; topic pick: "Twój materiał" right; authors: new/add right; settings: two panels side by side; profile section pages: list of profile pages right). New `3xl` breakpoint (1792px): article review and editor rails split into two columns. Church words ("kazanie", verses) only on church sites: `leadChurch`, `linkDescriptionPlaceholderChurch` (by `industry_code`), `chipsHintVerses` (by `preset_verse_placeholders`). Agent's call, 2026-12-06 |
-| D108 | Collaboration (planned) | Team members invited by e-mail into one customer account (owner / member; member can't see billing, invite or delete), member limit per plan. Plus a no-account review link per article for its credited author: comments, and approval when the customer turns on "Może akceptować" for that author (counts as manual approval). Details under "Planned features". Not before testers (decided 2026-12-06) |
+| D108 | Collaboration (planned) | Team members invited by e-mail into one customer account (owner / member; member can't see billing, invite or delete), member limit per plan. Plus a no-account review link per article for its credited author: comments, and approval when the customer turns on "Może akceptować" for that author (counts as manual approval). Details under "Planned features". Moved before testers 2026-12-07 (D122) |
 | D109 | Instant writing (planned) | "Napisz teraz" writes a topic with the regular API instead of the Batch API, counts toward the monthly limit; a higher-plan feature (`plans.instant_writing`), starter waits for the schedule. Open: instant first article for everyone. Not before testers (decided 2026-12-06) |
 | D110 | Plans and pricing | Two plans, prices gross (VAT included), monthly via Polar. Starter 99 zł: 1 site, 8 articles, 8 revisions, owner only. Pro 249 zł: 12 articles, 16 revisions, instant writing (D109), up to 5 team members and the author review link (D108), extra sites +69 zł each (8 articles, 8 revisions; Pro only). No agency plan: agencies use Pro + sites; site-limited client access would be a later Pro option. Testers get complimentary Pro. Not before testers (decided 2026-12-06) |
 | D111 | Customer e-mails (M7 minimum) | Sent from "Dziennik pracy" entries by the `notify` sweep (every minute), one per member of the account, only while the customer has access, never for archived sites or events older than 3 days. E-mailed: profile ready (full run), article ready (manual sites: "czeka na Twoją akceptację"; auto-publish: "Nowy artykuł", with the publish date), revision ready, revision failed, published, gaps to fill ([TK] waiting), WordPress held the post, indexing problem, site offline, site back online. Not e-mailed: topics planned, delays and retries we handle ourselves, the customer's own edits and WordPress changes. One button per e-mail to one screen (ux-plan §5). Agent's call within your choices, 2026-12-07 |
@@ -2510,3 +2526,4 @@ All decided 2026-12-01.
 | D119 | Verse chips in the editor (F16 to F21) | Chips are a React node view: Polish reference, kind word, ✓ when the site's translation has the verse (lookup sent with the page and after each save), "!" + dashed border + hidden words when broken. Selecting a chip opens a card under it (Tiptap bubble menu, fixed position) with the text and "Zmień"; broken chips open with the field. One field for fixing and for the toolbar's "Werset" (church sites only): Polish input (UBG abbreviations and names, Roman numerals, "," or ":", ranges across chapters, OSIS) → `osisFromPl`, checked by `verseAction` against the translation before the chip changes; quote or reference only chosen there. Save message and lint list name refs as "J 3,16". The card closes on Escape or "Anuluj" with the cursor after the chip. Agent's call within F17 to F21, 2026-12-07 |
 | D120 | Material form and consent fixes (F1 to F10, F15, F25 to F32) | All material form fields are controlled (React 19 resets a form after its action); server errors carry the field (and the link row) and show under it with `aria-invalid`, focus on the first; a row left at the pre-filled `https://host/` counts as empty. An on-time material run writes a `material_ready` site event (migration 0026) whose e-mail "Tematy z Twojego materiału są gotowe" is skipped when a slow notice exists for that material (the slow e-mail goes instead; the `notify` sweep reads events before it opens notices, so they can't both go). "Kalendarz" shows an amber count of materials with topics ready or failed. "Usuń materiał" now erases text, notes and links (the form says it can be deleted). `Notice` renders a `<div>`. Production start-up runs the config check in `src/instrumentation.js` (fails on missing `LEGAL_*`); `acceptLegalAction` also refuses in production while any is missing (not locally, so `/zgody` stays testable without them). One `LegalConsent` field for sign-up and `/zgody`. Legal copy is new and waits for Adam's review. Agent's call within the approved findings, 2026-12-07 |
 | D121 | Slow and offline notices (F37 to F46) | Slow progress: no amber (nothing for the customer to do); the current segment stays light teal and stops pulsing, a clock marks the muted note, which promises the e-mail (D112) except for daily and admin planning (`Progress.slowQuiet`); `WorkProgress` drops its "możesz zamknąć" line while slow. One label per connection state everywhere (`Sites.status`: połączona, nie łączy się, rozłączona, czeka na połączenie; `Shell.site.status` removed). `ConnectionNotice` on Przegląd and the WordPress page: headline (the stale one matches the e-mail and Dziennik), publishing impact with the last check-in, what to check, one button (overview → connection page; WordPress page → the site's own `wp-admin/plugins.php` or the plugin's settings, new tab). Colours follow the dots: stale amber, disconnected red (new `Notice` tone `bad`, role status), pending neutral. Dziennik pracy: dot per event code (`toneOf`: green done, amber the customer's side, red our failure, grey routine), whole-row links with a chevron (44px), the latest `site_offline` pinned as "Trwa nadal" while the site is stale (not on older pages). Agent's call within the approved findings, 2026-12-07 |
+| D122 | Collaboration timing and gating | Collaboration (D108) is built before testers (step 11), team members first, then the review link. Plan gating as data only (`plans.max_members`, `plans.review_links`; complimentary = Pro); Polar products and prices stay in D110. Review links: per-site setting "Tylko autorzy" (default) or "Każdy" (any named person, no author entry needed); "Może akceptować" per recipient in both modes (decided by Adam 2026-12-07) |
