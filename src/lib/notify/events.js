@@ -55,11 +55,30 @@ export function emailForEvent(e, site) {
         path: `/app/sites/${e.site_id}/connections/wordpress`,
         params: base,
       };
+    case "material_ready":
+      return {
+        kind: "material_ready",
+        path: `/app/sites/${e.site_id}/calendar/material/${p.materialId}`,
+        params: base,
+      };
     case "site_online":
       return { kind: "site_online", path: `/app/sites/${e.site_id}`, params: base };
     default:
       return null;
   }
+}
+
+/**
+ * Was this run slow (a notice opened for it)? The `notify` sweep runs this
+ * step before it opens new notices, so a run that ended before it became
+ * slow never gets one.
+ */
+async function slowNoticeFor(tx, kind, refId) {
+  if (!refId) return false;
+  const { rows } = await tx.execute(
+    sql`SELECT 1 FROM slow_notices WHERE kind = ${kind} AND ref_id = ${refId} LIMIT 1`,
+  );
+  return rows.length > 0;
 }
 
 /**
@@ -99,6 +118,12 @@ export async function notifyEvents({
       if (!site || site.archived_at) continue;
       const mail = emailForEvent(e, site);
       if (!mail) continue;
+      if (
+        e.code === "material_ready" &&
+        (await slowNoticeFor(tx, "material", e.params?.materialId))
+      ) {
+        continue; // the slow notice sends "ready, sorry it took longer" instead
+      }
       if (!recipients.has(site.customer_id)) {
         recipients.set(site.customer_id, await customerRecipients(tx, site.customer_id));
       }

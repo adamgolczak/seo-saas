@@ -735,7 +735,8 @@ Prices entered by hand from the providers' docs; never hard-coded.
   `params jsonb`, `article_id NULL`, `calendar_item_id NULL`,
   `notified_at NULL` (migration 0024, D111: set by the `notify` sweep once
   it has looked at the event and queued any e-mail; partial index on `at
-  WHERE notified_at IS NULL`; rows from before 0024 backfilled)
+  WHERE notified_at IS NULL`; rows from before 0024 backfilled). Code
+  `material_ready` added in migration 0026 (F3, D120)
 - `slow_notices` (migration 0024, D112): `id`, `site_id`, `kind` (`brief` |
   `plan` | `manual` | `material`), `ref_id` (brief run, manual plan run,
   material, or the site for a planning chain), `noticed_at`, `closed_at

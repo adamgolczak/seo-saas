@@ -33,6 +33,7 @@ export const EMAIL_KINDS = {
   publish_stuck: "PublishStuck",
   site_offline: "SiteOffline",
   site_online: "SiteOnline",
+  material_ready: "MaterialReady",
   review_reminder: "ReviewReminder",
   review_due: "ReviewDue",
   slow_brief_ok: "SlowBriefOk",

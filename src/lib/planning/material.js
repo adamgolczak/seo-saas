@@ -16,6 +16,7 @@ import { marketFromBrief } from "../dataforseo/market.js";
 import { researchSeed } from "../dataforseo/research.js";
 import { fold } from "../gates.js";
 import { LIMITS, lastLimitReset } from "../limits.js";
+import { logEvent } from "../events.js";
 import { logger } from "../logger.js";
 import { sendJob } from "../../jobs/producer.js";
 import { QUEUES } from "../../jobs/queues.js";
@@ -39,10 +40,12 @@ export const OPEN_DAYS = 30;
 export const MAX_RETRIES = 2;
 
 export class MaterialError extends Error {
-  constructor(code, message = code, { permanent = true } = {}) {
+  /** `row`: the form's link row the error is about (0-based), for the field. */
+  constructor(code, message = code, { permanent = true, row } = {}) {
     super(message);
     this.code = code;
     this.permanent = permanent;
+    if (row !== undefined) this.row = row;
   }
 }
 
@@ -66,33 +69,45 @@ export function cleanMaterialText(raw) {
     .trim();
 }
 
+/** Just "https://host/" (or "https://"): the form's pre-filled start of a link. */
+const bareStart = (url) => {
+  if (/^https?:\/\/?$/i.test(url)) return true;
+  try {
+    const u = new URL(url);
+    return u.pathname === "/" && !u.search && !u.hash;
+  } catch {
+    return false;
+  }
+};
+
 /**
  * The customer's links, checked: http(s), on the site's own domain (or a
  * subdomain of it), a short description, no duplicates, at most MAX_LINKS.
- * Rows with neither URL nor description are ignored (empty form rows).
+ * Rows with no description and no URL beyond the pre-filled
+ * "https://host/" are ignored (rows left empty). Errors carry the row.
  */
 export function cleanLinks(rows, siteUrl) {
   const site = hostOf(siteUrl);
   const out = [];
   const seen = new Set();
-  for (const r of Array.isArray(rows) ? rows : []) {
+  for (const [row, r] of (Array.isArray(rows) ? rows : []).entries()) {
     const url = String(r?.url ?? "").trim();
     const description = String(r?.description ?? "")
       .replace(/\s+/g, " ")
       .trim();
-    if (!url && !description) continue;
+    if (!description && (!url || bareStart(url))) continue;
     const host = hostOf(url);
-    if (!host) throw new MaterialError("link_invalid");
+    if (!host) throw new MaterialError("link_invalid", undefined, { row });
     if (!site || (host !== site && !host.endsWith(`.${site}`))) {
-      throw new MaterialError("link_not_own_site");
+      throw new MaterialError("link_not_own_site", undefined, { row });
     }
-    if (description.length < 3) throw new MaterialError("link_description");
+    if (description.length < 3) throw new MaterialError("link_description", undefined, { row });
     const key = url.replace(/\/$/, "");
     if (seen.has(key)) continue;
     seen.add(key);
     out.push({ url, description: description.slice(0, LINK_DESC_MAX) });
+    if (out.length > MAX_LINKS) throw new MaterialError("too_many_links", undefined, { row });
   }
-  if (out.length > MAX_LINKS) throw new MaterialError("too_many_links");
   return out;
 }
 
@@ -204,11 +219,15 @@ export async function retryMaterial({ siteId, materialId }, db = getDb()) {
   });
 }
 
-/** "Usuń": the material leaves the list (kept for costs; never on a used one). */
+/**
+ * "Usuń": the material leaves the list and its text, notes and links are
+ * erased (the form promises that, F15). The row stays for the cost records;
+ * never on a used one (the article was written from it).
+ */
 export async function discardMaterial({ siteId, materialId }, db = getDb()) {
   const moved = await db
     .update(customerMaterials)
-    .set({ status: "discarded" })
+    .set({ status: "discarded", text: "", notes: null, links: [] })
     .where(
       and(
         eq(customerMaterials.id, materialId),
@@ -385,10 +404,22 @@ export async function suggestTopics(
       .set({ suggestions })
       .where(eq(customerMaterials.id, material.id));
   }
-  await db
-    .update(customerMaterials)
-    .set({ status: "ready", error: null })
-    .where(and(eq(customerMaterials.id, material.id), eq(customerMaterials.status, "suggesting")));
+  // "Możesz zamknąć tę stronę" (F3): the event e-mails the customer that the
+  // topics are ready, unless the run was slow (the slow notice e-mails then).
+  await db.transaction(async (tx) => {
+    const moved = await tx
+      .update(customerMaterials)
+      .set({ status: "ready", error: null })
+      .where(and(eq(customerMaterials.id, material.id), eq(customerMaterials.status, "suggesting")))
+      .returning({ id: customerMaterials.id });
+    if (moved.length) {
+      await logEvent(tx, {
+        siteId: site.id,
+        code: "material_ready",
+        params: { materialId: material.id, topics: suggestions.length },
+      });
+    }
+  });
   log.info("material topics ready", { materialId, topics: suggestions.length });
   return { topics: suggestions.length };
 }

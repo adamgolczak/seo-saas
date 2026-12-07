@@ -30,6 +30,7 @@ const plan = {
 };
 const SAMPLES = {
   brief_ready: [{ versionNo: 2 }],
+  material_ready: [{ materialId: "m1", topics: 3 }],
   plan_done: [
     planParams({
       seed: "piec gazowy",

@@ -139,6 +139,8 @@ export function hrefOf(siteId, ev) {
   if (ev.articleId) return `/app/sites/${siteId}/articles/${ev.articleId}`;
   if (ev.calendarItemId) return `/app/sites/${siteId}/calendar/${ev.calendarItemId}`;
   if (ev.code === "brief_ready") return `/app/sites/${siteId}/brief`;
+  // The calendar lists materials waiting for a pick (a discarded one is gone).
+  if (ev.code === "material_ready") return `/app/sites/${siteId}/calendar`;
   if (ev.code === "site_offline" || ev.code === "site_online")
     return `/app/sites/${siteId}/connections/wordpress`;
   return null;

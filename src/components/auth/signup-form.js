@@ -1,9 +1,10 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { authClient } from "@/lib/auth-client.js";
-import { Button, Field, Notice, TextLink, ui } from "@/components/ui.js";
+import { Button, Field, Notice, TextLink } from "@/components/ui.js";
+import { LegalConsent } from "@/components/legal/accept-legal-form.js";
 import { authErrorKey } from "./errors.js";
 
 export function SignupForm({ minPasswordLength }) {
@@ -11,10 +12,17 @@ export function SignupForm({ minPasswordLength }) {
   const router = useRouter();
   const [error, setError] = useState(null);
   const [pending, setPending] = useState(false);
+  const [legalMissing, setLegalMissing] = useState(false);
+  const legalBox = useRef(null);
 
   async function onSubmit(e) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    if (form.get("acceptLegal") !== "on") {
+      setLegalMissing(true);
+      legalBox.current?.focus();
+      return;
+    }
     setPending(true);
     setError(null);
     const { error } = await authClient.signUp.email({
@@ -43,23 +51,12 @@ export function SignupForm({ minPasswordLength }) {
         hint={t("passwordHint", { min: minPasswordLength })}
         required
       />
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" name="acceptLegal" required className={`${ui.checkbox} mt-0.5`} />
-        <span>
-          {t.rich("signup.acceptLegal", {
-            terms: (c) => (
-              <a href="/regulamin" target="_blank" className={ui.link}>
-                {c}
-              </a>
-            ),
-            privacy: (c) => (
-              <a href="/prywatnosc" target="_blank" className={ui.link}>
-                {c}
-              </a>
-            ),
-          })}
-        </span>
-      </label>
+      <LegalConsent
+        name="acceptLegal"
+        inputRef={legalBox}
+        error={legalMissing ? t("errors.LEGAL_NOT_ACCEPTED") : null}
+        onChange={(e) => e.target.checked && setLegalMissing(false)}
+      />
       {error ? <Notice tone="error">{t(`errors.${error}`)}</Notice> : null}
       <Button type="submit" disabled={pending}>
         {t("signup.submit")}

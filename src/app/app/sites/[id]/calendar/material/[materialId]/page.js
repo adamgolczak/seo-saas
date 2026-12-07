@@ -2,7 +2,7 @@
 // Once picked it is a calendar item; this page sends the customer there.
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import {
   Notice,
   PageHeader,
@@ -34,6 +34,17 @@ export default async function MaterialPage({ params }) {
   );
 }
 
+/** The first words of the material, so pages of different materials differ (F10). */
+function snippetOf(text, max = 60) {
+  const flat = String(text ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (flat.length <= max) return flat;
+  const cut = flat.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s,.;:–-]+$/, "")}…`;
+}
+
 async function Material({ params }) {
   const { id, materialId } = await params;
   const { customerId } = await requireCustomer();
@@ -45,6 +56,7 @@ async function Material({ params }) {
   if (material.status === "used") redirect(`${calendarHref}/${material.calendarItemId}`);
   const t = await getTranslations("Material");
   const tp = await getTranslations("Progress");
+  const format = await getFormatter();
   const suggesting = material.status === "suggesting";
   // Only topics whose phrase data arrived are offered (all of them once ready).
   const suggestions =
@@ -55,6 +67,17 @@ async function Material({ params }) {
       <LiveRefresh active={suggesting} />
       <PageHeader
         title={t("title")}
+        sub={t("sub", {
+          date: format.dateTime(new Date(material.createdAt), {
+            day: "numeric",
+            month: "long",
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZone: site.timezone,
+          }),
+          snippet: snippetOf(material.text),
+          state: t(`state.${material.status}`),
+        })}
         actions={<TextLink href={calendarHref}>{t("back")}</TextLink>}
       />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
@@ -67,12 +90,10 @@ async function Material({ params }) {
             />
           ) : null}
           {material.status === "failed" ? (
-            <Notice tone="warn">
-              <span className="grid gap-2">
-                <span className="font-semibold">{t("failed.title")}</span>
-                <span>{t("failed.lead")}</span>
-                <RetryMaterialButton siteId={site.id} materialId={material.id} />
-              </span>
+            <Notice tone="warn" className="grid gap-2">
+              <p className="font-semibold">{t("failed.title")}</p>
+              <p>{t("failed.lead")}</p>
+              <RetryMaterialButton siteId={site.id} materialId={material.id} />
             </Notice>
           ) : null}
           {!suggesting ? (

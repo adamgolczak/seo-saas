@@ -30,7 +30,9 @@ function fail(err, action) {
     // The own-title cap reads differently from the materials cap.
     return { ok: false, error: err.code === "too_many_today" ? "too_many_today_titles" : err.code };
   }
-  if (err instanceof MaterialError) return { ok: false, error: err.code };
+  if (err instanceof MaterialError) {
+    return { ok: false, error: err.code, ...(err.row !== undefined ? { row: err.row } : {}) };
+  }
   logger.error("material action failed", { action, err: err.message });
   return { ok: false, error: "generic" };
 }

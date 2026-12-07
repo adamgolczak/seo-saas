@@ -33,7 +33,7 @@ export async function LegalDocument({ page }) {
   const doc = t.raw(page);
   const sp = t.raw("subprocessors");
   return (
-    <article className="grid gap-6">
+    <article className="grid gap-6 text-base [&_li]:max-w-[68ch] [&_p]:max-w-[68ch]">
       <header className="grid gap-2">
         <h1 className="text-2xl font-semibold">{doc.title}</h1>
         <p className="text-muted text-sm">
@@ -57,37 +57,63 @@ export async function LegalDocument({ page }) {
                   ))}
                 </ul>
               );
-            if (b.subprocessors)
-              return (
-                <div key={i} className={`${ui.panel} overflow-x-auto`}>
-                  <table className={ui.table}>
-                    <thead>
-                      <tr>
-                        {["name", "role", "data", "where"].map((c) => (
-                          <th key={c} className={ui.th}>
-                            {sp.columns[c]}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {SUBPROCESSORS.map((key) => (
-                        <tr key={key}>
-                          {["name", "role", "data", "where"].map((c) => (
-                            <td key={c} className={`${ui.td} align-top text-sm`}>
-                              {fill(sp[key][c])}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              );
+            if (b.subprocessors) return <Subprocessors key={i} sp={sp} fill={fill} />;
             return null;
           })}
         </section>
       ))}
     </article>
+  );
+}
+
+const COLUMNS = ["name", "role", "data", "where"];
+
+/**
+ * Who gets personal data: a table from 640px, one card per provider below
+ * it so nothing is cut off on a phone (F31).
+ */
+function Subprocessors({ sp, fill }) {
+  return (
+    <>
+      <ul className="grid gap-3 sm:hidden">
+        {SUBPROCESSORS.map((key) => (
+          <li key={key} className={`${ui.panel} grid gap-2 p-4 text-sm`}>
+            <p className="font-semibold">{fill(sp[key].name)}</p>
+            <dl className="grid gap-2">
+              {COLUMNS.slice(1).map((c) => (
+                <div key={c} className="grid gap-0.5">
+                  <dt className="text-muted text-xs font-semibold">{sp.columns[c]}</dt>
+                  <dd>{fill(sp[key][c])}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <div className={`${ui.panel} overflow-x-auto max-sm:hidden`}>
+        <table className={ui.table}>
+          <thead>
+            <tr>
+              {COLUMNS.map((c) => (
+                <th key={c} className={ui.th}>
+                  {sp.columns[c]}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {SUBPROCESSORS.map((key) => (
+              <tr key={key}>
+                {COLUMNS.map((c) => (
+                  <td key={c} className={`${ui.td} align-top text-sm`}>
+                    {fill(sp[key][c])}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }

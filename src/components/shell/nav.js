@@ -29,7 +29,7 @@ export const NAV_GROUPS = [
     key: "content",
     items: [
       { key: "articles", icon: FileText, path: "/articles", badge: "waiting" },
-      { key: "calendar", icon: CalendarDays, path: "/calendar" },
+      { key: "calendar", icon: CalendarDays, path: "/calendar", badge: "materials" },
     ],
   },
   {

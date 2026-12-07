@@ -183,6 +183,13 @@
       "when": 1796604696576,
       "tag": "0025_legal_acceptances",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796609137190,
+      "tag": "0026_material_ready",
+      "breakpoints": true
     }
   ]
 }

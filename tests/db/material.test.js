@@ -13,6 +13,7 @@ import {
   customerMaterials,
   priceBook,
   researchPacks,
+  siteEvents,
   sites,
 } from "@/db/schema/index.js";
 import {
@@ -167,6 +168,11 @@ describe("suggesting topics", () => {
     expect(ok.calls[0].limit).toBe(50);
     row = await reload(customerMaterials, material.id);
     expect(row.status).toBe("ready");
+    // One "topics ready" event (F3) for the e-mail, written with the status.
+    const events = await db().select().from(siteEvents).where(eq(siteEvents.siteId, site.id));
+    expect(events.filter((e) => e.code === "material_ready")).toEqual([
+      expect.objectContaining({ params: { materialId: material.id, topics: 3 } }),
+    ]);
     expect(row.suggestions.map((s) => [s.search_volume, s.keyword_difficulty])).toEqual([
       [590, 18],
       [140, 12],
@@ -199,7 +205,13 @@ describe("suggesting topics", () => {
       { code: "too_many_retries" },
     );
     await discardMaterial({ siteId: site.id, materialId: material.id });
-    expect((await reload(customerMaterials, material.id)).status).toBe("discarded");
+    // "Usuń" erases what the customer gave us (F15); the row stays for costs.
+    expect(await reload(customerMaterials, material.id)).toMatchObject({
+      status: "discarded",
+      text: "",
+      notes: null,
+      links: [],
+    });
   });
 });
 

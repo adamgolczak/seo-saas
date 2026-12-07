@@ -99,6 +99,7 @@ export const SITE_EVENT_CODES = [
   "article_wp_status",
   "article_index_ok",
   "article_index_problem",
+  "material_ready",
 ];
 
 export const siteEvents = pgTable(

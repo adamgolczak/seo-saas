@@ -2045,49 +2045,86 @@ an article in review, open "Edytuj"):
       `Editor.chipsHintVerses`, `Editor.lint.verse`, `verseMissing`,
       `plainVerse`, `Material.form.versesHint`)
 
-Session 2, material form and consent:
+Session 2, material form and consent: built 2026-12-07 (D120), effort
+high. 651 tests pass, `next build` passes. Seen live: sign-up and the
+legal pages at 1440 and 390. Not seen live (no login here): the material
+form, the material page and `/zgody`; they are in your steps below.
 
-- [ ] F1 (P1) `material-forms.js`: React 19 `<form action>` resets
+- [x] F1 (P1) `material-forms.js`: React 19 `<form action>` resets
       uncontrolled fields (notes, links, date) after an error: controlled
       state or re-seed from the action result. Verify live first
-- [ ] F2 (P1) Submit errors show next to the button, not the field: map
+- [x] F2 (P1) Submit errors show next to the button, not the field: map
       codes to fields, `aria-invalid` / `aria-describedby`, focus the first
-- [ ] F3 (P1) "Możesz zamknąć tę stronę" but no message when topics are
+- [x] F3 (P1) "Możesz zamknąć tę stronę" but no message when topics are
       ready on time (only slow runs e-mail, `src/lib/notify/slow.js`): new
       "Tematy z Twojego materiału są gotowe" e-mail when a material becomes
       `ready` (not when the slow e-mail already went), amber count on
       Kalendarz for materials waiting for a topic
-- [ ] F4 (P1) Failed state puts the retry `<form>` inside `Notice`'s `<p>`
+- [x] F4 (P1) Failed state puts the retry `<form>` inside `Notice`'s `<p>`
       (`[materialId]/page.js:70-76`, `src/components/ui.js:94`): `Notice`
       renders a `<div>`
-- [ ] F5 (P2) Link inputs labelled by placeholder only: visible labels,
+- [x] F5 (P2) Link inputs labelled by placeholder only: visible labels,
       pre-fill `https://{site host}/`
-- [ ] F6 (P2) Loading a file overwrites typed text: Zastąp / Dopisz /
+- [x] F6 (P2) Loading a file overwrites typed text: Zastąp / Dopisz /
       Anuluj
-- [ ] F7 (P2) No visible focus on "Wczytaj z pliku": `focus-within` outline
-- [ ] F8 (P2) `onlyMineWarning`: two sentences, rest into `onlyMineHint`;
+- [x] F7 (P2) No visible focus on "Wczytaj z pliku": `focus-within` outline
+- [x] F8 (P2) `onlyMineWarning`: two sentences, rest into `onlyMineHint`;
       no "zostaw pole puste" for a checkbox
-- [ ] F9 (P2) "Dodaj do kalendarza" disabled with no reason: enable and
+- [x] F9 (P2) "Dodaj do kalendarza" disabled with no reason: enable and
       show `errors.choose`, or preselect the first suggestion
-- [ ] F10 (P2) Same title on every material page: sub-line with date and
+- [x] F10 (P2) Same title on every material page: sub-line with date and
       a text snippet, state in words
-- [ ] F15 (P2) Say what happens to the material (not published, used only
+- [x] F15 (P2) Say what happens to the material (not published, used only
       for the article, can be deleted, link to privacy policy)
-- [ ] F25 (P1) "[do uzupełnienia]" can reach production: fail start-up in
+- [x] F25 (P1) "[do uzupełnienia]" can reach production: fail start-up in
       production when a `LEGAL_*` value is missing, `acceptLegalAction`
       refuses while markers exist
-- [ ] F26 (P2) `/zgody`: 3–4 plain bullets above the checkbox (AI writes,
+- [x] F26 (P2) `/zgody`: 3–4 plain bullets above the checkbox (AI writes,
       you review; nothing to pay in the beta; providers incl. USA; leave any
       time). New legal copy: Adam reviews
-- [ ] F27 (P2) English browser bubble on the required checkbox:
+- [x] F27 (P2) English browser bubble on the required checkbox:
       `noValidate`, Polish inline error (`Legal.accept.required`)
-- [ ] F28 (P2) 13px checkbox with links inside its label (also
+- [x] F28 (P2) 13px checkbox with links inside its label (also
       `signup-form.js:47`): 20px box, 44px row, links outside the label
-- [ ] F30 (P2) No way out of `/zgody`: "Wyloguj" and a contact line
-- [ ] F31 (P2) Sub-processor table cut off on phones
+- [x] F30 (P2) No way out of `/zgody`: "Wyloguj" and a contact line
+- [x] F31 (P2) Sub-processor table cut off on phones
       (`legal-document.js:62-85`): stacked rows below 640px
-- [ ] F32 (P2) Legal pages 14px and ~110-char lines (`(legal)/layout.js:9`):
+- [x] F32 (P2) Legal pages 14px and ~110-char lines (`(legal)/layout.js:9`):
       `text-base`, `max-w-[68ch]`
+
+**Session 2: you test** (`npm run dev`, then `npm run worker` for the
+e-mail; on any site with an approved profile):
+
+- [ ] a. "Dodaj artykuł z materiałów": type 100 characters, a link row
+      with an address but no description, a date; press "Zaproponuj
+      tematy". Nothing you typed is gone; the errors sit under the text
+      field and the link description (red border), and the cursor jumps to
+      the text field. Typing in a field clears its error
+- [ ] b. Link rows: each has visible labels "Adres strony" / "Co jest na
+      tej stronie" and starts with `https://your-site/`; a row left as it
+      is doesn't block sending
+- [ ] c. Type some text, then "Wczytaj z pliku": you're asked "Zastąp /
+      Dopisz na końcu / Anuluj"; with the field empty the file loads
+      straight in. Tab to "Wczytaj z pliku": it gets a focus ring
+- [ ] d. Tick "Tylko mój materiał": the note is two sentences, the hint
+      under the box says the rest. Read the new line about what happens
+      to the material (under the counter)
+- [ ] e. Send a real material and leave the page: when the topics are
+      ready (under 5 min) you get "Tematy z Twojego materiału są gotowe"
+      (in the worker log without RESEND_API_KEY), "Kalendarz" in the
+      sidebar shows an amber 1, Dziennik pracy has the entry
+- [ ] f. Material page: under the title, the date, the first words and
+      the state in words; the first topic is already picked, so "Dodaj do
+      kalendarza" works at once. "Usuń materiał" erases its text
+- [ ] g. `/zgody` (e.g. the `e2e-m3` login, or bump `LEGAL_VERSION`
+      locally): four plain points above the box, pressing "Akceptuję"
+      without ticking shows the Polish error under the box (no browser
+      bubble), "Wyloguj się" works, the contact line shows when
+      `LEGAL_EMAIL` or `SUPPORT_EMAIL` is set
+- [ ] h. Read the new legal copy (`Legal.accept.points`, `read`,
+      `notReady`, `notNow`, `contact`) and `Material.form.privacy`: these
+      are new claims, your call before testers see them
+- [ ] i. Phone (390px): `/prywatnosc` shows the providers as cards
 
 Session 3, slow and offline notices:
 
@@ -2432,3 +2469,4 @@ All decided 2026-12-01.
 | D117 | Admin reports (M7) | `/admin` sections: Problemy, Sygnały odejścia, Koszty, Limity, Klienci, Strony, Jakość. Costs: per customer per calendar month (Warsaw), by provider, calls without a price or pending counted, published articles and cost per article, subscription amount; shared costs and totals per purpose; zł only with `USD_PLN_RATE`. Limity: every cap from `src/lib/limits.js` counted like the checks (rolling, after the last reset), when a full one frees up, "Resetuj limit" moved here. Churn: cancelling, past due, no access, complimentary ending in 7 days without a subscription, no login 14 days, no site / no approved profile after 3 days, site offline, article waiting 7 days, 3+ topics skipped in 30 days, 75%+ of revisions used. No chart yet (tables are enough at this size). Agent's call, 2026-12-07 |
 | D118 | D7 prompts approved | `skills/source-summarizer/`, `skills/fact-checker/`, the writer's `REPAIR_INSTRUCTION` and `BAD_JSON_FAILURE` approved as written, plus one fix: `misquoted_scripture` and `doctrine` added to the fact checker's `output-format.md` code list. `ARTICLE_PIPELINE=1` for step 4. To watch: how often `no_source` / `business_mismatch` block articles; if often, loosen the prompt or make a rule a warning (decided by Adam 2026-12-07) |
 | D119 | Verse chips in the editor (F16 to F21) | Chips are a React node view: Polish reference, kind word, ✓ when the site's translation has the verse (lookup sent with the page and after each save), "!" + dashed border + hidden words when broken. Selecting a chip opens a card under it (Tiptap bubble menu, fixed position) with the text and "Zmień"; broken chips open with the field. One field for fixing and for the toolbar's "Werset" (church sites only): Polish input (UBG abbreviations and names, Roman numerals, "," or ":", ranges across chapters, OSIS) → `osisFromPl`, checked by `verseAction` against the translation before the chip changes; quote or reference only chosen there. Save message and lint list name refs as "J 3,16". The card closes on Escape or "Anuluj" with the cursor after the chip. Agent's call within F17 to F21, 2026-12-07 |
+| D120 | Material form and consent fixes (F1 to F10, F15, F25 to F32) | All material form fields are controlled (React 19 resets a form after its action); server errors carry the field (and the link row) and show under it with `aria-invalid`, focus on the first; a row left at the pre-filled `https://host/` counts as empty. An on-time material run writes a `material_ready` site event (migration 0026) whose e-mail "Tematy z Twojego materiału są gotowe" is skipped when a slow notice exists for that material (the slow e-mail goes instead; the `notify` sweep reads events before it opens notices, so they can't both go). "Kalendarz" shows an amber count of materials with topics ready or failed. "Usuń materiał" now erases text, notes and links (the form says it can be deleted). `Notice` renders a `<div>`. Production start-up runs the config check in `src/instrumentation.js` (fails on missing `LEGAL_*`); `acceptLegalAction` also refuses in production while any is missing (not locally, so `/zgody` stays testable without them). One `LegalConsent` field for sign-up and `/zgody`. Legal copy is new and waits for Adam's review. Agent's call within the approved findings, 2026-12-07 |

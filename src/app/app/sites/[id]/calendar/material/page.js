@@ -48,6 +48,7 @@ async function NewMaterial({ params }) {
       ) : (
         <MaterialForm
           siteId={site.id}
+          siteUrl={site.url}
           minDate={minCustomerDate(site)}
           min={MATERIAL_MIN}
           max={MATERIAL_MAX}

@@ -63,7 +63,8 @@
         "check": "brak kontaktu",
         "empty": "niepołączona",
         "bad": "rozłączona"
-      }
+      },
+      "materials": "{count, plural, one {materiał czeka na wybór tematu} few {materiały czekają na wybór tematu} other {materiałów czeka na wybór tematu}}"
     },
     "site": {
       "switch": "Zmień stronę",
@@ -110,8 +111,7 @@
       "title": "Załóż konto",
       "submit": "Załóż konto",
       "haveAccount": "Masz już konto?",
-      "loginLink": "Zaloguj się",
-      "acceptLegal": "Akceptuję <terms>regulamin</terms> i zapoznałem(-am) się z <privacy>polityką prywatności</privacy>."
+      "loginLink": "Zaloguj się"
     },
     "checkEmail": {
       "title": "Sprawdź skrzynkę",
@@ -411,6 +411,11 @@
       "subject": "Twoja strona znów się z nami łączy",
       "body": "Wtyczka na stronie {site} odezwała się ponownie. Publikujemy dalej według planu i nadrabiamy zaległości.",
       "button": "Otwórz aplikację"
+    },
+    "MaterialReady": {
+      "subject": "Tematy z Twojego materiału są gotowe",
+      "body": "Przeczytaliśmy Twój materiał dla strony {site} i przygotowaliśmy propozycje tematów. Wybierz temat, a zaplanujemy artykuł.",
+      "button": "Wybierz temat"
     },
     "ReviewReminder": {
       "subject": "Przypomnienie: „{title}” czeka na Twoją akceptację",
@@ -1919,6 +1924,10 @@
       },
       "article_index_problem": {
         "title": "Google może nie znaleźć „{title}”"
+      },
+      "material_ready": {
+        "title": "Przygotowaliśmy tematy z Twojego materiału",
+        "detail": "Wybierz jeden z nich w kalendarzu, a zaplanujemy artykuł."
       }
     }
   },
@@ -2113,11 +2122,17 @@
       "date": "Data publikacji (opcjonalnie)",
       "dateHint": "Bez daty wstawimy artykuł w najbliższy wolny termin. Datę możesz jeszcze zmienić przy wyborze tematu.",
       "onlyMine": "Tylko mój materiał",
-      "onlyMineHint": "Bez wyszukiwania dodatkowych źródeł w internecie.",
-      "onlyMineWarning": "Uwaga: bez zewnętrznych źródeł artykuł nie będzie zawierał cytowań wiarygodnych stron. Google i czytelnicy bardziej ufają tekstom, które się na nie powołują, więc artykuł może zajmować niższe pozycje. Zostaw to pole puste, jeśli nie masz ważnego powodu. Twój materiał i tak pozostaje głównym źródłem.",
+      "onlyMineHint": "Bez wyszukiwania dodatkowych źródeł w internecie. Zaznacz tylko, jeśli masz ważny powód.",
+      "onlyMineWarning": "Artykuł nie będzie cytował wiarygodnych stron, a Google bardziej ufa tekstom, które się na nie powołują, więc może zajmować niższe pozycje. Twój materiał i tak pozostaje głównym źródłem.",
       "sideTitle": "Publikacja",
       "submit": "Zaproponuj tematy",
-      "counts": "Artykuł zajmie jeden termin w kalendarzu i liczy się jak każdy inny artykuł w Twoim planie."
+      "counts": "Artykuł zajmie jeden termin w kalendarzu i liczy się jak każdy inny artykuł w Twoim planie.",
+      "privacy": "Materiału nie publikujemy. Używamy go tylko do tego artykułu: przekazujemy go modelowi AI, który proponuje tematy i pisze tekst. Dopóki nie wybierzesz tematu, możesz go usunąć. Więcej w <link>polityce prywatności</link>.",
+      "fileQuestion": "W polu jest już tekst. Co zrobić z tekstem z pliku ({count} znaków)?",
+      "fileReplace": "Zastąp",
+      "fileAppend": "Dopisz na końcu",
+      "fileCancel": "Anuluj",
+      "removeLinkNamed": "Usuń link {n}"
     },
     "how": {
       "title": "Jak to działa",
@@ -2156,7 +2171,7 @@
       "show": "Pokaż cały materiał"
     },
     "discard": "Usuń materiał",
-    "discardConfirm": "Usunąć ten materiał? Tematy z niego nie trafią do kalendarza.",
+    "discardConfirm": "Usunąć ten materiał? Usuniemy jego tekst, a tematy z niego nie trafią do kalendarza.",
     "errors": {
       "generic": "Coś poszło nie tak. Spróbuj ponownie.",
       "bad_request": "Tej zmiany nie można wykonać.",
@@ -2179,6 +2194,12 @@
       "too_many_today_titles": "Na dziś dodano już dużo tematów. Kolejne dodasz jutro.",
       "choose": "Wybierz jeden z tematów albo wpisz własny tytuł.",
       "too_many_retries": "Spróbowaliśmy już kilka razy. Wpisz własny tytuł poniżej."
+    },
+    "sub": "Dodany {date} · „{snippet}” · {state}",
+    "state": {
+      "suggesting": "Szukamy tematów",
+      "ready": "Tematy czekają na Twój wybór",
+      "failed": "Nie udało się zaproponować tematów"
     }
   },
   "Legal": {
@@ -2192,10 +2213,22 @@
       "title": "Regulamin i prywatność",
       "lead": "Zanim przejdziesz dalej, zapoznaj się z regulaminem i polityką prywatności serwisu.",
       "updated": "Nowe dokumenty z {date}.",
-      "checkbox": "Akceptuję <terms>regulamin</terms> i zapoznałem(-am) się z <privacy>polityką prywatności</privacy>.",
+      "checkbox": "Akceptuję regulamin i zapoznałem(-am) się z polityką prywatności.",
       "submit": "Akceptuję i przechodzę dalej",
       "required": "Zaznacz akceptację, aby przejść dalej.",
-      "failed": "Nie udało się zapisać. Spróbuj ponownie."
+      "failed": "Nie udało się zapisać. Spróbuj ponownie.",
+      "read": "Przeczytaj <terms>regulamin</terms> i <privacy>politykę prywatności</privacy> (otworzą się w nowej karcie).",
+      "pointsTitle": "Najważniejsze w skrócie",
+      "points": [
+        "Artykuły pisze sztuczna inteligencja (model Claude). Każdy możesz przed publikacją sprawdzić, poprawić albo z niego zrezygnować.",
+        "W okresie testów nic nie płacisz. Bez Twojej decyzji nie zapłacisz też później.",
+        "Twoje dane przetwarzają nasi dostawcy, także w USA (Anthropic, Resend, Polar), na zasadach z polityki prywatności.",
+        "Możesz zrezygnować w każdej chwili: napisz do nas, a usuniemy konto."
+      ],
+      "notReady": "Regulamin nie jest jeszcze gotowy do akceptacji. Spróbuj później albo napisz do nas.",
+      "notNow": "Nie chcesz teraz akceptować?",
+      "logout": "Wyloguj się",
+      "contact": "Pytania? Napisz na <link>{email}</link>."
     },
     "privacyPage": {
       "title": "Polityka prywatności",

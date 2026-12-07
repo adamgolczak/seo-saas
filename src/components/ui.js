@@ -89,9 +89,10 @@ const noticeTones = {
   ok: "bg-ok-soft text-ok",
 };
 
+// A <div>, not a <p>: notices may hold a button or a small form (F4).
 export function Notice({ tone = "info", children, className }) {
   return (
-    <p
+    <div
       role={tone === "error" ? "alert" : "status"}
       className={cx(
         "rounded-md px-3 py-2 text-sm",
@@ -100,7 +101,7 @@ export function Notice({ tone = "info", children, className }) {
       )}
     >
       {children}
-    </p>
+    </div>
   );
 }
 

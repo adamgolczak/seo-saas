@@ -177,6 +177,26 @@ describe("publish stuck e-mail (D114)", () => {
   });
 });
 
+describe("topics from material ready (F3)", () => {
+  it("e-mails when on time, and leaves a slow run to the slow notice's e-mail", async () => {
+    const { site } = await plannedSite();
+    await settle();
+    const quick = "0193a000-0000-7000-8000-000000000001";
+    const slow = "0193a000-0000-7000-8000-000000000002";
+    await getDb()
+      .insert(slowNotices)
+      .values({ siteId: site.id, kind: "material", refId: slow, noticedAt: new Date() });
+    await event(site.id, "material_ready", { materialId: quick, topics: 3 });
+    await event(site.id, "material_ready", { materialId: slow, topics: 3 });
+
+    expect(await notifyEvents({ send })).toBe(1);
+    expect(jobs[0].data).toMatchObject({ kind: "material_ready" });
+    expect(jobs[0].data.params.url).toBe(
+      `http://localhost:3100/app/sites/${site.id}/calendar/material/${quick}`,
+    );
+  });
+});
+
 describe("damy znać: slow runs (D112)", () => {
   it("e-mails when a slow profile field run ends, not when it was quick", async () => {
     const { site } = await plannedSite();

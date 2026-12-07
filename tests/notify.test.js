@@ -96,6 +96,13 @@ describe("emailForEvent (D111)", () => {
     params: { title: "Tytuł", ...params },
   });
 
+  it("sends the customer to the material when its topics are ready (F3)", () => {
+    expect(emailForEvent(ev("material_ready", { materialId: "m1" }), site)).toMatchObject({
+      kind: "material_ready",
+      path: "/app/sites/s1/calendar/material/m1",
+    });
+  });
+
   it("asks for approval on manual sites and gives the date on auto-publish sites", () => {
     expect(emailForEvent(ev("article_ready", { manual: true, dueAt: null }), site)).toMatchObject({
       kind: "article_ready",

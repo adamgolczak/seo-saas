@@ -67,6 +67,37 @@ describe("cleanLinks", () => {
     }));
     expect(code(() => cleanLinks(four, SITE))).toBe("too_many_links");
   });
+
+  it("skips rows left at the pre-filled https://host/ and names the row of an error", () => {
+    expect(
+      cleanLinks(
+        [
+          { url: "https://kosciol.pl/", description: "" },
+          { url: "https://", description: " " },
+          { url: "https://kosciol.pl/", description: "strona główna" },
+        ],
+        SITE,
+      ),
+    ).toEqual([{ url: "https://kosciol.pl/", description: "strona główna" }]);
+    const err = (rows) => {
+      try {
+        cleanLinks(rows, SITE);
+      } catch (e) {
+        return { code: e.code, row: e.row };
+      }
+      return null;
+    };
+    expect(
+      err([
+        { url: "https://kosciol.pl/", description: "" },
+        { url: "https://kosciol.pl/a", description: "ab" },
+      ]),
+    ).toEqual({ code: "link_description", row: 1 });
+    expect(err([{ url: "https://", description: "nagranie" }])).toEqual({
+      code: "link_invalid",
+      row: 0,
+    });
+  });
 });
 
 describe("material text and files", () => {
