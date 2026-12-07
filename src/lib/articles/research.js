@@ -23,6 +23,8 @@ import { renderBrief } from "../brief/runs.js";
 import { marketFromBrief } from "../dataforseo/market.js";
 import { serpForKeyword } from "../dataforseo/research.js";
 import { snapshotFor } from "../planning/intent.js";
+import { churchInputs } from "../brief/presets.js";
+import { mergeTops, traditionQuery, withTraditionNote } from "./church-sources.js";
 import { gatherPages } from "./pages.js";
 import { materialForItem } from "../planning/material.js";
 import { markFailed } from "./failure.js";
@@ -141,6 +143,11 @@ async function loadArticle(db, articleId) {
   return row;
 }
 
+/** A church site whose brief says evangelical (D132). */
+function evangelical(site, brief) {
+  return site?.industryCode === "church" && churchInputs(brief).tradition === "evangelical";
+}
+
 /** Stage 1: SERP and pages, stored as the summary run's input. */
 async function prepare(db, { article, site, item }, { pgbossJobId, serp, request }) {
   const brief = await renderBrief(site.id, {}, db);
@@ -170,6 +177,20 @@ async function prepare(db, { article, site, item }, { pgbossJobId, serp, request
     serp: serp ?? serpForKeyword,
     maxAgeMs: SERP_MAX_AGE_MS,
   });
+  // An evangelical church also reads a SERP with a tradition qualifier:
+  // Polish faith queries return almost only Catholic pages (D132).
+  let top = snap.top;
+  if (evangelical(site, brief)) {
+    const extra = await snapshotFor(db, {
+      site,
+      keyword: traditionQuery(keyword),
+      market,
+      meta,
+      serp: serp ?? serpForKeyword,
+      maxAgeMs: SERP_MAX_AGE_MS,
+    });
+    top = mergeTops(snap.top, extra.top);
+  }
   const customer = await db
     .select()
     .from(customerSources)
@@ -178,7 +199,7 @@ async function prepare(db, { article, site, item }, { pgbossJobId, serp, request
   const forbidden = [...list(brief.brand?.competitor_names_forbidden)];
   // Pages that couldn't be read are visible in api_calls (purpose page_fetch).
   const { pages } = await gatherPages({
-    top: snap.top,
+    top,
     customer,
     sourceMode: item.sourceMode,
     siteUrl: site.url,
@@ -211,7 +232,7 @@ async function prepare(db, { article, site, item }, { pgbossJobId, serp, request
       competitors: list(brief.competitors?.direct),
     },
     source_mode: item.sourceMode,
-    serp: snap.top,
+    serp: top,
     pages,
   };
   const [run] = await db
@@ -282,6 +303,9 @@ export async function researchArticle(
   }
 
   const pack = buildPack(reply.json, run.input.pages);
+  if (evangelical(site, await renderBrief(site.id, {}, db))) {
+    pack.research.serp_notes = withTraditionNote(pack.research.serp_notes, pack.research.sources);
+  }
   if (
     !pack.research.sources.length &&
     run.input.source_mode === "only_mine" &&

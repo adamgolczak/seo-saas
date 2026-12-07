@@ -2246,12 +2246,22 @@ generalised them to "many traditions". D130–D132.
       Catholic; (B, prompt change, needs Adam's OK) give the summarizer the
       doctrine and a source rule. Data fix: set tradition on lifehouse's
       brief and find why the brief builder missed it
-- [ ] 4. D132 option A (Adam's call 2026-12-07): second SERP with a
+- [x] 4. D132 option A (Adam's call 2026-12-07): second SERP with a
       qualifier for evangelical church sites, merged into the candidates;
       code `serp_notes` line "attribute, don't generalise" when every kept
-      source is Catholic. No prompt files change
-- [ ] 5. lifehouse brief: set `tradition: evangelical`, `charismatic: true`
-      (no AI call) and find why the brief builder missed it
+      source is Catholic. No prompt files change (built 2026-12-07:
+      `src/lib/articles/church-sources.js`, qualifier "ewangeliczny",
+      wired in `research.js`; costs one more DataForSEO SERP per article of
+      an evangelical church, stored and reused for 30 days like the first.
+      The qualifier is a first guess: check the next lifehouse packs in
+      `research_packs.serp_raw` and change `EVANGELICAL_QUALIFIER` if the
+      results are poor)
+- [x] 5. lifehouse brief: set `tradition: evangelical`, `charismatic: true`
+      (no AI call) and find why the brief builder missed it (done
+      2026-12-07 through `saveCustomerField`, brief v9 approved and active.
+      Cause: v8 was built 2026-12-06 01:46, the tradition rule reached the
+      builder prompt at 22:45 the same day (commit 379efe3); lifehouse is
+      the only church site, so nothing else to fix)
 
 ### E. Visual critique of customer pages (planned 2026-12-07)
 

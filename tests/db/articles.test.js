@@ -7,6 +7,7 @@ import {
   articleRuns,
   articles,
   auditLog,
+  briefVersions,
   calendarItems,
   customerSources,
   researchPacks,
@@ -363,6 +364,72 @@ describe("researchArticle", () => {
     ).toEqual({
       skipped: "writing",
     });
+  });
+
+  it("an evangelical church also reads a qualified SERP; all-Catholic sources get a note (D132)", async () => {
+    const { site } = await activeSite();
+    await db().update(sites).set({ industryCode: "church" }).where(eq(sites.id, site.id));
+    const [bv] = await db()
+      .select()
+      .from(briefVersions)
+      .where(eq(briefVersions.id, site.activeBriefVersionId));
+    const content = structuredClone(bv.content);
+    content.industry = {
+      ...content.industry,
+      preset_inputs: {
+        value: { tradition: "evangelical" },
+        source: "customer",
+        confidence: "high",
+      },
+    };
+    await db().update(briefVersions).set({ content }).where(eq(briefVersions.id, bv.id));
+    const { article } = await articleFor(site);
+
+    const DEON = "https://deon.pl/wiara/przeglad";
+    const OMNES = "https://www.omnesmag.com/pl/przeglad";
+    const page = (t) =>
+      html(t, `<p>${"Wstęp do modlitwy. ".repeat(20)}</p><p>Modlitwa to rozmowa z Bogiem każdego dnia.</p>`);
+    const pages = { [DEON]: page("Deon"), [OMNES]: page("Omnes") };
+    const request = async (url) => {
+      const body = pages[url];
+      const bytes = Buffer.from(body ?? "not found");
+      return {
+        status: body ? 200 : 404,
+        headers: { "content-type": "text/html; charset=utf-8" },
+        body: bytes.toString("utf8"),
+        bytes,
+      };
+    };
+    const { serp, calls } = fakeSerp({
+      "przegląd pieca": [DEON],
+      "przegląd pieca ewangeliczny": [OMNES, DEON],
+    });
+    const { sdk, sent } = summarizer();
+    await researchArticle(article.id, { serp, request, sdk, send: fakeSend().send });
+
+    expect(calls).toEqual(["przegląd pieca", "przegląd pieca ewangeliczny"]);
+    const input = JSON.parse(sent[0].messages[0].content);
+    // Both lists, alternated, each URL once.
+    expect(input.serp.map((r) => r.url)).toEqual([DEON, OMNES]);
+    expect(input.pages.map((p) => p.url)).toEqual([DEON, OMNES]);
+    const a = await reload(articles, article.id);
+    const pack = await reload(researchPacks, a.researchPackId);
+    expect(pack.serpNotes).toMatch(
+      /^Top results explain the yearly check\.\n\nAll sources below are Catholic/,
+    );
+  });
+
+  it("a non-church site reads only the plain SERP and gets no note (D132)", async () => {
+    const { site } = await activeSite();
+    const { article } = await articleFor(site);
+    const { serp, calls } = fakeSerp({ "przegląd pieca": [PORADNIK] });
+    await researchArticle(article.id, {
+      serp,
+      request: fakeRequest().request,
+      sdk: summarizer().sdk,
+      send: fakeSend().send,
+    });
+    expect(calls).toEqual(["przegląd pieca"]);
   });
 
   it("reuses a stored SERP under 30 days old, buys a new one when it is older", async () => {
