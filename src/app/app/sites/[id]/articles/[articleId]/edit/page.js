@@ -10,7 +10,7 @@ import { getCustomerSite } from "@/lib/sites.js";
 import { getEditor, versionAuthor } from "@/lib/articles/editor.js";
 import { lintMessages } from "@/lib/articles/lint-messages.js";
 import { renderMarkdown } from "@/lib/articles/markdown.js";
-import { lookupVersion } from "@/lib/bible/verses.js";
+import { editorVerses, lookupVersion } from "@/lib/bible/verses.js";
 import { getDb } from "@/db/index.js";
 import { previewHtml } from "@/lib/articles/wp-html.js";
 
@@ -155,6 +155,9 @@ async function Edit({ params, searchParams }) {
   }
 
   const editable = data.editable;
+  // Verse chips show their reference, check and text (F17, F21).
+  const verseLookup =
+    version.bodyFormat === "markdown" ? await editorVerses(getDb(), version, site) : null;
   return (
     <>
       {header}
@@ -201,6 +204,7 @@ async function Edit({ params, searchParams }) {
         imageQuery={data.imageQuery}
         rail={versionsPanel}
         verses={Boolean(site.presetVersePlaceholders)}
+        verseLookup={verseLookup}
       />
     </>
   );

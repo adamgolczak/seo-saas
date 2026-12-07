@@ -13,7 +13,7 @@
 // UBG marks words the translators added with [ ]; the printed Bible sets them
 // in italics, so HTML shows them as <em> and plain text drops the brackets
 // (as eBible's own SQL edition does). The words themselves never change.
-import { BY_OSIS, osisBook } from "./books.js";
+import { BOOKS, BY_OSIS, osisBook } from "./books.js";
 
 /** Most verses one placeholder may quote (a longer passage is a broken placeholder). */
 export const MAX_RANGE_VERSES = 10;
@@ -119,4 +119,138 @@ export function fillPlain(text, verses, translation = "UBG") {
     const entry = verses?.get(ref.trim());
     return entry ? verseToPlain(kind, entry, translation) : raw;
   });
+}
+
+// --- Polish input (the editor's "Werset" field, F18) ---
+
+/** Lowercase, no diacritics (ł too), no dots. */
+const fold = (s) =>
+  String(s)
+    .toLowerCase()
+    .replace(/ł/g, "l")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/\./g, " ");
+
+/** A book as typed → its lookup key: "I Kor", "1 kor", "1Kor" → "1kor". */
+function bookKey(text) {
+  let s = fold(text).replace(/\s+/g, " ").trim();
+  s = s.replace(/^(i{1,3}) (?=\S)/, (_, r) => String(r.length));
+  s = s.replace(/^(\d ?)?(ksiega|ewangelia|list do|list) /, "$1");
+  return s.replace(/\s+/g, "");
+}
+
+// Polish book names and abbreviations → OSIS: UBG's abbreviation ("1Kor"),
+// its name without "Księga", "Ewangelia", "List do" ("1koryntian", "jana",
+// "rodzaju"), plus the usual alternatives from other Polish Bibles.
+const PL_BOOKS = (() => {
+  const map = new Map();
+  for (const b of BOOKS) {
+    map.set(bookKey(b.abbrevPl), b.osis);
+    map.set(bookKey(b.namePl), b.osis);
+  }
+  const extra = {
+    rodz: "Gen",
+    wyj: "Exod",
+    kapl: "Lev",
+    liczb: "Num",
+    joz: "Josh",
+    sedz: "Judg",
+    hiob: "Job",
+    hi: "Job",
+    psalm: "Ps",
+    psalmy: "Ps",
+    przyp: "Prov",
+    koh: "Eccl",
+    kazn: "Eccl",
+    pnp: "Song",
+    iz: "Isa",
+    jer: "Jer",
+    lam: "Lam",
+    ez: "Ezek",
+    dan: "Dan",
+    mat: "Matt",
+    mar: "Mark",
+    luk: "Luke",
+    jan: "John",
+    dzieje: "Acts",
+    rzym: "Rom",
+    gal: "Gal",
+    efez: "Eph",
+    fil: "Phil",
+    flp: "Phil",
+    kol: "Col",
+    hebr: "Heb",
+    jak: "Jas",
+    "1jan": "1John",
+    "2jan": "2John",
+    "3jan": "3John",
+    "1pt": "1Pet",
+    "2pt": "2Pet",
+    "1piotra": "1Pet",
+    "2piotra": "2Pet",
+    judy: "Jude",
+    ap: "Rev",
+    apokalipsa: "Rev",
+    objawienie: "Rev",
+  };
+  for (const [k, v] of Object.entries(extra)) if (!map.has(k)) map.set(k, v);
+  return map;
+})();
+
+const PL_REF =
+  /^(.+?)\s*(\d{1,3})\s*[,:]\s*(\d{1,3})(?:\s*[-–—]\s*(\d{1,3})(?:\s*[,:]\s*(\d{1,3}))?)?\s*$/;
+
+/**
+ * A reference typed by a person ("J 3,16", "1 Kor 13,4-7", "Rz 8,28–9,2",
+ * "Jana 3:16", or OSIS itself) → the OSIS reference for a placeholder
+ * ("John.3.16"), or null when it isn't a verse reference we can read.
+ */
+export function osisFromPl(input) {
+  const text = String(input ?? "").trim();
+  if (!text || text.length > 80) return null;
+  const direct = parseRef(text);
+  if (direct) return osisOf(direct);
+  const m = PL_REF.exec(text);
+  if (!m) return null;
+  const key = bookKey(m[1]);
+  const book = PL_BOOKS.get(key) ?? osisBook(key);
+  if (!book) return null;
+  let ref = `${book}.${Number(m[2])}.${Number(m[3])}`;
+  if (m[4] && m[5]) ref += `-${Number(m[4])}.${Number(m[5])}`;
+  else if (m[4]) ref += `-${Number(m[4])}`;
+  const p = parseRef(ref);
+  return p ? osisOf(p) : null;
+}
+
+/** OSIS reference of a parsed ref (canonical book code). */
+export function osisOf(p) {
+  let out = `${p.book}.${p.c1}.${p.v1}`;
+  if (p.c2 !== p.c1) out += `-${p.c2}.${p.v2}`;
+  else if (p.v2 !== p.v1) out += `-${p.v2}`;
+  return out;
+}
+
+/**
+ * How a placeholder reference reads for a person: "J 3,16" when it parses,
+ * else the text as written (a broken one), never the {{…}} syntax.
+ */
+export function refLabel(ref) {
+  const p = parseRef(ref);
+  return p ? formatRefPl(p) : String(ref ?? "").trim();
+}
+
+/**
+ * A broken placeholder as the save and the check report it ("{{verse:X}}",
+ * "{{verse:John.3" left open, or "verse not found …: {{ref:X}}; …") →
+ * `{ kind, ref, label, closed }` for messages and "Pokaż w tekście".
+ */
+export function describePlaceholder(text) {
+  const s = String(text ?? "");
+  // lintArticle writes "{{…:ref}}" when it doesn't say which kind.
+  const m = /\{\{(verse|ref|…)(?::([^{}\n]*))?(\}\})?/.exec(s);
+  if (!m) return { kind: "verse", ref: s, label: s, closed: false };
+  const ref = (m[2] ?? "").trim();
+  const kind = m[1] === "ref" ? "ref" : "verse";
+  return { kind, ref, label: refLabel(ref) || m[0], closed: Boolean(m[3]), raw: m[0] };
 }

@@ -128,11 +128,37 @@ body {
   .article-body mark.tk.tk-focus {
     @apply ring-warn ring-2;
   }
+  /* Verse chip (F17, F19): Polish reference, kind word, ✓ once checked.
+     Broken = "!" icon + dashed border + hidden words, not colour alone. */
   .article-body .verse {
-    @apply border-line bg-accent-soft text-accent-hover inline-flex rounded-full border px-2 text-[0.8125rem] font-medium;
+    @apply border-line bg-accent-soft text-accent-hover inline-flex items-center gap-1 rounded-full border px-2 align-baseline text-[0.8125rem] leading-6 font-medium;
+  }
+  .article-body .verse .verse-kind {
+    @apply text-muted font-normal;
+  }
+  .article-body .verse .verse-icon {
+    @apply size-3.5 shrink-0;
+  }
+  .article-body .verse .verse-check {
+    @apply text-ok;
   }
   .article-body .verse-broken {
-    @apply bg-bad-soft text-bad;
+    @apply bg-bad-soft text-bad border-bad/70 border-dashed;
+  }
+  .article-body .verse-broken .verse-kind {
+    @apply text-bad font-normal;
+  }
+  .ProseMirror .verse {
+    @apply hover:border-accent/50 cursor-pointer transition-colors;
+  }
+  .ProseMirror .verse-broken {
+    @apply hover:border-bad;
+  }
+  .ProseMirror .verse.verse-selected {
+    @apply ring-accent ring-2 ring-offset-1;
+  }
+  .ProseMirror .verse-broken.verse-selected {
+    @apply ring-bad;
   }
   /* A filled verse (M6): reads as text, a soft tint marks what the app inserted. */
   .article-body .verse.verse-filled {

@@ -3,8 +3,11 @@
 import { describe, expect, it } from "vitest";
 import { BOOKS, osisBook } from "@/lib/bible/books.js";
 import {
+  describePlaceholder,
   fillPlain,
   formatRefPl,
+  osisFromPl,
+  refLabel,
   parseRef,
   placeholdersIn,
   verseTextHtml,
@@ -89,6 +92,65 @@ describe("books and references", () => {
       "Jak pisze „Tak bowiem Bóg umiłował świat.” (J 3,16 UBG) (J 3,16)",
     );
     expect(fillPlain("{{verse:Ps.151.1}}", verses)).toBe("{{verse:Ps.151.1}}");
+  });
+});
+
+describe("verse references typed in Polish (editor field, F18)", () => {
+  it("reads UBG abbreviations, names, Roman numerals and both separators", () => {
+    const cases = {
+      "J 3,16": "John.3.16",
+      "j 3:16": "John.3.16",
+      "Jana 3,16": "John.3.16",
+      "1 Kor 13,4-7": "1Cor.13.4-7",
+      "I Kor 13,4–7": "1Cor.13.4-7",
+      "1Kor13,4": "1Cor.13.4",
+      "Rz 8,28–9,2": "Rom.8.28-9.2",
+      "Łk 2,1": "Luke.2.1",
+      "Lk. 2, 1": "Luke.2.1",
+      "1 J 1,9": "1John.1.9",
+      "III J 1,2": "3John.1.2",
+      "Jk 1,5": "Jas.1.5",
+      "Jak 1,5": "Jas.1.5",
+      "Iz 53,5": "Isa.53.5",
+      "Jon 1,1": "Jonah.1.1",
+      "Obj 21,4": "Rev.21.4",
+      "Ap 21,4": "Rev.21.4",
+      "Księga Rodzaju 1,1": "Gen.1.1",
+      "Php.4.13": "Phil.4.13",
+      "John.3.16": "John.3.16",
+    };
+    for (const [input, osis] of Object.entries(cases)) expect(osisFromPl(input), input).toBe(osis);
+  });
+
+  it("refuses what isn't one verse or range", () => {
+    for (const input of ["", "Ps 23", "foo 3,16", "J 3,16-15", "J 3", "{{verse:John.3.16}}"]) {
+      expect(osisFromPl(input), input).toBeNull();
+    }
+  });
+
+  it("labels placeholders the way people read them", () => {
+    expect(refLabel("John.3.16")).toBe("J 3,16");
+    expect(refLabel("Jan 3:16x")).toBe("Jan 3:16x");
+    expect(describePlaceholder("{{verse:Rom.8.28-30}}")).toMatchObject({
+      kind: "verse",
+      ref: "Rom.8.28-30",
+      label: "Rz 8,28-30",
+      closed: true,
+    });
+    expect(describePlaceholder("{{verse:John.3")).toMatchObject({
+      closed: false,
+      raw: "{{verse:John.3",
+    });
+    expect(
+      describePlaceholder(
+        "verse not found in the Bible text: {{ref:John.99.1}}; use a reference that exists",
+      ),
+    ).toMatchObject({ kind: "ref", ref: "John.99.1", label: "J 99,1", raw: "{{ref:John.99.1}}" });
+    expect(lintMessage("invalid verse placeholder: {{…:Jan 3:16}}").values.ref).toBe("Jan 3:16");
+  });
+
+  it("shows chips in the preview as Polish references", () => {
+    expect(renderMarkdown("Zob. {{ref:Rom.8.28-30}}.")).toContain(">Rz 8,28-30</span>");
   });
 });
 
@@ -208,7 +270,10 @@ describe("rendering filled verses", () => {
       lintMessage(
         "verse not found in the Bible text: {{verse:Ps.151.1}}; use a reference that exists",
       ),
-    ).toEqual({ key: "verseMissing", values: { placeholder: "{{verse:Ps.151.1}}" } });
+    ).toEqual({
+      key: "verseMissing",
+      values: { placeholder: "{{verse:Ps.151.1}}", ref: "Ps 151,1" },
+    });
   });
 });
 

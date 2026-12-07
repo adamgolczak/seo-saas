@@ -1,7 +1,8 @@
 "use client";
 // The article editor (docs/ux-plan.md 3.4; D22, D29, D73). Centre: title and
 // the body in Tiptap over Markdown (verse placeholders and [TK] markers are
-// locked chips). Rail: SEO with a live Google preview, Publikacja, FAQ and
+// locked chips; a verse chip opens a card with its text and a reference
+// field, see verse-chips.js). Rail: SEO with a live Google preview, Publikacja, FAQ and
 // Kontrola jakości; the page adds Obraz and Wersje. "Zapisz" (Ctrl S) sends
 // only what changed; an unedited body is never re-saved. A conflict keeps
 // the customer's changes on screen and can save them on top of the newer
@@ -12,6 +13,7 @@ import { useTranslations } from "next-intl";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import {
   Bold,
+  BookOpen,
   ChevronDown,
   ChevronUp,
   Heading2,
@@ -31,6 +33,7 @@ import {
 } from "lucide-react";
 import { editorAction, restoreAction } from "@/app/app/sites/article-actions.js";
 import { articleExtensions, Markdown } from "@/lib/articles/editor-schema.js";
+import { VerseChip, VerseContext, VerseInsert, VerseMenu } from "@/components/app/verse-chips.js";
 import { slugify as slugText } from "@/lib/articles/slug.js";
 import { Button, Notice, Panel, Spinner, ui } from "@/components/ui.js";
 import { ImageField } from "@/components/app/image-field.js";
@@ -107,7 +110,7 @@ function ToolButton({ label, active, onClick, disabled, children }) {
   );
 }
 
-function Toolbar({ editor }) {
+function Toolbar({ editor, verses }) {
   const t = useTranslations("Editor");
   const state = useEditorState({
     editor,
@@ -127,13 +130,19 @@ function Toolbar({ editor }) {
     }),
   });
   const [linkOpen, setLinkOpen] = useState(false);
+  const [verseOpen, setVerseOpen] = useState(false);
   const [href, setHref] = useState("");
   const [linkError, setLinkError] = useState(false);
   const run = (fn) => () => fn(editor.chain().focus()).run();
   const openLink = () => {
     setHref(state.href);
     setLinkError(false);
+    setVerseOpen(false);
     setLinkOpen((o) => !o);
+  };
+  const openVerse = () => {
+    setLinkOpen(false);
+    setVerseOpen((o) => !o);
   };
   const applyLink = () => {
     const value = href.trim();
@@ -218,6 +227,22 @@ function Toolbar({ editor }) {
         >
           <Quote className="size-4" aria-hidden="true" />
         </ToolButton>
+        {verses ? (
+          <>
+            <span className="bg-line mx-1 h-5 w-px" aria-hidden="true" />
+            <button
+              type="button"
+              aria-pressed={verseOpen}
+              aria-expanded={verseOpen}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={openVerse}
+              className={`text-ink hover:bg-ground inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[0.8125rem] font-medium max-sm:h-10 ${verseOpen ? "bg-accent-soft text-accent-hover" : ""}`}
+            >
+              <BookOpen className="size-4" aria-hidden="true" />
+              {t("toolbar.verse")}
+            </button>
+          </>
+        ) : null}
         <span className="bg-line mx-1 h-5 w-px" aria-hidden="true" />
         <ToolButton label={t("toolbar.undo")} disabled={!state.undo} onClick={run((c) => c.undo())}>
           <Undo2 className="size-4" aria-hidden="true" />
@@ -267,6 +292,7 @@ function Toolbar({ editor }) {
           {linkError ? <p className="text-bad text-xs">{t("linkBad")}</p> : null}
         </div>
       ) : null}
+      {verseOpen ? <VerseInsert editor={editor} onClose={() => setVerseOpen(false)} /> : null}
     </div>
   );
 }
@@ -481,6 +507,7 @@ export function ArticleEditor({
   imageQuery,
   rail,
   verses = false,
+  verseLookup = null,
 }) {
   const t = useTranslations("Editor");
   const router = useRouter();
@@ -493,9 +520,13 @@ export function ArticleEditor({
   const [lintMessages, setLintMessages] = useState(lint);
   const [saving, startSaving] = useTransition();
   const initialDoc = useRef(null);
+  // Verse chips: what the translation has (F17, F21).
+  const [verseInfo, setVerseInfo] = useState(
+    () => verseLookup ?? { translation: "UBG", verses: {}, missing: [] },
+  );
 
   const editor = useEditor({
-    extensions: [...articleExtensions(), Markdown],
+    extensions: [...articleExtensions({ verse: VerseChip }), Markdown],
     content: locked ? "" : (version.bodyMarkdown ?? ""),
     contentType: "markdown",
     immediatelyRender: false,
@@ -532,6 +563,7 @@ export function ArticleEditor({
         if (editor) initialDoc.current = editor.state.doc;
         setBodyDirty(false);
         if (res.lint) setLintMessages(res.lint);
+        if (res.verses) setVerseInfo(res.verses);
         router.refresh();
       });
     },
@@ -590,6 +622,49 @@ export function ArticleEditor({
     };
   }, [dirty, t]);
 
+  // "Pokaż w tekście" (F20): select the broken chip (its card opens with the
+  // reference field) or the unclosed "{{verse:…" text, and bring it into view.
+  const showBroken = (b) => {
+    if (!editor) return;
+    let found = null;
+    editor.state.doc.descendants((node, pos) => {
+      if (found) return false;
+      if (
+        b.closed &&
+        node.type.name === "verse" &&
+        node.attrs.kind === b.kind &&
+        String(node.attrs.ref).trim() === b.ref
+      ) {
+        found = { node: pos };
+      } else if (b.raw && node.isText && node.text.includes(b.raw)) {
+        const from = pos + node.text.indexOf(b.raw);
+        found = { from, to: from + b.raw.length };
+      }
+      return !found;
+    });
+    if (!found) return;
+    const chain = editor.chain().focus();
+    if (found.node != null) {
+      chain.setNodeSelection(found.node).run();
+      editor.emit("verseEdit"); // straight into the chip's reference field
+    } else chain.setTextSelection({ from: found.from, to: found.to }).run();
+    const at = found.node ?? found.from;
+    const dom = editor.view.nodeDOM(at) ?? editor.view.domAtPos(at).node;
+    const el = dom?.nodeType === 1 ? dom : dom?.parentElement;
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
+
+  const verseCtx = {
+    siteId,
+    lookup: verseInfo,
+    addVerse: (ref, entry) =>
+      setVerseInfo((v) => ({
+        ...v,
+        verses: { ...v.verses, [ref]: entry },
+        missing: v.missing.filter((m) => m !== ref),
+      })),
+  };
+
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const snippetUrl = `${siteUrl.replace(/\/+$/, "")}/${form.slug}`;
   const conflict = result && !result.ok && result.error === "conflict" ? result : null;
@@ -608,7 +683,29 @@ export function ArticleEditor({
       <Notice tone="ok">{result.push === "queued" ? t("altPushed") : t("altSaved")}</Notice>
     );
   } else if (result?.ok && result.broken?.length) {
-    message = <Notice tone="error">{t("broken", { refs: result.broken.join(", ") })}</Notice>;
+    const broken = [...new Map(result.broken.map((b) => [b.raw ?? b.label, b])).values()];
+    message = (
+      <div className="bg-bad-soft grid gap-2 rounded-md px-3 py-2 text-sm" role="alert">
+        <p className="text-bad">
+          {t("broken", {
+            count: broken.length,
+            refs: broken.map((b) => b.label).join(", "),
+          })}
+        </p>
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          {broken.map((b) => (
+            <button
+              key={b.raw ?? b.label}
+              type="button"
+              className={`${ui.link} text-xs`}
+              onClick={() => showBroken(b)}
+            >
+              {broken.length > 1 ? t("brokenShowRef", { ref: b.label }) : t("brokenShow")}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
   } else if (result?.ok) {
     message = (
       <Notice tone="ok">
@@ -701,10 +798,11 @@ export function ArticleEditor({
                 />
               </div>
             ) : editor ? (
-              <>
-                {editable ? <Toolbar editor={editor} /> : null}
+              <VerseContext value={verseCtx}>
+                {editable ? <Toolbar editor={editor} verses={verses} /> : null}
                 <EditorContent editor={editor} />
-              </>
+                <VerseMenu editor={editor} editable={editable} />
+              </VerseContext>
             ) : (
               <div className="text-muted flex min-h-[24rem] items-center justify-center gap-2 text-sm">
                 <Spinner />

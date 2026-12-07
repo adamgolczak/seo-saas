@@ -30,6 +30,9 @@ import {
 } from "@/lib/articles/image-change.js";
 import { requestIndexCheck } from "@/lib/articles/indexing.js";
 import { logger } from "@/lib/logger.js";
+import { getDb } from "@/db/index.js";
+import { describePlaceholder, osisFromPl, refLabel, verseTextHtml } from "@/lib/bible/refs.js";
+import { editorVerses, lookupRefs, translationOf } from "@/lib/bible/verses.js";
 
 async function ownSite(formData) {
   const ctx = await requireCustomer();
@@ -139,6 +142,11 @@ export async function editorAction({ siteId, articleId, baseVersionId, fields })
       fields,
       userId: ctx.user.id,
     });
+    // A new body: the chips' check and text for what was saved (F17).
+    const verses =
+      fields?.bodyMarkdown != null && out.version?.bodyFormat === "markdown" && !out.unchanged
+        ? await editorVerses(getDb(), out.version, site)
+        : null;
     return {
       ok: true,
       unchanged: Boolean(out.unchanged),
@@ -146,12 +154,40 @@ export async function editorAction({ siteId, articleId, baseVersionId, fields })
       push: out.push ?? null,
       versionId: out.version.id,
       versionNo: out.version.versionNo,
-      broken: out.broken ?? [],
+      // Readable, never the {{…}} syntax (F20): the editor finds them by ref.
+      broken: (out.broken ?? []).map(describePlaceholder),
+      verses,
       lint: out.lint ? lintMessages(out.lint) : null,
       at: Date.now(),
     };
   } catch (err) {
     return fail(err, "editor_save");
+  }
+}
+
+/**
+ * The editor's verse field (F18): a reference typed in Polish ("J 3,16") →
+ * its OSIS form, checked against the site's translation. Returns
+ * `{ ok, ref, label, html, translation }` or `{ ok: false, error }` with
+ * `format` (can't read it) or `missing` (the translation doesn't have it,
+ * or more than 10 verses).
+ */
+export async function verseAction({ siteId, input }) {
+  const ctx = await requireCustomer();
+  const site = await getCustomerSite(ctx.customerId, String(siteId));
+  if (!site) return { ok: false, error: "not_found" };
+  const ref = osisFromPl(input);
+  if (!ref) return { ok: false, error: "format" };
+  try {
+    const { verses, translation } = await lookupRefs(getDb(), [ref], {
+      translation: translationOf(site),
+    });
+    const entry = verses.get(ref);
+    if (!entry) return { ok: false, error: "missing", label: refLabel(ref) };
+    return { ok: true, ref, label: entry.refPl, html: verseTextHtml(entry.text), translation };
+  } catch (err) {
+    logger.error("verse check failed", { err: err.message });
+    return { ok: false, error: "generic" };
   }
 }
 

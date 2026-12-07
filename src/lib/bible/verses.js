@@ -3,7 +3,14 @@
 // (unchanged, CC BY-ND); refs.js decides how it is shown.
 import { and, eq, sql } from "drizzle-orm";
 import { bibleTranslations, bibleVerses } from "../../db/schema/index.js";
-import { MAX_RANGE_VERSES, formatRefPl, parseRef, placeholdersIn, versionTexts } from "./refs.js";
+import {
+  MAX_RANGE_VERSES,
+  formatRefPl,
+  parseRef,
+  placeholdersIn,
+  verseTextHtml,
+  versionTexts,
+} from "./refs.js";
 
 export const DEFAULT_TRANSLATION = "UBG";
 
@@ -111,4 +118,16 @@ export async function verseFailures(db, version, site) {
     .filter((p) => missing.has(p.ref) && parseRef(p.ref))
     .map(missingFailure);
   return { failures, lookup };
+}
+
+/**
+ * What the editor shows on its verse chips (F17, F21), as plain JSON for a
+ * client component: `{ translation, verses: { ref: { label, html } }, missing }`.
+ */
+export async function editorVerses(db, version, site) {
+  const lookup = await lookupVersion(db, version, site);
+  const verses = {};
+  for (const [ref, e] of lookup.verses)
+    verses[ref] = { label: e.refPl, html: verseTextHtml(e.text) };
+  return { translation: lookup.translation, verses, missing: lookup.missing };
 }

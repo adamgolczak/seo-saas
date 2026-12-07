@@ -3,6 +3,8 @@
 // (Editor.lint.* in messages/pl.json). Pure. A finding the table doesn't
 // know shows as `other` with its raw text; `null` means the customer
 // doesn't need to see it (it isn't about their text).
+import { describePlaceholder } from "../bible/refs.js";
+
 const RULES = [
   [/^em dash in (\w+): (\d+)/, "emDash", (m) => ({ field: m[1], count: Number(m[2]) })],
   [/^banned phrase: "(.*)"$/, "banned", (m) => ({ phrase: m[1] })],
@@ -42,12 +44,17 @@ const RULES = [
   [/^meta_title length (\d+)/, "metaTitle", (m) => ({ count: Number(m[1]) })],
   [/^meta_description length (\d+)/, "metaDescription", (m) => ({ count: Number(m[1]) })],
   [/^slug "/, "slug"],
-  [/^invalid verse placeholder: (.*)$/, "verse", (m) => ({ placeholder: m[1] })],
+  // `ref` reads as a person writes it ("J 3,16"), never {{verse:…}} (F20).
+  [
+    /^invalid verse placeholder: (.*)$/,
+    "verse",
+    (m) => ({ placeholder: m[1], ref: describePlaceholder(m[1]).label }),
+  ],
   [/^plain-text Bible reference found/, "plainVerse"],
   [
     /^verse not found in the Bible text: (\{\{[^}]*\}\})/,
     "verseMissing",
-    (m) => ({ placeholder: m[1] }),
+    (m) => ({ placeholder: m[1], ref: describePlaceholder(m[1]).label }),
   ],
   [/^(\d+) verse placeholders \(max 6\)/, "manyVerses", (m) => ({ count: Number(m[1]) })],
   [/^verse placeholders used but the verse preset is off/, "versesOff"],

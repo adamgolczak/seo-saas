@@ -14,7 +14,7 @@
 //   publishing by their shape (D22), lookupMarkdown (bible/verses.js) the
 //   ones UBG doesn't have.
 import { Marked } from "marked";
-import { parseRef, verseToHtml } from "../bible/refs.js";
+import { parseRef, refLabel, verseToHtml } from "../bible/refs.js";
 
 export const TK_RE = /\[TK:\s*([^\]\n]*)\]/g;
 export const VERSE_RE = /\{\{(verse|ref):([^{}\n]*)\}\}/g;
@@ -71,7 +71,7 @@ function verseExtension({ verses = null, translation = "UBG" } = {}) {
         return `<span class="verse verse-filled" ${attrs} title="${escapeHtml(token.ref)}">${verseToHtml(token.kind, entry, translation)}</span>`;
       }
       const ok = isOsis(token.ref) && !verses;
-      return `<span class="verse${ok ? "" : " verse-broken"}" ${attrs}>${escapeHtml(token.ref)}</span>`;
+      return `<span class="verse${ok ? "" : " verse-broken"}" ${attrs}>${escapeHtml(refLabel(token.ref) || token.ref)}</span>`;
     },
   };
 }

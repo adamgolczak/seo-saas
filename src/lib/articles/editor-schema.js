@@ -13,6 +13,7 @@ import { Markdown, MarkdownManager } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import { isOsis } from "./markdown.js";
+import { refLabel } from "../bible/refs.js";
 
 const VERSE_START = /^\{\{(verse|ref):([^{}\n]*)\}\}/;
 const TK_START = /^\[TK:\s*([^\]\n]*)\]/;
@@ -52,7 +53,8 @@ export const Verse = Node.create({
         "data-kind": node.attrs.kind,
         class: isOsis(node.attrs.ref) ? "verse" : "verse verse-broken",
       },
-      node.attrs.ref,
+      // Read as "J 3,16", never the OSIS code (F17); the ref is in data-verse.
+      refLabel(node.attrs.ref) || "…",
     ];
   },
 

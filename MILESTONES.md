@@ -2002,24 +2002,48 @@ first, build F18 (verse input) and F3 ("topics ready" e-mail) properly; the
 because `APP_URL` is `192.168.1.237:3100`), verse chips and the notices
 (read from source). Use the `impeccable` skill for each session.
 
-Session 1, verse chips (church):
+Session 1, verse chips (church): built 2026-12-07 (D119), effort high.
+New `src/components/app/verse-chips.js`; 648 tests pass, `next build`
+passes. Checked live on a throwaway article (desktop 1440 and phone 390,
+no console errors), test data removed afterwards.
 
-- [ ] F17 (P1) Editor chip label shows the OSIS code ("John.3.16",
+- [x] F17 (P1) Editor chip label shows the OSIS code ("John.3.16",
       `src/lib/articles/editor-schema.js:47-56`): Tiptap node view with
       `formatRefPl(parseRef(ref))` (`src/lib/bible/refs.js:51`), kind
       (cytat / odnośnik), ✓ when the UBG lookup passed, `aria-label`
-- [ ] F18 (P1) A broken verse can't be fixed: click a chip or a "Werset"
+      (done with hidden words inside the chip instead of `aria-label`,
+      which screen readers skip on a plain span)
+- [x] F18 (P1) A broken verse can't be fixed: click a chip or a "Werset"
       toolbar button (church sites) → inline field taking Polish input
       ("J 3,16"), parsed to OSIS, checked against UBG. Fix `Editor.broken`,
       `Editor.lint.verseMissing`, `plainVerse` copy to match
-- [ ] F19 (P2) Broken chip differs by colour only (`globals.css:131-136`):
+- [x] F19 (P2) Broken chip differs by colour only (`globals.css:131-136`):
       "!" icon, dashed `bad` border, hidden "błędny odnośnik"
-- [ ] F20 (P2) Save message shows raw `{{verse:…}}`
+- [x] F20 (P2) Save message shows raw `{{verse:…}}`
       (`src/lib/articles/markdown.js:213-220`): readable ref and "Pokaż w
       tekście" (scroll and ring the chip, like `tk-focus`)
-- [ ] F21 (P2) Editor hides the verse text: show it in a popover on
+- [x] F21 (P2) Editor hides the verse text: show it in a popover on
       focus or tap
-- [ ] F16 (P2) `Material.form.versesHint`: name the translation (UBG)
+- [x] F16 (P2) `Material.form.versesHint`: name the translation (UBG)
+
+**Session 1: you test** (`npm run dev` picks it up; on a church site with
+an article in review, open "Edytuj"):
+
+- [ ] a. Chips read "J 3,16 cytat ✓" / "Rz 8,28-30 odnośnik ✓"; a broken
+      one has "!" and a dashed red border
+- [ ] b. Click (or tap on the phone) a chip: a card shows the verse text
+      and "Sprawdzony w UBG"; "Zmień" opens the field. Arrow keys onto a
+      chip and Enter do the same; Escape goes back to the text
+- [ ] c. Type "Jana 99:1" → error in Polish, chip unchanged; type
+      "1 Kor 13,4-7" → chip changes, card shows the new text
+- [ ] d. Select a reference you typed as plain text, click "Werset" in the
+      toolbar: the field is pre-filled, "Sprawdź i wstaw" replaces it with
+      a chip
+- [ ] e. Save with a broken chip: the message names it ("Jan 3:16x", not
+      `{{verse:…}}`); "Pokaż w tekście" scrolls to it with the field open
+- [ ] f. Read the new Polish copy (`Editor.verse.*`, `Editor.broken`,
+      `Editor.chipsHintVerses`, `Editor.lint.verse`, `verseMissing`,
+      `plainVerse`, `Material.form.versesHint`)
 
 Session 2, material form and consent:
 
@@ -2407,3 +2431,4 @@ All decided 2026-12-01.
 | D116 | Terms, privacy policy, acceptance | Beta terms (`/regulamin`) with the processor clause (Art. 28 GDPR) as § 14, privacy policy (`/prywatnosc`) with the sub-processor list; texts in `messages/pl.json` → `Legal`, operator details from env (`LEGAL_COMPANY_NAME`, `LEGAL_ADDRESS`, `LEGAL_NIP`, `LEGAL_EMAIL`, `LEGAL_HOSTING`, required in production). Required checkbox at sign-up, enforced on the server (Better Auth before hook, `LEGAL_NOT_ACCEPTED`); acceptances stored per login and `LEGAL_VERSION` in `legal_acceptances` (source signup / prompt, IP, browser); `requireCustomer()` sends anyone without the current version to the one-time `/zgody` screen, which returns to the page asked for. VPS host left as an env placeholder until step 7. Lawyer review before paid launch (decided 2026-12-07) |
 | D117 | Admin reports (M7) | `/admin` sections: Problemy, Sygnały odejścia, Koszty, Limity, Klienci, Strony, Jakość. Costs: per customer per calendar month (Warsaw), by provider, calls without a price or pending counted, published articles and cost per article, subscription amount; shared costs and totals per purpose; zł only with `USD_PLN_RATE`. Limity: every cap from `src/lib/limits.js` counted like the checks (rolling, after the last reset), when a full one frees up, "Resetuj limit" moved here. Churn: cancelling, past due, no access, complimentary ending in 7 days without a subscription, no login 14 days, no site / no approved profile after 3 days, site offline, article waiting 7 days, 3+ topics skipped in 30 days, 75%+ of revisions used. No chart yet (tables are enough at this size). Agent's call, 2026-12-07 |
 | D118 | D7 prompts approved | `skills/source-summarizer/`, `skills/fact-checker/`, the writer's `REPAIR_INSTRUCTION` and `BAD_JSON_FAILURE` approved as written, plus one fix: `misquoted_scripture` and `doctrine` added to the fact checker's `output-format.md` code list. `ARTICLE_PIPELINE=1` for step 4. To watch: how often `no_source` / `business_mismatch` block articles; if often, loosen the prompt or make a rule a warning (decided by Adam 2026-12-07) |
+| D119 | Verse chips in the editor (F16 to F21) | Chips are a React node view: Polish reference, kind word, ✓ when the site's translation has the verse (lookup sent with the page and after each save), "!" + dashed border + hidden words when broken. Selecting a chip opens a card under it (Tiptap bubble menu, fixed position) with the text and "Zmień"; broken chips open with the field. One field for fixing and for the toolbar's "Werset" (church sites only): Polish input (UBG abbreviations and names, Roman numerals, "," or ":", ranges across chapters, OSIS) → `osisFromPl`, checked by `verseAction` against the translation before the chip changes; quote or reference only chosen there. Save message and lint list name refs as "J 3,16". The card closes on Escape or "Anuluj" with the cursor after the chip. Agent's call within F17 to F21, 2026-12-07 |
