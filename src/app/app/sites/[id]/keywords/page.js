@@ -1,7 +1,8 @@
 // Słowa kluczowe (ux-plan §3.8, M5 step 6c): one filter row (role,
 // intent, in the plan or not) scoping the scatter and the table below it;
 // the table sorts by volume, difficulty and CPC. Skipped phrases stay
-// visible in grey with their reason.
+// visible in grey with their reason. From 3xl (1792px) the scatter moves to a sticky
+// right sidebar (D129).
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -130,91 +131,101 @@ async function Keywords({ params, searchParams }) {
         }}
       />
 
-      <Panel title={t("chartTitle")}>
-        <KeywordChart rows={chartRows} height={340} />
-      </Panel>
+      {/* From 3xl (1792px) the chart sits in a sticky right sidebar next to the
+          table (D129); below that it stays above the table. */}
+      <div className="3xl:grid-cols-[minmax(0,1fr)_28rem] grid items-start gap-5">
+        <aside className="3xl:sticky 3xl:top-[76px] 3xl:order-last">
+          <Panel title={t("chartTitle")}>
+            <KeywordChart rows={chartRows} height={340} />
+          </Panel>
+        </aside>
 
-      {rows.length ? (
-        <div className={`${ui.panel} overflow-x-auto`}>
-          <table className={ui.table}>
-            <caption className="text-muted border-line border-b px-4 py-3 text-left text-xs">
-              {t("count", { count: rows.length })}
-            </caption>
-            <thead>
-              <tr>
-                <th className={ui.th}>{t("col.keyword")}</th>
-                <SortHeader
-                  col="volume"
-                  label={t("col.volume")}
-                  sortLabel={t("sortBy", { column: t("col.volume") })}
-                  info={t("info.volume")}
-                  infoLabel={t("info.label", { column: t("col.volume") })}
-                  {...sortProps}
-                />
-                <SortHeader
-                  col="kd"
-                  label={t("col.kd")}
-                  sortLabel={t("sortBy", { column: t("col.kd") })}
-                  info={t("info.kd")}
-                  infoLabel={t("info.label", { column: t("col.kd") })}
-                  {...sortProps}
-                />
-                <SortHeader
-                  col="cpc"
-                  label={t("col.cpc")}
-                  sortLabel={t("sortBy", { column: t("col.cpc") })}
-                  info={t("info.cpc")}
-                  infoLabel={t("info.label", { column: t("col.cpc") })}
-                  {...sortProps}
-                />
-                <th className={ui.th}>{t("col.intent")}</th>
-                <th className={ui.th}>{t("col.role")}</th>
-                <th className={ui.th}>{t("col.cluster")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((k) => {
-                const band = kdBand(k.keywordDifficulty);
-                const skipped = Boolean(k.skipReason);
-                return (
-                  <tr key={k.id} className={skipped ? "text-muted" : undefined}>
-                    <td className={`${ui.td} min-w-56`}>
-                      <span className="flex flex-wrap items-center gap-2">
-                        <span className={skipped ? "" : "font-medium"}>{k.keyword}</span>
-                        {ours.has(k.queryKey) ? <Pill tone="info">{t("plannedTag")}</Pill> : null}
-                      </span>
-                      {k.coveredByUrl ? (
-                        <span className="text-muted block text-xs">{t("covered")}</span>
-                      ) : null}
-                      {k.skipReason ? (
-                        <span className="text-muted block text-xs">{k.skipReason}</span>
-                      ) : null}
-                    </td>
-                    <td className={`${ui.td} ${ui.num}`}>{num(k.searchVolume)}</td>
-                    <td className={`${ui.td} text-right whitespace-nowrap`}>
-                      {band ? (
-                        <KdBadge value={k.keywordDifficulty} label={t(`kdBand.${band}`)} />
-                      ) : (
-                        none
-                      )}
-                    </td>
-                    <td className={`${ui.td} ${ui.num} whitespace-nowrap`}>{money(k.cpc)}</td>
-                    <td className={`${ui.td} whitespace-nowrap`}>
-                      {k.intent ? t(`intent.${k.intent}`) : none}
-                    </td>
-                    <td className={`${ui.td} whitespace-nowrap`}>
-                      {k.role ? t(`role.${k.role}`) : "—"}
-                    </td>
-                    <td className={ui.td}>{k.cluster ?? "—"}</td>
+        <div className="min-w-0">
+          {rows.length ? (
+            <div className={`${ui.panel} overflow-x-auto`}>
+              <table className={ui.table}>
+                <caption className="text-muted border-line border-b px-4 py-3 text-left text-xs">
+                  {t("count", { count: rows.length })}
+                </caption>
+                <thead>
+                  <tr>
+                    <th className={ui.th}>{t("col.keyword")}</th>
+                    <SortHeader
+                      col="volume"
+                      label={t("col.volume")}
+                      sortLabel={t("sortBy", { column: t("col.volume") })}
+                      info={t("info.volume")}
+                      infoLabel={t("info.label", { column: t("col.volume") })}
+                      {...sortProps}
+                    />
+                    <SortHeader
+                      col="kd"
+                      label={t("col.kd")}
+                      sortLabel={t("sortBy", { column: t("col.kd") })}
+                      info={t("info.kd")}
+                      infoLabel={t("info.label", { column: t("col.kd") })}
+                      {...sortProps}
+                    />
+                    <SortHeader
+                      col="cpc"
+                      label={t("col.cpc")}
+                      sortLabel={t("sortBy", { column: t("col.cpc") })}
+                      info={t("info.cpc")}
+                      infoLabel={t("info.label", { column: t("col.cpc") })}
+                      {...sortProps}
+                    />
+                    <th className={ui.th}>{t("col.intent")}</th>
+                    <th className={ui.th}>{t("col.role")}</th>
+                    <th className={ui.th}>{t("col.cluster")}</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                </thead>
+                <tbody>
+                  {rows.map((k) => {
+                    const band = kdBand(k.keywordDifficulty);
+                    const skipped = Boolean(k.skipReason);
+                    return (
+                      <tr key={k.id} className={skipped ? "text-muted" : undefined}>
+                        <td className={`${ui.td} min-w-56`}>
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span className={skipped ? "" : "font-medium"}>{k.keyword}</span>
+                            {ours.has(k.queryKey) ? (
+                              <Pill tone="info">{t("plannedTag")}</Pill>
+                            ) : null}
+                          </span>
+                          {k.coveredByUrl ? (
+                            <span className="text-muted block text-xs">{t("covered")}</span>
+                          ) : null}
+                          {k.skipReason ? (
+                            <span className="text-muted block text-xs">{k.skipReason}</span>
+                          ) : null}
+                        </td>
+                        <td className={`${ui.td} ${ui.num}`}>{num(k.searchVolume)}</td>
+                        <td className={`${ui.td} text-right whitespace-nowrap`}>
+                          {band ? (
+                            <KdBadge value={k.keywordDifficulty} label={t(`kdBand.${band}`)} />
+                          ) : (
+                            none
+                          )}
+                        </td>
+                        <td className={`${ui.td} ${ui.num} whitespace-nowrap`}>{money(k.cpc)}</td>
+                        <td className={`${ui.td} whitespace-nowrap`}>
+                          {k.intent ? t(`intent.${k.intent}`) : none}
+                        </td>
+                        <td className={`${ui.td} whitespace-nowrap`}>
+                          {k.role ? t(`role.${k.role}`) : "—"}
+                        </td>
+                        <td className={`${ui.td} min-w-40`}>{k.cluster ?? "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-muted">{t("noMatch")}</p>
+          )}
         </div>
-      ) : (
-        <p className="text-muted">{t("noMatch")}</p>
-      )}
+      </div>
     </>
   );
 }
