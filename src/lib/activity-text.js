@@ -77,6 +77,16 @@ export function detailOf(t, ev, format) {
       );
       if (p.written) out.push(t("parts.writtenInstead", { title: p.written }));
       if (p.toReserve) out.push(t("parts.backToReserve"));
+      if (p.slot)
+        out.push(
+          t("parts.slotOpen", {
+            date: format.dateTime(new Date(p.slot), {
+              weekday: "short",
+              day: "numeric",
+              month: "short",
+            }),
+          }),
+        );
       break;
     case "topic_moved_late":
       out.push(

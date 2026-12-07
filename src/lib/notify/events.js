@@ -47,6 +47,15 @@ export function emailForEvent(e, site) {
       // Only "WordPress didn't publish our post" (D100); a post the customer
       // took down or put back themselves needs no e-mail.
       return p.held ? { kind: "article_wp_held", path: articlePath(e), params: base } : null;
+    case "article_swapped":
+      // Only when the customer can fill the empty date (D130).
+      return p.slot
+        ? {
+            kind: "slot_needs_topic",
+            path: `/app/sites/${e.site_id}/calendar`,
+            params: { ...base, date: polishDate(p.slot, site.timezone) },
+          }
+        : null;
     case "article_index_problem":
       return { kind: "article_index_problem", path: articlePath(e), params: base };
     case "site_offline":

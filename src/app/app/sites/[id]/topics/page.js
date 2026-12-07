@@ -152,10 +152,17 @@ async function Topics({ params, searchParams }) {
 
           {c.keywords.length ? (
             <div className="-mx-4 -mb-4 overflow-x-auto">
-              <table className={ui.table}>
+              {/* Fixed widths so every cluster box lines up its columns. */}
+              <table className={`${ui.table} min-w-[40rem] table-fixed`}>
                 <caption className="sr-only">
                   {t("keywordsCaption", { cluster: c.name ?? t("other") })}
                 </caption>
+                <colgroup>
+                  <col />
+                  <col className="w-40" />
+                  <col className="w-44" />
+                  <col className="w-40" />
+                </colgroup>
                 <thead>
                   <tr>
                     <th className={ui.th}>{tk("col.keyword")}</th>
@@ -170,9 +177,11 @@ async function Topics({ params, searchParams }) {
                     const muted = Boolean(k.skipReason || k.coveredByUrl) || k.role === "skip";
                     return (
                       <tr key={k.id} className={muted ? "text-muted" : undefined}>
-                        <td className={`${ui.td} min-w-56`}>
+                        <td className={ui.td}>
                           <span className="flex flex-wrap items-center gap-2">
-                            <span className={muted ? "" : "font-medium"}>{k.keyword}</span>
+                            <span className={muted ? "break-words" : "font-medium break-words"}>
+                              {k.keyword}
+                            </span>
                             {k.pillar ? <Pill tone="info">{t("pillarTag")}</Pill> : null}
                             {k.planned ? <Pill tone="ok">{t("plannedTag")}</Pill> : null}
                             {k.gap ? <Pill tone="warn">{t("gapTag")}</Pill> : null}
@@ -189,7 +198,7 @@ async function Topics({ params, searchParams }) {
                           {band ? (
                             <KdBadge value={k.keywordDifficulty} label={tk(`kdBand.${band}`)} />
                           ) : (
-                            none
+                            <span className="text-muted text-xs">{none}</span>
                           )}
                         </td>
                         <td className={`${ui.td} whitespace-nowrap`}>

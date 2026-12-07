@@ -19,7 +19,12 @@ import {
 } from "@/lib/planning/calendar.js";
 import { PlanError, requestTopUp, startManualRun } from "@/lib/planning/runs.js";
 import { addSource, removeSource, setSourceMode } from "@/lib/planning/topic.js";
-import { WriteNowError, writeFirstArticles, writeNow } from "@/lib/articles/handoff.js";
+import {
+  WriteNowError,
+  handOffItem,
+  writeFirstArticles,
+  writeNow,
+} from "@/lib/articles/handoff.js";
 import { logger } from "@/lib/logger.js";
 
 async function ownSite(formData) {
@@ -52,7 +57,13 @@ export async function itemAction(_prev, formData) {
       if (refill) await requestTopUp(site.id, "refill");
     } else if (intent === "restore") await restoreItem(args);
     else if (intent === "approve") {
-      await approveTopic(args);
+      const { filled } = await approveTopic(args);
+      // It took a date a failed article left empty (D130): write it now.
+      if (filled) {
+        await handOffItem(itemId).catch((err) =>
+          logger.warn("vacant date handoff failed", { err: err.message }),
+        );
+      }
       // An approved topic can be the customer's first article (D125).
       await writeFirstArticles({ customerId: site.customerId }).catch((err) =>
         logger.warn("first article check failed", { err: err.message }),

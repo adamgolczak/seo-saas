@@ -2209,6 +2209,77 @@ F48 pills in the sites list, F49 `{brand}` in copy, F50 specific
 INVALID_ORIGIN message, F51 `text-wrap: pretty`, F52 article title
 28px/600 vs 30px/700, F53 add 13px to the `DESIGN.md` type scale.
 
+### F. Failed article with nothing to take its date (planned 2026-12-07)
+
+Found 2026-12-07: lifehouse's first article ("jak się modlić", instant
+`first`) failed the fact check twice ($0.77; 3 other first articles that
+day passed, $0.22–0.44). No approved topic could take 10 Dec (the other 4
+wait for topic approval), so the date stayed empty while the list said
+"Nie udało się, zajmujemy się tym" and nothing was being done; `/admin`
+showed only counts (D70). Root cause of the failure: all research sources
+were Catholic (Deon.pl, Omnes) for a non-Catholic church, the writer
+generalised them to "many traditions". D130–D132.
+
+- [x] 1. Vacant date (D130): swap-out with no partner while pending topics
+      exist → event param `slot`, amber row in Artykuły with a link to the
+      calendar, e-mail `slot_needs_topic`; approving a pending planner
+      topic moves the earliest movable one into the vacant date and writes
+      it at once. Muted wording when replaced or when nothing can fill it
+      (built 2026-12-07: `vacantDate` / `pendingTopicCount` in
+      `handoff.js`, `approveTopic` returns `{ filled }` and the action hands
+      it off at once, `endedState` in `review.js` for the list and the
+      failed article page; 2 tests in `article-writer.test.js`. The
+      lifehouse article failed before this, so it got no e-mail, but its row
+      now asks for a topic)
+- [x] 2. `/admin` Jakość: failed articles of the last 30 days (D131)
+      (`failedArticles` in `stats.js`)
+- [x] 3. Investigate source choice for church sites (D132). Findings:
+      research uses the plain-keyword SERP (`research.js:165-172`,
+      `pages.js:87-105`); for "jak się modlić" all 8 results were Catholic,
+      so the pack was too. The summarizer gets no tradition
+      (`research.js:196-216`, no `presets` at :254). lifehouse's approved
+      brief (v8) has `statement_of_faith` but no `tradition` /
+      `charismatic` although it says "Kościół Zielonoświątkowy", so
+      `churchInputs` gives `unknown`. Options: (A, code only) a second SERP
+      with a qualifier for evangelical sites (~1 extra DataForSEO call per
+      church article) plus a code `serp_notes` line when every source is
+      Catholic; (B, prompt change, needs Adam's OK) give the summarizer the
+      doctrine and a source rule. Data fix: set tradition on lifehouse's
+      brief and find why the brief builder missed it
+- [ ] 4. D132 option A (Adam's call 2026-12-07): second SERP with a
+      qualifier for evangelical church sites, merged into the candidates;
+      code `serp_notes` line "attribute, don't generalise" when every kept
+      source is Catholic. No prompt files change
+- [ ] 5. lifehouse brief: set `tradition: evangelical`, `charismatic: true`
+      (no AI call) and find why the brief builder missed it
+
+### E. Visual critique of customer pages (planned 2026-12-07)
+
+Goal: pages look professional, not assembled. Adam's calls 2026-12-07:
+`impeccable` critique (scored, ranked fixes) of the 5 most-seen pages
+first, fix repeated issues in shared components (`src/components/ui.js`:
+tables, panels, pills, empty and "brak danych" states) before per-page
+work, then polish the rest in batches. Fresh session, effort high.
+
+Done before it (uncommitted until Adam says): difficulty chip `KdBadge`
+redesigned from a solid 28×22px block to a 3-segment meter + number +
+band word (`DESIGN.md` updated); topic map cluster tables share fixed
+column widths (`table-fixed` + `colgroup`) so the boxes line up.
+
+Login for screenshots: `REVIEW_EMAIL` / `REVIEW_PASSWORD` in `.env.local`
+(a local test customer with a site that has real data). Log in through
+Playwright at `APP_URL` (not `localhost`, see D above), read the values
+from the env file with a script, never print them.
+
+- [ ] 1. Critique, desktop 1440 and phone 390: Przegląd, Artykuły,
+      article review (phone matters most), Kalendarz, Bank słów
+      kluczowych + Mapa tematów
+- [ ] 2. Adam picks which findings to fix
+- [ ] 3. Shared component fixes
+- [ ] 4. Per-page fixes for the 5 pages
+- [ ] 5. Polish the rest: profil, połączenia, media, autorzy,
+      ustawienia, aktywność, płatności, /admin
+
 ---
 
 ## 6. Presets
@@ -2651,3 +2722,6 @@ All decided 2026-12-01.
 | D127 | Instant writing (built) | Both ways in reuse the calendar handoff with an `articles.instant` mark (`first` / `write_now`): the article is created at once, keeps its publish date, and the writer always takes the regular API for it, recovery fixes included. "Napisz teraz": scheduled, approved topics whose writing hasn't started and whose data is ready; Pro only (`plans.instant_writing`), Starter sees it locked; no extra daily cap, since it only writes topics already in the calendar early. First article (D125): the earliest approved scheduled topic of a customer with no article and `customers.first_article_at` unset, claimed with that marker in the same transaction; started right after a plan run or top-up and after a topic approval, with the 10-minute maintenance sweep as the fallback; existing customers with articles were marked done in migration 0029. Dziennik pracy entry `article_writing_now`, no e-mail (the "ready" e-mail follows as usual) (built 2026-12-07) |
 | D128 | Full-width content | `max-w-page` and `max-w-form` set to `none`: data, form and detail pages use the whole content area at any screen width. Reading pages and short forms (`max-w-3xl`: Twoje strony overview, Dziennik pracy, billing, legal) stay narrow. Adam's call, 2026-12-07 |
 | D129 | Keyword bank chart in a sidebar | Słowa kluczowe: from `3xl` (1792px) "Szanse w słowach kluczowych" sits in a sticky 28rem right sidebar next to the table; below that it stays above the table. 1792px is where the 7-column table still fits without side scrolling (checked at 1700 / 1920px). "Grupa" column gets a minimum width so long cluster names don't make rows tall. Adam's call, 2026-12-07 |
+| D130 | Failed article, no topic to take its date | When an article swaps out (D70/D72/D92) and no approved topic can take its date, but the site has topics waiting for approval: the failed row in Artykuły says so in amber ("needs you") with a link to the calendar, and the customer gets one e-mail. Approving a waiting planner topic (not edited by the customer, writing not started) moves it into the vacant date with writing at once. Never "zajmujemy się tym" when nothing is being done. Adam's call 2026-12-07 |
+| D131 | Failed articles in /admin (amends D70) | Jakość also lists each failed article of the last 30 days: site, topic, the blocking check text, cost, what took its date. Read-only, no manual fixing. Adam's call 2026-12-07 |
+| D132 | Church sources | Investigate why a non-Catholic church's article was researched from Catholic sources before changing anything; prompt changes need Adam's OK. Adam's call 2026-12-07 |

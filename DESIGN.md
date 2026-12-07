@@ -98,12 +98,11 @@ components:
     rounded: "{rounded.pill}"
     height: "22px"
     padding: "0 8px"
-  kd-badge-low:
+  kd-meter-segment-low:
     backgroundColor: "{colors.kd-low}"
-    textColor: "{colors.surface}"
-    rounded: "{rounded.sm}"
-    height: "22px"
-    width: "28px"
+    rounded: "1.5px"
+    height: "6px"
+    width: "10px"
   nav-item-active:
     backgroundColor: "{colors.accent-soft}"
     textColor: "{colors.accent-hover}"
@@ -172,7 +171,7 @@ Mode: Operate. Familiar patterns, standard controls, brand only in details.
   always has a table view), highlight areas in accent-soft `#E2F2F3`.
   Solid 1px gridlines in `line`, axis text in `muted`, never series colour
   on text.
-- Keyword difficulty badge (white text, all at least 5:1): low 0–29
+- Keyword difficulty meter segments (all at least 5:1 on white): low 0–29
   `#1D7F45`, medium 30–59 `#A15F00`, high 60+ `#B8321F`. Always paired with
   the word ("niska", "średnia", "wysoka") the first time it appears on a
   screen.
@@ -254,7 +253,12 @@ icon, button disabled).
   muted text.
 - Pill: 22px, soft background + text, only for counts and label chips
   ("w planie", "filar") and the review header ("1 do sprawdzenia").
-- Difficulty badge: 28×22px, white number on the band colour.
+- Difficulty meter (`KdBadge`): three 10×6px segments with 2px gaps, 1/2/3
+  filled in the band colour (the rest in `line`), then the number in ink
+  (13px semibold, tabular) and the band word in muted. The segment count
+  carries the band, so it is never colour-only, and a table column of them
+  stays quiet next to amber "needs you" states. Replaced the solid 28×22px
+  badge, which made the difficulty column the loudest thing on the page.
 - Count badge in the sidebar: amber soft, only for things waiting for the
   customer.
 

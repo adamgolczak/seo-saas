@@ -115,6 +115,40 @@ export async function dueItems(db, now) {
     .orderBy(asc(calendarItems.writeStartAt));
 }
 
+/**
+ * The earliest future date a failed article left empty (D130): its item was
+ * skipped as `write_failed` and no live item holds that date. `before`:
+ * only dates earlier than this one.
+ */
+export async function vacantDate(tx, siteId, { now = new Date(), before = null } = {}) {
+  const { rows } = await tx.execute(sql`
+    SELECT ci.scheduled_publish_at AS at
+    FROM calendar_items ci
+    WHERE ci.site_id = ${siteId}
+      AND ci.status = 'skipped' AND ci.skip_reason = 'write_failed'
+      AND ci.scheduled_publish_at > ${now}
+      ${before ? sql`AND ci.scheduled_publish_at < ${before}` : sql``}
+      AND NOT EXISTS (
+        SELECT 1 FROM calendar_items o
+        WHERE o.site_id = ci.site_id AND o.status <> 'skipped'
+          AND o.scheduled_publish_at = ci.scheduled_publish_at
+      )
+    ORDER BY ci.scheduled_publish_at
+    LIMIT 1
+  `);
+  return rows[0]?.at ? new Date(rows[0].at) : null;
+}
+
+/** Topics of a site waiting for the customer's approval (D20), dated or in reserve. */
+export async function pendingTopicCount(tx, siteId) {
+  const { rows } = await tx.execute(sql`
+    SELECT count(*)::int AS n FROM calendar_items
+    WHERE site_id = ${siteId} AND topic_approval = 'pending'
+      AND status IN ('scheduled', 'reserve')
+  `);
+  return rows[0]?.n ?? 0;
+}
+
 /** The approved planner item that can take an unapproved item's date (D30). */
 export async function swapPartner(tx, item) {
   const [other] = await tx

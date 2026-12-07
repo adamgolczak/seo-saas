@@ -25,7 +25,7 @@ import {
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { getShellData } from "@/lib/shell.js";
-import { EDITABLE, getReview } from "@/lib/articles/review.js";
+import { EDITABLE, endedStateOf, getReview } from "@/lib/articles/review.js";
 import { periodOf, REVISABLE, REVISION_STEPS, revisionState } from "@/lib/articles/revision.js";
 import { renderMarkdown } from "@/lib/articles/markdown.js";
 import { lookupVersion } from "@/lib/bible/verses.js";
@@ -90,6 +90,7 @@ async function Review({ params, searchParams }) {
   // Not ready for the customer yet (or it never will be): no text shown.
   if (!version || ["researching", "writing", "needs_review"].includes(article.status)) {
     const failed = ["failed", "rejected_duplicate"].includes(article.status);
+    const ended = failed ? await endedStateOf(article) : null;
     return (
       <>
         <LiveRefresh active={WORKING.includes(article.status)} everyMs={30_000} />
@@ -106,10 +107,18 @@ async function Review({ params, searchParams }) {
             <p className="text-muted text-sm">
               {t(
                 article.failureKind && article.failureKind !== "content"
-                  ? "failedTextTechnical"
-                  : "failedText",
-              )}
+                  ? "failedWhyTechnical"
+                  : article.status === "rejected_duplicate"
+                    ? "failedWhyDuplicate"
+                    : "failedWhy",
+              )}{" "}
+              {t(`failedNext.${ended ?? "quality"}`)}
             </p>
+            {ended === "needsTopic" ? (
+              <Link href={`/app/sites/${id}/calendar`} className={`${ui.primary} mt-3 w-fit`}>
+                {t("failedPickTopic")}
+              </Link>
+            ) : null}
           </Panel>
         ) : (
           <WorkProgress

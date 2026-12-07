@@ -81,6 +81,22 @@ async function Articles({ params, searchParams }) {
         />
       );
     }
+    // A failed article that is gone for good (D130): say what happens to
+    // its date; amber only when the customer can fill it.
+    if (r.ended === "needsTopic") {
+      return (
+        <div className="grid justify-items-start gap-1">
+          <StateTag status="check">{t("state.needsTopic")}</StateTag>
+          <Link
+            href={href("/calendar")}
+            className="text-accent-hover pl-3.5 text-xs underline-offset-2 hover:underline"
+          >
+            {t("state.needsTopicLink")}
+          </Link>
+        </div>
+      );
+    }
+    if (r.ended) return <StateTag status="empty">{t(`state.ended.${r.ended}`)}</StateTag>;
     const map = {
       revising: ["progress", "revising"],
       needs_review: ["progress", "needsReview"],

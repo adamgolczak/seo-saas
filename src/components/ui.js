@@ -247,22 +247,32 @@ export function kdBand(value) {
   return v < 30 ? "low" : v < 60 ? "mid" : "high";
 }
 
+const kdSteps = { low: 1, mid: 2, high: 3 };
+const kdFill = { low: "bg-kd-low", mid: "bg-kd-mid", high: "bg-kd-high" };
+
 /**
- * Difficulty badge: white number on the band colour. Pass `label` (the band
- * word from i18n) so the meaning is never colour-only.
+ * Difficulty meter (DESIGN.md): three short segments, 1/2/3 filled in the
+ * band colour, then the number in ink and the band word. The segment count
+ * carries the band, so the meaning is never colour-only; pass `label` (the
+ * band word from i18n) the first time it appears on a screen.
  */
 export function KdBadge({ value, label }) {
   const band = kdBand(value);
   if (!band) return <span className="text-muted">—</span>;
-  const bg = { low: "bg-kd-low", mid: "bg-kd-mid", high: "bg-kd-high" }[band];
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <span
-        className={cx(
-          "inline-grid h-[22px] w-7 place-items-center rounded-[5px] text-xs font-bold text-white",
-          bg,
-        )}
-      >
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+      <span className="flex gap-0.5" aria-hidden="true">
+        {[1, 2, 3].map((i) => (
+          <span
+            key={i}
+            className={cx(
+              "h-1.5 w-2.5 rounded-[1.5px]",
+              i <= kdSteps[band] ? kdFill[band] : "bg-line",
+            )}
+          />
+        ))}
+      </span>
+      <span className="text-ink min-w-[3ch] text-[0.8125rem] font-semibold tabular-nums">
         {Math.round(Number(value))}
       </span>
       {label ? <span className="text-muted text-xs">{label}</span> : null}

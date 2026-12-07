@@ -7,7 +7,7 @@ import { ResetLimitForm } from "@/components/app/reset-limit-form.js";
 import { RestartPlanningForm } from "@/components/app/restart-planning-form.js";
 import { listCustomersForAdmin } from "@/lib/customers.js";
 import { listSitesForAdmin } from "@/lib/sites.js";
-import { qualityStats } from "@/lib/articles/stats.js";
+import { failedArticles, qualityStats } from "@/lib/articles/stats.js";
 import { ResolveIncidentForm } from "@/components/app/resolve-incident-form.js";
 import {
   incidentError,
@@ -575,7 +575,11 @@ const list = (obj) =>
 async function Quality() {
   await requireAdmin();
   const t = await getTranslations("Admin");
-  const s = await qualityStats({ days: 30 });
+  const [s, failed, format] = await Promise.all([
+    qualityStats({ days: 30 }),
+    failedArticles({ days: 30 }),
+    getFormatter(),
+  ]);
   const o = s.outcomes;
   const passed = (o.in_review ?? 0) + (o.approved ?? 0) + (o.publishing ?? 0) + (o.published ?? 0);
   const working = (o.researching ?? 0) + (o.writing ?? 0);
@@ -610,6 +614,7 @@ async function Quality() {
               {t("qualityImageRequests", { list: list(s.imageRequests) })}
             </p>
           ) : null}
+          {failed.length ? <FailedArticles rows={failed} t={t} format={format} /> : null}
           {s.rules.length ? (
             <table className={ui.table}>
               <thead>
@@ -636,5 +641,73 @@ async function Quality() {
         </div>
       )}
     </section>
+  );
+}
+
+/** Each failed article (D131): why, cost, what took its date. Read-only. */
+function FailedArticles({ rows, t, format }) {
+  const when = (v) =>
+    v
+      ? format.dateTime(new Date(v), {
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : "—";
+  return (
+    <div className="grid gap-2">
+      <h3 className="font-semibold">{t("failedTitle", { count: rows.length })}</h3>
+      <div className="-mx-4 overflow-x-auto">
+        <table className={`${ui.table} min-w-[56rem]`}>
+          <thead>
+            <tr>
+              <th className={ui.th}>{t("failedWhen")}</th>
+              <th className={ui.th}>{t("failedTopic")}</th>
+              <th className={ui.th}>{t("failedWhy")}</th>
+              <th className={`${ui.th} ${ui.num}`}>{t("failedCost")}</th>
+              <th className={ui.th}>{t("failedDate")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id}>
+                <td className={`${ui.td} whitespace-nowrap tabular-nums`}>{when(r.failed_at)}</td>
+                <td className={`${ui.td} max-w-64`}>
+                  <span className="font-medium">{r.title ?? "—"}</span>
+                  <span className="text-muted block text-xs">{r.site_name ?? r.site_url}</span>
+                </td>
+                <td className={`${ui.td} max-w-xl`}>
+                  <span className="text-muted block text-xs">
+                    {t(
+                      `failedKind.${r.status === "rejected_duplicate" ? "duplicate" : (r.failure_kind ?? "content")}`,
+                    )}
+                    {r.check_kind ? ` · ${r.check_kind}` : ""}
+                  </span>
+                  {r.failures.length ? (
+                    <ul className="grid list-disc gap-1 pl-4 text-xs">
+                      {r.failures.map((f, i) => (
+                        <li key={i}>{f}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </td>
+                <td className={`${ui.td} ${ui.num}`}>
+                  {format.number(r.cost_usd, { style: "currency", currency: "USD" })}
+                </td>
+                <td className={ui.td}>
+                  <span className="whitespace-nowrap tabular-nums">{when(r.publish_at)}</span>
+                  <span className="text-muted block text-xs">
+                    {r.replaced_by
+                      ? t("failedReplaced", { title: r.replaced_by })
+                      : t("failedEmpty")}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }

@@ -37,6 +37,7 @@ import {
   zonedTime,
 } from "./schedule.js";
 import { SEASON_DAYS } from "./feasts.js";
+import { vacantDate } from "../articles/handoff.js";
 import { LIMITS, lastLimitReset } from "../limits.js";
 
 export class CalendarError extends Error {
@@ -617,23 +618,44 @@ export async function scheduleReserveItem({ siteId, itemId, userId }, db = getDb
   });
 }
 
-/** Topic approval (D20). Rejecting is `removeItem({ kind: "reject" })`. */
+/**
+ * Topic approval (D20). Rejecting is `removeItem({ kind: "reject" })`.
+ * A date a failed article left empty (D130) takes the approved topic when
+ * it is earlier and the topic may move (a planner topic the customer hasn't
+ * moved or edited, writing not started): it gets that date and writes at
+ * once. Returns `{ filled }`: the date it moved to, or null.
+ */
 export async function approveTopic({ siteId, itemId, userId }, db = getDb()) {
   return db.transaction(async (tx) => {
     const site = await lockSite(tx, siteId);
     const item = await lockItem(tx, siteId, itemId);
     if (item.topicApproval !== "pending") throw new CalendarError("bad_request");
     const now = new Date();
+    const movable =
+      item.origin === "planner" &&
+      (item.status === "reserve" ||
+        (item.status === "scheduled" && !item.customerEditedAt && editable(item, now)));
+    const filled = movable
+      ? await vacantDate(tx, siteId, {
+          now,
+          before: item.status === "scheduled" ? item.scheduledPublishAt : null,
+        })
+      : null;
     await tx
       .update(calendarItems)
       .set({
         topicApproval: "approved",
         topicApprovedBy: userId,
         topicApprovedAt: now,
+        ...(filled ? { status: "scheduled", scheduledPublishAt: filled, writeStartAt: now } : {}),
         updatedAt: now,
       })
       .where(eq(calendarItems.id, item.id));
-    await audit(tx, site, userId, "calendar.topic_approved", { item: item.id });
+    await audit(tx, site, userId, "calendar.topic_approved", {
+      item: item.id,
+      ...(filled ? { filled_vacant: filled.toISOString() } : {}),
+    });
+    return { filled };
   });
 }
 

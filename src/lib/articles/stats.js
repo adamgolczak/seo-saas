@@ -98,3 +98,42 @@ export async function qualityStats({ days = 30 } = {}, db = getDb()) {
     fixes: Object.fromEntries(fixes),
   };
 }
+
+/**
+ * Failed articles of the last `days` days, newest first (D131): site, topic,
+ * why (the blocking failures of its last gate check), cost and what took its
+ * date. Read-only: recovery stays automatic (D70).
+ */
+export async function failedArticles({ days = 30, limit = 50 } = {}, db = getDb()) {
+  const { rows } = await db.execute(sql`
+    SELECT a.id, a.status, a.failure_kind, a.failed_at, a.publish_at,
+           s.name AS site_name, s.url AS site_url,
+           coalesce(ci.customer_title, ci.job->>'suggested_title', ci.primary_keyword) AS title,
+           ci.primary_keyword AS keyword,
+           (SELECT c.kind FROM article_checks c
+              JOIN article_versions v ON v.id = c.article_version_id
+             WHERE v.article_id = a.id AND c.blocking
+             ORDER BY c.created_at DESC LIMIT 1) AS check_kind,
+           (SELECT c.failures FROM article_checks c
+              JOIN article_versions v ON v.id = c.article_version_id
+             WHERE v.article_id = a.id AND c.blocking
+             ORDER BY c.created_at DESC LIMIT 1) AS failures,
+           (SELECT coalesce(sum(k.cost_usd), 0) FROM api_calls k WHERE k.article_id = a.id) AS cost_usd,
+           (SELECT coalesce(p.customer_title, p.job->>'suggested_title', p.primary_keyword)
+              FROM audit_log l JOIN calendar_items p ON p.id = (l.data->>'written_instead')::uuid
+             WHERE l.action = 'article.swapped_out' AND l.data->>'article' = a.id::text
+             ORDER BY l.at DESC LIMIT 1) AS replaced_by
+    FROM articles a
+    JOIN sites s ON s.id = a.site_id
+    LEFT JOIN calendar_items ci ON ci.id = a.calendar_item_id
+    WHERE a.status IN ('failed', 'rejected_duplicate')
+      AND coalesce(a.failed_at, a.updated_at) >= now() - make_interval(days => ${days})
+    ORDER BY coalesce(a.failed_at, a.updated_at) DESC
+    LIMIT ${limit}
+  `);
+  return rows.map((r) => ({
+    ...r,
+    failures: Array.isArray(r.failures) ? r.failures : [],
+    cost_usd: Number(r.cost_usd ?? 0),
+  }));
+}

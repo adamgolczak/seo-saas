@@ -29,6 +29,7 @@ export const EMAIL_KINDS = {
   article_published: "ArticlePublished",
   article_tk_waiting: "ArticleTkWaiting",
   article_wp_held: "ArticleWpHeld",
+  slot_needs_topic: "SlotNeedsTopic",
   article_index_problem: "ArticleIndexProblem",
   publish_stuck: "PublishStuck",
   site_offline: "SiteOffline",

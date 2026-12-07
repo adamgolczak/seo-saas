@@ -31,6 +31,7 @@ import { queueUpdate, updateBlock } from "./publish.js";
 import { articleTitle, logPersonEvent } from "../events.js";
 import { approvalBlock, resumeDue, tabOf } from "./status.js";
 import { importIfChanged } from "./wp-import.js";
+import { pendingTopicCount } from "./handoff.js";
 
 export class ReviewError extends Error {
   constructor(code, details = {}) {
@@ -68,6 +69,9 @@ export async function listSiteArticles(siteId, db = getDb()) {
       id: articles.id,
       status: articles.status,
       recoveryDueAt: articles.recoveryDueAt,
+      failureKind: articles.failureKind,
+      // Another topic holds a failed article's date now (D130).
+      dateTaken: sql`(${articles.status} IN ('failed', 'rejected_duplicate') AND EXISTS (SELECT 1 FROM calendar_items o WHERE o.site_id = ${articles.siteId} AND o.status <> 'skipped' AND o.scheduled_publish_at = ${articles.publishAt}))`,
       publishAt: articles.publishAt,
       approvalDueAt: articles.approvalDueAt,
       requiresManualApproval: articles.requiresManualApproval,
@@ -96,6 +100,10 @@ export async function listSiteArticles(siteId, db = getDb()) {
     .where(eq(articles.siteId, siteId))
     .orderBy(articles.publishAt);
 
+  const pendingTopics = rows.some((r) => r.status === "failed" || r.status === "rejected_duplicate")
+    ? await pendingTopicCount(db, siteId)
+    : 0;
+  const now = Date.now();
   const out = { review: [], preparing: [], scheduled: [], published: [] };
   for (const r of rows) {
     const tab = tabOf(r.status);
@@ -105,6 +113,8 @@ export async function listSiteArticles(siteId, db = getDb()) {
       status: r.status,
       // Failed for a technical reason, automatic recovery still to come (D92).
       delayed: r.status === "failed" && Boolean(r.recoveryDueAt),
+      // Gone for good (D70, D130): what the row says instead of "failed".
+      ended: endedState(r, { pendingTopics, now }),
       title: v?.title ?? r.job?.suggested_title ?? r.itemTitle,
       authorName: r.authorName ?? null,
       wordCount: v?.wordCount ?? null,
@@ -129,6 +139,40 @@ export async function listSiteArticles(siteId, db = getDb()) {
   // Newest publications first; at most the last PUBLISHED_SHOWN.
   out.published = out.published.reverse().slice(0, PUBLISHED_SHOWN);
   return out;
+}
+
+/**
+ * How a failed article ended, for its row (D130): `replaced` (another topic
+ * has its date), `needsTopic` (the date is empty and topics wait for
+ * approval: the customer can fill it), `duplicate`, `quality` (content
+ * failure, nothing to do) or `technical`. Null while recovery is still to
+ * come or when it didn't fail.
+ */
+export function endedState(r, { pendingTopics = 0, now = Date.now() } = {}) {
+  if (r.status !== "failed" && r.status !== "rejected_duplicate") return null;
+  if (r.status === "failed" && r.recoveryDueAt) return null;
+  if (r.dateTaken) return "replaced";
+  if (pendingTopics > 0 && r.publishAt && new Date(r.publishAt).getTime() > now) {
+    return "needsTopic";
+  }
+  if (r.status === "rejected_duplicate") return "duplicate";
+  return r.failureKind === "content" ? "quality" : "technical";
+}
+
+/** `endedState` for one article (the review screen of a failed article). */
+export async function endedStateOf(article, db = getDb()) {
+  if (article.status !== "failed" && article.status !== "rejected_duplicate") return null;
+  const { rows } = await db.execute(sql`
+    SELECT EXISTS (
+      SELECT 1 FROM calendar_items o
+      WHERE o.site_id = ${article.siteId} AND o.status <> 'skipped'
+        AND o.scheduled_publish_at = ${article.publishAt}
+    ) AS taken
+  `);
+  return endedState(
+    { ...article, dateTaken: Boolean(rows[0]?.taken) },
+    { pendingTopics: await pendingTopicCount(db, article.siteId) },
+  );
 }
 
 async function latestChecks(db, versionId) {

@@ -207,6 +207,21 @@
     "qualitySwapped": "Powody wymiany: {list}",
     "qualityNoImage": "Bez zdjęcia (no_results: Pixabay nic nie znalazł, error: brak klucza lub awaria): {list}",
     "qualityImageRequests": "Zmiana zdjęcia w edytorze (search/pick × done/failed/queued; failed: Pixabay nie odpowiedział po ponownych próbach): {list}",
+    "failedTitle": "{count, plural, one {Nieudany artykuł} few {# nieudane artykuły} many {# nieudanych artykułów} other {# nieudanego artykułu}}",
+    "failedWhen": "Kiedy",
+    "failedTopic": "Temat",
+    "failedWhy": "Dlaczego",
+    "failedCost": "Koszt",
+    "failedDate": "Termin",
+    "failedKind": {
+      "content": "Treść nie przeszła kontroli",
+      "outage": "Awaria",
+      "permanent": "Stały błąd (np. klucz API)",
+      "stuck": "Utknął",
+      "duplicate": "Duplikat"
+    },
+    "failedReplaced": "Zastąpiony: {title}",
+    "failedEmpty": "Nikt nie zajął terminu",
     "qualityHint": "Reguły, które często nie przechodzą, poprawiamy w prompcie pisarza. Klient nigdy nie widzi takich wersji.",
     "sitesTitle": "Strony",
     "sitesEmpty": "Brak stron.",
@@ -443,6 +458,12 @@
       "subject": "Nowe tematy są w kalendarzu",
       "body": "Skończyliśmy planowanie. Trwało to dłużej niż zwykle, przepraszamy. Nowe tematy są już w kalendarzu.",
       "button": "Zobacz kalendarz"
+    },
+    "SlotNeedsTopic": {
+      "subject": "Zatwierdź temat na {date}",
+      "body": "Artykuł „{title}” nie przeszedł naszej kontroli jakości mimo poprawek, więc go nie pokażemy ani nie opublikujemy.",
+      "detail": "Na {date} nie mamy teraz żadnego artykułu, bo wszystkie pozostałe tematy czekają na Twoją zgodę. Zatwierdź jeden z nich, a od razu napiszemy go na ten dzień.",
+      "button": "Wybierz temat"
     },
     "SlowPlanNone": {
       "subject": "Skończyliśmy planowanie",
@@ -1335,6 +1356,14 @@
       "revising": "Poprawiamy według Twoich uwag",
       "needsReview": "Dopracowujemy tekst",
       "failed": "Nie udało się, zajmujemy się tym",
+      "needsTopic": "Zatwierdź temat na ten termin",
+      "needsTopicLink": "Nie przeszedł kontroli. Wybierz temat w kalendarzu",
+      "ended": {
+        "replaced": "Nie przeszedł kontroli, w tym terminie inny temat",
+        "quality": "Nie przeszedł kontroli jakości, nie opublikujemy go",
+        "duplicate": "Taki artykuł już jest na Twojej stronie",
+        "technical": "Nie udało się go napisać"
+      },
       "delayed": "Opóźniony, ponawiamy",
       "approved": "Zaakceptowany",
       "publishing": "Publikujemy…",
@@ -1361,8 +1390,17 @@
     "preparingTitle": "Ten artykuł jeszcze powstaje",
     "preparingAway": "Możesz zamknąć tę stronę. Gdy będzie gotowy do akceptacji, znajdziesz go w zakładce „Do akceptacji”.",
     "failedTitle": "Ten temat nie wyszedł",
-    "failedText": "Artykuł nie przeszedł naszych kontroli, więc go nie pokazujemy. W jego miejsce piszemy kolejny temat z kalendarza.",
-    "failedTextTechnical": "Przez problem techniczny nie zdążyliśmy przygotować tego artykułu. W jego miejsce piszemy kolejny temat z kalendarza, a ten wraca do rezerwy.",
+    "failedWhy": "Artykuł nie przeszedł naszych kontroli mimo poprawek, więc go nie pokazujemy.",
+    "failedWhyTechnical": "Przez problem techniczny nie zdążyliśmy przygotować tego artykułu.",
+    "failedWhyDuplicate": "Taki artykuł już jest na Twojej stronie, więc go nie piszemy.",
+    "failedNext": {
+      "replaced": "W jego terminie ukaże się inny temat z kalendarza.",
+      "needsTopic": "Na ten dzień nie mamy teraz artykułu, bo pozostałe tematy czekają na Twoją zgodę. Zatwierdź jeden z nich, a od razu napiszemy go na ten termin.",
+      "quality": "Pozostałe artykuły z kalendarza piszemy bez zmian.",
+      "duplicate": "Pozostałe artykuły z kalendarza piszemy bez zmian.",
+      "technical": "Pozostałe artykuły z kalendarza piszemy bez zmian."
+    },
+    "failedPickTopic": "Wybierz temat",
     "delayedTitle": "Ten artykuł się opóźnia",
     "delayedText": "Mieliśmy chwilowy problem techniczny przy jego przygotowaniu. Spróbujemy ponownie automatycznie, nic nie musisz robić.",
     "approve": "Zatwierdź artykuł",
@@ -1981,6 +2019,7 @@
         "movedLate": "Nie mogliśmy zacząć go pisać na czas, więc dostał najbliższy wolny termin: {date}.",
         "writtenInstead": "W jego terminie ukaże się „{title}”.",
         "backToReserve": "Temat wraca do rezerwy; spróbujemy napisać go ponownie.",
+        "slotOpen": "Na {date} nie ma teraz artykułu. Zatwierdź jeden z czekających tematów, a napiszemy go na ten dzień.",
         "revisionReady": "Nowa wersja przeszła kontrolę jakości i czeka na Twoją akceptację.",
         "revisionPending": "Tekst zmienił się w międzyczasie, więc nowa wersja czeka obok Twojej. Wybierz, którą zostawić.",
         "tkRepaired": "Brakowało informacji, które znasz tylko Ty, więc napisaliśmy te fragmenty bez nich. Artykuł ukaże się za chwilę; możesz go później zmienić w edytorze.",

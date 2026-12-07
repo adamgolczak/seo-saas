@@ -28,7 +28,10 @@ import {
 } from "@/lib/articles/writer.js";
 import { pollBatches } from "@/lib/ai/batch.js";
 import { imageArticle, passWithoutImage } from "@/lib/articles/image.js";
-import { qualityStats } from "@/lib/articles/stats.js";
+import { failedArticles, qualityStats } from "@/lib/articles/stats.js";
+import { listSiteArticles } from "@/lib/articles/review.js";
+import { approveTopic } from "@/lib/planning/calendar.js";
+import { emailForEvent } from "@/lib/notify/events.js";
 import { markStaleApiCalls } from "@/lib/costs.js";
 import { QUEUES } from "@/jobs/queues.js";
 import { queryKey } from "@/lib/gates.js";
@@ -447,11 +450,74 @@ describe("lint gate and D70 recovery", () => {
       skipped: "failed",
     });
 
+    // /admin lists the failed article with why and what took its date (D131).
+    const failed = (await failedArticles()).find((f) => f.id === article.id);
+    expect(failed).toMatchObject({ check_kind: "lint", replaced_by: expect.any(String) });
+    expect(failed.failures.length).toBeGreaterThan(0);
+
     // /admin statistics per rule (D70).
     const stats = await qualityStats({ days: 30 });
     expect(stats.rules).toEqual([{ rule: "meta_description", first: 1, later: 2 }]);
     expect(stats.swapped).toEqual({ lint: 1 });
     expect(stats.outcomes).toMatchObject({ failed: 1, researching: 1 });
+  });
+
+  it("no approved topic for the date: the customer is asked, approval fills it (D130)", async () => {
+    const { site, user } = await activeSite();
+    const { article, item: it } = await writingArticle(site, { publishIn: 2 });
+    const waiting = await item(site, "wymiana pieca", {
+      writeIn: 3,
+      publishIn: 7,
+      topicApproval: "pending",
+    });
+    const writer = fakeAnthropic(() => goodArticle({ meta_description: "Za krótki." }));
+    const { send } = fakeSend();
+    for (let i = 0; i < 3; i += 1) await writeArticle(article.id, { sdk: writer.sdk, send });
+    expect((await reload(articles, article.id)).status).toBe("failed");
+
+    const [ev] = await db().select().from(siteEvents).where(eq(siteEvents.siteId, site.id));
+    expect(ev.params.slot).toBe(it.scheduledPublishAt.toISOString());
+    expect(
+      emailForEvent({ ...ev, site_id: ev.siteId }, { name: "Firma", timezone: "Europe/Warsaw" }),
+    ).toMatchObject({
+      kind: "slot_needs_topic",
+      path: `/app/sites/${site.id}/calendar`,
+    });
+    const lists = await listSiteArticles(site.id);
+    const row = Object.values(lists)
+      .flat()
+      .find((r) => r.id === article.id);
+    expect(row.ended).toBe("needsTopic");
+
+    const { filled } = await approveTopic({ siteId: site.id, itemId: waiting.id, userId: user.id });
+    expect(filled.getTime()).toBe(it.scheduledPublishAt.getTime());
+    const moved = await reload(calendarItems, waiting.id);
+    expect(moved).toMatchObject({ status: "scheduled", topicApproval: "approved" });
+    expect(moved.scheduledPublishAt.getTime()).toBe(it.scheduledPublishAt.getTime());
+    expect(await handOffItem(waiting.id, { send })).toMatchObject({ outcome: "handed_off" });
+
+    const after = Object.values(await listSiteArticles(site.id))
+      .flat()
+      .find((r) => r.id === article.id);
+    expect(after.ended).toBe("replaced");
+  });
+
+  it("a customer-moved topic doesn't jump into an empty date (D130)", async () => {
+    const { site, user } = await activeSite();
+    const { article } = await writingArticle(site, { publishIn: 2 });
+    const waiting = await item(site, "wymiana pieca", {
+      writeIn: 3,
+      publishIn: 7,
+      topicApproval: "pending",
+      customerEditedAt: now,
+    });
+    const writer = fakeAnthropic(() => goodArticle({ meta_description: "Za krótki." }));
+    const { send } = fakeSend();
+    for (let i = 0; i < 3; i += 1) await writeArticle(article.id, { sdk: writer.sdk, send });
+    const { filled } = await approveTopic({ siteId: site.id, itemId: waiting.id, userId: user.id });
+    expect(filled).toBeNull();
+    const kept = await reload(calendarItems, waiting.id);
+    expect(kept.scheduledPublishAt.getTime()).toBe(waiting.scheduledPublishAt.getTime());
   });
 
   it("a reply that isn't JSON gets the retry with that failure", async () => {

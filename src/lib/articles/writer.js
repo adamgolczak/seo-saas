@@ -52,7 +52,7 @@ import { sendJob } from "../../jobs/producer.js";
 import { QUEUES } from "../../jobs/queues.js";
 import { fold, keywordStems } from "../../../skills/content-writer/scripts/lint-article.mjs";
 import { fixMechanical } from "./fixes.js";
-import { swapPartner } from "./handoff.js";
+import { pendingTopicCount, swapPartner } from "./handoff.js";
 import { itemTitle, logEvent } from "../events.js";
 import { markFailed } from "./failure.js";
 import { resumeDue } from "./status.js";
@@ -699,6 +699,16 @@ export async function swapOut(tx, row, reason, { now = new Date() } = {}, opts =
       reserveId = await toReserve(tx, item, { reason, failures, now });
     }
   }
+  // Nothing approved could take the date, but topics wait for approval
+  // (D130): the customer can fill it by approving one.
+  const slot =
+    item?.status === "handed_off" &&
+    !partner &&
+    item.scheduledPublishAt &&
+    new Date(item.scheduledPublishAt) > now &&
+    (await pendingTopicCount(tx, site.id)) > 0
+      ? new Date(item.scheduledPublishAt).toISOString()
+      : null;
   await logEvent(tx, {
     siteId: site.id,
     code: "article_swapped",
@@ -710,6 +720,7 @@ export async function swapOut(tx, row, reason, { now = new Date() } = {}, opts =
       technical: kind !== "content",
       written: partner ? itemTitle(partner) : null,
       toReserve: Boolean(reserveId),
+      ...(slot ? { slot } : {}),
     },
     at: now,
   });
