@@ -35,7 +35,7 @@ import { PREP_STEPS, prepStep, WORKING } from "@/lib/articles/status.js";
 export default async function ReviewPage({ params, searchParams }) {
   const t = await getTranslations("Common");
   return (
-    <div className="grid w-full max-w-6xl content-start gap-5">
+    <div className="max-w-form grid w-full content-start gap-5">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Review params={params} searchParams={searchParams} />
       </Suspense>
@@ -283,7 +283,7 @@ async function Review({ params, searchParams }) {
         </Notice>
       ) : null}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="3xl:grid-cols-[minmax(0,1fr)_41rem] grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <article className={`${ui.panel} grid gap-5 p-5 sm:p-8`}>
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element -- private, auth-checked file
@@ -331,7 +331,8 @@ async function Review({ params, searchParams }) {
           {image?.pixabayPageUrl ? <p className="text-muted text-xs">{t("imageCredit")}</p> : null}
         </article>
 
-        <aside className="grid gap-4">
+        {/* Ultrawide: the rail flows into two columns. */}
+        <aside className="3xl:block 3xl:columns-2 3xl:gap-4 3xl:[&>*]:mb-4 grid gap-4 [&>*]:break-inside-avoid">
           {data.tk.length && !showPending ? (
             <Panel title={t("rail.quality")} className="border-warn/40">
               <p className="text-warn text-sm">{t("rail.tkIntro", { count: data.tk.length })}</p>

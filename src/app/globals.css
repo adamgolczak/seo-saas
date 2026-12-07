@@ -46,10 +46,14 @@
   --radius-lg: 8px;
   --radius-xl: 10px;
 
-  /* Page widths: data pages (tables, calendar, maps) use the screen up to
-     `page`; forms and detail pages stay at `form` for a readable line. */
-  --container-page: 100rem;
-  --container-form: 72rem;
+  /* Page widths (D86, widened for ultrawide in D107): data pages (tables,
+     calendar, maps) use the screen up to `page`; forms and detail pages go
+     up to `form` and put a right sidebar next to the main column. */
+  --container-page: 150rem;
+  --container-form: 100rem;
+
+  /* Ultrawide: side rails split into two columns from here. */
+  --breakpoint-3xl: 112rem;
 
   --shadow-float: 0 12px 32px rgba(15, 23, 41, 0.16);
   --shadow-bar: 0 -4px 12px rgba(15, 23, 41, 0.06);

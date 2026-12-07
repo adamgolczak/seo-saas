@@ -11,7 +11,7 @@ import { getCustomerSite } from "@/lib/sites.js";
 export default async function SettingsPage({ params }) {
   const t = await getTranslations("Common");
   return (
-    <div className="grid w-full max-w-3xl content-start gap-5">
+    <div className="max-w-form grid w-full content-start gap-5">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Settings params={params} />
       </Suspense>
@@ -29,29 +29,31 @@ async function Settings({ params }) {
     <>
       <PageHeader title={t("title")} sub={t("lead")} />
 
-      <Panel title={t("schedule.title")}>
-        <ScheduleForm
-          siteId={site.id}
-          days={site.publishDays}
-          time={String(site.publishTime).slice(0, 5)}
-        />
-        <TextLink href={`/app/sites/${site.id}/calendar`} className="justify-self-start">
-          {t("calendarLink")}
-        </TextLink>
-      </Panel>
-
-      <Panel title={t("approval.title")}>
-        {site.presetForceManualApproval ? (
-          <p className="text-sm">{t("approval.forced")}</p>
-        ) : (
-          <ApprovalForm
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        <Panel title={t("schedule.title")}>
+          <ScheduleForm
             siteId={site.id}
-            approvalMode={site.approvalMode}
-            autoAfterDays={site.autoAfterDays}
-            topicApproval={site.topicApprovalRequired}
+            days={site.publishDays}
+            time={String(site.publishTime).slice(0, 5)}
           />
-        )}
-      </Panel>
+          <TextLink href={`/app/sites/${site.id}/calendar`} className="justify-self-start">
+            {t("calendarLink")}
+          </TextLink>
+        </Panel>
+
+        <Panel title={t("approval.title")}>
+          {site.presetForceManualApproval ? (
+            <p className="text-sm">{t("approval.forced")}</p>
+          ) : (
+            <ApprovalForm
+              siteId={site.id}
+              approvalMode={site.approvalMode}
+              autoAfterDays={site.autoAfterDays}
+              topicApproval={site.topicApprovalRequired}
+            />
+          )}
+        </Panel>
+      </div>
     </>
   );
 }

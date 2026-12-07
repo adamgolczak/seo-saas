@@ -480,6 +480,7 @@ export function ArticleEditor({
   image,
   imageQuery,
   rail,
+  verses = false,
 }) {
   const t = useTranslations("Editor");
   const router = useRouter();
@@ -668,7 +669,7 @@ export function ArticleEditor({
 
       <fieldset
         disabled={!editable}
-        className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]"
+        className="3xl:grid-cols-[minmax(0,1fr)_43rem] grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]"
       >
         <div className="grid min-w-0 gap-4">
           <div className={`${ui.panel} grid gap-1.5 p-4 sm:px-8`}>
@@ -710,175 +711,182 @@ export function ArticleEditor({
               </div>
             )}
           </div>
-          {!locked && editable ? <p className="text-muted text-xs">{t("chipsHint")}</p> : null}
+          {!locked && editable ? (
+            <p className="text-muted text-xs">{t(verses ? "chipsHintVerses" : "chipsHint")}</p>
+          ) : null}
         </div>
 
-        <aside className="grid min-w-0 gap-4">
-          <Panel title={t("quality.title")}>
-            <LintList messages={lintMessages} />
-          </Panel>
+        {/* Ultrawide: the rail splits into two columns (same order when stacked). */}
+        <aside className="3xl:grid-cols-2 grid min-w-0 items-start gap-4">
+          <div className="grid min-w-0 content-start gap-4">
+            <Panel title={t("quality.title")}>
+              <LintList messages={lintMessages} />
+            </Panel>
 
-          <Panel title={t("seo.title")}>
-            <div className="grid gap-1.5">
-              <div className="flex items-baseline justify-between gap-3">
-                <label htmlFor="editor-meta-title" className="text-[0.8125rem] font-semibold">
-                  {t("seo.metaTitle")}
-                </label>
-                <Counter count={form.metaTitle.length} max={60} />
+            <Panel title={t("seo.title")}>
+              <div className="grid gap-1.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <label htmlFor="editor-meta-title" className="text-[0.8125rem] font-semibold">
+                    {t("seo.metaTitle")}
+                  </label>
+                  <Counter count={form.metaTitle.length} max={60} />
+                </div>
+                <input
+                  id="editor-meta-title"
+                  className={ui.input}
+                  value={form.metaTitle}
+                  maxLength={120}
+                  onChange={set("metaTitle")}
+                />
+                <p className="text-muted text-xs">{t("seo.metaTitleHint")}</p>
               </div>
-              <input
-                id="editor-meta-title"
-                className={ui.input}
-                value={form.metaTitle}
-                maxLength={120}
-                onChange={set("metaTitle")}
-              />
-              <p className="text-muted text-xs">{t("seo.metaTitleHint")}</p>
-            </div>
-            <div className="grid gap-1.5">
-              <div className="flex items-baseline justify-between gap-3">
-                <label htmlFor="editor-meta-desc" className="text-[0.8125rem] font-semibold">
-                  {t("seo.metaDescription")}
-                </label>
-                <Counter count={form.metaDescription.length} max={160} min={120} />
+              <div className="grid gap-1.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <label htmlFor="editor-meta-desc" className="text-[0.8125rem] font-semibold">
+                    {t("seo.metaDescription")}
+                  </label>
+                  <Counter count={form.metaDescription.length} max={160} min={120} />
+                </div>
+                <textarea
+                  id="editor-meta-desc"
+                  className={ui.textarea}
+                  rows={3}
+                  value={form.metaDescription}
+                  maxLength={320}
+                  onChange={set("metaDescription")}
+                />
+                <p className="text-muted text-xs">{t("seo.metaDescriptionHint")}</p>
               </div>
-              <textarea
-                id="editor-meta-desc"
-                className={ui.textarea}
-                rows={3}
-                value={form.metaDescription}
-                maxLength={320}
-                onChange={set("metaDescription")}
-              />
-              <p className="text-muted text-xs">{t("seo.metaDescriptionHint")}</p>
-            </div>
-            <div className="grid gap-1.5">
-              <div className="flex items-baseline justify-between gap-3">
-                <label htmlFor="editor-slug" className="text-[0.8125rem] font-semibold">
-                  {t("seo.slug")}
-                </label>
-                <button
-                  type="button"
-                  className={`${ui.link} text-xs`}
-                  onClick={() => setForm((f) => ({ ...f, slug: slugText(f.title) }))}
-                >
-                  {t("seo.slugFromTitle")}
-                </button>
+              <div className="grid gap-1.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <label htmlFor="editor-slug" className="text-[0.8125rem] font-semibold">
+                    {t("seo.slug")}
+                  </label>
+                  <button
+                    type="button"
+                    className={`${ui.link} text-xs`}
+                    onClick={() => setForm((f) => ({ ...f, slug: slugText(f.title) }))}
+                  >
+                    {t("seo.slugFromTitle")}
+                  </button>
+                </div>
+                <input
+                  id="editor-slug"
+                  className={ui.input}
+                  value={form.slug}
+                  maxLength={120}
+                  onChange={set("slug")}
+                  onBlur={() => setForm((f) => ({ ...f, slug: slugText(f.slug) }))}
+                />
+                <p className="text-muted text-xs">{t("seo.slugHint")}</p>
               </div>
-              <input
-                id="editor-slug"
-                className={ui.input}
-                value={form.slug}
-                maxLength={120}
-                onChange={set("slug")}
-                onBlur={() => setForm((f) => ({ ...f, slug: slugText(f.slug) }))}
-              />
-              <p className="text-muted text-xs">{t("seo.slugHint")}</p>
-            </div>
-            <div className="grid gap-1.5">
-              <label htmlFor="editor-excerpt" className="text-[0.8125rem] font-semibold">
-                {t("seo.excerpt")}
-              </label>
-              <textarea
-                id="editor-excerpt"
-                className={ui.textarea}
-                rows={3}
-                value={form.excerpt}
-                maxLength={600}
-                onChange={set("excerpt")}
-              />
-              <p className="text-muted text-xs">{t("seo.excerptHint")}</p>
-            </div>
-            <div className="border-line grid gap-0.5 rounded-md border p-3">
-              <p className={ui.label}>{t("seo.preview")}</p>
-              <p className="text-muted truncate text-xs">{snippetUrl}</p>
-              <p className="line-clamp-2 text-base leading-snug text-[#1a0dab]">
-                {form.metaTitle || form.title}
-              </p>
-              {form.metaDescription || form.excerpt ? (
-                <p className="text-muted line-clamp-3 text-[0.8125rem]">
-                  {form.metaDescription || form.excerpt}
+              <div className="grid gap-1.5">
+                <label htmlFor="editor-excerpt" className="text-[0.8125rem] font-semibold">
+                  {t("seo.excerpt")}
+                </label>
+                <textarea
+                  id="editor-excerpt"
+                  className={ui.textarea}
+                  rows={3}
+                  value={form.excerpt}
+                  maxLength={600}
+                  onChange={set("excerpt")}
+                />
+                <p className="text-muted text-xs">{t("seo.excerptHint")}</p>
+              </div>
+              <div className="border-line grid gap-0.5 rounded-md border p-3">
+                <p className={ui.label}>{t("seo.preview")}</p>
+                <p className="text-muted truncate text-xs">{snippetUrl}</p>
+                <p className="line-clamp-2 text-base leading-snug text-[#1a0dab]">
+                  {form.metaTitle || form.title}
                 </p>
-              ) : null}
-            </div>
-          </Panel>
-
-          <Panel title={t("publish.title")}>
-            <label className="grid gap-1.5">
-              <span className="text-[0.8125rem] font-semibold">{t("publish.category")}</span>
-              <select
-                className={ui.select}
-                value={categoryValue}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setForm((f) => ({
-                    ...f,
-                    categoryWpTermId: v && v !== "new" ? Number(v) : null,
-                    newCategoryName: v === "new" ? proposedCategory : null,
-                  }));
-                }}
-              >
-                <option value="">{t("publish.noCategory")}</option>
-                {proposedCategory ? (
-                  <option value="new">
-                    {t("publish.newCategory", { name: proposedCategory })}
-                  </option>
+                {form.metaDescription || form.excerpt ? (
+                  <p className="text-muted line-clamp-3 text-[0.8125rem]">
+                    {form.metaDescription || form.excerpt}
+                  </p>
                 ) : null}
-                {options.categories.map((c) => (
-                  <option key={c.id} value={String(c.id)}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <TagsField form={form} setForm={setForm} options={options} disabled={!editable} />
-            <label className="grid gap-1.5">
-              <span className="text-[0.8125rem] font-semibold">{t("publish.author")}</span>
-              <select
-                className={ui.select}
-                value={form.authorWpUserId != null ? String(form.authorWpUserId) : ""}
-                onChange={(e) =>
-                  setForm((f) => ({
-                    ...f,
-                    authorWpUserId: e.target.value ? Number(e.target.value) : null,
-                  }))
-                }
-              >
-                <option value="">{t("publish.noAuthor")}</option>
-                {version.authorWpUserId != null &&
-                !options.authors.some((a) => a.id === version.authorWpUserId) ? (
-                  <option value={String(version.authorWpUserId)}>
-                    {authorName ?? `#${version.authorWpUserId}`}
-                  </option>
-                ) : null}
-                {options.authors.map((a) => (
-                  <option key={a.id} value={String(a.id)}>
-                    {a.name}
-                    {a.roleText ? ` · ${a.roleText}` : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </Panel>
+              </div>
+            </Panel>
 
-          <Panel title={t("faq.title")}>
-            <FaqField form={form} setForm={setForm} />
-          </Panel>
+            <Panel title={t("publish.title")}>
+              <label className="grid gap-1.5">
+                <span className="text-[0.8125rem] font-semibold">{t("publish.category")}</span>
+                <select
+                  className={ui.select}
+                  value={categoryValue}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setForm((f) => ({
+                      ...f,
+                      categoryWpTermId: v && v !== "new" ? Number(v) : null,
+                      newCategoryName: v === "new" ? proposedCategory : null,
+                    }));
+                  }}
+                >
+                  <option value="">{t("publish.noCategory")}</option>
+                  {proposedCategory ? (
+                    <option value="new">
+                      {t("publish.newCategory", { name: proposedCategory })}
+                    </option>
+                  ) : null}
+                  {options.categories.map((c) => (
+                    <option key={c.id} value={String(c.id)}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <TagsField form={form} setForm={setForm} options={options} disabled={!editable} />
+              <label className="grid gap-1.5">
+                <span className="text-[0.8125rem] font-semibold">{t("publish.author")}</span>
+                <select
+                  className={ui.select}
+                  value={form.authorWpUserId != null ? String(form.authorWpUserId) : ""}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      authorWpUserId: e.target.value ? Number(e.target.value) : null,
+                    }))
+                  }
+                >
+                  <option value="">{t("publish.noAuthor")}</option>
+                  {version.authorWpUserId != null &&
+                  !options.authors.some((a) => a.id === version.authorWpUserId) ? (
+                    <option value={String(version.authorWpUserId)}>
+                      {authorName ?? `#${version.authorWpUserId}`}
+                    </option>
+                  ) : null}
+                  {options.authors.map((a) => (
+                    <option key={a.id} value={String(a.id)}>
+                      {a.name}
+                      {a.roleText ? ` · ${a.roleText}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </Panel>
+          </div>
 
-          <Panel title={t("image.title")}>
-            <ImageField
-              siteId={siteId}
-              articleId={articleId}
-              image={image}
-              wpImage={wpImage}
-              query={imageQuery}
-              form={form}
-              setForm={setForm}
-              editable={editable}
-            />
-          </Panel>
+          <div className="grid min-w-0 content-start gap-4">
+            <Panel title={t("faq.title")}>
+              <FaqField form={form} setForm={setForm} />
+            </Panel>
 
-          {rail}
+            <Panel title={t("image.title")}>
+              <ImageField
+                siteId={siteId}
+                articleId={articleId}
+                image={image}
+                wpImage={wpImage}
+                query={imageQuery}
+                form={form}
+                setForm={setForm}
+                editable={editable}
+              />
+            </Panel>
+
+            {rail}
+          </div>
         </aside>
       </fieldset>
     </div>

@@ -35,7 +35,7 @@ async function NewMaterial({ params }) {
     <>
       <PageHeader
         title={t("title")}
-        sub={t("lead")}
+        sub={t(site.industryCode === "church" ? "leadChurch" : "lead")}
         actions={<TextLink href={`/app/sites/${site.id}/calendar`}>{t("back")}</TextLink>}
       />
       {!hasBrief ? (
@@ -46,16 +46,15 @@ async function NewMaterial({ params }) {
       ) : !access?.hasAccess ? (
         <Notice tone="warn">{tc("noAccess")}</Notice>
       ) : (
-        <Panel>
-          <MaterialForm
-            siteId={site.id}
-            minDate={minCustomerDate(site)}
-            min={MATERIAL_MIN}
-            max={MATERIAL_MAX}
-            maxLinks={MAX_LINKS}
-            verses={Boolean(site.presetVersePlaceholders)}
-          />
-        </Panel>
+        <MaterialForm
+          siteId={site.id}
+          minDate={minCustomerDate(site)}
+          min={MATERIAL_MIN}
+          max={MATERIAL_MAX}
+          maxLinks={MAX_LINKS}
+          verses={Boolean(site.presetVersePlaceholders)}
+          church={site.industryCode === "church"}
+        />
       )}
     </>
   );

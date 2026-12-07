@@ -12,11 +12,32 @@ Planning notes for a subscription tool that researches keywords and writes, then
 
 ## Pricing
 
-- Entry plan: about 100 zł a month.
-- Two articles a week (about 8–9 a month), with 5–10 included revisions.
-- Revisions are done by the AI at the customer's request. Extra revisions are paid (usage-based billing through Polar).
-- Higher plans later: more articles, more revisions, multiple sites, reports and add-ons.
-- Rough cost per customer: about $1 a month (around 4 zł) for AI and keyword data, plus Polar fees (about 7% on 100 zł).
+Decided 2026-12-06 (D110). Prices are gross (VAT included), so churches and
+customers without VAT pay the number they see. Monthly, through Polar.
+
+| | Starter | Pro |
+| --- | --- | --- |
+| Price a month | 99 zł | 249 zł |
+| Sites | 1 | 1 included; each extra site +69 zł |
+| Articles a month | 8 | 12 (each extra site: 8) |
+| AI revisions a month | 8 | 16 (each extra site: 8) |
+| Instant writing ("Napisz teraz", D109) | no | yes, counts toward the limit |
+| Team members (D108) | owner only | up to 5 |
+| Review link for authors (D108) | no | yes |
+
+- Starter is "pay and forget": articles on schedule, everything in "Customer
+  control" below. Pro sells speed, a team and more sites, not mainly volume:
+  small local sites run out of worthwhile topics, and thin articles hurt SEO.
+- Extra sites only on Pro, as add-ons to one subscription. Pro features
+  apply to every site in the account.
+- No agency plan: an agency takes Pro and adds sites. Members see every
+  site in the account. If an agency needs clients limited to their own
+  site, that becomes a Pro option later, not a new plan.
+- Beta testers get complimentary Pro (D21), so we learn which Pro features
+  are used before charging for them.
+- Revisions are done by the AI at the customer's request. Extra revisions are paid (usage-based billing through Polar), later.
+- Later: reports (Search Console) and add-ons, possibly in Pro.
+- Rough cost per customer: about $1 a month (around 4 zł) for AI and keyword data on Starter, about $1.5 to 2 on Pro, plus Polar fees (about 7%).
 
 ## Tech stack
 
@@ -101,7 +122,7 @@ Author expertise: an authors screen where each author gets a field of expertise 
 ## Customer control (version one, included in the base plan)
 
 For customers who want more say, without breaking "pay and forget" for
-everyone else. All optional, all in the 100 zł plan (decided 2026-12-01):
+everyone else. All optional, all in Starter (decided 2026-12-01; Starter is 99 zł since D110):
 
 - Own titles: the customer adds a title to the calendar (optional main
   keyword, notes, date). The AI builds the rest of the plan around it and
@@ -124,6 +145,24 @@ everyone else. All optional, all in the 100 zł plan (decided 2026-12-01):
   swapped, moved or skipped. Planning never overwrites what the customer set.
 - Free accounts: an admin switch marks an account as complimentary (e.g. a
   test client), bypassing Polar, with costs still tracked.
+
+## Collaboration (planned, after the beta, Pro)
+
+Details and open points in `MILESTONES.md`, "Planned features" (D108).
+
+- Team members: the account owner invites people by e-mail. Members do
+  everything in the app except billing, inviting and deleting the account.
+- Review link for authors: the customer sends the article's credited author
+  (often the person whose name is on it, e.g. a pastor) a private link. The
+  author reads the article without an account, leaves comments, and, if
+  the customer allows it for that author, approves it.
+
+## Instant writing (planned, Pro)
+
+Scheduled articles are written through the Batch API: half price, but it can
+take hours. "Napisz teraz" writes a topic right away with the regular API
+(ready in about 5 to 10 minutes) and counts toward the monthly article limit.
+A Pro feature; Starter customers keep the schedule (D109, D110).
 
 ## Operations
 
@@ -166,7 +205,7 @@ Bible translation decisions:
 
 ## Version one (MVP)
 
-1. Accounts and billing (Polar, one plan at 100 zł).
+1. Accounts and billing (Polar, one plan at 100 zł; Starter and Pro priced in D110).
 2. WordPress plugin: connect and publish.
 3. Onboarding.
 4. Article pipeline: DataForSEO keywords and SERP research, Sonnet writing, Pixabay images, twice a week.

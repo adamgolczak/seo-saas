@@ -10,7 +10,7 @@ import {
   readFileAction,
   retryMaterialAction,
 } from "@/app/app/sites/material-actions.js";
-import { KdBadge, kdBand, Notice, Spinner, ui } from "@/components/ui.js";
+import { KdBadge, kdBand, Notice, Panel, Spinner, ui } from "@/components/ui.js";
 
 function MaterialError({ state }) {
   const t = useTranslations("Material");
@@ -23,7 +23,9 @@ function MaterialError({ state }) {
   );
 }
 
-export function MaterialForm({ siteId, minDate, min, max, maxLinks, verses }) {
+// Two panels: the material (main column) and when/how plus the submit
+// button (right sidebar from 1280px).
+export function MaterialForm({ siteId, minDate, min, max, maxLinks, verses, church }) {
   const t = useTranslations("Material");
   const [state, action, pending] = useActionState(createMaterialAction, null);
   const [body, setBody] = useState("");
@@ -47,144 +49,163 @@ export function MaterialForm({ siteId, minDate, min, max, maxLinks, verses }) {
   }
 
   return (
-    <form action={action} className="grid gap-5">
+    <form action={action} className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <input type="hidden" name="siteId" value={siteId} />
-      <div className="grid gap-1.5 text-sm">
-        <label htmlFor="material-text" className="font-medium">
-          {t("form.text")}
-        </label>
-        <textarea
-          id="material-text"
-          name="text"
-          className={ui.textarea}
-          rows={14}
-          minLength={min}
-          maxLength={max}
-          required
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-        />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-muted text-xs">
-            {t("form.textHint", { min, max: max.toLocaleString("pl-PL") })}
-          </span>
-          <span className="text-muted text-xs tabular-nums">
-            {t("form.count", {
-              count: body.length.toLocaleString("pl-PL"),
-              max: max.toLocaleString("pl-PL"),
-            })}
-          </span>
-        </div>
-        {verses ? <span className="text-muted text-xs">{t("form.versesHint")}</span> : null}
-        <div className="flex flex-wrap items-center gap-3">
-          <label className={`${ui.small} cursor-pointer`}>
-            {t("form.file")}
-            <input
-              type="file"
-              accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-              className="sr-only"
-              onChange={loadFile}
-              disabled={reading}
-            />
+      <Panel>
+        <div className="grid gap-1.5 text-sm">
+          <label htmlFor="material-text" className="font-medium">
+            {t("form.text")}
           </label>
-          {reading ? (
-            <span role="status" className="text-muted flex items-center gap-1.5 text-sm">
-              <Spinner /> {t("form.fileLoading")}
+          <textarea
+            id="material-text"
+            name="text"
+            className={ui.textarea}
+            rows={18}
+            minLength={min}
+            maxLength={max}
+            required
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-muted text-xs">
+              {t("form.textHint", { min, max: max.toLocaleString("pl-PL") })}
             </span>
-          ) : file?.ok ? (
-            <span role="status" className="text-ok text-sm">
-              {file.truncated
-                ? t("form.fileTruncated", { max: max.toLocaleString("pl-PL") })
-                : t("form.fileLoaded")}
+            <span className="text-muted text-xs tabular-nums">
+              {t("form.count", {
+                count: body.length.toLocaleString("pl-PL"),
+                max: max.toLocaleString("pl-PL"),
+              })}
             </span>
-          ) : (
-            <MaterialError state={file} />
-          )}
-        </div>
-      </div>
-
-      <label className="grid gap-1.5 text-sm">
-        <span className="font-medium">{t("form.notes")}</span>
-        <textarea name="notes" className={ui.textarea} rows={2} maxLength={2000} />
-        <span className="text-muted text-xs">{t("form.notesHint")}</span>
-      </label>
-
-      <fieldset className="grid gap-2 text-sm">
-        <legend className="font-medium">{t("form.links")}</legend>
-        <p className="text-muted text-xs">{t("form.linksHint", { max: maxLinks })}</p>
-        {links.map((l, i) => (
-          <div key={l.key} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-            <input
-              name="linkUrl"
-              type="url"
-              inputMode="url"
-              className={ui.input}
-              placeholder="https://"
-              aria-label={t("form.linkUrl")}
-            />
-            <input
-              name="linkDescription"
-              className={ui.input}
-              maxLength={150}
-              placeholder={t("form.linkDescriptionPlaceholder")}
-              aria-label={t("form.linkDescription")}
-            />
-            {links.length > 1 ? (
-              <button
-                type="button"
-                className={ui.linkDanger}
-                onClick={() => setLinks(links.filter((_, j) => j !== i))}
-              >
-                {t("form.removeLink")}
-              </button>
+          </div>
+          {verses ? <span className="text-muted text-xs">{t("form.versesHint")}</span> : null}
+          <div className="flex flex-wrap items-center gap-3">
+            <label className={`${ui.small} cursor-pointer`}>
+              {t("form.file")}
+              <input
+                type="file"
+                accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                className="sr-only"
+                onChange={loadFile}
+                disabled={reading}
+              />
+            </label>
+            {reading ? (
+              <span role="status" className="text-muted flex items-center gap-1.5 text-sm">
+                <Spinner /> {t("form.fileLoading")}
+              </span>
+            ) : file?.ok ? (
+              <span role="status" className="text-ok text-sm">
+                {file.truncated
+                  ? t("form.fileTruncated", { max: max.toLocaleString("pl-PL") })
+                  : t("form.fileLoaded")}
+              </span>
             ) : (
-              <span />
+              <MaterialError state={file} />
             )}
           </div>
-        ))}
-        {links.length < maxLinks ? (
-          <div>
-            <button
-              type="button"
-              className={ui.link}
-              onClick={() => setLinks([...links, { key: Date.now() }])}
-            >
-              {t("form.addLink")}
-            </button>
-          </div>
-        ) : null}
-      </fieldset>
+        </div>
 
-      <label className="grid max-w-xs gap-1.5 text-sm">
-        <span className="font-medium">{t("form.date")}</span>
-        <input name="date" type="date" min={minDate} className={ui.input} />
-        <span className="text-muted text-xs">{t("form.dateHint")}</span>
-      </label>
-
-      <div className="grid gap-2 text-sm">
-        <label className="flex items-start gap-2">
-          <input
-            type="checkbox"
-            name="onlyMine"
-            className={`${ui.checkbox} mt-0.5`}
-            checked={onlyMine}
-            onChange={(e) => setOnlyMine(e.target.checked)}
-          />
-          <span className="grid gap-0.5">
-            <span className="font-medium">{t("form.onlyMine")}</span>
-            <span className="text-muted text-xs">{t("form.onlyMineHint")}</span>
-          </span>
+        <label className="grid gap-1.5 text-sm">
+          <span className="font-medium">{t("form.notes")}</span>
+          <textarea name="notes" className={ui.textarea} rows={2} maxLength={2000} />
+          <span className="text-muted text-xs">{t("form.notesHint")}</span>
         </label>
-        {onlyMine ? <Notice tone="warn">{t("form.onlyMineWarning")}</Notice> : null}
-      </div>
 
-      <p className="text-muted text-xs">{t("form.counts")}</p>
-      <div className="flex flex-wrap items-center gap-3">
-        <button className={ui.primary} disabled={pending || reading}>
-          {pending ? <Spinner /> : null}
-          {t("form.submit")}
-        </button>
-        <MaterialError state={state} />
+        <fieldset className="grid gap-2 text-sm">
+          <legend className="font-medium">{t("form.links")}</legend>
+          <p className="text-muted text-xs">{t("form.linksHint", { max: maxLinks })}</p>
+          {links.map((l, i) => (
+            <div key={l.key} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+              <input
+                name="linkUrl"
+                type="url"
+                inputMode="url"
+                className={ui.input}
+                placeholder="https://"
+                aria-label={t("form.linkUrl")}
+              />
+              <input
+                name="linkDescription"
+                className={ui.input}
+                maxLength={150}
+                placeholder={t(
+                  church
+                    ? "form.linkDescriptionPlaceholderChurch"
+                    : "form.linkDescriptionPlaceholder",
+                )}
+                aria-label={t("form.linkDescription")}
+              />
+              {links.length > 1 ? (
+                <button
+                  type="button"
+                  className={ui.linkDanger}
+                  onClick={() => setLinks(links.filter((_, j) => j !== i))}
+                >
+                  {t("form.removeLink")}
+                </button>
+              ) : (
+                <span />
+              )}
+            </div>
+          ))}
+          {links.length < maxLinks ? (
+            <div>
+              <button
+                type="button"
+                className={ui.link}
+                onClick={() => setLinks([...links, { key: Date.now() }])}
+              >
+                {t("form.addLink")}
+              </button>
+            </div>
+          ) : null}
+        </fieldset>
+      </Panel>
+
+      <div className="grid gap-5">
+        <Panel title={t("form.sideTitle")}>
+          <label className="grid gap-1.5 text-sm">
+            <span className="font-medium">{t("form.date")}</span>
+            <input name="date" type="date" min={minDate} className={ui.input} />
+            <span className="text-muted text-xs">{t("form.dateHint")}</span>
+          </label>
+
+          <div className="grid gap-2 text-sm">
+            <label className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                name="onlyMine"
+                className={`${ui.checkbox} mt-0.5`}
+                checked={onlyMine}
+                onChange={(e) => setOnlyMine(e.target.checked)}
+              />
+              <span className="grid gap-0.5">
+                <span className="font-medium">{t("form.onlyMine")}</span>
+                <span className="text-muted text-xs">{t("form.onlyMineHint")}</span>
+              </span>
+            </label>
+            {onlyMine ? <Notice tone="warn">{t("form.onlyMineWarning")}</Notice> : null}
+          </div>
+
+          <p className="text-muted text-xs">{t("form.counts")}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <button className={ui.primary} disabled={pending || reading}>
+              {pending ? <Spinner /> : null}
+              {t("form.submit")}
+            </button>
+            <MaterialError state={state} />
+          </div>
+        </Panel>
+
+        <Panel title={t("how.title")}>
+          <ol className="text-muted grid list-decimal gap-1.5 pl-5 text-sm">
+            <li>{t("how.paste")}</li>
+            <li>{t("how.topics")}</li>
+            <li>{t("how.write")}</li>
+            <li>{t("how.review")}</li>
+          </ol>
+        </Panel>
       </div>
     </form>
   );

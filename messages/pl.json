@@ -905,7 +905,8 @@
     "settingsLink": "Dni i godzina publikacji",
     "fromMaterial": {
       "title": "Artykuł z Twoich materiałów",
-      "lead": "Masz notatki, konspekt albo zapis wystąpienia lub kazania? Wklej je, a zaproponujemy tematy, których ludzie szukają, i napiszemy artykuł na ich podstawie.",
+      "lead": "Masz notatki, konspekt, prezentację albo zapis wystąpienia lub nagrania? Wklej je, a zaproponujemy tematy, których ludzie szukają, i napiszemy artykuł na ich podstawie.",
+      "leadChurch": "Masz notatki, konspekt albo zapis kazania lub konferencji? Wklej je, a zaproponujemy tematy, których ludzie szukają, i napiszemy artykuł na ich podstawie.",
       "open": "Dodaj artykuł z materiałów",
       "waiting": "Materiały czekające na wybór tematu",
       "state": {
@@ -1220,7 +1221,8 @@
     "linkApply": "Wstaw",
     "linkRemove": "Usuń link",
     "linkBad": "Podaj adres zaczynający się od https://, mailto: albo /.",
-    "chipsHint": "Odnośniki do wersetów i miejsca do uzupełnienia [TK] są zablokowane: możesz je przesunąć albo usunąć, ale nie edytować. Zamiast [TK] wpisz właściwą informację.",
+    "chipsHint": "Miejsca do uzupełnienia [TK] są zablokowane: możesz je przesunąć albo usunąć, ale nie edytować. Zamiast [TK] wpisz właściwą informację.",
+    "chipsHintVerses": "Odnośniki do wersetów i miejsca do uzupełnienia [TK] są zablokowane: możesz je przesunąć albo usunąć, ale nie edytować. Zamiast [TK] wpisz właściwą informację.",
     "locked": "Ten tekst ma elementy z WordPressa (np. galerię), więc treść edytuj w WordPressie. Pozostałe pola możesz zmieniać tutaj.",
     "revising": "Trwają poprawki AI. Jeśli teraz zapiszesz, Twoja wersja zostanie, a wersję od AI pokażemy do porównania.",
     "readOnly": "Tego artykułu nie można teraz edytować (stan: {status}).",
@@ -1814,7 +1816,8 @@
   },
   "Material": {
     "title": "Artykuł z Twoich materiałów",
-    "lead": "Wklej swoje notatki, konspekt albo zapis wystąpienia lub kazania. Zaproponujemy trzy tematy z frazami, których ludzie szukają w Google. Artykuł będzie trzymał się Twoich myśli, przykładów i tonu.",
+    "lead": "Wklej swoje notatki, konspekt, prezentację albo zapis wystąpienia lub nagrania. Zaproponujemy trzy tematy z frazami, których ludzie szukają w Google. Artykuł będzie trzymał się Twoich myśli, przykładów i tonu.",
+    "leadChurch": "Wklej swoje notatki, konspekt albo zapis kazania lub konferencji. Zaproponujemy trzy tematy z frazami, których ludzie szukają w Google. Artykuł będzie trzymał się Twoich myśli, przykładów i tonu.",
     "back": "Wróć do kalendarza",
     "form": {
       "text": "Twoje materiały",
@@ -1831,7 +1834,8 @@
       "linksHint": "Strony z Twojej witryny, np. strona z nagraniem albo cyklem. Najwyżej {max}.",
       "linkUrl": "Adres strony",
       "linkDescription": "Co jest na tej stronie",
-      "linkDescriptionPlaceholder": "np. nagranie kazania",
+      "linkDescriptionPlaceholder": "np. nagranie wystąpienia",
+      "linkDescriptionPlaceholderChurch": "np. nagranie kazania",
       "addLink": "Dodaj link",
       "removeLink": "Usuń",
       "date": "Data publikacji (opcjonalnie)",
@@ -1839,8 +1843,16 @@
       "onlyMine": "Tylko mój materiał",
       "onlyMineHint": "Bez wyszukiwania dodatkowych źródeł w internecie.",
       "onlyMineWarning": "Uwaga: bez zewnętrznych źródeł artykuł nie będzie zawierał cytowań wiarygodnych stron. Google i czytelnicy bardziej ufają tekstom, które się na nie powołują, więc artykuł może zajmować niższe pozycje. Zostaw to pole puste, jeśli nie masz ważnego powodu. Twój materiał i tak pozostaje głównym źródłem.",
+      "sideTitle": "Publikacja",
       "submit": "Zaproponuj tematy",
       "counts": "Artykuł zajmie jeden termin w kalendarzu i liczy się jak każdy inny artykuł w Twoim planie."
+    },
+    "how": {
+      "title": "Jak to działa",
+      "paste": "Wklejasz swój materiał albo wczytujesz plik.",
+      "topics": "Proponujemy trzy tematy z frazami, których ludzie szukają w Google.",
+      "write": "Wybierasz temat, a my piszemy artykuł na podstawie Twojego materiału.",
+      "review": "Artykuł trafia do Ciebie do sprawdzenia, jak każdy inny."
     },
     "work": {
       "title": "Szukamy tematów w Twoim materiale"

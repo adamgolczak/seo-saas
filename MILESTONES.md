@@ -1951,6 +1951,89 @@ Decided: D12, D102 to D106 (2026-12-06). Prompt edits approved 2026-12-06.
 **You test:** disconnect a test site and get the alert, check the cost
 numbers against the Anthropic and DataForSEO consoles, receive the monthly email.
 
+## Planned features (not scheduled)
+
+Planned 2026-12-06, not before the manual testers. Both are Pro features
+(D110) and need e-mail sending (step 6 of "Road to manual testers"), so
+they come after it.
+
+### Starter and Pro plans (D110)
+
+Prices in `PLAN.md` → "Pricing". Needs the Polar docs checked first (tax
+inclusive prices, add-on per site as quantity or separate product, upgrades
+and downgrades mid-period).
+
+- [ ] `plans` rows: `starter` (99 zł gross, 1 site, 8 articles, 8 revisions,
+      1 member, no instant writing, no author links) and `pro` (249 zł, 12
+      articles, 16 revisions, 5 members, instant writing, author links).
+      Extra site on Pro: +69 zł, its own 8 articles and 8 revisions.
+      Limits per site, not pooled across the account
+- [ ] Polar products for both plans and the site add-on (`plan_products`);
+      upgrade and downgrade in Płatności. Downgrade with extra sites:
+      customer picks which site stays, the others pause (no deletion)
+- [ ] Locked Pro features show a short "w planie Pro" note, not hidden
+- [ ] Complimentary accounts (testers, D21) get Pro
+- [ ] Re-price: the 100 zł product exists only in the Polar sandbox, nobody
+      has paid (checked with you 2026-12-07), so set it to 99 zł or replace
+      it; no old prices to keep
+
+### Collaboration (D108)
+
+Team members (builds on `customer_members`, D26):
+
+- [ ] The owner invites by e-mail from "Moje konto" → "Zespół". The invitation
+      link is single use and expires after 7 days; the owner can resend or
+      cancel it. New table `customer_invitations` (e-mail, token hash,
+      `invited_by`, `expires_at`, `accepted_at`)
+- [ ] Roles: `owner` = everything; `member` = everything except billing,
+      inviting, removing members and deleting the account. One owner;
+      handing ownership over is later
+- [ ] D34 stays (one customer per login): an e-mail that already belongs to
+      another customer can't accept; the message says to use another e-mail
+- [ ] Member limit per plan as data (`plans.max_members`): Starter 1 (owner
+      only), Pro 5
+- [ ] Who did what: approvals, edits and revision requests show the
+      person's name (Dziennik pracy, article history)
+
+Review link for authors (Pro only, D110):
+
+- [ ] Review screen → "Wyślij do autora": a private link for the article's
+      credited author (`site_authors`), no account needed. The app never
+      syncs WordPress e-mails (C17), so the customer types the author's
+      e-mail once on Autorzy (new field, optional) or copies the link and
+      sends it themselves
+- [ ] The author sees the article as in review (verses filled, credit line,
+      image, FAQ) and can leave comments; comments reach the customer (in
+      the app and by e-mail) and can be turned into a revision request with
+      one click. No editing in the link view
+- [ ] "Może akceptować" switch per author on Autorzy (off by default): such
+      an author also sees "Akceptuję". That approval counts the same as the
+      customer's, also on church, health and legal sites (a named person
+      approved), and is logged as "zatwierdził(a) autor <name> przez link"
+- [ ] Link security: token stored as a hash, one article and one author,
+      expires after 14 days or when the article is published, revocable,
+      `noindex`, rate limited. A new AI version keeps the link working and
+      shows the current version
+
+Open point: whether the customer may also send a review link to someone
+who isn't an author (e.g. an elder board).
+
+### Instant writing (D109)
+
+- [ ] "Napisz teraz" on a calendar topic (and own titles): writes right away
+      with the regular Messages API instead of the Batch API, ready for
+      review in about 5 to 10 minutes. Counts toward `articles_per_month`;
+      the topic's publish date stays unless the customer moves it
+- [ ] Plan flag as data (`plans.instant_writing`: Starter `false`, Pro
+      `true`); Starter customers see the button locked with a short "w
+      planie Pro" note. Costs logged as usual (Sonnet at full
+      price, about double the batch price, still cents per article)
+- [ ] Re-check Anthropic docs and prices before building (CLAUDE.md rule)
+
+Open point: let every new customer's first article after onboarding be
+written instantly, whatever the plan, so the first result arrives the same
+day instead of days later (better first impression for a small cost).
+
 ---
 
 ## Decisions
@@ -2065,3 +2148,7 @@ All decided 2026-12-01.
 | D104 | Doctrinal check (M6) | Fact checker gets `verses` (exact UBG text per placeholder) and `doctrine` (statement of faith, guidelines, tradition) on church sites, plus the church profile when the site gets it. New red flags `doctrine` (clear contradiction only; points where churches differ are notes) and `misquoted_scripture`; both block and go the D70 repair path. Prompt edits approved (decided 2026-12-06) |
 | D105 | Seasonal topics (M6) | Church sites: the planner gets `today` and `feasts` for the next 120 days (Easter computed; orthodox churches get none for now); a feast item carries `publish_before` (a feast date, else dropped by the app). The app dates it in the latest free slot within 21 days before the feast; if none fits it waits in reserve and is skipped once the feast has passed. Prompt edits approved (decided 2026-12-06) |
 | D106 | How verses are shown (M6) | Placeholders stay in `body_markdown`; filled when rendered (review, preview, publish). `{{verse:…}}` → „text” (Abbr r,w UBG), bracketed words in italics; `{{ref:…}}` → "Abbr r,w"; ranges "Rz 8,28-30", across chapters "Rz 8,28–9,2"; common OSIS aliases accepted (Phil/Php, Ps/Psa…). Credit line once at the end, only when a `{{verse:…}}` is quoted. Marked HTML (`data-verse`, credit paragraph) so a WordPress import turns it back. A reference UBG doesn't have blocks: AI output = lint failure (D70), customer edit = blocking like a broken placeholder (D22). Agent's call, 2026-12-06 |
+| D107 | Ultrawide layout and neutral wording | `max-w-page` 2400px, `max-w-form` 1600px; form and detail pages get a right sidebar from 1280px (material form: material left, date / "Tylko mój materiał" / submit / "Jak to działa" right; topic pick: "Twój materiał" right; authors: new/add right; settings: two panels side by side; profile section pages: list of profile pages right). New `3xl` breakpoint (1792px): article review and editor rails split into two columns. Church words ("kazanie", verses) only on church sites: `leadChurch`, `linkDescriptionPlaceholderChurch` (by `industry_code`), `chipsHintVerses` (by `preset_verse_placeholders`). Agent's call, 2026-12-06 |
+| D108 | Collaboration (planned) | Team members invited by e-mail into one customer account (owner / member; member can't see billing, invite or delete), member limit per plan. Plus a no-account review link per article for its credited author: comments, and approval when the customer turns on "Może akceptować" for that author (counts as manual approval). Details under "Planned features". Not before testers (decided 2026-12-06) |
+| D109 | Instant writing (planned) | "Napisz teraz" writes a topic with the regular API instead of the Batch API, counts toward the monthly limit; a higher-plan feature (`plans.instant_writing`), starter waits for the schedule. Open: instant first article for everyone. Not before testers (decided 2026-12-06) |
+| D110 | Plans and pricing | Two plans, prices gross (VAT included), monthly via Polar. Starter 99 zł: 1 site, 8 articles, 8 revisions, owner only. Pro 249 zł: 12 articles, 16 revisions, instant writing (D109), up to 5 team members and the author review link (D108), extra sites +69 zł each (8 articles, 8 revisions; Pro only). No agency plan: agencies use Pro + sites; site-limited client access would be a later Pro option. Testers get complimentary Pro. Not before testers (decided 2026-12-06) |

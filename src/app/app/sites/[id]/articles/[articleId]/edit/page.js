@@ -17,7 +17,7 @@ import { previewHtml } from "@/lib/articles/wp-html.js";
 export default async function EditPage({ params, searchParams }) {
   const t = await getTranslations("Common");
   return (
-    <div className="grid w-full max-w-6xl content-start gap-4">
+    <div className="max-w-form grid w-full content-start gap-4">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Edit params={params} searchParams={searchParams} />
       </Suspense>
@@ -200,6 +200,7 @@ async function Edit({ params, searchParams }) {
         image={data.image}
         imageQuery={data.imageQuery}
         rail={versionsPanel}
+        verses={Boolean(site.presetVersePlaceholders)}
       />
     </>
   );

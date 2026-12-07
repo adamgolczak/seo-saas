@@ -29,7 +29,7 @@ import { getDb } from "@/db/index.js";
 export default async function TopicPage({ params }) {
   const t = await getTranslations("Common");
   return (
-    <div className="grid w-full max-w-6xl content-start gap-5">
+    <div className="max-w-form grid w-full content-start gap-5">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Topic params={params} />
       </Suspense>

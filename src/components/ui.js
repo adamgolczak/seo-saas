@@ -124,7 +124,8 @@ export function Card({ title, children }) {
 
 /**
  * Page content wrapper inside the shell. width: full (data pages, up to
- * 1600px) | wide (forms and detail pages, two columns on wide screens) |
+ * 2400px) | wide (forms and detail pages up to 1600px, main column + right
+ * sidebar on wide screens) |
  * narrow (one-column reading and short forms).
  */
 export function Page({ width = "wide", children }) {

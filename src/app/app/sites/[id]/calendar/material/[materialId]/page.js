@@ -57,63 +57,69 @@ async function Material({ params }) {
         title={t("title")}
         actions={<TextLink href={calendarHref}>{t("back")}</TextLink>}
       />
-      {suggesting ? (
-        <WorkProgress
-          title={t("work.title")}
-          away={tp("away")}
-          {...progressProps(tp, materialProgress(material), material.updatedAt)}
-        />
-      ) : null}
-      {material.status === "failed" ? (
-        <Notice tone="warn">
-          <span className="grid gap-2">
-            <span className="font-semibold">{t("failed.title")}</span>
-            <span>{t("failed.lead")}</span>
-            <RetryMaterialButton siteId={site.id} materialId={material.id} />
-          </span>
-        </Notice>
-      ) : null}
-      {!suggesting ? (
-        <Panel title={t("pick.title")}>
-          {suggestions.length ? <p className="text-muted text-sm">{t("pick.lead")}</p> : null}
-          <PickTopicForm
-            siteId={site.id}
-            materialId={material.id}
-            suggestions={suggestions.map((s) => ({
-              primary_keyword: s.primary_keyword,
-              title: s.title,
-              angle: s.angle,
-              target_word_count: s.target_word_count,
-              clash: s.clash,
-              search_volume: s.search_volume ?? null,
-              keyword_difficulty: s.keyword_difficulty ?? null,
-            }))}
-            minDate={minCustomerDate(site)}
-            wantedDate={material.wantedDate}
-          />
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="grid min-w-0 gap-5">
+          {suggesting ? (
+            <WorkProgress
+              title={t("work.title")}
+              away={tp("away")}
+              {...progressProps(tp, materialProgress(material), material.updatedAt)}
+            />
+          ) : null}
+          {material.status === "failed" ? (
+            <Notice tone="warn">
+              <span className="grid gap-2">
+                <span className="font-semibold">{t("failed.title")}</span>
+                <span>{t("failed.lead")}</span>
+                <RetryMaterialButton siteId={site.id} materialId={material.id} />
+              </span>
+            </Notice>
+          ) : null}
+          {!suggesting ? (
+            <Panel title={t("pick.title")}>
+              {suggestions.length ? <p className="text-muted text-sm">{t("pick.lead")}</p> : null}
+              <PickTopicForm
+                siteId={site.id}
+                materialId={material.id}
+                suggestions={suggestions.map((s) => ({
+                  primary_keyword: s.primary_keyword,
+                  title: s.title,
+                  angle: s.angle,
+                  target_word_count: s.target_word_count,
+                  clash: s.clash,
+                  search_volume: s.search_volume ?? null,
+                  keyword_difficulty: s.keyword_difficulty ?? null,
+                }))}
+                minDate={minCustomerDate(site)}
+                wantedDate={material.wantedDate}
+              />
+            </Panel>
+          ) : null}
+        </div>
+        <Panel title={t("material.title")}>
+          <p className="text-muted text-sm">
+            {t(material.sourceMode === "only_mine" ? "material.onlyMine" : "material.mixed")}
+          </p>
+          {material.links?.length ? (
+            <ul className="grid gap-1 text-sm">
+              {material.links.map((l) => (
+                <li key={l.url} className="break-all">
+                  {l.description}: <span className="text-muted">{l.url}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <details className="text-sm">
+            <summary className="text-accent-hover cursor-pointer font-medium">
+              {t("material.show")}
+            </summary>
+            <p className="mt-2 max-h-[32rem] overflow-y-auto whitespace-pre-line">
+              {material.text}
+            </p>
+          </details>
+          <DiscardMaterialButton siteId={site.id} materialId={material.id} />
         </Panel>
-      ) : null}
-      <Panel title={t("material.title")}>
-        <p className="text-muted text-sm">
-          {t(material.sourceMode === "only_mine" ? "material.onlyMine" : "material.mixed")}
-        </p>
-        {material.links?.length ? (
-          <ul className="grid gap-1 text-sm">
-            {material.links.map((l) => (
-              <li key={l.url} className="break-all">
-                {l.description}: <span className="text-muted">{l.url}</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <details className="text-sm">
-          <summary className="text-accent-hover cursor-pointer font-medium">
-            {t("material.show")}
-          </summary>
-          <p className="mt-2 max-h-[32rem] overflow-y-auto whitespace-pre-line">{material.text}</p>
-        </details>
-        <DiscardMaterialButton siteId={site.id} materialId={material.id} />
-      </Panel>
+      </div>
     </>
   );
 }
