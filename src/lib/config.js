@@ -34,6 +34,14 @@ const schema = z
     DATAFORSEO_AI_VOLUME: z.enum(["0", "1"]).default("0"),
     ARTICLE_PIPELINE: z.enum(["0", "1"]).default("0"),
     PIXABAY_API_KEY: optional,
+    // Who runs the service (terms and privacy policy, D116). Filled at deploy.
+    LEGAL_COMPANY_NAME: optional,
+    LEGAL_ADDRESS: optional,
+    LEGAL_NIP: optional,
+    LEGAL_EMAIL: optional.pipe(z.email().optional()),
+    LEGAL_HOSTING: optional,
+    // Admin cost view: costs in zł next to USD. Empty = USD only.
+    USD_PLN_RATE: optional.pipe(z.coerce.number().positive().optional()),
   })
   .superRefine((e, ctx) => {
     if (e.NODE_ENV !== "production") return;
@@ -48,6 +56,11 @@ const schema = z
       "DATAFORSEO_LOGIN",
       "DATAFORSEO_PASSWORD",
       "PIXABAY_API_KEY",
+      "LEGAL_COMPANY_NAME",
+      "LEGAL_ADDRESS",
+      "LEGAL_NIP",
+      "LEGAL_EMAIL",
+      "LEGAL_HOSTING",
     ]) {
       if (!e[key]) ctx.addIssue({ code: "custom", path: [key], message: "required in production" });
     }
@@ -100,6 +113,16 @@ export function parseConfig(env) {
     // Featured images (free API). Without it articles go to review without
     // an image (the customer can add one) and /admin counts them.
     pixabayApiKey: e.PIXABAY_API_KEY,
+    // Shown in the terms and privacy policy (D116); empty ones show a
+    // placeholder and a warning in /admin.
+    legal: Object.freeze({
+      companyName: e.LEGAL_COMPANY_NAME,
+      address: e.LEGAL_ADDRESS,
+      nip: e.LEGAL_NIP,
+      email: e.LEGAL_EMAIL ?? e.SUPPORT_EMAIL,
+      hosting: e.LEGAL_HOSTING,
+    }),
+    usdPlnRate: e.USD_PLN_RATE,
     // Wake-up calls go to customer-supplied URLs: block private networks
     // in production (SSRF), allow them locally for the Docker WordPress.
     allowPrivateSiteUrls: e.ALLOW_PRIVATE_SITE_URLS

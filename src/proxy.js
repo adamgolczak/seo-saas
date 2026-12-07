@@ -11,7 +11,11 @@ export function proxy(request) {
     if (pathname !== "/app") login.searchParams.set("next", pathname + search);
     return NextResponse.redirect(login);
   }
-  return NextResponse.next();
+  // The page asked for, so the one-time terms screen (D116) can come back
+  // to it. Only a hint for redirects; never trusted for access.
+  const headers = new Headers(request.headers);
+  headers.set("x-seo-path", request.nextUrl.pathname + request.nextUrl.search);
+  return NextResponse.next({ request: { headers } });
 }
 
 export const config = {

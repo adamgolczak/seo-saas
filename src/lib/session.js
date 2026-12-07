@@ -4,8 +4,11 @@
 import "server-only";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
 import { getAuth } from "./auth.js";
 import { ensureCustomerForUser, getAccess } from "./customers.js";
+import { hasAcceptedLegal } from "./legal.js";
+import { safeNext } from "./safe-next.js";
 
 export async function getSession() {
   // Read the request first: during prerendering this is where rendering
@@ -28,9 +31,23 @@ export async function requireAdmin() {
   return user;
 }
 
+const acceptedLegal = cache((userId) => hasAcceptedLegal(userId));
+
+/**
+ * Terms and privacy policy accepted in their current version (D116), or a
+ * redirect to the one-time "Akceptuję" screen, which comes back to the
+ * page asked for (the proxy passes its path in `x-seo-path`).
+ */
+async function requireLegalAcceptance(user) {
+  if (await acceptedLegal(user.id)) return;
+  const back = safeNext((await headers()).get("x-seo-path") ?? "/app");
+  redirect(`/zgody?next=${encodeURIComponent(back)}`);
+}
+
 /** The user, their customer and the customer's access (customer_access). */
 export async function requireCustomer() {
   const user = await requireUser();
+  await requireLegalAcceptance(user);
   const customerId = await ensureCustomerForUser(user);
   const access = await getAccess(customerId);
   return { user, customerId, access };

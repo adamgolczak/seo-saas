@@ -38,6 +38,15 @@ describe("parseConfig in production", () => {
       /RESEND_API_KEY[\s\S]*EMAIL_FROM[\s\S]*POLAR_ACCESS_TOKEN[\s\S]*POLAR_WEBHOOK_SECRET[\s\S]*POLAR_PRODUCT_ID/,
     );
   });
+  it("requires the legal details for the terms and privacy policy", () => {
+    expect(() => parseConfig({ ...valid, NODE_ENV: "production" })).toThrow(
+      /LEGAL_COMPANY_NAME[\s\S]*LEGAL_ADDRESS[\s\S]*LEGAL_NIP[\s\S]*LEGAL_EMAIL[\s\S]*LEGAL_HOSTING/,
+    );
+  });
+  it("falls back to SUPPORT_EMAIL for the legal e-mail", () => {
+    const c = parseConfig({ ...valid, SUPPORT_EMAIL: "pomoc@example.com" });
+    expect(c.legal.email).toBe("pomoc@example.com");
+  });
   it("rejects a short auth secret", () => {
     expect(() => parseConfig({ ...valid, BETTER_AUTH_SECRET: "short" })).toThrow(
       /BETTER_AUTH_SECRET/,

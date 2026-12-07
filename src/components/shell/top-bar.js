@@ -13,6 +13,7 @@ import {
   LogOut,
   Menu,
   ShieldCheck,
+  FileText,
   User,
   X,
 } from "lucide-react";
@@ -199,6 +200,16 @@ function UserMenu({ user, planName, supportEmail }) {
               {t("help")}
             </a>
           ) : null}
+          <Link
+            role="menuitem"
+            href="/regulamin"
+            target="_blank"
+            onClick={() => menu.close(false)}
+            className={menuItem}
+          >
+            <FileText size={18} strokeWidth={1.7} className="text-muted" />
+            {t("legal")}
+          </Link>
           <hr className="border-line my-1" />
           <button
             type="button"

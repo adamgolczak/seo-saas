@@ -83,6 +83,7 @@
       "admin": "Panel administratora",
       "help": "Pomoc i kontakt",
       "helpSubject": "Pytanie o Artykuły SEO",
+      "legal": "Regulamin i prywatność",
       "logout": "Wyloguj"
     },
     "usage": {
@@ -109,7 +110,8 @@
       "title": "Załóż konto",
       "submit": "Załóż konto",
       "haveAccount": "Masz już konto?",
-      "loginLink": "Zaloguj się"
+      "loginLink": "Zaloguj się",
+      "acceptLegal": "Akceptuję <terms>regulamin</terms> i zapoznałem(-am) się z <privacy>polityką prywatności</privacy>."
     },
     "checkEmail": {
       "title": "Sprawdź skrzynkę",
@@ -145,7 +147,8 @@
       "TOKEN_EXPIRED": "Link wygasł. Poproś o nowy.",
       "TOO_MANY_REQUESTS": "Za dużo prób. Spróbuj ponownie za chwilę.",
       "BANNED_USER": "To konto jest zablokowane. Skontaktuj się z nami.",
-      "generic": "Coś poszło nie tak. Spróbuj ponownie."
+      "generic": "Coś poszło nie tak. Spróbuj ponownie.",
+      "LEGAL_NOT_ACCEPTED": "Zaznacz akceptację regulaminu i polityki prywatności."
     }
   },
   "Dashboard": {
@@ -255,7 +258,73 @@
     "jobFailedAt": "Kiedy",
     "jobAttempts": "Próby",
     "jobError": "Błąd",
-    "jobRefs": "Dotyczy"
+    "jobRefs": "Dotyczy",
+    "nav": "Sekcje panelu",
+    "legalMissing": "Brakuje danych w regulaminie i polityce prywatności: {fields}. Ustaw zmienne LEGAL_* w .env (przed testerami).",
+    "legalFields": {
+      "companyName": "nazwa firmy",
+      "address": "adres",
+      "nip": "NIP",
+      "email": "e-mail",
+      "hosting": "dostawca serwera"
+    },
+    "costsTitle": "Koszty",
+    "costsMonth": "Miesiąc {month}",
+    "costsPrev": "← Poprzedni",
+    "costsNext": "Następny →",
+    "costsSummary": "Razem: {all} · klienci: {customers} · wspólne (bez klienta): {shared}",
+    "costsUnpriced": "{unpriced, plural, one {# wywołanie} few {# wywołania} other {# wywołań}} bez ceny (brak stawki w price_book) i {pending} w toku: suma jest za niska o ich koszt.",
+    "costsEmpty": "Brak klientów.",
+    "costsCustomer": "Klient",
+    "costsTotal": "Razem",
+    "costsAnthropic": "Anthropic",
+    "costsDataforseo": "DataForSEO",
+    "costsOther": "Inne",
+    "costsCalls": "Wywołania",
+    "costsPublished": "Opublikowane",
+    "costsPerArticle": "Na artykuł",
+    "costsRevenue": "Abonament",
+    "costsFree": "bezpłatny",
+    "costsNoPlan": "—",
+    "costsByPurpose": "Na co poszło (wszyscy klienci i wspólne)",
+    "costsProvider": "Dostawca",
+    "costsPurpose": "Cel",
+    "costsFailed": "Nieudane",
+    "costsShared": "Wspólne koszty: {list}",
+    "costsHint": "Koszty z dziennika wywołań (api_calls) w czasie warszawskim. Porównaj z konsolami Anthropic i DataForSEO. Kwoty w zł po kursie USD_PLN_RATE, jeśli ustawiony.",
+    "churnTitle": "Sygnały odejścia",
+    "churnEmpty": "Nikt nie wygląda na zagrożonego.",
+    "churnSignals": "Sygnały",
+    "churn": {
+      "cancelling": "anulował subskrypcję (do końca okresu)",
+      "pastDue": "zaległa płatność",
+      "noAccess": "brak dostępu",
+      "complimentaryEnding": "bezpłatny dostęp kończy się za {days, plural, =0 {mniej niż dzień} one {# dzień} other {# dni}}, brak subskrypcji",
+      "inactive": "{days, select, unknown {brak logowania od ponad 14 dni} other {nie logował się od {days} dni}}",
+      "noSite": "brak podłączonej strony po 3 dniach",
+      "noProfile": "profil firmy niezatwierdzony po 3 dniach",
+      "siteOffline": "{count, plural, one {strona się nie łączy} other {# strony się nie łączą}}",
+      "reviewWaiting": "{count, plural, one {# artykuł czeka} few {# artykuły czekają} other {# artykułów czeka}} na akceptację ponad 7 dni",
+      "manySkipped": "pominął lub odrzucił {count} tematów w 30 dni",
+      "manyRevisions": "dużo poprawek w tym miesiącu ({used} z {allowed})"
+    },
+    "limitsTitle": "Limity",
+    "limitsEmpty": "Brak stron.",
+    "limitsHint": "Liczymy jak przy sprawdzaniu limitu: okna kroczące, tylko od ostatniego resetu. Klient widzi tylko przyjazny komunikat. Reset nie kasuje przebiegów ani kosztów.",
+    "limitsFull": "pełny, zwalnia się {when}",
+    "limitsCaps": {
+      "planDay": "Plan / dzień",
+      "plan30d": "Plan / 30 dni",
+      "emptyDay": "Bez dopasowań / dzień",
+      "empty30d": "Bez dopasowań / 30 dni",
+      "seedsDay": "Nowe tematy główne / dzień",
+      "ownTitlesDay": "Własne tytuły / dzień",
+      "materialsDay": "Materiały / dzień",
+      "articles": "Artykuły w miesiącu",
+      "revisions": "Poprawki w miesiącu"
+    },
+    "qualityNav": "Jakość",
+    "restartColumn": "Planowanie"
   },
   "Emails": {
     "VerifyEmail": {
@@ -2074,6 +2143,357 @@
       "too_many_today_titles": "Na dziś dodano już dużo tematów. Kolejne dodasz jutro.",
       "choose": "Wybierz jeden z tematów albo wpisz własny tytuł.",
       "too_many_retries": "Spróbowaliśmy już kilka razy. Wpisz własny tytuł poniżej."
+    }
+  },
+  "Legal": {
+    "terms": "Regulamin",
+    "privacy": "Polityka prywatności",
+    "version": "Wersja z {date}",
+    "missing": "[do uzupełnienia]",
+    "back": "Strona główna",
+    "betaNote": "To wersja na okres testów. Przed uruchomieniem płatnej wersji dokumenty sprawdzi prawnik i mogą się zmienić; poprosimy wtedy o ponowną akceptację.",
+    "accept": {
+      "title": "Regulamin i prywatność",
+      "lead": "Zanim przejdziesz dalej, zapoznaj się z regulaminem i polityką prywatności serwisu.",
+      "updated": "Nowe dokumenty z {date}.",
+      "checkbox": "Akceptuję <terms>regulamin</terms> i zapoznałem(-am) się z <privacy>polityką prywatności</privacy>.",
+      "submit": "Akceptuję i przechodzę dalej",
+      "required": "Zaznacz akceptację, aby przejść dalej.",
+      "failed": "Nie udało się zapisać. Spróbuj ponownie."
+    },
+    "privacyPage": {
+      "title": "Polityka prywatności",
+      "lead": "Ta polityka opisuje, jakie dane osobowe przetwarzamy w serwisie {brand} ({appUrl}), po co i jak długo, komu je przekazujemy i jakie masz prawa. Serwis jest w fazie testów (beta).",
+      "sections": [
+        {
+          "h": "1. Kto jest administratorem danych",
+          "blocks": [
+            {
+              "p": "Administratorem Twoich danych osobowych jest {company}, {address}, NIP {nip}. W sprawach danych osobowych napisz na {email}."
+            },
+            {
+              "p": "Dane osób opisanych w treściach Twojej strony i w materiałach, które nam przekazujesz (np. autorów, pracowników), przetwarzamy w Twoim imieniu jako podmiot przetwarzający. Zasady opisuje § 14 regulaminu („Powierzenie przetwarzania danych osobowych”)."
+            }
+          ]
+        },
+        {
+          "h": "2. Jakie dane przetwarzamy",
+          "blocks": [
+            {
+              "list": [
+                "Dane konta: imię i nazwisko lub nazwa firmy, adres e-mail, hasło (przechowujemy tylko jego zabezpieczony skrót), data i wersja zaakceptowanego regulaminu.",
+                "Dane techniczne: adres IP i informacje o przeglądarce przy logowaniu i akceptacji regulaminu oraz dziennik działań w serwisie (np. kto i kiedy zatwierdził artykuł).",
+                "Dane rozliczeniowe: status subskrypcji, kwota i identyfikator klienta w Polar. Danych karty nie widzimy.",
+                "Treści z Twojej strony i od Ciebie: treść strony i wpisów WordPress, nazwy wyświetlane, opisy i role użytkowników WordPress (bez adresów e-mail), profil firmy, materiały i linki, które dodajesz, artykuły i Twoje poprawki.",
+                "Wiadomości e-mail, które wysyłamy: adres odbiorcy, temat, rodzaj i data wysyłki."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "3. Po co i na jakiej podstawie",
+          "blocks": [
+            {
+              "list": [
+                "Założenie i prowadzenie konta oraz świadczenie usługi, w tym wiadomości e-mail o jej działaniu (np. artykuł czeka na akceptację, strona przestała się łączyć): art. 6 ust. 1 lit. b RODO (umowa).",
+                "Bezpieczeństwo serwisu, zapobieganie nadużyciom, dowód akceptacji regulaminu oraz dochodzenie i obrona roszczeń: art. 6 ust. 1 lit. f RODO (nasz prawnie uzasadniony interes).",
+                "Obowiązki prawne, np. podatkowe i rachunkowe, gdy usługa jest płatna: art. 6 ust. 1 lit. c RODO."
+              ]
+            },
+            {
+              "p": "Nie wysyłamy reklam. Podanie imienia lub nazwy i adresu e-mail jest dobrowolne, ale bez nich nie założysz konta."
+            }
+          ]
+        },
+        {
+          "h": "4. Komu przekazujemy dane",
+          "blocks": [
+            {
+              "p": "Korzystamy z dostawców, którzy przetwarzają dane w naszym imieniu (podmioty przetwarzające), na podstawie umów powierzenia zgodnych z art. 28 RODO:"
+            },
+            {
+              "subprocessors": true
+            },
+            {
+              "p": "Artykuły publikujemy na Twojej stronie WordPress. To Twój serwer, nie nasz dostawca. Zdjęcia do artykułów wyszukujemy w serwisie Pixabay (Canva Germany GmbH, Berlin, Niemcy). Wysyłamy mu tylko słowa wyszukiwania, bez danych osobowych."
+            },
+            {
+              "p": "Dane możemy też przekazać organom państwa, gdy wymaga tego prawo."
+            }
+          ]
+        },
+        {
+          "h": "5. Przekazywanie danych poza Europejski Obszar Gospodarczy",
+          "blocks": [
+            {
+              "p": "Anthropic, Resend i Polar przechowują dane w Stanach Zjednoczonych. Przekazanie odbywa się na podstawie standardowych klauzul umownych zatwierdzonych przez Komisję Europejską (art. 46 ust. 2 lit. c RODO), a w przypadku Resend także na podstawie certyfikacji w programie EU-U.S. Data Privacy Framework (art. 45 RODO). Kopię zabezpieczeń możesz otrzymać, pisząc na {email}."
+            }
+          ]
+        },
+        {
+          "h": "6. Jak długo przechowujemy dane",
+          "blocks": [
+            {
+              "list": [
+                "Dane konta, treści ze strony, profil firmy, materiały i artykuły: do usunięcia konta. Potem usuwamy je w ciągu 30 dni, także z kopii zapasowych.",
+                "Dowód akceptacji regulaminu i dziennik działań: do upływu terminu przedawnienia roszczeń.",
+                "Dokumenty rozliczeniowe, jeśli je mamy: przez okres wymagany przepisami podatkowymi.",
+                "Artykuły opublikowane na Twojej stronie zostają na niej. To Twoja strona i Ty decydujesz, czy je usunąć."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "7. Twoje prawa",
+          "blocks": [
+            {
+              "p": "Masz prawo dostępu do swoich danych, ich sprostowania, usunięcia, ograniczenia przetwarzania i przeniesienia, a także prawo sprzeciwu wobec przetwarzania opartego na naszym prawnie uzasadnionym interesie. Napisz na {email}. Odpowiemy w ciągu miesiąca."
+            },
+            {
+              "p": "Masz też prawo wnieść skargę do Prezesa Urzędu Ochrony Danych Osobowych (ul. Stawki 2, 00-193 Warszawa, uodo.gov.pl)."
+            }
+          ]
+        },
+        {
+          "h": "8. Sztuczna inteligencja i decyzje automatyczne",
+          "blocks": [
+            {
+              "p": "Artykuły, plany tematów i profil firmy przygotowuje model AI Claude firmy Anthropic. Anthropic nie trenuje swoich modeli na danych, które mu wysyłamy, i usuwa je w ciągu 30 dni, poza wyjątkami opisanymi w jego zasadach (np. przy naruszeniu zasad korzystania). Nie podejmujemy wobec Ciebie decyzji wywołujących skutki prawne wyłącznie w sposób zautomatyzowany (art. 22 RODO)."
+            }
+          ]
+        },
+        {
+          "h": "9. Pliki cookie",
+          "blocks": [
+            {
+              "p": "Używamy tylko niezbędnego pliku cookie sesji, który utrzymuje Cię zalogowanym. Nie używamy plików cookie analitycznych ani reklamowych."
+            }
+          ]
+        },
+        {
+          "h": "10. Zmiany polityki",
+          "blocks": [
+            {
+              "p": "O zmianach poinformujemy e-mailem lub w aplikacji. Przy istotnych zmianach poprosimy o ponowne zapoznanie się z polityką."
+            }
+          ]
+        }
+      ]
+    },
+    "termsPage": {
+      "title": "Regulamin (wersja testowa)",
+      "lead": "Regulamin określa zasady korzystania z serwisu {brand} pod adresem {appUrl} w okresie testów (beta).",
+      "sections": [
+        {
+          "h": "§ 1. Usługodawca",
+          "blocks": [
+            {
+              "p": "Serwis prowadzi {company}, {address}, NIP {nip}, e-mail {email} (dalej: „Usługodawca”, „my”)."
+            }
+          ]
+        },
+        {
+          "h": "§ 2. Definicje",
+          "blocks": [
+            {
+              "list": [
+                "Klient: przedsiębiorca lub organizacja (np. firma, fundacja, stowarzyszenie, kościół lub związek wyznaniowy), która zakłada konto.",
+                "Konto: dostęp do serwisu po zalogowaniu.",
+                "Strona: strona internetowa Klienta oparta na WordPressie, podłączona do serwisu przez naszą wtyczkę.",
+                "Artykuły: teksty wraz z tytułem, opisem, zdjęciem i danymi SEO przygotowane w serwisie."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "§ 3. Dla kogo jest serwis",
+          "blocks": [
+            {
+              "p": "Serwis jest przeznaczony dla przedsiębiorców i organizacji, nie dla konsumentów. Jeśli jesteś osobą fizyczną prowadzącą działalność gospodarczą, a umowa nie ma dla Ciebie charakteru zawodowego, przysługuje Ci ochrona, którą przepisy dają przedsiębiorcom na prawach konsumenta."
+            }
+          ]
+        },
+        {
+          "h": "§ 4. Co robimy",
+          "blocks": [
+            {
+              "p": "Badamy słowa kluczowe dla Strony, planujemy tematy, piszemy Artykuły po polsku z pomocą sztucznej inteligencji, sprawdzamy je automatycznie i publikujemy na Stronie przez wtyczkę: po akceptacji Klienta albo po czasie na przegląd, zależnie od ustawień. Wysyłamy też wiadomości e-mail o działaniu usługi."
+            },
+            {
+              "p": "W okresie testów funkcje mogą się zmieniać, a niektóre mogą zostać wyłączone."
+            }
+          ]
+        },
+        {
+          "h": "§ 5. Wymagania techniczne",
+          "blocks": [
+            {
+              "p": "Potrzebujesz: Strony na WordPressie z dostępem administratora (aby zainstalować wtyczkę), aktualnej przeglądarki internetowej i adresu e-mail."
+            }
+          ]
+        },
+        {
+          "h": "§ 6. Konto",
+          "blocks": [
+            {
+              "list": [
+                "Konto zakładasz, podając imię lub nazwę, adres e-mail i hasło, akceptując regulamin i potwierdzając adres e-mail.",
+                "Dbasz o poufność hasła i o to, żeby dane konta były prawdziwe.",
+                "Umowa o świadczenie usługi zostaje zawarta z chwilą założenia konta, na czas nieokreślony."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "§ 7. Okres testów i płatności",
+          "blocks": [
+            {
+              "list": [
+                "W okresie testów przyznajemy wybranym Klientom bezpłatny dostęp do wskazanej daty. Nie pobieramy za niego opłat.",
+                "O wprowadzeniu płatnych planów poinformujemy co najmniej 14 dni wcześniej. Dalsze korzystanie z serwisu będzie wymagało wyboru planu. Bez Twojej decyzji nic nie zapłacisz.",
+                "Płatności obsługuje Polar Software, Inc. jako sprzedawca (merchant of record), na swoich warunkach, które zobaczysz przed zapłatą."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "§ 8. Obowiązki Klienta",
+          "blocks": [
+            {
+              "list": [
+                "Masz prawo do Strony i do materiałów, które nam przekazujesz (teksty, zdjęcia, linki), i możesz je nam udostępnić.",
+                "Nie przekazujesz treści bezprawnych ani naruszających prawa innych osób i nie używasz serwisu do wysyłania spamu.",
+                "Nie próbujesz obchodzić zabezpieczeń serwisu ani zakłócać jego działania.",
+                "Odpowiadasz za treści publikowane na Stronie. Artykuły na tematy, w których błąd może zaszkodzić (zdrowie, prawo, finanse, wiara), sprawdź przed publikacją albo włącz w ustawieniach obowiązkową akceptację."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "§ 9. Artykuły tworzone z pomocą AI",
+          "blocks": [
+            {
+              "list": [
+                "Artykuły powstają z pomocą modelu AI i przechodzą automatyczne kontrole jakości. Mimo to mogą zawierać błędy. Nie gwarantujemy ich poprawności.",
+                "Przed publikacją możesz każdy Artykuł edytować, poprosić o poprawki albo z niego zrezygnować. Po publikacji możesz go zmienić lub usunąć.",
+                "W zakresie, w jakim przysługują nam prawa do Artykułów, przenosimy je na Klienta z chwilą przekazania Artykułu, bez dodatkowego wynagrodzenia. Możesz z nich korzystać bez ograniczeń, także po zakończeniu umowy.",
+                "Zdjęcia pochodzą z serwisu Pixabay i podlegają jego licencji.",
+                "Cytaty biblijne pochodzą z Uwspółcześnionej Biblii Gdańskiej (licencja CC BY-ND 4.0). Nie zmieniaj ich treści i nie usuwaj dodanej pod Artykułem informacji o źródle."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "§ 10. Wyniki SEO",
+          "blocks": [
+            {
+              "p": "Dokładamy starań, aby Artykuły pomagały Stronie w wyszukiwarkach, ale nie gwarantujemy konkretnych pozycji, ruchu ani sprzedaży. Zależą one także od wyszukiwarek, konkurencji i stanu Strony."
+            }
+          ]
+        },
+        {
+          "h": "§ 11. Dostępność i odpowiedzialność",
+          "blocks": [
+            {
+              "list": [
+                "Staramy się, aby serwis działał bez przerw, ale w okresie testów mogą zdarzać się przerwy i błędy.",
+                "Nasza odpowiedzialność wobec Klienta jest ograniczona do kwoty opłat zapłaconych w ostatnich 3 miesiącach i nie obejmuje utraconych korzyści. Ograniczenie nie dotyczy szkody wyrządzonej umyślnie ani przypadków, w których przepisy go nie dopuszczają."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "§ 12. Reklamacje",
+          "blocks": [
+            {
+              "p": "Reklamacje wysyłaj na {email}. Opisz problem i podaj adres e-mail konta. Odpowiemy w ciągu 14 dni."
+            }
+          ]
+        },
+        {
+          "h": "§ 13. Zakończenie umowy",
+          "blocks": [
+            {
+              "list": [
+                "Możesz zakończyć umowę w każdej chwili: napisz na {email} z adresu konta, a usuniemy konto. Wtyczkę możesz odinstalować w WordPressie.",
+                "Możemy zakończyć umowę z 14-dniowym wypowiedzeniem, a w razie rażącego naruszenia regulaminu ze skutkiem natychmiastowym.",
+                "Opublikowane Artykuły zostają na Stronie. Dane usuwamy zgodnie z polityką prywatności."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "§ 14. Powierzenie przetwarzania danych osobowych",
+          "blocks": [
+            {
+              "list": [
+                "W zakresie danych osobowych zawartych w treściach Strony, w materiałach i w danych autorów, które przekazuje Klient, Klient jest administratorem, a Usługodawca podmiotem przetwarzającym w rozumieniu art. 28 RODO. Klient powierza nam te dane na czas trwania umowy.",
+                "Dotyczy to zwykłych danych osób wymienionych w treściach Strony i w materiałach (np. autorów, pracowników, osób opisanych we wpisach) oraz nazw wyświetlanych, opisów i ról użytkowników WordPress. Klient nie przekazuje szczególnych kategorii danych (art. 9 RODO) poza tymi, które są już opublikowane na Stronie.",
+                "Przetwarzamy dane wyłącznie w celu świadczenia usługi (analiza Strony, planowanie i pisanie Artykułów, publikacja), na udokumentowane polecenie Klienta. Poleceniem są regulamin i ustawienia wybrane w serwisie.",
+                "Osoby, które mają dostęp do danych, są zobowiązane do zachowania ich w tajemnicy. Stosujemy środki z art. 32 RODO, w tym szyfrowane połączenia, kontrolę dostępu, szyfrowanie kluczy Stron i kopie zapasowe.",
+                "Pomagamy Klientowi w odpowiadaniu na żądania osób, których dane dotyczą, i w obowiązkach z art. 32–36 RODO. O naruszeniu ochrony danych informujemy bez zbędnej zwłoki, nie później niż w ciągu 48 godzin od jego wykrycia.",
+                "Klient zgadza się na korzystanie z dalszych podmiotów przetwarzających wymienionych w polityce prywatności. O planowanej zmianie poinformujemy e-mailem co najmniej 14 dni wcześniej. Klient może się sprzeciwić i zakończyć umowę. Dalszym podmiotom nakładamy te same obowiązki, a dane przekazujemy poza EOG tylko z zabezpieczeniami z rozdziału V RODO.",
+                "Udostępniamy informacje potrzebne do wykazania przestrzegania art. 28 RODO i umożliwiamy audyty, po wcześniejszym uzgodnieniu terminu.",
+                "Po zakończeniu umowy usuwamy powierzone dane w ciągu 30 dni, chyba że prawo wymaga ich przechowywania."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "§ 15. Zmiany regulaminu",
+          "blocks": [
+            {
+              "p": "Regulamin możemy zmienić z ważnych przyczyn (np. zmiana przepisów, nowe funkcje, płatne plany). O zmianie poinformujemy e-mailem co najmniej 14 dni wcześniej, a nową wersję zaakceptujesz w aplikacji. Jeśli się nie zgadzasz, możesz zakończyć umowę."
+            }
+          ]
+        },
+        {
+          "h": "§ 16. Postanowienia końcowe",
+          "blocks": [
+            {
+              "p": "Do umowy stosuje się prawo polskie. Spory rozstrzyga sąd właściwy dla siedziby Usługodawcy, chyba że przepisy stanowią inaczej."
+            }
+          ]
+        }
+      ]
+    },
+    "subprocessors": {
+      "columns": {
+        "name": "Dostawca",
+        "role": "Co robi",
+        "data": "Jakie dane",
+        "where": "Gdzie są dane"
+      },
+      "hosting": {
+        "name": "{hosting}",
+        "role": "Serwer, na którym działa aplikacja i baza danych",
+        "data": "Wszystkie dane serwisu",
+        "where": "Europejski Obszar Gospodarczy"
+      },
+      "anthropic": {
+        "name": "Anthropic Ireland, Limited (Dublin, Irlandia)",
+        "role": "Model AI Claude: profil firmy, plan tematów, pisanie i sprawdzanie Artykułów",
+        "data": "Treści ze Strony, profil firmy, materiały, imiona i opisy autorów",
+        "where": "USA (standardowe klauzule umowne)"
+      },
+      "dataforseo": {
+        "name": "DataForSEO OÜ (Tallinn, Estonia)",
+        "role": "Dane o frazach i wynikach wyszukiwania Google",
+        "data": "Adres Strony, frazy i tematy",
+        "where": "Estonia (UE); jej dostawcy także poza UE (standardowe klauzule umowne)"
+      },
+      "resend": {
+        "name": "Plus Five Five, Inc. – Resend (San Francisco, USA)",
+        "role": "Wysyłka wiadomości e-mail",
+        "data": "Imię lub nazwa, adres e-mail, treść wiadomości",
+        "where": "USA (EU-U.S. Data Privacy Framework, standardowe klauzule umowne)"
+      },
+      "polar": {
+        "name": "Polar Software, Inc. (USA)",
+        "role": "Sprzedawca subskrypcji (merchant of record): płatności, faktury, podatki",
+        "data": "Imię lub nazwa, adres e-mail, dane podane w kasie Polar",
+        "where": "USA (standardowe klauzule umowne)"
+      }
     }
   }
 }

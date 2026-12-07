@@ -4,6 +4,7 @@
 import { createHash } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
 import { getDb } from "../db/index.js";
@@ -13,11 +14,48 @@ import { sendJob } from "../jobs/producer.js";
 import { MIN_PASSWORD_LENGTH } from "./auth-constants.js";
 import { getConfig } from "./config.js";
 import { ensureCustomerForUser } from "./customers.js";
+import { clientIp, recordLegalAcceptance } from "./legal.js";
 import { logger } from "./logger.js";
 
 const log = logger.child({ mod: "auth" });
 
 /** Stable key for one token, so a retried job never sends twice. */
+/** Error code the signup form shows as "Zaakceptuj regulamin…" (D116). */
+export const LEGAL_NOT_ACCEPTED = "LEGAL_NOT_ACCEPTED";
+
+/**
+ * Sign-up needs the terms checkbox (D116): the form sends acceptLegal: true;
+ * without it the request is refused before any account is made.
+ */
+export const requireLegalOnSignUp = createAuthMiddleware(async (ctx) => {
+  if (ctx.path !== "/sign-up/email") return;
+  if (ctx.body?.acceptLegal !== true) {
+    throw new APIError("BAD_REQUEST", {
+      code: LEGAL_NOT_ACCEPTED,
+      message: "The terms and privacy policy must be accepted",
+    });
+  }
+});
+
+/** Store the sign-up acceptance; the "Akceptuję" screen catches a failure here. */
+export async function recordSignUpAcceptance(user, ctx) {
+  if (ctx?.body?.acceptLegal !== true) return;
+  const h = ctx.headers ?? ctx.request?.headers;
+  try {
+    await recordLegalAcceptance({
+      userId: user.id,
+      source: "signup",
+      ipAddress: clientIp(h),
+      userAgent: h?.get?.("user-agent") ?? null,
+    });
+  } catch (err) {
+    log.error("recording terms acceptance at sign-up failed", {
+      userId: user.id,
+      err: err.message,
+    });
+  }
+}
+
 const tokenKey = (token) => createHash("sha256").update(token).digest("hex").slice(0, 32);
 
 function queueEmail(kind) {
@@ -54,12 +92,14 @@ export function createAuth() {
       autoSignInAfterVerification: true,
       sendVerificationEmail: queueEmail("verify_email"),
     },
+    hooks: { before: requireLegalOnSignUp },
     databaseHooks: {
       user: {
         create: {
           // Every login gets its customer right away (D26, D34). If this
           // fails, the app creates it on first visit (ensureCustomerForUser).
-          after: async (user) => {
+          after: async (user, ctx) => {
+            await recordSignUpAcceptance(user, ctx);
             try {
               await ensureCustomerForUser(user);
             } catch (err) {

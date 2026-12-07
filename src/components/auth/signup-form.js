@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { authClient } from "@/lib/auth-client.js";
-import { Button, Field, Notice, TextLink } from "@/components/ui.js";
+import { Button, Field, Notice, TextLink, ui } from "@/components/ui.js";
 import { authErrorKey } from "./errors.js";
 
 export function SignupForm({ minPasswordLength }) {
@@ -22,6 +22,8 @@ export function SignupForm({ minPasswordLength }) {
       email: String(form.get("email")).trim(),
       password: String(form.get("password")),
       callbackURL: "/app",
+      // Checked on the server too (D116); stored with the date and version.
+      acceptLegal: form.get("acceptLegal") === "on",
     });
     setPending(false);
     if (error) return setError(authErrorKey(error));
@@ -41,6 +43,23 @@ export function SignupForm({ minPasswordLength }) {
         hint={t("passwordHint", { min: minPasswordLength })}
         required
       />
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="acceptLegal" required className={`${ui.checkbox} mt-0.5`} />
+        <span>
+          {t.rich("signup.acceptLegal", {
+            terms: (c) => (
+              <a href="/regulamin" target="_blank" className={ui.link}>
+                {c}
+              </a>
+            ),
+            privacy: (c) => (
+              <a href="/prywatnosc" target="_blank" className={ui.link}>
+                {c}
+              </a>
+            ),
+          })}
+        </span>
+      </label>
       {error ? <Notice tone="error">{t(`errors.${error}`)}</Notice> : null}
       <Button type="submit" disabled={pending}>
         {t("signup.submit")}

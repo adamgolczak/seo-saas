@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { LegalLinks } from "@/components/legal/legal-links.js";
 
 export default async function AuthLayout({ children }) {
   const t = await getTranslations("Shell");
@@ -9,6 +10,7 @@ export default async function AuthLayout({ children }) {
         {t("brand")}
       </Link>
       {children}
+      <LegalLinks className="justify-self-center" />
     </div>
   );
 }

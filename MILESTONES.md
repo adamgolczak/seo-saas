@@ -16,7 +16,7 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
 | 4 | Keyword planning and calendar | waiting for test | high | Haiku 5.5 or Sonnet 5.5 (decision D6) |
 | 5 | Article pipeline | waiting for test (built; review done in `M5_REVIEW.md`, fixes after the polish pass, see "Road to manual testers") | xhigh | Sonnet 5.5 (writer), Haiku 5.5 (summaries, fact check), Batch API |
 | 6 | Presets (verses, church) | waiting for test (built 2026-12-06, D102 to D106) | high | none new |
-| 7 | Operations | in progress (tester minimum built 2026-12-07, D111 to D115; cost dashboard, Limity view, monthly e-mail still to do) | high | none new |
+| 7 | Operations | in progress (tester minimum built 2026-12-07, D111 to D115; admin costs, Limity and churn signals built 2026-12-07, D117; monthly e-mail still to do) | high | none new |
 
 ## Coding agent: model and effort
 
@@ -1624,9 +1624,11 @@ articles are only tested after step 3.
        `next start` + worker as services, Postgres backups, plugin zip and
        updates served from the real `APP_URL`, env vars, error logging.
        Effort high
-8. [ ] Before outside testers: short privacy notice and terms for the beta
+8. [x] Before outside testers: short privacy notice and terms for the beta
        (real people's data goes to Anthropic and DataForSEO), list of
-       sub-processors. The lawyer review stays before paid launch
+       sub-processors. The lawyer review stays before paid launch. Built
+       2026-12-07 (D116, migration 0025, 644 tests pass, `next build`
+       passes); your checks are in "Step 8: you test" below
 9. [ ] Postponed tests: M2 A–D, M3 5b (authors), M4 steps, shell steps
 
 **Step 3: you test** (most of it only shows with `ARTICLE_PIPELINE=1`, so
@@ -1720,6 +1722,54 @@ Agent's notes on step 6, e-mails and alerts (2026-12-07):
 - For step 7 (deploy): set `RESEND_API_KEY` and `EMAIL_FROM` on the VPS
   with a verified sending domain; D1 says check Resend's EU options for
   GDPR when creating it.
+
+**Step 8: you test** (terms, privacy policy, admin panel; restart
+`npm run dev` once so the new env vars are read). Nothing here costs money.
+
+- [ ] Read `/regulamin` and `/prywatnosc` in full (texts in
+      `messages/pl.json` → `Legal`). Facts about the providers were checked
+      on their official pages 2026-12-07 (see the agent's notes below)
+- [ ] Set `LEGAL_COMPANY_NAME`, `LEGAL_ADDRESS`, `LEGAL_NIP`, `LEGAL_EMAIL`
+      in `.env`: the "[do uzupełnienia]" markers are replaced and the
+      warning at the top of `/admin` lists only `LEGAL_HOSTING` (step 7)
+- [ ] Log in with your own account: you land on "Regulamin i prywatność"
+      once (accounts from before today), accept, and come back to the page
+      you opened. Open a plugin connect link while not accepted: after
+      accepting you're back on the connect page
+- [ ] Sign up a new account: without the checkbox the browser stops you;
+      with it the account is made and never sees the screen above
+- [ ] `/admin`: section links at the top; "Sygnały odejścia" lists test
+      accounts with no site or profile; "Koszty" shows this month (← / →
+      for other months) and matches the Anthropic and DataForSEO consoles
+      for the same month; "Limity" shows every cap per site, a full one in
+      red with when it frees up, "Resetuj limit" moved here from "Strony"
+
+Agent's notes on step 8 (2026-12-07):
+- Provider facts checked on official pages 2026-12-07: Anthropic's
+  contracting entity for EEA customers is Anthropic Ireland, Limited; data
+  is stored in the US (no EU storage on the first-party API); SCCs in the
+  DPA, which is part of the Commercial Terms; no training on API data;
+  deleted within 30 days by default. DataForSEO OÜ, Tallinn (Estonia), DPA
+  part of its terms; its own processors include US clouds and a Ukrainian
+  IT contractor. Resend (Plus Five Five, Inc.): data stored in the US even
+  with the eu-west-1 sending region; EU-U.S. DPF + SCCs, DPA automatic.
+  Polar Software, Inc.: merchant of record; its documents disagree on
+  whether it is our processor or an independent party (the policy only
+  calls it the seller and lists it); ask the lawyer, or legal@polar.sh.
+  Pixabay (Canva Germany GmbH) gets only search words, so it isn't listed.
+- For the lawyer review (before paid launch): Polar's role; Anthropic's
+  DPF status is unconfirmed, so the policy relies on SCCs only; church
+  sites may reveal religious beliefs (Art. 9 GDPR), the terms only ask
+  customers not to send special data beyond what's already public on
+  their site; liability cap; "przedsiębiorca na prawach konsumenta" line.
+- Promises the deploy must keep (step 7): backups deleted within 30 days
+  (the policy says account data is gone from backups within 30 days); the
+  VPS in the EEA (the hosting row says so); set `LEGAL_HOSTING`.
+- Not built: self-service account deletion. The terms say "write to us",
+  so deletion is by hand for now (rare in a beta). Add a "Usuń konto"
+  button before paid launch.
+- New version of either text: bump `LEGAL_VERSION` in `src/lib/legal.js`;
+  everyone sees the acceptance screen once more.
 
 ### A. Keyword data and topic map
 
@@ -2010,11 +2060,12 @@ Decided: D12, D102 to D106 (2026-12-06). Prompt edits approved 2026-12-06.
 
 ## 7. Operations
 
-- [ ] Admin dashboard: cost per customer, failed jobs, churn signals
-      (failed jobs and open incidents done 2026-12-07: `/admin` →
-      Problemy, D115; costs and churn signals still to do)
-- [ ] Admin "Limity" view (D58): usage per site and cap (e.g. 2 of 2), when
+- [x] Admin dashboard: cost per customer, failed jobs, churn signals
+      (failed jobs and open incidents 2026-12-07, D115; costs per customer
+      by month and churn signals 2026-12-07, D117)
+- [x] Admin "Limity" view (D58): usage per site and cap (e.g. 2 of 2), when
       it frees up, reset button; customers only see a friendly message
+      (D117)
 - [x] Connection monitoring: no check-in for N hours → incident + alerts
       (6 h, D42; e-mails to the customer and the admins, D111, D115)
 - [x] Publishing failure alerts (customer and Adam) (D114, D115)
@@ -2232,3 +2283,5 @@ All decided 2026-12-01.
 | D113 | Review reminders | Only articles that need approval (church and other manual sites): one e-mail after 2 days in review (again for each new version), one on the planned date from 08:00 site time (not within 12 h of the article arriving), no 2-day reminder within 24 h after it. Auto-publish sites: no reminders, the "ready" e-mail gives the date (decided 2026-12-07) |
 | D114 | Publishing alerts for the customer; no e-mail settings | The customer gets an e-mail when they can act: site offline, WordPress held the post, and once per article when its first publish failed 3 times (about 8 h; "Nie możemy opublikować", retries go on). Shorter failures stay in "Dziennik pracy". No switches to turn e-mails off for testers (all service e-mails); ask testers, add a switch where needed (decided 2026-12-07) |
 | D115 | Admin alerts and "Problemy" | E-mail to every admin user: at once for each new incident (one open per site and kind), again every 24 h while open; `sweep_error` (D101: caught per-item errors in sweeps, counted per site) from the 3rd error; failed jobs (after all retries) at most once an hour. `/admin` → Problemy: open incidents with "Zamknij" (audit `incident.resolved`) and pg-boss failed jobs of the last 7 days, no manual retry. `publish_failed` closes by itself after a later successful publish to the site when no article waits for a retry (decided 2026-12-07) |
+| D116 | Terms, privacy policy, acceptance | Beta terms (`/regulamin`) with the processor clause (Art. 28 GDPR) as § 14, privacy policy (`/prywatnosc`) with the sub-processor list; texts in `messages/pl.json` → `Legal`, operator details from env (`LEGAL_COMPANY_NAME`, `LEGAL_ADDRESS`, `LEGAL_NIP`, `LEGAL_EMAIL`, `LEGAL_HOSTING`, required in production). Required checkbox at sign-up, enforced on the server (Better Auth before hook, `LEGAL_NOT_ACCEPTED`); acceptances stored per login and `LEGAL_VERSION` in `legal_acceptances` (source signup / prompt, IP, browser); `requireCustomer()` sends anyone without the current version to the one-time `/zgody` screen, which returns to the page asked for. VPS host left as an env placeholder until step 7. Lawyer review before paid launch (decided 2026-12-07) |
+| D117 | Admin reports (M7) | `/admin` sections: Problemy, Sygnały odejścia, Koszty, Limity, Klienci, Strony, Jakość. Costs: per customer per calendar month (Warsaw), by provider, calls without a price or pending counted, published articles and cost per article, subscription amount; shared costs and totals per purpose; zł only with `USD_PLN_RATE`. Limity: every cap from `src/lib/limits.js` counted like the checks (rolling, after the last reset), when a full one frees up, "Resetuj limit" moved here. Churn: cancelling, past due, no access, complimentary ending in 7 days without a subscription, no login 14 days, no site / no approved profile after 3 days, site offline, article waiting 7 days, 3+ topics skipped in 30 days, 75%+ of revisions used. No chart yet (tables are enough at this size). Agent's call, 2026-12-07 |

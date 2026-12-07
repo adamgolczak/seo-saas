@@ -176,6 +176,13 @@
       "when": 1796602527870,
       "tag": "0024_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796604696576,
+      "tag": "0025_legal_acceptances",
+      "breakpoints": true
     }
   ]
 }

@@ -156,3 +156,30 @@ export const slowNotices = pgTable(
     inCheck("slow_notices_kind_check", t.kind, SLOW_NOTICE_KINDS),
   ],
 );
+
+export const LEGAL_ACCEPTANCE_SOURCES = ["signup", "prompt"];
+
+/**
+ * Acceptance of the terms and privacy policy (step 8, D116): one row per
+ * login and document version. `signup`: the checkbox when the account was
+ * made; `prompt`: the one-time "Akceptuję" screen for older accounts and
+ * after a new version.
+ */
+export const legalAcceptances = pgTable(
+  "legal_acceptances",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    version: text("version").notNull(),
+    source: text("source").notNull(),
+    acceptedAt: tstz("accepted_at").notNull().defaultNow(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+  },
+  (t) => [
+    unique("legal_acceptances_user_version_unique").on(t.userId, t.version),
+    inCheck("legal_acceptances_source_check", t.source, LEGAL_ACCEPTANCE_SOURCES),
+  ],
+);

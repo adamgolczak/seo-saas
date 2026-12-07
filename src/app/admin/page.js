@@ -17,21 +17,335 @@ import {
   listOpenIncidents,
 } from "@/lib/incidents.js";
 import { requireAdmin } from "@/lib/session.js";
-import { PageSkeleton, ui } from "@/components/ui.js";
+import { getConfig } from "@/lib/config.js";
+import { missingLegalDetails } from "@/lib/legal.js";
+import { costReport, parseMonth, shiftMonth } from "@/lib/admin/costs.js";
+import { churnReport } from "@/lib/admin/churn.js";
+import { limitsReport } from "@/lib/admin/limits.js";
+import { Notice, PageSkeleton, ui } from "@/components/ui.js";
 
-export default async function AdminPage() {
+const SECTIONS = [
+  ["problemy", "problemsTitle"],
+  ["sygnaly", "churnTitle"],
+  ["koszty", "costsTitle"],
+  ["limity", "limitsTitle"],
+  ["klienci", "title"],
+  ["strony", "sitesTitle"],
+  ["jakosc", "qualityNav"],
+];
+
+export default async function AdminPage({ searchParams }) {
   const t = await getTranslations("Common");
   const ta = await getTranslations("Admin");
   return (
     <div className="max-w-page grid w-full content-start gap-5">
       <h1 className="page-title">{ta("pageTitle")}</h1>
+      <nav aria-label={ta("nav")} className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {SECTIONS.map(([id, key]) => (
+          <a key={id} href={`#${id}`} className={ui.link}>
+            {ta(key)}
+          </a>
+        ))}
+      </nav>
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
+        <LegalWarning />
         <Problems />
+        <Churn />
+        <Costs searchParams={searchParams} />
+        <Limits />
         <Customers />
         <Sites />
         <Quality />
       </Suspense>
     </div>
+  );
+}
+
+/** Terms and privacy policy need the LEGAL_* env vars (D116). */
+async function LegalWarning() {
+  await requireAdmin();
+  const t = await getTranslations("Admin");
+  const missing = missingLegalDetails();
+  if (!missing.length) return null;
+  return (
+    <Notice tone="warn">
+      {t("legalMissing", { fields: missing.map((k) => t(`legalFields.${k}`)).join(", ") })}
+    </Notice>
+  );
+}
+
+/** Customers who may be about to leave (PLAN.md "Operations"). */
+async function Churn() {
+  await requireAdmin();
+  const t = await getTranslations("Admin");
+  const rows = await churnReport();
+  return (
+    <section id="sygnaly" className="grid scroll-mt-20 gap-3">
+      <h2 className="page-title mt-4">{t("churnTitle")}</h2>
+      {rows.length === 0 ? (
+        <p className="text-muted">{t("churnEmpty")}</p>
+      ) : (
+        <div className={`${ui.panel} overflow-x-auto`}>
+          <table className={ui.table}>
+            <thead>
+              <tr>
+                <th className={ui.th}>{t("customer")}</th>
+                <th className={ui.th}>{t("churnSignals")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td className={`${ui.td} align-top`}>
+                    {r.name}
+                    <div className="text-muted text-xs">{r.ownerEmail}</div>
+                  </td>
+                  <td className={ui.td}>
+                    <ul className="grid gap-0.5 text-sm">
+                      {r.signals.map((s) => (
+                        <li key={s.code}>
+                          {t(`churn.${s.code}`, { ...s, days: s.days ?? "unknown" })}
+                        </li>
+                      ))}
+                    </ul>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** AI and keyword data cost per customer, one month at a time (M7). */
+async function Costs({ searchParams }) {
+  await requireAdmin();
+  const t = await getTranslations("Admin");
+  const format = await getFormatter();
+  const month = parseMonth((await searchParams)?.miesiac);
+  const r = await costReport(month);
+  const rate = getConfig().usdPlnRate;
+  const usd = (v) =>
+    format.number(v, {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: v !== 0 && Math.abs(v) < 1 ? 3 : 2,
+    });
+  const money = (v) => (
+    <>
+      {usd(v)}
+      {rate ? (
+        <div className="text-muted text-xs">
+          ≈ {format.number(v * rate, { style: "currency", currency: "PLN" })}
+        </div>
+      ) : null}
+    </>
+  );
+  const revenue = (row) => {
+    const s = row.subscription;
+    if (s?.amount != null)
+      return format.number(s.amount / 100, {
+        style: "currency",
+        currency: (s.currency ?? "PLN").toUpperCase(),
+      });
+    return row.has_access && row.reason === "complimentary" ? t("costsFree") : t("costsNoPlan");
+  };
+  const num = `${ui.td} text-right tabular-nums`;
+  return (
+    <section id="koszty" className="grid scroll-mt-20 gap-3">
+      <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <h2 className="page-title">{t("costsTitle")}</h2>
+        <span className="text-muted">{t("costsMonth", { month })}</span>
+        <a href={`?miesiac=${shiftMonth(month, -1)}#koszty`} className={`${ui.link} text-sm`}>
+          {t("costsPrev")}
+        </a>
+        <a href={`?miesiac=${shiftMonth(month, 1)}#koszty`} className={`${ui.link} text-sm`}>
+          {t("costsNext")}
+        </a>
+      </div>
+      <p>
+        {t("costsSummary", {
+          all: usd(r.totals.all),
+          customers: usd(r.totals.customers),
+          shared: usd(r.totals.shared),
+        })}
+      </p>
+      {r.totals.unpriced || r.totals.pending ? (
+        <Notice tone="warn">
+          {t("costsUnpriced", { unpriced: r.totals.unpriced, pending: r.totals.pending })}
+        </Notice>
+      ) : null}
+      {r.customers.length === 0 ? (
+        <p className="text-muted">{t("costsEmpty")}</p>
+      ) : (
+        <div className={`${ui.panel} overflow-x-auto`}>
+          <table className={ui.table}>
+            <thead>
+              <tr>
+                <th className={ui.th}>{t("costsCustomer")}</th>
+                <th className={`${ui.th} text-right`}>{t("costsTotal")}</th>
+                <th className={`${ui.th} text-right`}>{t("costsAnthropic")}</th>
+                <th className={`${ui.th} text-right`}>{t("costsDataforseo")}</th>
+                <th className={`${ui.th} text-right`}>{t("costsOther")}</th>
+                <th className={`${ui.th} text-right`}>{t("costsCalls")}</th>
+                <th className={`${ui.th} text-right`}>{t("costsPublished")}</th>
+                <th className={`${ui.th} text-right`}>{t("costsPerArticle")}</th>
+                <th className={ui.th}>{t("costsRevenue")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.customers.map((c) => (
+                <tr key={c.id}>
+                  <td className={ui.td}>
+                    {c.name}
+                    <div className="text-muted text-xs">{c.owner_email}</div>
+                  </td>
+                  <td className={`${num} font-semibold`}>{money(c.total)}</td>
+                  <td className={num}>{usd(c.anthropic)}</td>
+                  <td className={num}>{usd(c.dataforseo)}</td>
+                  <td className={num}>{usd(c.other)}</td>
+                  <td className={num}>
+                    {c.calls}
+                    {c.unpriced || c.pending ? (
+                      <div className="text-muted text-xs">
+                        {c.unpriced} / {c.pending}
+                      </div>
+                    ) : null}
+                  </td>
+                  <td className={num}>{c.published}</td>
+                  <td className={num}>{c.perArticle == null ? "—" : usd(c.perArticle)}</td>
+                  <td className={ui.td}>{revenue(c)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {r.shared.length ? (
+        <p className="text-muted text-sm">
+          {t("costsShared", {
+            list: r.shared.map((s) => `${s.cost_scope} ${usd(s.total)} (${s.calls})`).join(", "),
+          })}
+        </p>
+      ) : null}
+      {r.purposes.length ? (
+        <>
+          <h3 className="mt-2 font-semibold">{t("costsByPurpose")}</h3>
+          <div className={`${ui.panel} overflow-x-auto`}>
+            <table className={ui.table}>
+              <thead>
+                <tr>
+                  <th className={ui.th}>{t("costsProvider")}</th>
+                  <th className={ui.th}>{t("costsPurpose")}</th>
+                  <th className={`${ui.th} text-right`}>{t("costsTotal")}</th>
+                  <th className={`${ui.th} text-right`}>{t("costsCalls")}</th>
+                  <th className={`${ui.th} text-right`}>{t("costsFailed")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {r.purposes.map((p) => (
+                  <tr key={`${p.provider}-${p.purpose}`}>
+                    <td className={ui.td}>{p.provider}</td>
+                    <td className={ui.td}>
+                      <code>{p.purpose}</code>
+                    </td>
+                    <td className={num}>{usd(p.total)}</td>
+                    <td className={num}>{p.calls}</td>
+                    <td className={num}>{p.failed || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : null}
+      <p className="text-muted text-xs">{t("costsHint")}</p>
+    </section>
+  );
+}
+
+const CAP_KEYS = [
+  "planDay",
+  "plan30d",
+  "emptyDay",
+  "empty30d",
+  "seedsDay",
+  "ownTitlesDay",
+  "materialsDay",
+];
+
+/** Every cap per site and when a full one frees up; reset here (D58). */
+async function Limits() {
+  await requireAdmin();
+  const t = await getTranslations("Admin");
+  const format = await getFormatter();
+  const rows = await limitsReport();
+  const at = (d) => format.dateTime(new Date(d), { dateStyle: "short", timeStyle: "short" });
+  const cell = (c) => (
+    <td key={c.key} className={`${ui.td} tabular-nums ${c.full ? "text-bad font-semibold" : ""}`}>
+      {c.used} / {c.cap}
+      {c.full && c.freesAt ? (
+        <div className="text-muted text-xs font-normal">
+          {t("limitsFull", { when: at(c.freesAt) })}
+        </div>
+      ) : null}
+    </td>
+  );
+  return (
+    <section id="limity" className="grid scroll-mt-20 gap-3">
+      <h2 className="page-title mt-4">{t("limitsTitle")}</h2>
+      {rows.length === 0 ? (
+        <p className="text-muted">{t("limitsEmpty")}</p>
+      ) : (
+        <div className={`${ui.panel} overflow-x-auto`}>
+          <table className={ui.table}>
+            <thead>
+              <tr>
+                <th className={ui.th}>{t("site")}</th>
+                {CAP_KEYS.map((k) => (
+                  <th key={k} className={ui.th}>
+                    {t(`limitsCaps.${k}`)}
+                  </th>
+                ))}
+                <th className={ui.th}>{t("limitsCaps.articles")}</th>
+                <th className={ui.th}>{t("limitsCaps.revisions")}</th>
+                <th className={ui.th}>{t("planLimit")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((s) => (
+                <tr key={s.id}>
+                  <td className={ui.td}>
+                    {s.url}
+                    <div className="text-muted text-xs">{s.customerName}</div>
+                  </td>
+                  {CAP_KEYS.map((k) => cell({ key: k, ...s.caps[k] }))}
+                  {cell({ key: "articles", ...s.month.articles, full: false })}
+                  {cell({
+                    key: "revisions",
+                    ...s.month.revisions,
+                    full: s.month.revisions.used >= s.month.revisions.cap,
+                    freesAt: null,
+                  })}
+                  <td className={ui.td}>
+                    <ResetLimitForm siteId={s.id} />
+                    {s.resetAt ? (
+                      <div className="text-muted text-xs">
+                        {t("lastReset", { when: at(s.resetAt) })}
+                      </div>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="text-muted text-xs">{t("limitsHint")}</p>
+    </section>
   );
 }
 
@@ -143,7 +457,7 @@ async function Customers() {
   const format = await getFormatter();
   const rows = await listCustomersForAdmin();
   return (
-    <>
+    <section id="klienci" className="grid scroll-mt-20 gap-3">
       <h2 className="page-title mt-4">{t("title")}</h2>
       {rows.length === 0 ? (
         <p className="text-muted">{t("empty")}</p>
@@ -186,7 +500,7 @@ async function Customers() {
           </table>
         </div>
       )}
-    </>
+    </section>
   );
 }
 
@@ -197,7 +511,7 @@ async function Sites() {
   const format = await getFormatter();
   const rows = await listSitesForAdmin();
   return (
-    <section className="grid gap-3">
+    <section id="strony" className="grid scroll-mt-20 gap-3">
       <h2 className="page-title mt-4">{t("sitesTitle")}</h2>
       {rows.length === 0 ? (
         <p className="text-muted">{t("sitesEmpty")}</p>
@@ -210,7 +524,7 @@ async function Sites() {
                 <th className={ui.th}>{t("customer")}</th>
                 <th className={ui.th}>{t("connection")}</th>
                 <th className={ui.th}>{t("lastCheckin")}</th>
-                <th className={ui.th}>{t("planLimit")}</th>
+                <th className={ui.th}>{t("restartColumn")}</th>
                 <th className={ui.th}>{t("archive")}</th>
               </tr>
             </thead>
@@ -237,20 +551,7 @@ async function Sites() {
                       : "—"}
                   </td>
                   <td className={ui.td}>
-                    <ResetLimitForm siteId={s.id} />
-                    {s.last_limit_reset_at ? (
-                      <div className="text-muted text-xs">
-                        {t("lastReset", {
-                          when: format.dateTime(new Date(s.last_limit_reset_at), {
-                            dateStyle: "short",
-                            timeStyle: "short",
-                          }),
-                        })}
-                      </div>
-                    ) : null}
-                    <div className="mt-2">
-                      <RestartPlanningForm siteId={s.id} url={s.home_url_key ?? s.url} />
-                    </div>
+                    <RestartPlanningForm siteId={s.id} url={s.home_url_key ?? s.url} />
                   </td>
                   <td className={ui.td}>
                     <ArchiveSiteForm siteId={s.id} url={s.home_url_key ?? s.url} />
@@ -281,7 +582,7 @@ async function Quality() {
   const swapped = Object.values(s.swapped).reduce((a, b) => a + b, 0);
   const total = Object.values(o).reduce((a, b) => a + b, 0);
   return (
-    <section className="grid gap-3">
+    <section id="jakosc" className="grid scroll-mt-20 gap-3">
       <h2 className="page-title mt-4">{t("qualityTitle", { days: s.days })}</h2>
       {total === 0 ? (
         <p className="text-muted">{t("qualityEmpty")}</p>

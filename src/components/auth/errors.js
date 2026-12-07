@@ -10,6 +10,7 @@ const KNOWN = new Set([
   "INVALID_TOKEN",
   "TOKEN_EXPIRED",
   "BANNED_USER",
+  "LEGAL_NOT_ACCEPTED",
 ]);
 
 export function authErrorKey(error) {
