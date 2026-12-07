@@ -63,6 +63,8 @@ Return one JSON object, no prose, no markdown fences around it.
   - `note`: one short sentence in the article's language, empty when there
     is nothing to add.
 - `red_flags`: `{claim_id, code, note}`, `code` one of `no_source`,
-  `contradicts_source`, `wrong_link`, `business_mismatch`; `note` in the
-  article's language. Empty array when there are none.
+  `contradicts_source`, `wrong_link`, `business_mismatch`,
+  `misquoted_scripture`, `doctrine` (the last two only on church sites, see
+  SKILL.md); `note` in the article's language. Empty array when there are
+  none.
 - `style_notes`: `{section, note}`, at most 10, in the article's language.

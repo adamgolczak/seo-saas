@@ -885,8 +885,11 @@ and Pixabay docs check.
       `ARTICLE_PIPELINE=1`)
 - [x] Source summaries (Haiku) into the research pack (built 2026-12-06;
       the new prompt waits for your review, below)
-- [ ] Your review of the two new prompts (D7): `skills/source-summarizer/`
-      and `skills/fact-checker/`. Until then `ARTICLE_PIPELINE` stays 0
+- [x] Your review of the two new prompts (D7): `skills/source-summarizer/`
+      and `skills/fact-checker/`. Approved 2026-12-07 (D118), with one fix:
+      the fact checker's output format now lists the church red-flag codes
+      `misquoted_scripture` and `doctrine` (SKILL.md had them, the format
+      didn't)
 
   Agent's notes on the pipeline, step 1 (2026-12-06):
   - Docs re-checked for M5 (Anthropic, 2026-12-06): `claude-sonnet-5-5`
@@ -1611,7 +1614,16 @@ articles are only tested after step 3.
 4. [ ] Your M5 tests: review the two new prompts (D7), set
        `ARTICLE_PIPELINE=1`, write articles on the non-church test site,
        read them for Polish quality, run the open test steps above, and
-       one article from your own material
+       one article from your own material. Started 2026-12-07: D7 approved
+       (D118); `ARTICLE_PIPELINE=1` in `.env`; on E2E M3 test, "serwis
+       pompy ciepła" (publish 15.12) and "pompa ciepła czy gaz" (17.12)
+       had their write start moved to 2026-12-07 02:08 so they're written
+       now (Batch). "montaż pompy ciepła" and lifehouse "jak się modlić"
+       were left late on purpose (check #5). E2E M3 test isn't connected
+       to WordPress yet (the local plugin is on the "192.168.1.237:8080"
+       site), so publishing needs a reconnect. Watch in `/admin` →
+       Jakość: `fact_no_source` and `business_mismatch` rates (the fact
+       checker may be strict on technical heat-pump claims)
 5. [x] M6 presets. Built 2026-12-06 (D102 to D106), UBG downloaded with
        your OK; your test steps are under "6. Presets". Effort high
 6. [x] Minimum of M7 for testers: e-mails (ready for review, published,
@@ -2285,3 +2297,4 @@ All decided 2026-12-01.
 | D115 | Admin alerts and "Problemy" | E-mail to every admin user: at once for each new incident (one open per site and kind), again every 24 h while open; `sweep_error` (D101: caught per-item errors in sweeps, counted per site) from the 3rd error; failed jobs (after all retries) at most once an hour. `/admin` → Problemy: open incidents with "Zamknij" (audit `incident.resolved`) and pg-boss failed jobs of the last 7 days, no manual retry. `publish_failed` closes by itself after a later successful publish to the site when no article waits for a retry (decided 2026-12-07) |
 | D116 | Terms, privacy policy, acceptance | Beta terms (`/regulamin`) with the processor clause (Art. 28 GDPR) as § 14, privacy policy (`/prywatnosc`) with the sub-processor list; texts in `messages/pl.json` → `Legal`, operator details from env (`LEGAL_COMPANY_NAME`, `LEGAL_ADDRESS`, `LEGAL_NIP`, `LEGAL_EMAIL`, `LEGAL_HOSTING`, required in production). Required checkbox at sign-up, enforced on the server (Better Auth before hook, `LEGAL_NOT_ACCEPTED`); acceptances stored per login and `LEGAL_VERSION` in `legal_acceptances` (source signup / prompt, IP, browser); `requireCustomer()` sends anyone without the current version to the one-time `/zgody` screen, which returns to the page asked for. VPS host left as an env placeholder until step 7. Lawyer review before paid launch (decided 2026-12-07) |
 | D117 | Admin reports (M7) | `/admin` sections: Problemy, Sygnały odejścia, Koszty, Limity, Klienci, Strony, Jakość. Costs: per customer per calendar month (Warsaw), by provider, calls without a price or pending counted, published articles and cost per article, subscription amount; shared costs and totals per purpose; zł only with `USD_PLN_RATE`. Limity: every cap from `src/lib/limits.js` counted like the checks (rolling, after the last reset), when a full one frees up, "Resetuj limit" moved here. Churn: cancelling, past due, no access, complimentary ending in 7 days without a subscription, no login 14 days, no site / no approved profile after 3 days, site offline, article waiting 7 days, 3+ topics skipped in 30 days, 75%+ of revisions used. No chart yet (tables are enough at this size). Agent's call, 2026-12-07 |
+| D118 | D7 prompts approved | `skills/source-summarizer/`, `skills/fact-checker/`, the writer's `REPAIR_INSTRUCTION` and `BAD_JSON_FAILURE` approved as written, plus one fix: `misquoted_scripture` and `doctrine` added to the fact checker's `output-format.md` code list. `ARTICLE_PIPELINE=1` for step 4. To watch: how often `no_source` / `business_mismatch` block articles; if often, loosen the prompt or make a rule a warning (decided by Adam 2026-12-07) |
