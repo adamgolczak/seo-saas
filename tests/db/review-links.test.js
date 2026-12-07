@@ -92,10 +92,7 @@ describe("sending a link", () => {
     const [link] = await db().select().from(reviewLinks);
     expect(link.tokenHash).not.toContain(res.token);
     expect(link).toMatchObject({ name: "Pastor Jan", email: "jan@kosciol.pl" });
-    const [ev] = await db()
-      .select()
-      .from(siteEvents)
-      .where(eq(siteEvents.code, "review_sent"));
+    const [ev] = await db().select().from(siteEvents).where(eq(siteEvents.code, "review_sent"));
     expect(ev.params).toMatchObject({ to: "Pastor Jan", emailed: "yes", by: ctx.user.name });
   });
 
@@ -262,10 +259,7 @@ describe("comments", () => {
     expect(sent[0]).toMatchObject({ kind: "review_comment" });
     expect(sent[0].params).toMatchObject({ by: "Pastor Jan", comment: "Za długi wstęp." });
 
-    const [audit] = await db()
-      .select()
-      .from(auditLog)
-      .where(eq(auditLog.action, "review.comment"));
+    const [audit] = await db().select().from(auditLog).where(eq(auditLog.action, "review.comment"));
     expect(audit.actorKind).toBe("reviewer");
 
     const found = await findReviewLink(token);
@@ -348,10 +342,7 @@ describe("approval through a link", () => {
     });
     const [link] = await db().select().from(reviewLinks).where(eq(reviewLinks.id, linkId));
     expect(link.approvedVersionId).toBe(ctx.version.id);
-    const [ev] = await db()
-      .select()
-      .from(siteEvents)
-      .where(eq(siteEvents.code, "review_approved"));
+    const [ev] = await db().select().from(siteEvents).where(eq(siteEvents.code, "review_approved"));
     expect(ev.params).toMatchObject({ by: "Pastor Jan" });
     const view = await listReviewLinks({ siteId: ctx.site.id, articleId: ctx.article.id });
     expect(view.approvedBy).toBe("Pastor Jan");
