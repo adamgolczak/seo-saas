@@ -13,3 +13,6 @@ next-env.d.ts
 *.tsbuildinfo
 .vercel
 /storage/
+
+# Impeccable per-session cache
+.impeccable/hook.cache.json

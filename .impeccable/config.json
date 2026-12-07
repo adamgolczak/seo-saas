@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "createdAt": "2026-12-07T00:30:04.543Z",
+        "reason": "agent: HTML e-mail body (src/jobs/handlers/email-send.js); e-mail clients don't load web fonts, Arial is the email-safe fallback; line predates step 6 (M1 auth e-mails)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "arial",
+        "createdAt": "2026-12-07T00:30:04.553Z",
+        "reason": "agent: e-mail HTML, not app UI; DESIGN.md covers the web app; email-safe system font"
+      }
+    ]
+  }
+}
