@@ -391,9 +391,9 @@ async function Review({ params, searchParams }) {
                       ? t("rail.manual")
                       : t("rail.auto", { date: date(article.approvalDueAt) })}
             </p>
-            {article.status === "published" && /^https?:\/\//i.test(article.wpPermalink ?? "") ? (
+            {article.status === "published" && /^https?:\/\//i.test(data.publicUrl ?? "") ? (
               <a
-                href={article.wpPermalink}
+                href={data.publicUrl}
                 target="_blank"
                 rel="noopener"
                 className={`${ui.link} justify-self-start`}

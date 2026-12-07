@@ -32,6 +32,7 @@ import { articleTitle, logPersonEvent } from "../events.js";
 import { approvalBlock, resumeDue, tabOf } from "./status.js";
 import { importIfChanged } from "./wp-import.js";
 import { pendingTopicCount } from "./handoff.js";
+import { toPublicUrl } from "../site-address.js";
 
 export class ReviewError extends Error {
   constructor(code, details = {}) {
@@ -100,6 +101,10 @@ export async function listSiteArticles(siteId, db = getDb()) {
     .where(eq(articles.siteId, siteId))
     .orderBy(articles.publishAt);
 
+  const [site] = await db
+    .select({ url: sites.url, homeUrlKey: sites.homeUrlKey })
+    .from(sites)
+    .where(eq(sites.id, siteId));
   const pendingTopics = rows.some((r) => r.status === "failed" || r.status === "rejected_duplicate")
     ? await pendingTopicCount(db, siteId)
     : 0;
@@ -130,7 +135,7 @@ export async function listSiteArticles(siteId, db = getDb()) {
         !r.instant && r.writeStartAt ? new Date(r.writeStartAt.getTime() + 24 * 3600_000) : null,
       hasVersion: r.versions > 0,
       tkCount: v ? findTk(textOf(v)).length : 0,
-      permalink: r.wpPermalink,
+      permalink: toPublicUrl(site, r.wpPermalink),
       indexing:
         r.status === "published"
           ? indexingState(r, r.indexOk === null ? null : { ok: r.indexOk })?.state
@@ -252,6 +257,8 @@ export async function getReview(siteId, articleId, db = getDb()) {
   return {
     indexing,
     article,
+    // Where readers find it: on a headless site, the public address (D137).
+    publicUrl: toPublicUrl(site, article.wpPermalink),
     item: row.item,
     version,
     checks,

@@ -692,7 +692,16 @@
       "urlTaken": "Ta strona jest połączona z innym kontem. Skontaktuj się z nami.",
       "ipHost": "Adres strony w WordPressie jest adresem IP. Ustaw adres z domeną (Ustawienia → Ogólne) i kliknij „Połącz” jeszcze raz."
     },
-    "backToWordPress": "Wróć do WordPressa"
+    "backToWordPress": "Wróć do WordPressa",
+    "join": {
+      "lead": "Adres tego WordPressa ({url}) nie pasuje do żadnej z Twoich stron. Jeśli WordPress działa pod innym adresem niż strona, którą widzą odwiedzający (np. wp.twojafirma.pl dla twojafirma.pl), połącz go z tą stroną.",
+      "legend": "Z którą stroną połączyć ten WordPress?",
+      "site": "{name} ({url})",
+      "match": "pasuje do adresu WordPressa",
+      "replaces": "Teraz połączona z WordPressem {wp}. Nowe połączenie go zastąpi.",
+      "new": "Dodaj jako nową stronę",
+      "hint": "Artykuły trafią do WordPressa pod {url}, a linki w artykułach i sprawdzanie strony użyją adresu wybranej strony. Możesz go później zmienić w Ustawieniach."
+    }
   },
   "TestPost": {
     "title": "Testowy wpis z aplikacji Artykuły SEO",
@@ -1889,6 +1898,47 @@
       "topicApproval": "Chcę akceptować tematy przed napisaniem artykułu",
       "topicHint": "Temat, którego nie zaakceptujesz do rozpoczęcia pisania, nie zostanie napisany. Na jego termin wejdzie inny zaakceptowany temat.",
       "forced": "W Twojej branży zawsze akceptujesz tematy i artykuły przed publikacją."
+    },
+    "address": {
+      "title": "Adres strony i WordPressa",
+      "lead": "Zwykle to jeden adres. Jeśli odwiedzający widzą osobny front, a WordPress działa pod innym adresem (headless), wpisz tu adres, który widzą odwiedzający.",
+      "toggle": "WordPress pod innym adresem (headless)",
+      "public": "Adres publiczny strony",
+      "publicHint": "Ten adres czytamy, dla niego dobieramy frazy i jego podajemy w linkach w artykułach.",
+      "wp": "Adres WordPressa",
+      "wpHint": "Ustawia go wtyczka. Zmienia się tylko po ponownym połączeniu wtyczki w WordPressie.",
+      "notConnected": "Adresy ustawisz po połączeniu wtyczki z WordPressem.",
+      "headless": "WordPress działa pod {wp}, odwiedzający widzą {pub}.",
+      "saved": "Zapisano. Za chwilę sprawdzimy oba adresy.",
+      "savedPlain": "Zapisano.",
+      "errors": {
+        "invalid_url": "Wpisz poprawny adres strony, np. https://twojafirma.pl.",
+        "url_taken": "Ten adres ma strona na innym koncie. Napisz do nas.",
+        "url_own": "Ten adres ma już inna Twoja strona.",
+        "not_connected": "Najpierw połącz wtyczkę z WordPressem.",
+        "generic": "Coś poszło nie tak. Spróbuj ponownie."
+      },
+      "check": {
+        "title": "Sprawdzamy raz dziennie",
+        "never": "Jeszcze nie sprawdzaliśmy. Zrobimy to w ciągu kilkunastu minut.",
+        "at": "Ostatnio: {date}.",
+        "pages": "Sprawdzane strony: {pub} i {wp}.",
+        "ok": "Wszystko w porządku: adres WordPressa jest ukryty przed Google, a strona publiczna ma tytuł, opis i dane strukturalne.",
+        "now": "Sprawdź teraz",
+        "queued": "Sprawdzamy. Wynik pojawi się tu za chwilę.",
+        "tooSoon": "Sprawdzaliśmy przed chwilą. Spróbuj za 2 minuty.",
+        "problems": {
+          "wp_indexable": "Google może zaindeksować adres WordPressa ({wp}). Jego strony będą konkurować ze stroną publiczną jako duplikaty. Ustaw na nim „noindex” albo przekierowanie na stronę publiczną, ale zostaw dostępne /wp-json, admin-ajax.php i wp-cron.php: z nich korzysta Twój front i nasza wtyczka.",
+          "public_unreachable": "Strona publiczna się nie otwiera.",
+          "public_noindex": "Strona publiczna ma ustawienie „noindex”, więc Google jej nie pokaże.",
+          "public_no_title": "Strona publiczna nie ma tytułu (znacznik title).",
+          "public_no_description": "Strona publiczna nie ma opisu meta (meta description), który ustawiamy dla każdego artykułu.",
+          "public_no_schema": "Strona artykułu nie ma danych strukturalnych (JSON-LD), więc Google nie zobaczy FAQ, autora ani danych artykułu.",
+          "public_wp_address": "Adres kanoniczny albo og:url na stronie publicznej wskazuje adres WordPressa. Google uzna wtedy WordPress za właściwą stronę."
+        }
+      },
+      "note": "Tytuł, opis, adres kanoniczny i dane strukturalne ustawiamy w WordPressie przez Yoast SEO albo Rank Math. Strona headless pokaże je tylko wtedy, gdy front je wyświetla, np. pole yoast_head_json z REST API WordPressa, z adresem publicznym zamiast adresu WordPressa w canonical i og:url.",
+      "save": "Zapisz adres"
     }
   },
   "Activity": {
@@ -2046,7 +2096,15 @@
         "index_not_in_sitemap": "Artykułu nie ma w mapie witryny.",
         "index_no_sitemap": "Strona nie ma mapy witryny.",
         "indexWhatToDo": "Co poprawić, piszemy na stronie artykułu. Sprawdzimy jeszcze kilka razy sami.",
-        "firstInstant": "To Twój pierwszy artykuł, więc zaczynamy go pisać od razu, bez czekania na termin. Będzie gotowy do przeczytania najpóźniej w ciągu doby; napiszemy e-mail, gdy będzie gotowy."
+        "firstInstant": "To Twój pierwszy artykuł, więc zaczynamy go pisać od razu, bez czekania na termin. Będzie gotowy do przeczytania najpóźniej w ciągu doby; napiszemy e-mail, gdy będzie gotowy.",
+        "headless_wp_indexable": "Google może zaindeksować adres WordPressa ({wp}) jako duplikat strony.",
+        "headless_public_unreachable": "Strona publiczna się nie otwiera.",
+        "headless_public_noindex": "Strona publiczna ma ustawienie „noindex”.",
+        "headless_public_no_title": "Strona publiczna nie ma tytułu.",
+        "headless_public_no_description": "Strona publiczna nie ma opisu meta.",
+        "headless_public_no_schema": "Strona artykułu nie ma danych strukturalnych.",
+        "headless_public_wp_address": "Adres kanoniczny strony publicznej wskazuje WordPress.",
+        "headlessWhatToDo": "Co poprawić, piszemy w Ustawieniach. Publikujemy dalej."
       },
       "review_sent": {
         "title": "Wysłano link do opinii „{title}”",
@@ -2063,6 +2121,13 @@
       "article_writing_now": {
         "title": "Piszemy „{title}” od razu",
         "detail": "Kto: {by}. Artykuł będzie gotowy do przeczytania w ciągu kilkunastu minut, data publikacji się nie zmienia."
+      },
+      "headless_problem": {
+        "title": "Strona publiczna albo WordPress wymagają poprawki"
+      },
+      "headless_ok": {
+        "title": "Adresy strony są w porządku",
+        "detail": "Adres WordPressa jest ukryty przed Google, a strona publiczna ma tytuł, opis i dane strukturalne."
       }
     }
   },

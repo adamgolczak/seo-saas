@@ -9,6 +9,7 @@ import { sweepStuckArticles, sweepStuckRuns } from "../stuck-runs.js";
 import { handOffDue, writeFirstArticles } from "../../lib/articles/handoff.js";
 import { recoverFailedArticles } from "../../lib/articles/recovery.js";
 import { reportSweepError } from "../../lib/incidents.js";
+import { queueDueHeadlessChecks } from "../../lib/headless.js";
 
 export function maintenance(log, steps = defaultSteps()) {
   return async () => {
@@ -51,6 +52,8 @@ function defaultSteps() {
       for (const id of ids) await requestWakeup(id, "daily_sync");
       return ids.length;
     },
+    // Headless sites (D137): both addresses checked once a day.
+    headlessChecks: () => queueDueHeadlessChecks(),
     nudges: async () => {
       const ids = await sitesToNudge();
       for (const id of ids) await requestWakeup(id, "quiet");

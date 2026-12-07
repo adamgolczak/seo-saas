@@ -15,6 +15,7 @@ import { renderMarkdown } from "@/lib/articles/markdown.js";
 import { previewHtml } from "@/lib/articles/wp-html.js";
 import { siteLabel } from "@/lib/notify/send.js";
 import { clientIp, hit, REVIEW_PAGE_LIMIT } from "@/lib/rate-limit.js";
+import { toPublicUrl } from "@/lib/site-address.js";
 
 export default async function ReviewLinkPage({ params }) {
   const t = await getTranslations("Common");
@@ -58,7 +59,11 @@ async function ReviewLinkView({ params }) {
       <Card title={live ? t("publishedTitle") : t("closedTitle")}>
         <p>{live ? t("published") : t("closed")}</p>
         {live && /^https?:\/\//i.test(found.article.wpPermalink ?? "") ? (
-          <a href={found.article.wpPermalink} rel="noreferrer" className="text-accent-hover">
+          <a
+            href={toPublicUrl(found.site, found.article.wpPermalink)}
+            rel="noreferrer"
+            className="text-accent-hover"
+          >
             {t("viewPost")}
           </a>
         ) : null}

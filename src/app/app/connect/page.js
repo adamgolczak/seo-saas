@@ -7,8 +7,11 @@ import { homeUrlKey } from "@/lib/plugin/url-key.js";
 import {
   findCustomerSiteByUrl,
   findOtherCustomerSiteByKey,
+  joinChoices,
   listCustomerSites,
+  siteHost,
 } from "@/lib/sites.js";
+import { planLimits } from "@/lib/limits.js";
 import { logger } from "@/lib/logger.js";
 import { ConnectForm } from "@/components/app/connect-form.js";
 
@@ -61,17 +64,30 @@ async function Connect({ searchParams }) {
     );
   }
   const existing = await findCustomerSiteByUrl(customerId, req.siteUrl);
-  const others = existing ? [] : await listCustomerSites(customerId);
+  if (existing) {
+    return (
+      <Card title={t("title")}>
+        <p>{t("question", { url: req.siteUrl })}</p>
+        <p className="text-muted text-sm">{t("existing", { name: existing.name })}</p>
+        <ConnectForm params={req} />
+      </Card>
+    );
+  }
+  // D137: WordPress on an address none of the customer's sites has. It may
+  // be the WordPress of a site that runs elsewhere (headless): let the
+  // customer join it to that site instead of adding a duplicate.
+  const others = await listCustomerSites(customerId);
+  const { maxSites } = await planLimits(customerId);
+  const choices = joinChoices(others, req.siteUrl);
   return (
     <Card title={t("title")}>
       <p>{t("question", { url: req.siteUrl })}</p>
-      {existing ? (
-        <p className="text-muted text-sm">{t("existing", { name: existing.name })}</p>
+      {choices.length ? (
+        <p className="text-muted text-sm">{t("join.lead", { url: siteHost(req.siteUrl) })}</p>
       ) : (
         <p className="text-muted text-sm">{t("newSite")}</p>
       )}
-      {others.length ? <p className="text-muted text-sm">{t("limitHint")}</p> : null}
-      <ConnectForm params={req} />
+      <ConnectForm params={req} choices={choices} canAddNew={others.length < maxSites} />
     </Card>
   );
 }

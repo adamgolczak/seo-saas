@@ -320,6 +320,7 @@ export async function runCrawl(runId, { pgbossJobId, request, db = getDb() } = {
   const crawl = await crawlSite({
     homeUrl: site.url,
     siteId: site.id,
+    site,
     meta: { customerId: site.customerId, siteId: site.id, briefRunId: run.id, pgbossJobId },
     db,
     request,

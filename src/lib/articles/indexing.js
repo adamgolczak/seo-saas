@@ -37,6 +37,7 @@ import { onSite, pageKey } from "../crawl/select.js";
 import { articleTitle, logEvent } from "../events.js";
 import { sendJob } from "../../jobs/producer.js";
 import { QUEUES } from "../../jobs/queues.js";
+import { toPublicUrl } from "../site-address.js";
 
 /** First check after the ack, in minutes (page caches, sitemap caches). */
 export const FIRST_CHECK_MIN = 10;
@@ -361,7 +362,8 @@ export async function runIndexCheck(
   }
 
   const result = await checkIndexing({
-    url: article.wpPermalink,
+    // Headless sites (D137): the page Google sees is on the public address.
+    url: toPublicUrl(site, article.wpPermalink),
     homeUrl: site.url,
     meta: {
       customerId: article.customerId,
@@ -410,8 +412,8 @@ export async function runIndexCheck(
         code: result.ok ? "article_index_ok" : "article_index_problem",
         articleId: a.id,
         params: result.ok
-          ? { title, url: a.wpPermalink }
-          : { title, url: a.wpPermalink, ...problemParams(result.problems) },
+          ? { title, url: result.url }
+          : { title, url: result.url, ...problemParams(result.problems) },
         at,
       });
     }

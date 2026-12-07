@@ -118,6 +118,9 @@ export const SITE_EVENT_CODES = [
   "review_approved",
   // Instant writing (D109, D125): params.first, or params.by for "Napisz teraz".
   "article_writing_now",
+  // Headless WordPress (D137): what the daily check found, and all clear.
+  "headless_problem",
+  "headless_ok",
 ];
 
 export const siteEvents = pgTable(

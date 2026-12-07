@@ -76,6 +76,22 @@ const SAMPLES = {
   site_offline: [{ since: "2026-12-10T08:00:00.000Z" }],
   site_online: [{}],
   article_approved: [{ title: "Przegląd pieca", by: "Anna Nowak", byId: "u1" }],
+  headless_problem: [
+    {
+      problems: [
+        "wp_indexable",
+        "public_unreachable",
+        "public_noindex",
+        "public_no_title",
+        "public_no_description",
+        "public_no_schema",
+        "public_wp_address",
+      ],
+      wpUrl: "https://wp.firma.pl/",
+      url: "https://firma.pl/",
+    },
+  ],
+  headless_ok: [{}],
   article_writing_now: [
     { title: "Przegląd pieca", first: true },
     { title: "Przegląd pieca", first: false, by: "Anna Nowak", byId: "u1" },

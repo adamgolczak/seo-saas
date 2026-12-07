@@ -23,6 +23,7 @@ export const QUEUES = {
   ARTICLE_PUBLISH: "article-publish",
   ARTICLE_INDEX_CHECK: "article-index-check",
   NOTIFY: "notify",
+  SITE_HEADLESS_CHECK: "site-headless-check",
 };
 
 export const QUEUE_OPTIONS = {
@@ -102,6 +103,11 @@ export const QUEUE_OPTIONS = {
   // (the e-mails go out as their own email-send jobs); a failed sweep is
   // simply done again by the next one.
   [QUEUES.NOTIFY]: { policy: "short", retryLimit: 0 },
+  // Headless sites (D137): a few free requests to both addresses, once a
+  // day (queued by maintenance), after an address change and on "Sprawdź
+  // teraz". One queued check per site (singletonKey = site ID); the next
+  // day's check repeats a failed one.
+  [QUEUES.SITE_HEADLESS_CHECK]: { policy: "short", retryLimit: 0 },
 };
 
 /** Create every queue (idempotent). Run at worker and producer start. */

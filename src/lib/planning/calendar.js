@@ -38,6 +38,7 @@ import {
 } from "./schedule.js";
 import { SEASON_DAYS } from "./feasts.js";
 import { vacantDate } from "../articles/handoff.js";
+import { toPublicUrl } from "../site-address.js";
 import { LIMITS, lastLimitReset } from "../limits.js";
 
 export class CalendarError extends Error {
@@ -269,9 +270,15 @@ export async function clashWarnings(tx, siteId, { keyword, exceptItemId = null }
         inArray(wpPosts.postType, ["post", "page"]),
       ),
     );
+  const [site] = posts.length
+    ? await tx
+        .select({ url: sites.url, homeUrlKey: sites.homeUrlKey })
+        .from(sites)
+        .where(eq(sites.id, siteId))
+    : [];
   for (const p of posts) {
     if (p.title && stemsCover(key, queryKey(p.title))) {
-      warnings.push({ code: "clash_post", title: p.title, url: p.url });
+      warnings.push({ code: "clash_post", title: p.title, url: toPublicUrl(site, p.url) });
     }
   }
   return warnings.slice(0, 5);

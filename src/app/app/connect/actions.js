@@ -3,7 +3,12 @@ import { redirect } from "next/navigation";
 import { requireCustomer } from "@/lib/session.js";
 import { createConnectCode, parseConnectRequest, returnTo } from "@/lib/plugin/connect.js";
 import { homeUrlKey } from "@/lib/plugin/url-key.js";
-import { createSite, findCustomerSiteByUrl, findOtherCustomerSiteByKey } from "@/lib/sites.js";
+import {
+  createSite,
+  findCustomerSiteByUrl,
+  findOtherCustomerSiteByKey,
+  getCustomerSite,
+} from "@/lib/sites.js";
 import { logger } from "@/lib/logger.js";
 
 const log = logger.child({ mod: "connect" });
@@ -24,6 +29,13 @@ export async function confirmConnectAction(_prev, formData) {
     return { ok: false, error: "urlTaken" };
   }
   let site = await findCustomerSiteByUrl(customerId, req.siteUrl);
+  // D137: join an existing site whose public address differs (headless).
+  const target = String(formData.get("target") ?? "new");
+  if (!site && target !== "new") {
+    site = await getCustomerSite(customerId, target);
+    if (!site) return { ok: false, error: "invalid" };
+    log.info("connect joins existing site", { customerId, siteId: site.id });
+  }
   if (!site) {
     try {
       site = await createSite({ customerId, url: req.siteUrl, userId: user.id });

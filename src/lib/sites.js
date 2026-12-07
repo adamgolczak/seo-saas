@@ -1,6 +1,6 @@
 // Sites (SCHEMA.md §3): creation with the plan's site limit, lookups scoped
 // to a customer, disconnecting from the app side and archiving.
-import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { getDb } from "../db/index.js";
 import {
   auditLog,
@@ -87,6 +87,39 @@ export function siteHost(url) {
     .replace(/\/$/, "");
 }
 
+/**
+ * The customer's sites WordPress could join, a subdomain match first
+ * (wp.example.pl → example.pl), each with the WordPress it's connected to
+ * now (if another).
+ */
+export function joinChoices(list, wpUrl) {
+  const wpHost = hostOf(wpUrl);
+  const out = list.map((s) => {
+    const pub = hostOf(s.url);
+    return {
+      id: s.id,
+      name: s.name,
+      url: siteHost(s.url),
+      match: Boolean(pub && wpHost && wpHost !== pub && wpHost.endsWith(`.${pub}`)),
+      connectedTo:
+        s.homeUrlKey && s.connectionStatus !== "disconnected" && s.homeUrlKey !== homeUrlKey(wpUrl)
+          ? s.homeUrlKey
+          : null,
+    };
+  });
+  return [...out.filter((c) => c.match), ...out.filter((c) => !c.match)];
+}
+
+function hostOf(url) {
+  try {
+    return new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`).hostname
+      .toLowerCase()
+      .replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
+
 export async function listCustomerSites(customerId, db = getDb()) {
   return db
     .select()
@@ -117,21 +150,99 @@ export async function findCustomerSiteByUrl(customerId, url, db = getDb()) {
   );
 }
 
+// `sites.url` as a home URL key, in SQL (createSite stores it clean:
+// scheme, host with a non-default port, path without a trailing slash).
+const urlKeySql = sql`lower(regexp_replace(regexp_replace(${sites.url}, '^https?://(www\\.)?', '', 'i'), '/+$', ''))`;
+
 /**
- * A non-archived site of another customer that holds this home URL key
- * (any connection status), or null. Such a URL can't be connected (D43):
- * Adam checks who really owns it and archives the old row in /admin.
+ * Non-archived sites holding this address key: as their WordPress address
+ * (`home_url_key`) or, once connected, as their public one (`url`, D137).
+ * A site never connected doesn't hold its typed URL. `exceptSiteId`
+ * leaves one site out.
  */
-export async function findOtherCustomerSiteByKey(key, customerId, db = getDb()) {
-  if (!key) return null;
-  const [row] = await db
-    .select({ id: sites.id, customerId: sites.customerId })
+async function sitesHoldingKey(key, { exceptSiteId = null } = {}, db = getDb()) {
+  if (!key) return [];
+  const rows = await db
+    .select({ id: sites.id, customerId: sites.customerId, url: sites.url })
     .from(sites)
     .where(
-      and(eq(sites.homeUrlKey, key), ne(sites.customerId, customerId), isNull(sites.archivedAt)),
-    )
-    .limit(1);
-  return row ?? null;
+      and(
+        isNull(sites.archivedAt),
+        or(eq(sites.homeUrlKey, key), and(isNotNull(sites.homeUrlKey), sql`${urlKeySql} = ${key}`)),
+        exceptSiteId ? ne(sites.id, exceptSiteId) : undefined,
+      ),
+    );
+  return rows;
+}
+
+/**
+ * A non-archived site of another customer that holds this address (its
+ * WordPress or, once connected, its public one; any connection status), or
+ * null. Such a URL can't be connected (D43): Adam checks who really owns it
+ * and archives the old row in /admin.
+ */
+export async function findOtherCustomerSiteByKey(key, customerId, db = getDb()) {
+  const rows = await sitesHoldingKey(key, {}, db);
+  const row = rows.find((r) => r.customerId !== customerId);
+  return row ? { id: row.id, customerId: row.customerId } : null;
+}
+
+export class SiteAddressError extends Error {
+  constructor(code) {
+    super(code);
+    this.code = code;
+  }
+}
+
+/**
+ * Ustawienia → "WordPress pod innym adresem" (D137): change the public
+ * address of a connected site. WordPress's address changes only by
+ * reconnecting. Refused: an invalid or IP address (`invalid_url`), one
+ * another customer's site holds (`url_taken`), or one of the customer's
+ * other sites (`url_own`). Returns `{ site, changed }`; a change queues the
+ * headless check (`onChanged`).
+ */
+export async function setPublicUrl(
+  { customerId, siteId, url, userId, allowIpHost = getConfig().allowPrivateSiteUrls, onChanged },
+  db = getDb(),
+) {
+  const parsed = parseSiteUrl(url);
+  if (!parsed || (!allowIpHost && isIpHost(parsed)) || parsed.search || parsed.hash) {
+    throw new SiteAddressError("invalid_url");
+  }
+  const cleanUrl = `${parsed.protocol}//${parsed.host}${parsed.pathname.replace(/\/+$/, "")}`;
+  const key = homeUrlKey(cleanUrl);
+  const result = await db.transaction(async (tx) => {
+    const [site] = await tx
+      .select()
+      .from(sites)
+      .where(and(eq(sites.id, siteId), eq(sites.customerId, customerId), isNull(sites.archivedAt)))
+      .for("update");
+    if (!site) throw new SiteAddressError("not_found");
+    if (!site.homeUrlKey) throw new SiteAddressError("not_connected");
+    if (site.url === cleanUrl) return { site, changed: false };
+    // Same lock as the connect exchange, so a connect can't take it meanwhile.
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`connect:${key}`}))`);
+    const holders = await sitesHoldingKey(key, { exceptSiteId: site.id }, tx);
+    if (holders.some((h) => h.customerId !== customerId)) throw new SiteAddressError("url_taken");
+    if (holders.length) throw new SiteAddressError("url_own");
+    const [updated] = await tx
+      .update(sites)
+      .set({ url: cleanUrl, headlessCheck: null, headlessCheckedAt: null })
+      .where(eq(sites.id, site.id))
+      .returning();
+    await tx.insert(auditLog).values({
+      actorKind: "user",
+      actorUserId: userId ?? null,
+      customerId,
+      siteId: site.id,
+      action: "site.public_url_changed",
+      data: { before: site.url, after: cleanUrl, home_url_key: site.homeUrlKey },
+    });
+    return { site: updated, changed: true };
+  });
+  if (result.changed && onChanged) await onChanged(result.site);
+  return result;
 }
 
 /**

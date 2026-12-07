@@ -123,6 +123,13 @@ export function detailOf(t, ev, format) {
       }
       out.push(t("parts.indexWhatToDo"));
       break;
+    case "headless_problem":
+      for (const code of Array.isArray(p.problems) ? p.problems : []) {
+        if (t.has(`parts.headless_${code}`))
+          out.push(t(`parts.headless_${code}`, { wp: siteHostOf(p.wpUrl) }));
+      }
+      out.push(t("parts.headlessWhatToDo"));
+      break;
     default:
       out.push(t(`${ev.code}.detail`, p));
   }
@@ -155,6 +162,8 @@ export function hrefOf(siteId, ev) {
   if (ev.code === "brief_ready") return `/app/sites/${siteId}/brief`;
   // The calendar lists materials waiting for a pick (a discarded one is gone).
   if (ev.code === "material_ready") return `/app/sites/${siteId}/calendar`;
+  if (ev.code === "headless_problem" || ev.code === "headless_ok")
+    return `/app/sites/${siteId}/settings`;
   if (ev.code === "site_offline" || ev.code === "site_online")
     return `/app/sites/${siteId}/connections/wordpress`;
   return null;
@@ -174,6 +183,7 @@ const TONES = {
   article_updated: "ok",
   article_tk_repaired: "ok",
   article_index_ok: "ok",
+  headless_ok: "ok",
   site_online: "ok",
   article_approved: "ok",
   article_writing_now: "ok",
@@ -182,6 +192,7 @@ const TONES = {
   review_comment: "check",
   article_tk_waiting: "check",
   article_index_problem: "check",
+  headless_problem: "check",
   plan_failed: "bad",
   revision_failed: "bad",
 };
@@ -189,4 +200,13 @@ const TONES = {
 export function toneOf(ev) {
   if (ev.code === "article_wp_status") return ev.params?.live ? "ok" : "check";
   return TONES[ev.code] ?? "empty";
+}
+
+/** "https://wp.example.pl/x" → "wp.example.pl". */
+function siteHostOf(url) {
+  try {
+    return new URL(url).host;
+  } catch {
+    return "";
+  }
 }

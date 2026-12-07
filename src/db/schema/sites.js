@@ -48,6 +48,10 @@ export const sites = pgTable(
     // admin); the wake-up job only calls hosts matching home_url_key.
     wpEndpoints: jsonb("wp_endpoints"),
     lastWakeupAt: tstz("last_wakeup_at"),
+    // Headless sites (D137): the newest check of both addresses
+    // (src/lib/headless.js), shown in Ustawienia; NULL when not headless.
+    headlessCheck: jsonb("headless_check"),
+    headlessCheckedAt: tstz("headless_checked_at"),
     lastSyncedAt: tstz("last_synced_at"),
     activeBriefVersionId: uuid("active_brief_version_id").references(() => briefVersions.id, {
       onDelete: "restrict",

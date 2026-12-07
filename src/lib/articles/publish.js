@@ -70,6 +70,7 @@ import { startTkRepair } from "./tk-repair.js";
 import { importPendingReports } from "./wp-import.js";
 import { indexCheckSoon } from "./indexing.js";
 import { sendJob } from "../../jobs/producer.js";
+import { toPublicUrl } from "../site-address.js";
 import { reportSweepError, resolvePublishFailed } from "../incidents.js";
 
 /** Spread after the chosen hour (D60): 0 to 30 minutes, in seconds. */
@@ -592,7 +593,10 @@ export async function onPublishAcked(tx, cmd, result, now = new Date()) {
       siteId: a.siteId,
       code: "article_updated",
       articleId: a.id,
-      params: { title: await articleTitle(tx, a), url: result.permalink ?? a.wpPermalink },
+      params: {
+        title: await articleTitle(tx, a),
+        url: await publicUrlOf(tx, a.siteId, result.permalink ?? a.wpPermalink),
+      },
       at: now,
     });
     return;
@@ -617,7 +621,10 @@ export async function onPublishAcked(tx, cmd, result, now = new Date()) {
     siteId: a.siteId,
     code: "article_published",
     articleId: a.id,
-    params: { title: await articleTitle(tx, a), url: result.permalink ?? null },
+    params: {
+      title: await articleTitle(tx, a),
+      url: await publicUrlOf(tx, a.siteId, result.permalink ?? null),
+    },
     at: now,
   });
 }
@@ -727,4 +734,14 @@ export async function onPublishFailed(tx, cmd, error, now = new Date()) {
       at: now,
     });
   }
+}
+
+/** The address readers see (D137: the public one on a headless site). */
+async function publicUrlOf(tx, siteId, url) {
+  if (!url) return url;
+  const [site] = await tx
+    .select({ url: sites.url, homeUrlKey: sites.homeUrlKey })
+    .from(sites)
+    .where(eq(sites.id, siteId));
+  return toPublicUrl(site, url);
 }

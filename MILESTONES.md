@@ -1660,13 +1660,46 @@ articles are only tested after step 3.
 12. [x] Instant writing (D109, D125), before testers. Built 2026-12-07
        (D127, migration 0029, 699 tests pass, `next build` passes); your
        checks are in "Instant writing: you test" under "Planned features"
-13. [ ] Headless WordPress (D137), before testers. Own session, effort
-       high. Not started; build after the D134/D136 work is committed.
+13. [x] Headless WordPress (D137), before testers. Own session, effort
+       high. Basic version built 2026-12-07 (D138, migration 0031, 734
+       tests pass, `next build` passes): joining an existing site at
+       connect, two addresses, the public one editable in Ustawienia, the
+       daily check (noindex on `wp.…`, SEO tags on the public page). Your
+       checks are in "Step 13: you test" below. Left for later: the
+       optional article URL pattern (`/blog/{slug}`) and an e-mail for
+       headless problems (only Dziennik pracy and Ustawienia for now).
        First real test: Adam's headless site lifehouse.com.pl (Adam + one
        tester). Remind Adam: install Yoast on its WordPress and have the
        frontend render `yoast_head_json` from `/wp-json/wp/v2/posts`
        (title, description, canonical and og:url with the public domain,
        JSON-LD); check Yoast's current REST docs first
+
+**Step 13: you test** (restart `npm run dev` and the worker: migration
+0031). Nothing here costs money. Easiest on lifehouse.com.pl, or locally:
+any second host name for the Docker WordPress works as "WordPress address"
+(e.g. its LAN IP) next to a public address you type.
+
+- [ ] Connect a WordPress whose address matches none of your sites (e.g.
+      the plugin on `wp.lifehouse.com.pl` while `lifehouse.com.pl` is your
+      site): the connect screen asks "Z którą stroną połączyć ten
+      WordPress?", the subdomain match is first and preselected, "Dodaj
+      jako nową stronę" is greyed out when the plan is full. Connect: no
+      new site appears, the chosen one is connected
+- [ ] Ustawienia → "Adres strony i WordPressa": both addresses shown, the
+      public one editable, WordPress's read-only. On a normal site it sits
+      folded under "WordPress pod innym adresem (headless)". Try another
+      customer's address (refused) and your other site's (refused)
+- [ ] Within ~10 minutes of connecting (or "Sprawdź teraz") the check
+      result shows. With `wp.…` open to Google: the amber "Google może
+      zaindeksować adres WordPressa" line and a Dziennik pracy entry. Add
+      noindex (or a redirect) on `wp.…`, "Sprawdź teraz": the line goes,
+      Dziennik says "Adresy strony są w porządku"
+- [ ] A public page without meta description / JSON-LD, or with canonical
+      still on `wp.…`, shows the matching line
+- [ ] After an article is published: Artykuły and the article screen link
+      to the public address; Dziennik "Opublikowaliśmy" too; the indexing
+      check ("W Google") reads the public page and its sitemap, never
+      `wp.…`. Internal links in new articles point to the public domain
 
 **Step 3: you test** (most of it only shows with `ARTICLE_PIPELINE=1`, so
 together with step 4; restart `npm run dev` and the worker first, they
@@ -2825,3 +2858,4 @@ All decided 2026-12-01.
 | D135 | First article may be batched (amends D127) | The first article (D125) is still handed off at once, but the writer follows the normal D33 rule: batch (half price, up to 24 h) when its publish date leaves the full approval window plus 12 h, else a direct call; its fixes too. "Napisz teraz" stays on the direct call. Copy: "gotowe najpóźniej w ciągu doby" instead of "w ciągu kilkunastu minut". Adam's call 2026-12-07 |
 | D136 | Write a week ahead, first article by batch (amends D33, D135) | Writing starts 7 days before publishing, or approval window + 1 day when longer (`WRITE_LEAD_DAYS`, `writeStartFor`), always through the batch when that leaves the window, and the article reaches the customer as soon as the batch ends (5-minute poll), so they get about 6 days to read instead of about 3. Topics lock (no edit, move or approval) a week ahead. The first article starts at once when its topic is approved and always takes the batch, unless its date is under 36 h away. Migration 0030 moves existing write starts earlier only where the new start is still ahead. Copy: calendar lead "około tygodnia przed publikacją", approval hint "co najmniej tyle dni…, zwykle około tygodnia". Adam's call 2026-12-07 |
 | D137 | Headless WordPress (planned, step 13) | A site has two addresses: the public one (`sites.url`, typed by the customer; crawling, keyword research, Search Console, internal links, article URLs) and the WordPress one (`home_url_key`, set by the plugin at connect; pull/disconnect identity checks and wake-ups only). Normally the same. Today a plugin on `wp.example.pl` creates a duplicate site (or hits the Starter limit) instead of joining `example.pl`. Connect screen: when the plugin's address matches none of the customer's sites, "Połącz z istniejącą stroną" lists them, a subdomain match first. Settings, advanced "WordPress pod innym adresem (headless)": both addresses; the public one is editable after connecting, the WordPress one changes only by reconnecting. A public address held by another customer's site is refused (`url_taken`). Article URL: WordPress path on the public domain, optional pattern (e.g. `/blog/{slug}`); after publishing, check the page answers on the public address and warn if not. Schema and Yoast tags only show if the frontend renders them: a note in settings. Plugin probably unchanged (it already sends `home_url` and `site_url`). Headless frontends: use Yoast and render its `yoast_head_json` (our FAQ schema goes into Yoast's graph; without Yoast or Rank Math our `wp_head` output never reaches a headless frontend), swap the WordPress domain for the public one in canonical and og:url, keep `wp.…` out of Google (noindex or redirect) but leave `/wp-json`, `admin-ajax.php` and `wp-cron.php` reachable, ideally a system cron on `wp-cron.php`. Adam's call 2026-12-07 |
+| D138 | Headless WordPress, basic version (builds D137) | Public address = `sites.url`, WordPress's = `home_url_key`; headless when they differ. WordPress permalinks stay stored as WordPress sends them and become public URLs where used (same path on the public domain, WordPress's subfolder dropped): internal links for the writer and planner, crawl, calendar clash links, Artykuły and article links, review link page, Dziennik "Opublikowaliśmy", indexing check. A connected site holds both addresses against other customers (`url_taken`); a never-connected one doesn't hold its typed URL. Connect: when no site matches, the customer picks one of their sites (subdomain match first and preselected) or adds a new one. Ustawienia: public address editable once connected (refused: invalid, another customer's, own other site), WordPress's read-only. Daily check per headless site (`site-headless-check` job, queued by maintenance, also after an address change and "Sprawdź teraz", 2-minute gap): WordPress's address must answer noindex, redirect or not answer; the public page (newest live article, else home) needs title, meta description, JSON-LD on an article, and canonical/og:url not on WordPress's address. Warnings only: shown in Ustawienia, Dziennik pracy when the problem set changes and when all clear; no e-mail yet. Not built: URL pattern (`/blog/{slug}`). 2026-12-07 |

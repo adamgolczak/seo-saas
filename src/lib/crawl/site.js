@@ -11,6 +11,7 @@ import { withApiCall } from "../costs.js";
 import { guardedRequest } from "../plugin/wakeup.js";
 import { capText, extractPage } from "./extract.js";
 import { choosePages, onSite, pageKey } from "./select.js";
+import { toPublicUrl } from "../site-address.js";
 
 // Characters per page type, and for the whole crawl. Polish runs at roughly
 // 3 to 4 characters per token, so 110K characters ≈ 30 to 40K tokens.
@@ -159,7 +160,14 @@ async function mapLimit(items, limit, fn) {
  * { pages: [{url, title, type, text}], findings: [{code, url}], skipped: [{url, reason}], chars }.
  * Throws when the homepage can't be read (the job retries).
  */
-export async function crawlSite({ homeUrl: rawHome, siteId, meta, db = getDb(), request }) {
+export async function crawlSite({
+  homeUrl: rawHome,
+  siteId,
+  site = null,
+  meta,
+  db = getDb(),
+  request,
+}) {
   const homeUrl = new URL(rawHome).toString(); // "https://firma.pl" → "https://firma.pl/"
   const fetchOpts = { homeUrl, meta: { ...meta, purpose: "page_fetch" }, request };
   const findings = [];
@@ -192,7 +200,8 @@ export async function crawlSite({ homeUrl: rawHome, siteId, meta, db = getDb(), 
     for (const p of synced) {
       if (!p.permalink) continue;
       candidates.push({
-        url: p.permalink,
+        // Headless sites (D137): read the public page, not WordPress's.
+        url: toPublicUrl(site, p.permalink),
         title: p.title ?? "",
         postType: p.postType,
         date: p.modifiedGmt ? p.modifiedGmt.getTime() : 0,

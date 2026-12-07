@@ -1,15 +1,17 @@
 // Ustawienia (ux-plan §2): publishing days and hour (moved from the
 // calendar), article approval mode and window, topic approval, who may get
-// a review link (D122).
+// a review link (D122), the public and WordPress addresses (D137).
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { PageHeader, PageSkeleton, Panel, TextLink } from "@/components/ui.js";
 import { ApprovalForm, ScheduleForm } from "@/components/app/settings-forms.js";
 import { ReviewLinkModeForm } from "@/components/app/review-link-forms.js";
 import { planLimits } from "@/lib/limits.js";
 import { requireCustomer } from "@/lib/session.js";
-import { getCustomerSite } from "@/lib/sites.js";
+import { getCustomerSite, siteHost } from "@/lib/sites.js";
+import { isHeadless, wpHomeUrl } from "@/lib/site-address.js";
+import { HeadlessCheckButton, PublicUrlForm } from "@/components/app/address-forms.js";
 
 export default async function SettingsPage({ params }) {
   const t = await getTranslations("Common");
@@ -67,7 +69,92 @@ async function Settings({ params }) {
             <p className="text-muted text-sm">{tr("locked")}</p>
           )}
         </Panel>
+
+        <AddressPanel site={site} />
       </div>
     </>
+  );
+}
+
+/** D137: the public address (editable once connected) and WordPress's (from the plugin). */
+async function AddressPanel({ site }) {
+  const t = await getTranslations("Settings.address");
+  if (!site.homeUrlKey) {
+    return (
+      <Panel title={t("title")}>
+        <p className="text-muted text-sm">{t("notConnected")}</p>
+      </Panel>
+    );
+  }
+  const headless = isHeadless(site);
+  const wp = wpHomeUrl(site);
+  const fields = (
+    <>
+      <PublicUrlForm siteId={site.id} url={site.url} />
+      <div className="grid gap-1 text-sm">
+        <span className="font-medium">{t("wp")}</span>
+        <span className="break-all">{wp}</span>
+        <span className="text-muted text-xs">{t("wpHint")}</span>
+      </div>
+    </>
+  );
+  return (
+    <Panel title={t("title")}>
+      <p className="text-muted text-sm">{t("lead")}</p>
+      {headless ? (
+        <>
+          <p className="text-sm">{t("headless", { wp: siteHost(wp), pub: siteHost(site.url) })}</p>
+          {fields}
+          <HeadlessResult site={site} />
+          <p className="text-muted text-xs">{t("note")}</p>
+        </>
+      ) : (
+        <details className="grid gap-3">
+          <summary className="cursor-pointer text-sm font-medium">{t("toggle")}</summary>
+          <div className="mt-3 grid gap-3">{fields}</div>
+        </details>
+      )}
+    </Panel>
+  );
+}
+
+async function HeadlessResult({ site }) {
+  const t = await getTranslations("Settings.address.check");
+  const format = await getFormatter();
+  const r = site.headlessCheck;
+  const problems = Array.isArray(r?.problems) ? r.problems : [];
+  return (
+    <div className="border-line grid gap-2 border-t pt-3">
+      <h3 className="text-sm font-semibold">{t("title")}</h3>
+      {!r ? (
+        <p className="text-muted text-sm">{t("never")}</p>
+      ) : (
+        <>
+          {problems.length ? (
+            <ul className="grid list-disc gap-1.5 pl-5 text-sm">
+              {problems.map((code) => (
+                <li key={code} className="text-warn">
+                  {t(`problems.${code}`, { wp: siteHost(r.wp?.url ?? "") })}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-ok text-sm">{t("ok")}</p>
+          )}
+          <p className="text-muted text-xs">
+            {t("pages", { pub: r.public?.url ?? "", wp: r.wp?.url ?? "" })}{" "}
+            {site.headlessCheckedAt
+              ? t("at", {
+                  date: format.dateTime(site.headlessCheckedAt, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  }),
+                })
+              : null}
+          </p>
+        </>
+      )}
+      <HeadlessCheckButton siteId={site.id} />
+    </div>
   );
 }

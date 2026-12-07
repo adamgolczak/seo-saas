@@ -12,6 +12,7 @@ import { maintenance } from "../jobs/handlers/maintenance.js";
 import { notify } from "../jobs/handlers/notify.js";
 import { polarWebhook } from "../jobs/handlers/polar-webhook.js";
 import { wpWakeup } from "../jobs/handlers/wp-wakeup.js";
+import { siteHeadlessCheck } from "../jobs/handlers/headless.js";
 import { briefCrawl, briefGenerate } from "../jobs/handlers/brief.js";
 import { materialTopics, planRun, planSeeds, planTopUp } from "../jobs/handlers/planning.js";
 import {
@@ -120,6 +121,10 @@ async function main() {
     articleIndexCheck(log.child({ queue: QUEUES.ARTICLE_INDEX_CHECK })),
   );
   await boss.work(QUEUES.NOTIFY, notify(log.child({ queue: QUEUES.NOTIFY })));
+  await boss.work(
+    QUEUES.SITE_HEADLESS_CHECK,
+    siteHeadlessCheck(log.child({ queue: QUEUES.SITE_HEADLESS_CHECK })),
+  );
   await boss.schedule(QUEUES.MAINTENANCE, "*/10 * * * *");
   // Customer e-mails and admin alerts (M7 minimum).
   await boss.schedule(QUEUES.NOTIFY, "* * * * *");

@@ -28,6 +28,7 @@ import {
   wpPosts,
 } from "../../db/schema/index.js";
 import { sendJob } from "../../jobs/producer.js";
+import { toPublicUrl } from "../site-address.js";
 import { QUEUES } from "../../jobs/queues.js";
 import { MODELS, runSkill } from "../ai/claude.js";
 import { renderBrief } from "../brief/runs.js";
@@ -345,7 +346,16 @@ export async function sitePages(db, siteId) {
     )
     .orderBy(desc(wpPosts.modifiedGmt))
     .limit(PAGES_LIMIT);
-  if (posts.length) return posts.filter((p) => p.url).map((p) => ({ url: p.url, title: p.title }));
+  if (posts.length) {
+    // Headless sites (D137): WordPress's permalinks on the public address.
+    const [site] = await db
+      .select({ url: sites.url, homeUrlKey: sites.homeUrlKey })
+      .from(sites)
+      .where(eq(sites.id, siteId));
+    return posts
+      .filter((p) => p.url)
+      .map((p) => ({ url: toPublicUrl(site, p.url), title: p.title }));
+  }
   const [crawl] = await db
     .select({ crawl: briefRuns.crawl })
     .from(briefRuns)
