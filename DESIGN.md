@@ -206,9 +206,10 @@ next-intl's number formatter.
 
 - Desktop shell: 52px dark top bar (product name, site switcher, avatar
   menu) + 240px white sidebar + content on the ground colour, padding
-  24px / 32px. Content max width (D86, widened in D107): `max-w-page`
-  2400px for data pages (overview, articles, calendar, keywords, topic map,
-  admin), `max-w-form` 1600px for forms and detail pages, which put a right
+  24px / 32px. Content width (D86, D107, D128): `max-w-page`
+  for data pages (overview, articles, calendar, keywords, topic map,
+  admin) and `max-w-form` for forms and detail pages are both full width
+  (no max); forms and detail pages put a right
   sidebar next to the main column from 1280px (profile pages, material,
   authors, settings, article review and editor); reading pages and short
   forms ~768px. From 1792px (`3xl`) the article review and editor rails
