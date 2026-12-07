@@ -249,7 +249,7 @@ export function wpEditOf(version) {
   };
 }
 
-async function lockArticle(tx, siteId, articleId) {
+export async function lockArticle(tx, siteId, articleId) {
   const [a] = await tx
     .select()
     .from(articles)
@@ -270,6 +270,37 @@ const audit = (tx, a, userId, action, data) =>
   });
 
 /**
+ * Approve version `versionId` of a locked article (`a`, the row as locked):
+ * refused when it isn't the current text (`conflict`), or the gate, the
+ * status or [TK] markers block it (D74). Returns the version. Shared by the
+ * customer's approval and a review link's (D108, `approvedBy: "reviewer"`).
+ */
+export async function approveLocked(tx, a, versionId, { approvedBy, now }) {
+  if (a.currentVersionId !== versionId) throw new ReviewError("conflict");
+  const [v] = await tx.select().from(articleVersions).where(eq(articleVersions.id, versionId));
+  const block = approvalBlock({
+    status: a.status,
+    gateStatus: v?.gateStatus,
+    tkCount: v ? findTk(textOf(v)).length : 0,
+  });
+  if (block) throw new ReviewError(block);
+  await tx
+    .update(articles)
+    .set({
+      status: "approved",
+      approvedVersionId: versionId,
+      approvedBy,
+      // Approving means "this text": an AI version still waiting (R10) is
+      // dropped, so nothing holds the publication back (D93).
+      pendingAiVersionId: null,
+      approvalDueAt: null,
+      updatedAt: now,
+    })
+    .where(eq(articles.id, a.id));
+  return v;
+}
+
+/**
  * Approve the version the customer was looking at. Refused if the text
  * changed since (`conflict`), the gate hasn't passed or [TK] markers are
  * left (D74). Publishing picks approved articles up at `publish_at`, or at
@@ -281,27 +312,7 @@ export async function approveArticle(
 ) {
   return db.transaction(async (tx) => {
     const a = await lockArticle(tx, siteId, articleId);
-    if (a.currentVersionId !== versionId) throw new ReviewError("conflict");
-    const [v] = await tx.select().from(articleVersions).where(eq(articleVersions.id, versionId));
-    const block = approvalBlock({
-      status: a.status,
-      gateStatus: v?.gateStatus,
-      tkCount: v ? findTk(textOf(v)).length : 0,
-    });
-    if (block) throw new ReviewError(block);
-    await tx
-      .update(articles)
-      .set({
-        status: "approved",
-        approvedVersionId: versionId,
-        approvedBy: "customer",
-        // Approving means "this text": an AI version still waiting (R10) is
-        // dropped, so nothing holds the publication back (D93).
-        pendingAiVersionId: null,
-        approvalDueAt: null,
-        updatedAt: now,
-      })
-      .where(eq(articles.id, a.id));
+    const v = await approveLocked(tx, a, versionId, { approvedBy: "customer", now });
     if (a.pendingAiVersionId) {
       await audit(tx, a, userId, "article.ai_version_discarded", {
         version: a.pendingAiVersionId,

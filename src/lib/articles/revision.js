@@ -140,7 +140,7 @@ async function revisionInput(db, article, base, customerRequest) {
  */
 export async function requestRevision(
   { siteId, articleId, baseVersionId, text, userId },
-  { now = new Date(), db = getDb(), send = sendJob } = {},
+  { now = new Date(), db = getDb(), send = sendJob, after } = {},
 ) {
   const request = String(text ?? "").trim();
   if (request.length < REVISION_TEXT_MIN) throw new ReviewError("empty_request");
@@ -234,6 +234,8 @@ export async function requestRevision(
       { singletonKey: req.id },
       tx,
     );
+    // E.g. a review comment marked as handled by this request (D108).
+    if (after) await after(tx, req);
     return { requestId: req.id, used: took[0].used };
   });
 }

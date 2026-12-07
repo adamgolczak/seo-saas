@@ -1,10 +1,13 @@
 // Authors screen (M3): who signs the articles, what each author knows,
-// optional style notes, and the default author.
+// optional style notes, and the default author. On Pro also where the
+// author's review link goes and whether they may approve through it (D108).
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader, PageSkeleton, Panel, TextLink, ui } from "@/components/ui.js";
 import { AddAuthorButton, AuthorForm, NewAuthorForm } from "@/components/app/brief-forms.js";
+import { AuthorReviewForm } from "@/components/app/review-link-forms.js";
+import { planLimits } from "@/lib/limits.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
@@ -34,6 +37,8 @@ async function Authors({ params }) {
     listAuthorCandidates(site.id),
     getLatestVersion(site.id),
   ]);
+  // Review links (D108): the author's e-mail and "Może akceptować", Pro only.
+  const { reviewLinks: linksAllowed } = await planLimits(customerId);
   const skipped = version?.content?.skipped_users ?? [];
   const connected = site.connectionStatus === "connected" || site.connectionStatus === "stale";
   const wpError = (code) =>
@@ -73,6 +78,7 @@ async function Authors({ params }) {
                 <p className="text-warn text-sm">{t("aiFilled")}</p>
               ) : null}
               <AuthorForm siteId={site.id} author={a} />
+              {linksAllowed && a.wpUserId ? <AuthorReviewForm siteId={site.id} author={a} /> : null}
             </section>
           ))}
         </div>

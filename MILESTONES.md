@@ -1654,7 +1654,9 @@ articles are only tested after step 3.
        Details under "Planned features" → "Collaboration". Session (a)
        built 2026-12-07 (D123, migration 0027, 670 tests pass, `next
        build` passes); your checks are in "Step 11a: you test" there.
-       Session (b) next
+       Session (b) built 2026-12-07 (D126, migration 0028, 689 tests
+       pass, `next build` passes); your checks are in "Step 11b: you
+       test". Next: instant writing (D109, D125) in a new session
 
 **Step 3: you test** (most of it only shows with `ARTICLE_PIPELINE=1`, so
 together with step 4; restart `npm run dev` and the worker first, they
@@ -2391,33 +2393,75 @@ in the worker output after "Wyślij ponownie").
       customer: Zespół says "Zapraszanie osób do konta jest w planie Pro"
       (set it back to NULL after)
 
-Session (b), review link (Pro only, D110):
+Session (b), review link (Pro only, D110). Built 2026-12-07 (D126,
+migration 0028):
 
-- [ ] Who may get a link is a setting per site, default "Tylko autorzy":
+- [x] Who may get a link is a setting per site, default "Tylko autorzy":
       links go only to the article's credited author. "Każdy" also lets
       the customer send one to anyone by name and e-mail, no author entry
       needed (e.g. an elder board). "Może akceptować" is set per recipient
       in both modes (your call 2026-12-07). Details confirmed 2026-12-07
       (D124): one-way comments, several recipients with one link each
-
-- [ ] Review screen → "Wyślij do autora": a private link for the article's
+- [x] Review screen → "Wyślij do autora": a private link for the article's
       credited author (`site_authors`), no account needed. The app never
       syncs WordPress e-mails (C17), so the customer types the author's
       e-mail once on Autorzy (new field, optional) or copies the link and
       sends it themselves
-- [ ] The author sees the article as in review (verses filled, credit line,
+- [x] The author sees the article as in review (verses filled, credit line,
       image, FAQ) and can leave comments; comments reach the customer (in
       the app and by e-mail) and can be turned into a revision request with
       one click. No editing in the link view
-- [ ] "Może akceptować" switch per author on Autorzy (off by default): such
+- [x] "Może akceptować" switch per author on Autorzy (off by default): such
       an author also sees "Akceptuję". That approval counts the same as the
       customer's, also on church, health and legal sites (a named person
       approved), and is logged as "zatwierdził(a) autor <name> przez link"
-- [ ] Link security: token stored as a hash, one article and one author,
+- [x] Link security: token stored as a hash, one article and one author,
       expires after 14 days or when the article is published, revocable,
       `noindex`, rate limited. A new AI version keeps the link working and
       shows the current version
 
+**Step 11b: you test** (restart `npm run dev` **and** the worker first: the
+worker needs the new e-mail kinds; migration 0028 is already in the dev
+database). You need an article in "Do akceptacji": the dev database has no
+articles now, so this goes with step 4 (`ARTICLE_PIPELINE=1`, a few cents
+per article). Without `RESEND_API_KEY` the e-mails are printed in the
+worker output with their links.
+
+- [ ] Autorzy (Pro, complimentary is fine): each linked author has a "Link
+      do opinii" part with an e-mail field and "Może akceptować". Save an
+      address you can read; leave "Może akceptować" off for now
+- [ ] Review screen → "Opinie" in the right column → "Wyślij do autora":
+      the form names the article's author and fills in their e-mail.
+      "Wyślij link": the link to copy appears once, the worker prints the
+      e-mail ("Prośba o opinię: …"). Read its Polish. The list shows the
+      author with "Link aktywny", "jeszcze nie otwarty"
+- [ ] Open the link in a private window: the article as on the review
+      screen (image, verses with the credit line on a church site, FAQ),
+      no menu and no login. Leave two comments. Back in the app (refresh):
+      "Opinie" shows both, amber, with "Poproś o poprawkę" and
+      "Załatwione"; Dziennik pracy has "Nowy komentarz do …"; the worker
+      printed **one** e-mail ("… skomentował(a) …"), not two
+- [ ] "Załatwione" on one, "Poproś o poprawkę" on the other: the revision
+      starts (one unit used). The link page now shows "Załatwione" and
+      "Poprawka zlecona" under "Twoje komentarze", and "Właśnie nanosimy
+      poprawki" while it runs; afterwards it shows the new version
+- [ ] Turn on "Może akceptować" for the author on Autorzy. The link page
+      (refresh) shows "Akceptacja" → "Akceptuję". Click it: the app shows
+      the article approved and "Zaakceptował(a) … przez link" in Opinie,
+      Dziennik pracy has "Zaakceptowano … przez link", the worker printed
+      the "zaakceptował(a)" e-mail. On a church site this replaces your own
+      approval (it publishes on its date)
+- [ ] Ustawienia → "Linki do opinii" → "Każdy": the review screen now says
+      "Wyślij do opinii" with "Autor artykułu" / "Inna osoba". Send to a
+      name without an e-mail: you only get the link to copy. Send the same
+      name again: the first link says "Link nie działa"
+- [ ] "Zatrzymaj link" (asks to confirm): the link page says "Link nie
+      działa". After publication the link says "Artykuł jest już
+      opublikowany"
+- [ ] Starter look: in psql set `plan_override_code = 'starter'` on the
+      customer: Opinie says "Link do opinii dla autora jest w planie Pro",
+      Ustawienia and Autorzy show no link settings, an open link says "Link
+      nie działa" (set it back to NULL after)
 
 ### Instant writing (D109)
 
@@ -2571,3 +2615,4 @@ All decided 2026-12-01.
 | D123 | Team members (step 11a) | Invitation bound to the invited address (case-insensitive); the link proves it, so sign-up from the link skips verification and signs in at once, and a signed-in login with that address joins with "Dołącz do zespołu". Signed in as another address: sign out first. Address with its own account: refused (D34), owner invites another. Seats: owner + members + open unexpired invitations ≤ `plans.max_members`; resend = new link (old one dies) + 7 days; at most 20 invitation e-mails per customer per 24 h (`LIMITS.invitesPerDay`). Removing a member deletes the membership and their sessions, the login stays (names in history keep working); their next sign-in gives them an empty account of their own. Members: no billing in the menu, account page or `/app/billing` (shows the owner), billing actions owner only. `pro` plan row added now with D110 numbers (12 articles, 16 revisions, 1 site, 5 logins, review links) and complimentary = Pro, so testers get 12 articles and 16 revisions. Who did what: Dziennik entries `article_approved`, `article_edited` (one per person per article per hour), `revision_requested` (with the request) with "Kto: <name>", not e-mailed; editor → Wersje shows a teammate's name. Agent's call within D108 and D122, 2026-12-07 |
 | D124 | Review link details (step 11b) | Comments go one way: the recipient comments, the customer reads them in the app and by e-mail and can turn one into a revision request with one click; the recipient sees their own earlier comments and whether each was handled; no replies back. Several recipients per article, one link each (own name on comments and approval), at most 5 open links per article; one approval from a recipient with "Może akceptować" is enough (decided by Adam 2026-12-07) |
 | D125 | Instant writing timing and first article | Built right after step 11b, in its own session (effort high), before testers (amends D109 "not before testers"). Every new customer's first article after onboarding is written at once whatever the plan (regular API, once per customer); "Napisz teraz" stays Pro (decided by Adam 2026-12-07) |
+| D126 | Review links (step 11b) | Public page `/opinia/<token>` (256-bit token, SHA-256 stored, shown once to the sender; `noindex`, `no-referrer` so the token doesn't leak through the article's links), image through `/opinia/<token>/obraz`. Open while not revoked, under 14 days, the article in review, approved or revising, and the customer has access on a plan with `review_links`; publishing closes it. Authors' "Może akceptować" and e-mail live on `site_authors` (read when used); other people's on the link. Same person again = new token, old link and its e-mail dead. Caps: 5 open links per article, 30 links sent per customer per 24 h, 30 comments per link per 24 h, in-memory 60 page views and 10 actions per address per minute. Comment → revision sends the comment text unchanged and takes one unit. E-mails: the link to the recipient; to the account, comments at most once per link and hour, approvals at once; the recipient gets nothing back (D124). Approval sets `approved_by = reviewer` (counts as a person's on manual sites), audit `actor_kind = reviewer`. Agent's call on the details, 2026-12-07 |

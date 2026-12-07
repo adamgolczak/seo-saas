@@ -229,6 +229,9 @@ guard.
   `topic_approval_required boolean` (D20). Effective manual approval =
   `always_manual` OR `preset_force_manual_approval`; effective topic approval
   = the setting OR any approval preset.
+- **Review links (D122, migration 0028):** `review_link_mode` (`authors`
+  default: only the article's credited author gets a link | `anyone`: also
+  any person the customer names).
 - **Schedule (D9):** `publish_days smallint[] DEFAULT '{2,4}'` with `CHECK
   (cardinality(publish_days) >= 1 AND publish_days <@ '{1,2,3,4,5,6,7}')`
   (R27), `publish_time time DEFAULT '09:00'`, `timezone text DEFAULT
@@ -291,6 +294,10 @@ App-owned; the brief's `authors` array is rendered from it.
   fields still at `ai`)
 - `is_default`; partial unique `(site_id) WHERE is_default`
 - `active`; `UNIQUE(site_id, wp_user_id)`
+- `review_email NULL` (where the author's review link goes; typed by the
+  customer, never synced from WordPress, C17), `review_can_approve boolean
+  DEFAULT false` ("Może akceptować", read when a link is used) (D108,
+  migration 0028)
 
 ### `plugin_releases` (D3) [D21]
 - `version text PK`, `zip_path`, `sha256`, `min_wp`, `min_php`,
@@ -500,7 +507,9 @@ suggested from it.
   review time, never lowered). At publish time the worker also checks the
   site's **current** effective manual flag, so a preset switched on later
   still stops auto-publishing (R8).
-- `approved_by NULL`: `customer` | `system` (the end of the approval window,
+- `approved_by NULL`: `customer` | `reviewer` (a review link recipient with
+  "Może akceptować", D108, migration 0028; counts as a person's approval on
+  manual sites too) | `system` (the end of the approval window,
   the [TK] repair). A site that turns manual sends `system` approvals back
   to review, and publishing refuses them on a manual site (M5 review #6,
   migration `0023_approval_and_late`).
@@ -608,6 +617,27 @@ The exact input and output of every AI call in the pipeline.
 - `revision_quota`: `site_id`, `period_month`, `used`, `allowed`, `PRIMARY
   KEY (site_id, period_month)`, `CHECK (used <= allowed)`. Request insert and
   `used = used + 1` in one transaction; a failed revision gives the unit back.
+
+### `review_links` and `review_comments` (D108, D124, migration 0028)
+- `review_links`: `id`, `article_id`, `site_id` (composite FK to articles),
+  `customer_id`, `site_author_id NULL → site_authors` (the credited author;
+  NULL for anyone else named in "Każdy" mode), `name`, `email NULL` (NULL:
+  the customer copies the link), `can_approve` (for non-authors; an
+  author's comes from `site_authors.review_can_approve`), `recipient_key`
+  (`a:<author id>` | `e:<email>` | `n:<lower(name)>`), `token_hash UNIQUE`
+  (SHA-256; the token is shown once), `created_by`, `expires_at` (14 days),
+  `sent_count`, `last_sent_at`, `last_viewed_at`, `approved_at`,
+  `approved_version_id`, `revoked_at`, `revoked_by`, `created_at`.
+  Partial unique `(article_id, recipient_key) WHERE revoked_at IS NULL`: one
+  link per person and article; sending again replaces the token. Open =
+  not revoked, not expired, article in `in_review` | `approved` |
+  `revising`, customer with access on a plan with `review_links`. At most 5
+  open per article.
+- `review_comments`: `id`, `link_id`, `article_id`, `version_id` (the
+  version read), `body` (≤ 2000), `created_at`, `handled_at`, `handled_by`,
+  `handled_kind` (`revision` | `done`), `revision_request_id NULL`.
+  One-way: the recipient sees their own comments and whether each was
+  handled; 30 per link per 24 h.
 
 ### `media` [D21]
 - `id`, `site_id`, `article_id NULL`, `source` (`pixabay` | `upload`)
@@ -747,8 +777,9 @@ Prices entered by hand from the providers' docs; never hard-coded.
   passed to Resend as an idempotency key if Resend's docs support one
   (checked when building). No email addresses stored.
 - `audit_log`: `id`, `at`, `actor_kind` (`user` | `admin` | `system` |
-  `ai`), `actor_user_id NULL`, `customer_id NULL`, `site_id NULL`,
-  `action`, `data jsonb`
+  `ai` | `reviewer`: a review link recipient, `data.link`, migration 0028),
+  `actor_user_id NULL`, `customer_id NULL`, `site_id NULL`, `action`,
+  `data jsonb`
 - `site_events` ("Dziennik pracy", D67): `id`, `site_id`, `at`, `code`,
   `params jsonb`, `article_id NULL`, `calendar_item_id NULL`,
   `notified_at NULL` (migration 0024, D111: set by the `notify` sweep once
@@ -756,7 +787,10 @@ Prices entered by hand from the providers' docs; never hard-coded.
   WHERE notified_at IS NULL`; rows from before 0024 backfilled). Code
   `material_ready` added in migration 0026 (F3, D120); `article_approved`,
   `article_edited`, `revision_requested` in 0027 (D108 "who did what":
-  `params.by` = the person's name then, `byId` = login; not e-mailed)
+  `params.by` = the person's name then, `byId` = login; not e-mailed);
+  `review_sent` (a person, not e-mailed), `review_comment` (e-mailed at
+  most once per link and hour) and `review_approved` (e-mailed) in 0028
+  (D108: `params.by` = the recipient's name, `linkId`)
 - `slow_notices` (migration 0024, D112): `id`, `site_id`, `kind` (`brief` |
   `plan` | `manual` | `material`), `ref_id` (brief run, manual plan run,
   material, or the site for a planning chain), `noticed_at`, `closed_at

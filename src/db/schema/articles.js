@@ -62,8 +62,9 @@ export const articles = pgTable(
     pendingAiVersionId: uuid("pending_ai_version_id"),
     status: text("status").notNull().default("researching"),
     requiresManualApproval: boolean("requires_manual_approval").notNull().default(false),
-    // Who approved `approved_version_id`: `customer`, or `system` (the end of
-    // the approval window, the [TK] repair). A site that turns manual sends
+    // Who approved `approved_version_id`: `customer`, `reviewer` (a review
+    // link recipient allowed to approve, D108; counts as manual approval),
+    // or `system` (the end of the approval window, the [TK] repair). A site that turns manual sends
     // system approvals back to review, and publishing refuses them there
     // (M5 review #6). Null while nothing is approved.
     approvedBy: text("approved_by"),
@@ -147,7 +148,7 @@ export const articles = pgTable(
       .on(t.recoveryDueAt)
       .where(sql`recovery_due_at IS NOT NULL`),
     inCheck("articles_status_check", t.status, ARTICLE_STATUSES),
-    inCheckNullable("articles_approved_by_check", t.approvedBy, ["customer", "system"]),
+    inCheckNullable("articles_approved_by_check", t.approvedBy, ["customer", "reviewer", "system"]),
     inCheckNullable("articles_failure_kind_check", t.failureKind, [
       "outage",
       "permanent",

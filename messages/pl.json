@@ -489,6 +489,25 @@
       "detail": "Kliknij przycisk i ustaw hasło. Link działa {days} dni i można go użyć tylko raz.",
       "button": "Dołącz do zespołu",
       "footer": "Jeśli nie spodziewasz się tego zaproszenia, po prostu zignoruj tę wiadomość."
+    },
+    "ReviewLink": {
+      "subject": "Prośba o opinię: „{title}”",
+      "body": "{sender} prosi Cię o przeczytanie artykułu „{title}” przed publikacją na stronie {site}. Możesz zostawić uwagi{approve, select, yes { albo od razu go zaakceptować} other {}}. Nie potrzebujesz konta.",
+      "detail": "Link działa {days} dni i tylko do publikacji artykułu. Nie przekazuj go dalej: każdy, kto go ma, może dodać komentarz.",
+      "button": "Przeczytaj artykuł",
+      "footer": "Jeśli nie spodziewasz się tej wiadomości, po prostu ją zignoruj."
+    },
+    "ReviewComment": {
+      "subject": "{by} skomentował(a) „{title}”",
+      "body": "{by} zostawił(a) komentarz do artykułu „{title}”: „{comment}”",
+      "detail": "W aplikacji możesz z komentarza jednym kliknięciem poprosić o poprawkę albo oznaczyć go jako załatwiony. Kolejne komentarze z tej samej godziny zobaczysz w aplikacji.",
+      "button": "Zobacz komentarz"
+    },
+    "ReviewApproved": {
+      "subject": "{by} zaakceptował(a) „{title}”",
+      "body": "{by} zaakceptował(a) artykuł „{title}” przez link do opinii. Opublikujemy go w zaplanowanym terminie.",
+      "detail": "Do publikacji możesz jeszcze wycofać akceptację albo zmienić tekst.",
+      "button": "Zobacz artykuł"
     }
   },
   "Sites": {
@@ -1967,6 +1986,18 @@
         "index_not_in_sitemap": "Artykułu nie ma w mapie witryny.",
         "index_no_sitemap": "Strona nie ma mapy witryny.",
         "indexWhatToDo": "Co poprawić, piszemy na stronie artykułu. Sprawdzimy jeszcze kilka razy sami."
+      },
+      "review_sent": {
+        "title": "Wysłano link do opinii „{title}”",
+        "detail": "Kto: {by}. Dla: {to}. {emailed, select, yes {Link poszedł e-mailem.} other {Link do skopiowania i przekazania.}}"
+      },
+      "review_comment": {
+        "title": "Nowy komentarz do „{title}”",
+        "detail": "Od: {by} (link do opinii). „{comment}”"
+      },
+      "review_approved": {
+        "title": "Zaakceptowano „{title}” przez link",
+        "detail": "Zaakceptował(a) {by} przez link do opinii."
       }
     }
   },
@@ -2670,6 +2701,168 @@
       "alreadyTitle": "Już jesteś w zespole",
       "already": "Należysz już do tego konta.",
       "toApp": "Przejdź do aplikacji"
+    }
+  },
+  "ReviewLinks": {
+    "title": "Opinie",
+    "waitingCount": "{count, plural, one {# komentarz czeka} few {# komentarze czekają} other {# komentarzy czeka}}",
+    "locked": "Link do opinii dla autora jest w planie Pro.",
+    "approvedBy": "Zaakceptował(a) {name} przez link.",
+    "canApprove": "Może akceptować",
+    "canApproveHint": "Ta osoba zobaczy też przycisk „Akceptuję”. Jej akceptacja liczy się tak samo jak Twoja.",
+    "save": "Zapisz",
+    "saved": "Zapisano.",
+    "send": {
+      "open": "Wyślij do autora",
+      "openAnyone": "Wyślij do opinii",
+      "who": "Do kogo",
+      "toAuthor": "Autor artykułu: {name}",
+      "toOther": "Inna osoba",
+      "authorIs": "Link dostanie autor artykułu: {name}.",
+      "name": "Imię i nazwisko",
+      "email": "E-mail (opcjonalnie)",
+      "emailHint": "Bez e-maila dostaniesz link do skopiowania i wyślesz go sam(a).",
+      "authorEmailHint": "Zapamiętamy go przy autorze. Bez e-maila dostaniesz link do skopiowania.",
+      "authorCanApprove": "Ten autor może akceptować artykuły (ustawienie na stronie Autorzy).",
+      "authorCannotApprove": "Ten autor może tylko komentować. Akceptowanie włączysz na stronie Autorzy.",
+      "submitEmail": "Wyślij link",
+      "submitCopy": "Utwórz link",
+      "cancel": "Anuluj",
+      "hint": "Link działa 14 dni i tylko do publikacji. Zawsze pokazuje aktualną wersję artykułu. Ponowne wysłanie do tej samej osoby tworzy nowy link, a stary przestaje działać.",
+      "emailed": "Wysłaliśmy link e-mailem. Możesz go też skopiować:",
+      "copyNow": "Link gotowy. Skopiuj go i wyślij tej osobie:",
+      "once": "Ten link pokazujemy tylko teraz. Później możesz wysłać nowy.",
+      "linkLabel": "Link do opinii",
+      "copy": "Kopiuj",
+      "copied": "Skopiowano",
+      "noAuthor": "Artykuł nie ma przypisanego autora, a link może dostać tylko autor. Inną osobę dopuścisz w Ustawieniach.",
+      "toSettings": "Przejdź do Ustawień",
+      "notNow": "Link można wysłać, gdy artykuł czeka na akceptację lub jest zaakceptowany, do publikacji."
+    },
+    "links": {
+      "state": {
+        "open": "Link aktywny",
+        "expired": "Link wygasł",
+        "closed": "Link zamknięty",
+        "approved": "Zaakceptował(a)"
+      },
+      "noEmail": "link do skopiowania",
+      "canApprove": "może akceptować",
+      "until": "ważny do {date}",
+      "viewed": "otwarty {date}",
+      "notViewed": "jeszcze nie otwarty",
+      "revoke": "Zatrzymaj link",
+      "revokeConfirm": "Zatrzymać link dla: {name}? Przestanie działać od razu."
+    },
+    "comments": {
+      "meta": "{name} · {date}",
+      "version": "wersja {no}",
+      "toRevision": "Poproś o poprawkę",
+      "done": "Załatwione",
+      "revisionHint": "„Poproś o poprawkę” wysyła treść komentarza jako prośbę o zmiany i zużywa jedną poprawkę z miesięcznego limitu.",
+      "handled": "{count, plural, one {# załatwiony komentarz} few {# załatwione komentarze} other {# załatwionych komentarzy}}",
+      "state": {
+        "revision": "Poprawka zlecona",
+        "done": "Załatwione"
+      }
+    },
+    "mode": {
+      "title": "Linki do opinii",
+      "lead": "Prywatny link, przez który ktoś spoza konta przeczyta artykuł przed publikacją i zostawi uwagi. Bez zakładania konta.",
+      "legend": "Kto może dostać link",
+      "authors": "Tylko autorzy",
+      "authorsHint": "Link dostaje tylko autor podpisany pod artykułem.",
+      "anyone": "Każdy",
+      "anyoneHint": "Także inne osoby, które wskażesz z imienia i nazwiska, np. rada starszych albo wspólnik."
+    },
+    "author": {
+      "title": "Link do opinii",
+      "email": "E-mail do linków (opcjonalnie)",
+      "emailHint": "Tu wyślemy link do opinii. Nie zmienia konta w WordPressie.",
+      "save": "Zapisz"
+    },
+    "errors": {
+      "plan": "Link do opinii dla autora jest w planie Pro.",
+      "status": "Tego nie można teraz zrobić (stan artykułu się zmienił). Odśwież stronę.",
+      "not_author": "Ta osoba nie jest już autorem artykułu. Odśwież stronę.",
+      "authors_only": "W Ustawieniach link może dostać tylko autor artykułu.",
+      "no_name": "Wpisz imię i nazwisko.",
+      "name_too_long": "Imię i nazwisko jest za długie (do 120 znaków).",
+      "bad_email": "Nieprawidłowy adres e-mail.",
+      "limit": "Ten artykuł ma już 5 aktywnych linków. Zatrzymaj jeden, żeby wysłać nowy.",
+      "too_many": "Wysłano dziś za dużo linków. Spróbuj jutro.",
+      "handled": "Ten komentarz jest już załatwiony.",
+      "quota": "Limit poprawek na ten miesiąc wykorzystany.",
+      "conflict": "Artykuł zmienił się w międzyczasie. Odśwież stronę.",
+      "not_found": "Nie znaleźliśmy tego. Odśwież stronę.",
+      "bad_request": "Coś poszło nie tak. Spróbuj ponownie.",
+      "generic": "Coś poszło nie tak. Spróbuj ponownie."
+    }
+  },
+  "ReviewLink": {
+    "site": "Strona: {site}",
+    "title": "{name}, prosimy o Twoją opinię",
+    "lead": "Przeczytaj artykuł przed publikacją i napisz, co poprawić. Link działa do {date} albo do publikacji.",
+    "byAuthor": "Autor: {name}",
+    "faqTitle": "Najczęstsze pytania",
+    "imageCredit": "Zdjęcie: Pixabay",
+    "revising": "Właśnie nanosimy poprawki. Pokazujemy obecną wersję, a nowa pojawi się tu za kilka minut.",
+    "approved": "Artykuł jest zaakceptowany. Komentarze nadal trafią do firmy.",
+    "approvedByYou": "Zaakceptowałeś(-aś) ten artykuł. Dziękujemy! Komentarze nadal trafią do firmy.",
+    "viewPost": "Zobacz artykuł na stronie",
+    "comment": {
+      "title": "Twoje uwagi",
+      "text": "Napisz, co zmienić. Firma zobaczy komentarz od razu i zdecyduje, co z nim zrobić.",
+      "label": "Komentarz",
+      "placeholder": "Np. w drugim akapicie lepiej napisać…",
+      "submit": "Wyślij komentarz",
+      "sent": "Dziękujemy, komentarz wysłany.",
+      "max": "Do 2000 znaków."
+    },
+    "approve": {
+      "title": "Akceptacja",
+      "text": "Jeśli tekst jest w porządku, zaakceptuj go. Opublikujemy go w zaplanowanym terminie.",
+      "button": "Akceptuję",
+      "blocked": {
+        "status": "Teraz nie można zaakceptować: trwają poprawki. Wróć za kilka minut.",
+        "gate": "Tej wersji nie można jeszcze zaakceptować. Firma musi ją najpierw poprawić.",
+        "tk": "Firma musi jeszcze uzupełnić kilka miejsc w tekście. Potem będzie można go zaakceptować."
+      }
+    },
+    "yours": {
+      "title": "Twoje komentarze",
+      "state": {
+        "waiting": "Czeka",
+        "revision": "Poprawka zlecona",
+        "done": "Załatwione"
+      }
+    },
+    "invalidTitle": "Link nie działa",
+    "invalid": "Ten link nie działa: został zatrzymany albo zastąpiony nowym. Jeśli masz nowszą wiadomość, użyj linku z niej.",
+    "expiredTitle": "Link wygasł",
+    "expired": "Ten link był ważny 14 dni. Poproś o nowy osobę, która go wysłała.",
+    "closedTitle": "Artykuł nie czeka na opinię",
+    "closed": "Tego artykułu nie można teraz oglądać przez link.",
+    "publishedTitle": "Artykuł jest już opublikowany",
+    "published": "Dziękujemy! Artykuł jest już na stronie, więc link do opinii przestał działać.",
+    "tooFastTitle": "Za dużo prób",
+    "tooFast": "Odczekaj minutę i odśwież stronę.",
+    "errors": {
+      "empty": "Wpisz komentarz.",
+      "too_long": "Komentarz jest za długi (do 2000 znaków).",
+      "too_many": "Ten link wysłał dziś za dużo komentarzy. Spróbuj jutro.",
+      "too_fast": "Za dużo prób. Odczekaj minutę.",
+      "no_approve": "Ten link pozwala tylko komentować.",
+      "conflict": "Tekst zmienił się w międzyczasie. Odśwież stronę i przeczytaj nową wersję.",
+      "status": "Teraz nie można tego zrobić. Odśwież stronę.",
+      "gate": "Tej wersji nie można zaakceptować.",
+      "tk": "Firma musi najpierw uzupełnić kilka miejsc w tekście.",
+      "invalid": "Ten link już nie działa.",
+      "revoked": "Ten link już nie działa.",
+      "off": "Ten link już nie działa.",
+      "expired": "Ten link wygasł.",
+      "closed": "Artykuł nie czeka już na opinię.",
+      "generic": "Coś poszło nie tak. Spróbuj ponownie."
     }
   }
 }

@@ -30,6 +30,11 @@ export const LIMITS = Object.freeze({
   topicsPerSeed: 2,
   // Team invitation e-mails (new and resent) per customer per 24 h (D108).
   invitesPerDay: 20,
+  // Review links (D108): links sent or renewed per customer per 24 h, and
+  // comments one link may leave per 24 h (a public page: keeps a leaked
+  // link from flooding the customer's inbox).
+  reviewLinksPerDay: 30,
+  reviewCommentsPerDay: 30,
 });
 
 // The starter plan as seeded in drizzle/0001 (D8, D16, D27). Only a fallback

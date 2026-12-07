@@ -15,6 +15,7 @@ import {
 } from "@/components/ui.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import { IndexCheckButton } from "@/components/app/index-check-button.js";
+import { ReviewLinksPanel } from "@/components/app/review-links-panel.js";
 import {
   ApproveControls,
   PendingVersionActions,
@@ -352,6 +353,10 @@ async function Review({ params, searchParams }) {
               </ul>
             </Panel>
           ) : null}
+
+          {showPending ? null : (
+            <ReviewLinksPanel site={site} articleId={article.id} versionId={version.id} />
+          )}
 
           <Panel title={t("rail.publish")}>
             <dl className="grid gap-2 text-sm">

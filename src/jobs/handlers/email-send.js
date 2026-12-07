@@ -10,7 +10,7 @@ import { createTranslator } from "next-intl";
 import { Resend } from "resend";
 import { and, asc, eq } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
-import { authUsers, customerInvitations, emailLog } from "../../db/schema/index.js";
+import { authUsers, customerInvitations, emailLog, reviewLinks } from "../../db/schema/index.js";
 import { getConfig } from "../../lib/config.js";
 import { withApiCall } from "../../lib/costs.js";
 import { getCustomerIdForUser } from "../../lib/customers.js";
@@ -46,6 +46,11 @@ export const EMAIL_KINDS = {
   slow_material_failed: "SlowMaterialFailed",
   // Team invitation (D108): to an address, not a login
   team_invite: "TeamInvite",
+  // Review links (D108): the link goes to an address; comments and
+  // approvals made through it go to the customer
+  review_link: "ReviewLink",
+  review_comment: "ReviewComment",
+  review_approved: "ReviewApproved",
   // Admin alerts (D115)
   admin_incidents: "AdminIncidents",
   admin_failed_jobs: "AdminFailedJobs",
@@ -117,8 +122,8 @@ export function emailSend(log) {
 
 /**
  * Who gets the e-mail: { email, name }, or null to skip it. Logins by id; a
- * team invitation goes to its address while it is open and this send is
- * the latest (a resend makes the older link useless). A verification
+ * team invitation or a review link goes to its address while it is open
+ * and this send is the latest (a resend makes the older link useless). A verification
  * e-mail is skipped once the address is verified (an invitation link
  * verifies it, D108).
  */
@@ -135,6 +140,19 @@ async function recipient(db, { kind, userId, params }) {
       inv.expiresAt > new Date() &&
       inv.sentCount === params?.sentCount;
     return open ? { email: inv.email, name: null } : null;
+  }
+  if (kind === "review_link") {
+    // Only the latest send of a link still open (a new send replaces the token).
+    const [link] = await db
+      .select()
+      .from(reviewLinks)
+      .where(eq(reviewLinks.id, String(params?.linkId ?? "")));
+    const open =
+      link?.email &&
+      !link.revokedAt &&
+      link.expiresAt > new Date() &&
+      link.sentCount === params?.sentCount;
+    return open ? { email: link.email, name: null } : null;
   }
   const [user] = await db
     .select({ email: authUsers.email, name: authUsers.name, verified: authUsers.emailVerified })

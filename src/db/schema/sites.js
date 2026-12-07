@@ -66,6 +66,9 @@ export const sites = pgTable(
     approvalMode: text("approval_mode").notNull().default("auto_after_days"),
     autoAfterDays: smallint("auto_after_days").notNull().default(3),
     topicApprovalRequired: boolean("topic_approval_required").notNull().default(false),
+    // Review links (D122): `authors` = only the article's credited author
+    // gets one; `anyone` = also any person the customer names.
+    reviewLinkMode: text("review_link_mode").notNull().default("authors"),
     // Schedule (D9): ISO weekdays, 1 = Monday.
     publishDays: smallint("publish_days")
       .array()
@@ -103,6 +106,7 @@ export const sites = pgTable(
       sql`${t.seoPlugin} IS NULL OR ${t.seoPlugin} IN ('yoast', 'rank_math', 'none')`,
     ),
     inCheck("sites_approval_mode_check", t.approvalMode, ["auto_after_days", "always_manual"]),
+    inCheck("sites_review_link_mode_check", t.reviewLinkMode, ["authors", "anyone"]),
     check("sites_auto_after_days_check", sql`${t.autoAfterDays} BETWEEN 1 AND 7`),
     check(
       "sites_publish_days_check",
@@ -279,6 +283,11 @@ export const siteAuthors = pgTable(
     styleSource: text("style_source").notNull().default("ai"),
     isDefault: boolean("is_default").notNull().default(false),
     active: boolean("active").notNull().default(true),
+    // Review links (D108): where the author's link goes (typed by the
+    // customer; WordPress e-mails are never synced, C17), and whether the
+    // author may approve through it ("Może akceptować", off by default).
+    reviewEmail: text("review_email"),
+    reviewCanApprove: boolean("review_can_approve").notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

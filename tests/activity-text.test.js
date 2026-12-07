@@ -80,6 +80,14 @@ const SAMPLES = {
   revision_requested: [
     { title: "Przegląd pieca", by: "Anna Nowak", byId: "u1", request: "Dodaj ceny." },
   ],
+  review_sent: [
+    { title: "Przegląd pieca", by: "Anna Nowak", byId: "u1", to: "Jan Kowalski", emailed: "yes" },
+    { title: "Przegląd pieca", by: "Anna Nowak", byId: "u1", to: "Jan Kowalski", emailed: "no" },
+  ],
+  review_comment: [
+    { title: "Przegląd pieca", by: "Jan Kowalski", linkId: "l1", comment: "Za długi wstęp." },
+  ],
+  review_approved: [{ title: "Przegląd pieca", by: "Jan Kowalski", linkId: "l1" }],
   article_tk_repaired: [
     { title: "A", approved: true },
     { title: "A", approved: false },

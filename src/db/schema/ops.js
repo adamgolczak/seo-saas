@@ -66,7 +66,14 @@ export const auditLog = pgTable(
   (t) => [
     index("audit_log_customer_idx").on(t.customerId, t.at),
     index("audit_log_site_idx").on(t.siteId, t.at),
-    inCheck("audit_log_actor_kind_check", t.actorKind, ["user", "admin", "system", "ai"]),
+    // `reviewer`: someone with a review link (D108), named in `data.link`.
+    inCheck("audit_log_actor_kind_check", t.actorKind, [
+      "user",
+      "admin",
+      "system",
+      "ai",
+      "reviewer",
+    ]),
   ],
 );
 
@@ -104,6 +111,11 @@ export const SITE_EVENT_CODES = [
   "article_approved",
   "article_edited",
   "revision_requested",
+  // Review links (D108): sent by a person in the account (params.by), and
+  // what the recipient did (params.by = the recipient's name).
+  "review_sent",
+  "review_comment",
+  "review_approved",
 ];
 
 export const siteEvents = pgTable(

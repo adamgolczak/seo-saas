@@ -63,6 +63,21 @@ export function emailForEvent(e, site) {
       };
     case "site_online":
       return { kind: "site_online", path: `/app/sites/${e.site_id}`, params: base };
+    // Review links (D108): at most one comment e-mail per link and hour
+    // (someone writing several comments in a row), each approval at once.
+    case "review_comment":
+      return {
+        kind: "review_comment",
+        path: articlePath(e),
+        params: { ...base, by: p.by ?? "", comment: p.comment ?? "" },
+        periodKey: `review:${p.linkId}:${Math.floor(new Date(e.at).getTime() / 3_600_000)}`,
+      };
+    case "review_approved":
+      return {
+        kind: "review_approved",
+        path: articlePath(e),
+        params: { ...base, by: p.by ?? "" },
+      };
     default:
       return null;
   }
@@ -134,7 +149,7 @@ export async function notifyEvents({
             customerId: site.customer_id,
             userId,
             kind: mail.kind,
-            periodKey: `event:${e.id}`,
+            periodKey: mail.periodKey ?? `event:${e.id}`,
             params: { ...mail.params, url: appLink(mail.path) },
           },
           send,
