@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { and, asc, eq } from "drizzle-orm";
 import { articles, briefCustomerFields, calendarItems, sites } from "@/db/schema/index.js";
 import { CalendarError, placeNewItems, saveApprovalSettings } from "@/lib/planning/calendar.js";
-import { MANUAL_WINDOW_DAYS } from "@/lib/planning/schedule.js";
+import { MANUAL_WINDOW_DAYS, WRITE_LEAD_DAYS } from "@/lib/planning/schedule.js";
 import { queryKey } from "@/lib/gates.js";
 import { closeDb, getDb, resetDb } from "../helpers/db.js";
 import { plannedSite } from "../helpers/planning.js";
@@ -52,18 +52,19 @@ describe("approval settings", () => {
     await saveApprovalSettings({
       siteId: site.id,
       approvalMode: "auto_after_days",
-      autoAfterDays: 5,
+      autoAfterDays: 7,
       topicApproval: true,
       userId: user.id,
     });
     const [s] = await db().select().from(sites).where(eq(sites.id, site.id));
     expect(s).toMatchObject({
       approvalMode: "auto_after_days",
-      autoAfterDays: 5,
+      autoAfterDays: 7,
       topicApprovalRequired: true,
     });
     for (const r of await scheduled(site.id)) {
-      expect(r.scheduledPublishAt.getTime() - r.writeStartAt.getTime()).toBe(6 * DAY);
+      // A 7-day window needs window + 1 day, more than the week (D136).
+      expect(r.scheduledPublishAt.getTime() - r.writeStartAt.getTime()).toBe(8 * DAY);
       expect(r.topicApproval).toBe("pending");
     }
     const own = await db()
@@ -72,7 +73,7 @@ describe("approval settings", () => {
       .where(eq(briefCustomerFields.siteId, site.id));
     expect(Object.fromEntries(own.map((f) => [f.jsonPath, f.value]))).toMatchObject({
       "publishing.approval": "auto_after_days",
-      "publishing.auto_after_days": 5,
+      "publishing.auto_after_days": 7,
     });
 
     // Manual uses the fixed window (D33); topic approval off frees waiting topics.
@@ -84,12 +85,12 @@ describe("approval settings", () => {
     });
     for (const r of await scheduled(site.id)) {
       expect(r.scheduledPublishAt.getTime() - r.writeStartAt.getTime()).toBe(
-        (MANUAL_WINDOW_DAYS + 1) * DAY,
+        Math.max(WRITE_LEAD_DAYS, MANUAL_WINDOW_DAYS + 1) * DAY,
       );
       expect(r.topicApproval).toBe("not_required");
     }
     const [s2] = await db().select().from(sites).where(eq(sites.id, site.id));
-    expect(s2).toMatchObject({ approvalMode: "always_manual", autoAfterDays: 5 });
+    expect(s2).toMatchObject({ approvalMode: "always_manual", autoAfterDays: 7 });
 
     await expect(
       saveApprovalSettings({

@@ -170,6 +170,46 @@ export function Panel({ title, context, actions, padded = true, className, child
   );
 }
 
+/**
+ * Underline tabs that are links (state in the URL). items: { key, href,
+ * label, count?, attention? }. A count with `attention` shows as an amber
+ * badge (something waiting), otherwise as muted text.
+ */
+export function TabNav({ items, current, label, className }) {
+  return (
+    <nav
+      className={cx("border-line flex gap-1 overflow-x-auto border-b", className)}
+      aria-label={label}
+    >
+      {items.map((it) => {
+        const active = it.key === current;
+        return (
+          <Link
+            key={it.key}
+            href={it.href}
+            aria-current={active ? "page" : undefined}
+            className={cx(
+              "-mb-px inline-flex items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-sm whitespace-nowrap",
+              active
+                ? "border-accent text-ink font-semibold"
+                : "text-muted hover:text-ink border-transparent font-medium",
+            )}
+          >
+            {it.label}
+            {it.count == null ? null : it.attention && it.count > 0 ? (
+              <span className="bg-warn-soft text-warn rounded px-1.5 text-xs font-semibold tabular-nums">
+                {it.count}
+              </span>
+            ) : (
+              <span className="text-muted text-xs tabular-nums">{it.count}</span>
+            )}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
 const pillTones = {
   warn: "bg-warn-soft text-warn",
   ok: "bg-ok-soft text-ok",

@@ -17,7 +17,8 @@ Five skills, run in this order by the pipeline:
    a research pack, returning JSON for the review queue and the WordPress plugin.
    `scripts/lint-article.mjs` is the hard quality gate.
 5. `fact-checker/`: checks the finished article claim by claim against the
-   exact sources the writer got and the brief; red flags block publishing (D7).
+   exact sources the writer got and the brief; red flags block publishing (D7),
+   only for high-stakes claims (D133).
 
 ## How the app uses them
 

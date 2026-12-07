@@ -124,7 +124,8 @@ export async function listSiteArticles(siteId, db = getDb()) {
       publishAt: r.publishAt,
       autoPublishAt: !r.requiresManualApproval && r.approvalDueAt ? r.approvalDueAt : null,
       // Instant writing (D109, D125) is ready in minutes, not by a date.
-      instant: Boolean(r.instant),
+      // "first" (D125, may be batched: D135) or "write_now" (direct call).
+      instant: r.instant ?? null,
       readyBy:
         !r.instant && r.writeStartAt ? new Date(r.writeStartAt.getTime() + 24 * 3600_000) : null,
       hasVersion: r.versions > 0,

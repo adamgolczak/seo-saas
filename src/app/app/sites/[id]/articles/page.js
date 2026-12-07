@@ -73,7 +73,7 @@ async function Articles({ params, searchParams }) {
           current={prepStep(r.status, r.hasVersion)}
           note={
             r.instant
-              ? t("readyInstant")
+              ? t(r.instant === "first" ? "readyFirst" : "readyInstant")
               : r.readyBy
                 ? t("readyBy", { date: date(r.readyBy) })
                 : null

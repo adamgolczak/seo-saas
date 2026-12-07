@@ -10,6 +10,8 @@
 
 export const HORIZON_DAYS = 35; // calendar kept about 5 weeks ahead
 export const MANUAL_WINDOW_DAYS = 3; // D33
+/** Writing starts this many days before publishing, or window + 1 when longer (D136). */
+export const WRITE_LEAD_DAYS = 7;
 export const LEAD_MARGIN_MS = 60 * 60 * 1000; // writing never starts within the hour
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -97,8 +99,14 @@ export function topicApprovalRequired(site) {
   return Boolean(site.topicApprovalRequired) || Boolean(site.presetForceManualApproval);
 }
 
+/**
+ * When writing starts (D33, D136): a week before publishing, or the approval
+ * window plus a day when that is longer, so a batch (up to 24 h) still
+ * leaves the whole window and the customer has the rest of the week to read.
+ */
 export function writeStartFor(publishAt, schedule) {
-  return new Date(publishAt.getTime() - (schedule.windowDays + 1) * DAY_MS);
+  const days = Math.max(WRITE_LEAD_DAYS, schedule.windowDays + 1);
+  return new Date(publishAt.getTime() - days * DAY_MS);
 }
 
 /**

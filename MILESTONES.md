@@ -1660,6 +1660,13 @@ articles are only tested after step 3.
 12. [x] Instant writing (D109, D125), before testers. Built 2026-12-07
        (D127, migration 0029, 699 tests pass, `next build` passes); your
        checks are in "Instant writing: you test" under "Planned features"
+13. [ ] Headless WordPress (D137), before testers. Own session, effort
+       high. Not started; build after the D134/D136 work is committed.
+       First real test: Adam's headless site lifehouse.com.pl (Adam + one
+       tester). Remind Adam: install Yoast on its WordPress and have the
+       frontend render `yoast_head_json` from `/wp-json/wp/v2/posts`
+       (title, description, canonical and og:url with the public domain,
+       JSON-LD); check Yoast's current REST docs first
 
 **Step 3: you test** (most of it only shows with `ARTICLE_PIPELINE=1`, so
 together with step 4; restart `npm run dev` and the worker first, they
@@ -2263,6 +2270,40 @@ generalised them to "many traditions". D130–D132.
       builder prompt at 22:45 the same day (commit 379efe3); lifehouse is
       the only church site, so nothing else to fix)
 
+### G. Fact check and token costs (planned 2026-12-07)
+
+Data on 2026-12-07 (4 articles): the fact check blocked 7 of 10 drafts, 32
+red flags (20 `no_source`, 10 `business_mismatch`, 2 `wrong_link`), mostly
+hedged general statements ("cena zależy od zakresu prac") and generic
+process steps the brief doesn't describe. Repairs (8, Sonnet, whole
+article rewritten) cost $0.77, as much as all first drafts. First drafts
+spend about 70% of output tokens on thinking (effort high). D133, D134.
+
+- [x] 1. Fact checker blocks high-stakes claims only (D133): prompt diff in
+      `skills/fact-checker/SKILL.md` and `references/claims.md`, approved
+      by Adam 2026-12-07. Hand estimate on the 32 old flags: about 11 still
+      block (laws, warranty effects, frequencies without a source, the
+      wrong link)
+- [x] 2. Repairs as edits (D134): the repair returns sentence replacements,
+      the app applies them and re-runs lint and the fact check (built
+      2026-12-07: `src/lib/articles/edits.js` with `EDIT_INSTRUCTION`, used
+      for every `repair` whose previous reply was a whole article; the first
+      lint retry stays a full rewrite (D70); a whole-article reply still
+      works; applied/skipped edits are lint warnings on the version. Watch
+      the next repairs' `api_calls.usage_raw` output tokens to confirm the
+      saving)
+- [ ] 3. Not chosen yet: first draft at effort medium (needs a ~$0.40 test)
+- [ ] 4. Open decision (Adam 2026-12-07): failed articles stay hidden for now
+      (D70/D72). Watch the failure rate after D133 and D134 (`/admin`
+      Jakość: failed vs passed). If more than about 1 in 10 articles still
+      fail, build the alternative: after the last repair, turn each
+      remaining red-flag sentence into a `[TK: sprawdź: …]` marker and
+      deliver the article; the customer confirms, rewrites or deletes each
+      one in the existing "Uzupełnij # rzeczy" flow, and open markers block
+      publishing. No topic lost, no empty date, no extra API cost; costs the
+      customer a little time. Before building, confirm in code that open TK
+      markers block publishing (`approvalBlock` in `status.js`)
+
 ### E. Visual critique of customer pages (planned 2026-12-07)
 
 Goal: pages look professional, not assembled. Adam's calls 2026-12-07:
@@ -2289,6 +2330,50 @@ from the env file with a script, never print them.
 - [ ] 4. Per-page fixes for the 5 pages
 - [ ] 5. Polish the rest: profil, połączenia, media, autorzy,
       ustawienia, aktywność, płatności, /admin
+
+### H. Technical audit of customer pages (2026-12-07)
+
+`impeccable audit` of all 20 `/app` pages: 13/20 (a11y 3, performance 3,
+theming 3, responsive 2, integrity 2). 0 P0, 2 P1, 5 P2, 3 P3. Full report:
+`.impeccable/audit/2026-12-07T14-27-56Z__src-app-app.md`. Seen live at
+1280 and 390 (headless Chromium over CDP on `localhost:3100`, as `e2e-m3`,
+which is an admin, so admin-only parts were visible too), plus the
+detector per page and a source read. Articles page audited with the
+uncommitted working-tree changes. No fixes chosen yet; overlaps with E.
+
+Login used: a temporary `auth_sessions` row for the user and the
+`better-auth.session_token` cookie signed with `BETTER_AUTH_SECRET`
+(HMAC-SHA256, base64, URL-encoded); row deleted afterwards. Port 3000 is
+another app; this one is on 3100. (`.env.local` with `REVIEW_*` from E
+does not exist yet.)
+
+- [ ] 1. (P1) Articles page is 766px wide on a 390px phone: the `sr-only`
+      label in the last `<th>` (`articles/page.js:169`) escapes the
+      `overflow-x-auto` panel (no `relative`) and widens the page. Add
+      `relative` to `ui.panel`; same pattern in `topics/page.js`
+- [ ] 2. (P1) `planner_note` warnings (AI jargon: DataForSEO, bank słów,
+      slugs) shown in amber to every user (`calendar/page.js:184`, no
+      `isAdmin` gate). Admin only; check `gate` too
+- [ ] 3. (P2) Articles list is a 5-column table on phone: stacked rows
+      below `sm`
+- [ ] 4. (P2) Every `/app` page has the same `<title>` (WCAG 2.4.2):
+      `generateMetadata` per page
+- [ ] 5. (P2) Amber for states with nothing to do ("Ostatnie planowanie
+      się nie udało. Spróbujemy ponownie automatycznie."): neutral tone
+- [ ] 6. (P2) Home team invite row at 390px: email cut to "e2e-t…",
+      expiry text one word per line (`src/app/app/page.js:90`): actions
+      on their own line on phone
+- [ ] 7. (P2) Work log h1 → h3 (`activity-list.js:107,115`)
+- [ ] 8. (P3) `text-wrap: pretty` on body, `balance` on headings
+      (`globals.css`); single-word last lines on 12 pages
+- [ ] 9. (P3) `text-[0.8125rem]` used everywhere but missing from the
+      DESIGN.md type ramp: add the step or replace it
+- [ ] 10. (P3) Literal `#2a3a5c` (`top-bar.js:147`) and `#0f1729`
+      (dialog backdrops) instead of shell tokens
+
+Not issues: "overused font" (Geist is the DESIGN.md choice), repeated
+"Brak danych" / "Do sprawdzenia" (real state labels), `#1a0dab` in the
+Google preview (intentional).
 
 ---
 
@@ -2735,3 +2820,8 @@ All decided 2026-12-01.
 | D130 | Failed article, no topic to take its date | When an article swaps out (D70/D72/D92) and no approved topic can take its date, but the site has topics waiting for approval: the failed row in Artykuły says so in amber ("needs you") with a link to the calendar, and the customer gets one e-mail. Approving a waiting planner topic (not edited by the customer, writing not started) moves it into the vacant date with writing at once. Never "zajmujemy się tym" when nothing is being done. Adam's call 2026-12-07 |
 | D131 | Failed articles in /admin (amends D70) | Jakość also lists each failed article of the last 30 days: site, topic, the blocking check text, cost, what took its date. Read-only, no manual fixing. Adam's call 2026-12-07 |
 | D132 | Church sources | Investigate why a non-Catholic church's article was researched from Catholic sources before changing anything; prompt changes need Adam's OK. Adam's call 2026-12-07 |
+| D133 | Fact check blocks high-stakes claims only (amends D7) | A red flag for a missing source only on high-stakes claims: numbers (hedged frequencies too), laws and who may do what, health/safety/legal/money effects, statistics, named facts, comparisons stated as fact. Business claims are the customer's own promises (prices, services, areas, hours, response times, guarantees, certificates, years, a way of working presented as theirs), not a general description of how such work goes. The rest becomes a style note. Wrong links, contradicted numbers, scripture and doctrine rules unchanged. Prompt diff approved by Adam 2026-12-07 |
+| D134 | Repairs as edits | The targeted repair (D70 step 2, D72) asks for sentence replacements instead of the whole article; the app applies them to the draft, then lint and the fact check run as before. Saves most of a repair's output tokens. Adam's call 2026-12-07 |
+| D135 | First article may be batched (amends D127) | The first article (D125) is still handed off at once, but the writer follows the normal D33 rule: batch (half price, up to 24 h) when its publish date leaves the full approval window plus 12 h, else a direct call; its fixes too. "Napisz teraz" stays on the direct call. Copy: "gotowe najpóźniej w ciągu doby" instead of "w ciągu kilkunastu minut". Adam's call 2026-12-07 |
+| D136 | Write a week ahead, first article by batch (amends D33, D135) | Writing starts 7 days before publishing, or approval window + 1 day when longer (`WRITE_LEAD_DAYS`, `writeStartFor`), always through the batch when that leaves the window, and the article reaches the customer as soon as the batch ends (5-minute poll), so they get about 6 days to read instead of about 3. Topics lock (no edit, move or approval) a week ahead. The first article starts at once when its topic is approved and always takes the batch, unless its date is under 36 h away. Migration 0030 moves existing write starts earlier only where the new start is still ahead. Copy: calendar lead "około tygodnia przed publikacją", approval hint "co najmniej tyle dni…, zwykle około tygodnia". Adam's call 2026-12-07 |
+| D137 | Headless WordPress (planned, step 13) | A site has two addresses: the public one (`sites.url`, typed by the customer; crawling, keyword research, Search Console, internal links, article URLs) and the WordPress one (`home_url_key`, set by the plugin at connect; pull/disconnect identity checks and wake-ups only). Normally the same. Today a plugin on `wp.example.pl` creates a duplicate site (or hits the Starter limit) instead of joining `example.pl`. Connect screen: when the plugin's address matches none of the customer's sites, "Połącz z istniejącą stroną" lists them, a subdomain match first. Settings, advanced "WordPress pod innym adresem (headless)": both addresses; the public one is editable after connecting, the WordPress one changes only by reconnecting. A public address held by another customer's site is refused (`url_taken`). Article URL: WordPress path on the public domain, optional pattern (e.g. `/blog/{slug}`); after publishing, check the page answers on the public address and warn if not. Schema and Yoast tags only show if the frontend renders them: a note in settings. Plugin probably unchanged (it already sends `home_url` and `site_url`). Headless frontends: use Yoast and render its `yoast_head_json` (our FAQ schema goes into Yoast's graph; without Yoast or Rank Math our `wp_head` output never reaches a headless frontend), swap the WordPress domain for the public one in canonical and og:url, keep `wp.…` out of Google (noindex or redirect) but leave `/wp-json`, `admin-ajax.php` and `wp-cron.php` reachable, ideally a system cron on `wp-cron.php`. Adam's call 2026-12-07 |

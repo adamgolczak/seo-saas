@@ -226,11 +226,18 @@ describe("first article at once (D125)", () => {
 });
 
 describe("writeMode for instant articles", () => {
-  it("uses the direct API even when there is time for a batch", () => {
+  it("Napisz teraz uses the direct API even when there is time for a batch", () => {
     const site = { publishDays: [2, 4], publishTime: "09:00", timezone: "Europe/Warsaw" };
     const article = { publishAt: new Date(now.getTime() + 20 * DAY) };
     expect(writeMode(article, site, now)).toBe("batch");
     expect(writeMode({ ...article, instant: "write_now" }, site, now)).toBe("sync");
-    expect(writeMode({ ...article, instant: "first" }, site, now)).toBe("sync");
+  });
+
+  it("the first article always takes the batch unless its date is under 36 h away (D136)", () => {
+    const site = { publishDays: [2, 4], publishTime: "09:00", timezone: "Europe/Warsaw" };
+    const at = (days) => ({ publishAt: new Date(now.getTime() + days * DAY), instant: "first" });
+    expect(writeMode(at(20), site, now)).toBe("batch");
+    expect(writeMode(at(2), site, now)).toBe("batch");
+    expect(writeMode(at(1), site, now)).toBe("sync");
   });
 });

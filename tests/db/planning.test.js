@@ -167,8 +167,8 @@ describe("top-up, seeds and plan runs", () => {
         minute: "2-digit",
       });
       expect(local).toMatch(/^(Tue|Thu) 09:00$/);
-      // D33: writing starts the approval window (3 days) + 1 day earlier
-      expect(it.scheduledPublishAt - it.writeStartAt).toBe(4 * 86_400_000);
+      // D136: writing starts a week earlier
+      expect(it.scheduledPublishAt - it.writeStartAt).toBe(7 * 86_400_000);
     }
 
     const bank = await db().select().from(keywords).where(eq(keywords.siteId, site.id));
@@ -598,8 +598,8 @@ describe("top-up, seeds and plan runs", () => {
     await planOnce(site, ["przegląd pieca gazowego"]);
     const [it] = await items(site.id);
     expect(it.topicApproval).toBe("pending");
-    // Manual-approval sites: 3-day window + 1 day (D33)
-    expect(it.scheduledPublishAt - it.writeStartAt).toBe(4 * 86_400_000);
+    // Manual-approval sites: a week too (D136)
+    expect(it.scheduledPublishAt - it.writeStartAt).toBe(7 * 86_400_000);
   });
 
   it("passes the customer's guidelines to the planner (D19)", async () => {

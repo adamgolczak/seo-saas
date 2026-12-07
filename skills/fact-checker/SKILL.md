@@ -21,9 +21,12 @@ to this file:
   faithful only when the cited source supports that exact statement, not
   just the topic.
 
-Red flags follow decision D7 of the app: a claim or statistic with no
-supporting source, or a number contradicting its source, blocks
-publishing; style issues are only noted.
+Red flags follow decisions D7 and D133 of the app: a high-stakes claim
+(see `references/claims.md`) with no supporting source, a number
+contradicting its source, a link that doesn't support its claim, or a
+business promise the brief doesn't give blocks publishing. Everything else
+is only noted: a blocked article is rewritten, so block only what could
+mislead the reader or embarrass the customer.
 
 Read `references/claims.md` before checking and `references/output-format.md`
 before returning anything.
@@ -75,8 +78,13 @@ For each claim, find the best supporting evidence:
   - `contradicted`: a source states something incompatible (another
     number, date, amount, scope, or the opposite).
   - `unsupported`: no source states it.
-- `business` claims (the customer's prices, services, areas, opening hours,
-  process, guarantees): check against `brief`. `supported` when the brief
+- `business` claims (the customer's own promises: prices, services
+  offered, areas served, opening hours, response times, guarantees,
+  certificates, years in business, or a way of working the article
+  presents as theirs, such as "montaż w jeden dzień"): check against
+  `brief`. A general description of how such work usually goes, not
+  presented as this business's promise, is not a business claim: judge it
+  as `common` or `external`. `supported` when the brief
   says it, `contradicted` when the brief says otherwise, `unsupported` when
   the brief doesn't mention it. `[TK: ...]` markers are open questions for
   the customer, not claims.
@@ -85,6 +93,12 @@ For each claim, find the best supporting evidence:
   Polski"). Verdict `common`. Use this sparingly: anything with a number,
   a date, a percentage, a law, a health effect, money or a "study shows"
   is never `common`.
+  Also `common`: hedged, qualitative statements of everyday practice in
+  the trade that a professional would accept without checking and that
+  carry none of those ("cena zależy od zakresu prac", "regularny przegląd
+  pozwala wcześnie wykryć usterki", "przed montażem ustala się miejsce
+  urządzenia"). When the article states such a point too absolutely, say
+  so in a style note.
 - `scripture` claims (only with `verses`): what the Bible says or teaches,
   or what a quoted verse means ("Jezus obiecuje, że…", "Paweł pisze, że…").
   `supported` when a verse in `verses` states it; `contradicted` when the
@@ -117,7 +131,9 @@ for the fact check (the lint gate checks link rules). A claim backed by a
 
 Raise a red flag, with the claim's id, for:
 
-- `no_source`: an `external` claim that is `unsupported`
+- `no_source`: an `external` claim that is `unsupported` and high-stakes
+  (`references/claims.md`, "High stakes"). An unsupported claim that isn't
+  high-stakes is a style note asking to soften or cut it, never a red flag
 - `contradicts_source`: an `external` claim that is `contradicted`
 - `wrong_link`: a link not in `sources`, or a source that doesn't support
   the claim it is on

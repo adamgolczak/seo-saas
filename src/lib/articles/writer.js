@@ -52,6 +52,7 @@ import { sendJob } from "../../jobs/producer.js";
 import { QUEUES } from "../../jobs/queues.js";
 import { fold, keywordStems } from "../../../skills/content-writer/scripts/lint-article.mjs";
 import { fixMechanical } from "./fixes.js";
+import { applyEdits, EDIT_INSTRUCTION, isArticleJson, isEditReply } from "./edits.js";
 import { pendingTopicCount, swapPartner } from "./handoff.js";
 import { itemTitle, logEvent } from "../events.js";
 import { markFailed } from "./failure.js";
@@ -197,20 +198,29 @@ export function skillArgs(run, site) {
     retry: {
       previousText: run.input.previous_text,
       failures: run.input.failures,
-      instruction: run.input.mode === "repair" ? REPAIR_INSTRUCTION : undefined,
+      // A repair of a whole draft answers with edits (D134).
+      instruction:
+        run.input.mode !== "repair"
+          ? undefined
+          : run.input.edits
+            ? EDIT_INSTRUCTION
+            : REPAIR_INSTRUCTION,
     },
   };
 }
 
 /**
  * Batch (half price, up to 24 h) while the customer still gets the full
- * approval window after it; otherwise a direct call (D33). Instant articles
- * (D109, D125) always take the direct call, fixes included.
+ * approval window after it; otherwise a direct call (D33). "Napisz teraz"
+ * (D109) always takes the direct call, fixes included. The first article
+ * (D125) always takes the batch (D136), unless its date is so close that a
+ * batch could miss it.
  */
 export function writeMode(article, site, now = new Date()) {
-  if (article.instant) return "sync";
-  const { windowDays } = scheduleOf(site);
+  if (article.instant === "write_now") return "sync";
   const left = new Date(article.publishAt).getTime() - now.getTime();
+  if (article.instant === "first") return left >= DAY + BATCH_SLACK_MS ? "batch" : "sync";
+  const { windowDays } = scheduleOf(site);
   return left >= windowDays * DAY + BATCH_SLACK_MS ? "batch" : "sync";
 }
 
@@ -436,14 +446,35 @@ export async function acceptWriterResult(
       })
       .where(eq(articleRuns.id, run.id));
 
-    const reply = outcome.json;
+    let reply = outcome.json;
+    // Repair as edits (D134): applied to the previous draft, then the same
+    // fixes, lint and fact check as a whole reply.
+    let editWarnings = [];
+    if (run.input?.edits && isEditReply(reply)) {
+      const done = applyEdits(JSON.parse(run.input.previous_text), reply.edits);
+      reply = done.article;
+      editWarnings = [
+        `repair edits applied ${done.applied}/${outcome.json.edits.length}`,
+        ...done.skipped.map((x) => `repair edit ${x.edit} skipped: ${x.reason}`),
+      ];
+    }
     if (reply?.status === "rejected_duplicate") {
       return swapOut(tx, row, "rejected_duplicate", deps, {
         status: "rejected_duplicate",
         duplicateOf: reply.duplicate_of ?? null,
       });
     }
-    const { version, lint, fixed } = await storeReply(tx, row, run, reply, writer);
+    const { version, lint, fixed } = await storeReply(
+      tx,
+      row,
+      run,
+      reply,
+      writer,
+      {},
+      {
+        warnings: editWarnings,
+      },
+    );
     if (lint.ok) {
       await send(
         QUEUES.ARTICLE_FACT_CHECK,
@@ -477,7 +508,7 @@ export async function acceptWriterResult(
  * row. Lint failures don't block here: the caller recovers. `extra`: more
  * version columns (insertVersion).
  */
-export async function storeReply(tx, row, run, reply, writer, extra = {}) {
+export async function storeReply(tx, row, run, reply, writer, extra = {}, { warnings = [] } = {}) {
   const ctx = {
     brief: writer.brief,
     job: writer.job,
@@ -510,6 +541,7 @@ export async function storeReply(tx, row, run, reply, writer, extra = {}) {
     blocking: !lint.ok,
     failures: lint.failures,
     warnings: [
+      ...warnings,
       ...lint.warnings,
       ...fixes.map(
         (f) =>
@@ -630,12 +662,21 @@ async function recover(tx, row, { cause, failures, previousText, baseVersionId, 
     .where(and(eq(articleRuns.articleId, row.article.id), eq(articleRuns.kind, "lint_retry")));
   if (n >= MAX_FIX_CALLS) return swapOut(tx, row, cause, deps);
   const mode = cause === "lint" && n === 0 ? "retry" : "repair";
+  // Edits need a whole previous article to apply to (not a broken reply).
+  const edits = mode === "repair" && isArticleJson(previousText ?? "");
   await tx.insert(articleRuns).values({
     articleId: row.article.id,
     kind: "lint_retry",
     baseVersionId: baseVersionId ?? null,
     model: MODELS.writer,
-    input: { mode, cause, failures, previous_text: previousText ?? "", writer_input: writer },
+    input: {
+      mode,
+      cause,
+      failures,
+      previous_text: previousText ?? "",
+      writer_input: writer,
+      ...(edits ? { edits: true } : {}),
+    },
   });
   await deps.send(QUEUES.ARTICLE_WRITE, { articleId: row.article.id }, {}, tx);
   return { outcome: mode, cause, failures };

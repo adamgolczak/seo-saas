@@ -17,8 +17,29 @@ embarrass the customer.
 - Named facts about people, organisations, products, places and history.
 - The customer's own business facts: prices, services offered, areas
   served, opening hours, response times, guarantees, certificates, years in
-  business.
+  business, a way of working presented as theirs. A general description of
+  how such work usually goes is not one of them.
 - Comparisons stated as fact: "tańszy niż", "najczęstszy", "jedyny".
+
+## High stakes
+
+Only a high-stakes claim with no supporting source is a red flag. A claim
+is high-stakes when getting it wrong could cost the reader money, health,
+safety or legal trouble, or make the customer look careless:
+
+- numbers: amounts, prices, percentages, counts, durations, sizes, dates,
+  deadlines, frequencies ("raz w roku", "co 5 lat"), even when hedged
+  ("zwykle", "najczęściej");
+- laws, rules, required procedures, and who is allowed to do what;
+- health, safety, legal and money effects;
+- studies, statistics, "większość Polaków";
+- named facts about people, organisations, products, places and history;
+- comparisons stated as fact: "tańszy niż", "najczęstszy", "jedyny".
+
+Everything else is not high-stakes: hedged general statements, typical
+factors ("zależy od mocy urządzenia i zakresu prac"), how such work
+usually goes, background and motivation. When no source states it, it is
+a style note (soften it, or cut it), not a red flag.
 
 ## Not claims
 

@@ -1067,7 +1067,7 @@
   },
   "Calendar": {
     "title": "Kalendarz artykułów",
-    "lead": "Tu widzisz, o czym i kiedy napiszemy. Możesz zmienić kolejność, pominąć temat, poprosić o inny albo dodać własny. Zmiany są możliwe, dopóki nie zaczniemy pisać artykułu (kilka dni przed publikacją).",
+    "lead": "Tu widzisz, o czym i kiedy napiszemy. Możesz zmienić kolejność, pominąć temat, poprosić o inny albo dodać własny. Zmiany są możliwe, dopóki nie zaczniemy pisać artykułu (około tygodnia przed publikacją).",
     "keywordsLink": "Bank słów kluczowych",
     "needsBrief": "Najpierw zatwierdź profil firmy. Na jego podstawie dobieramy tematy.",
     "openBrief": "Otwórz profil firmy",
@@ -1386,6 +1386,7 @@
     },
     "readyBy": "do akceptacji najpóźniej {date}",
     "readyInstant": "piszemy od razu, gotowe w ciągu kilkunastu minut",
+    "readyFirst": "piszemy od razu, gotowe najpóźniej w ciągu doby",
     "indexing": {
       "ok": "Gotowy dla Google",
       "pending": "Sprawdzamy, czy Google go znajdzie",
@@ -1881,7 +1882,7 @@
       "auto": "Publikuj automatycznie, jeśli nie zgłosisz uwag, po",
       "daysLabel": "Po ilu dniach publikować",
       "days": "{count, plural, one {# dniu} other {# dniach}}",
-      "autoHint": "Artykuł jest gotowy do przejrzenia tyle dni przed datą publikacji. Możesz go zaakceptować, poprawić albo poprosić o zmiany.",
+      "autoHint": "Artykuł jest gotowy do przejrzenia co najmniej tyle dni przed datą publikacji, zwykle około tygodnia. Możesz go zaakceptować, poprawić albo poprosić o zmiany.",
       "manual": "Zawsze czekaj na moją akceptację",
       "manualHint": "Nic nie ukaże się bez Twojej zgody. Po zmianie dotyczy to też artykułów, które już na Ciebie czekają.",
       "topics": "Tematy",
@@ -2045,7 +2046,7 @@
         "index_not_in_sitemap": "Artykułu nie ma w mapie witryny.",
         "index_no_sitemap": "Strona nie ma mapy witryny.",
         "indexWhatToDo": "Co poprawić, piszemy na stronie artykułu. Sprawdzimy jeszcze kilka razy sami.",
-        "firstInstant": "To Twój pierwszy artykuł, więc piszemy go od razu, bez czekania na termin. Będzie gotowy do przeczytania w ciągu kilkunastu minut."
+        "firstInstant": "To Twój pierwszy artykuł, więc zaczynamy go pisać od razu, bez czekania na termin. Będzie gotowy do przeczytania najpóźniej w ciągu doby; napiszemy e-mail, gdy będzie gotowy."
       },
       "review_sent": {
         "title": "Wysłano link do opinii „{title}”",

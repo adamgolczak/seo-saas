@@ -30,6 +30,7 @@ import { pollBatches } from "@/lib/ai/batch.js";
 import { imageArticle, passWithoutImage } from "@/lib/articles/image.js";
 import { failedArticles, qualityStats } from "@/lib/articles/stats.js";
 import { listSiteArticles } from "@/lib/articles/review.js";
+import { EDIT_INSTRUCTION } from "@/lib/articles/edits.js";
 import { approveTopic } from "@/lib/planning/calendar.js";
 import { emailForEvent } from "@/lib/notify/events.js";
 import { markStaleApiCalls } from "@/lib/costs.js";
@@ -409,7 +410,7 @@ describe("lint gate and D70 recovery", () => {
       partnerId: partner.id,
     });
     expect(writer.sent).toHaveLength(3);
-    expect(writer.sent[2].params.messages[2].content).toContain(REPAIR_INSTRUCTION);
+    expect(writer.sent[2].params.messages[2].content).toContain(EDIT_INSTRUCTION);
 
     expect((await reload(articles, article.id)).status).toBe("failed");
     const old = await reload(calendarItems, it.id);
@@ -607,9 +608,46 @@ describe("fact check", () => {
     });
     const last = writer.sent[1].params.messages[2].content;
     expect(last).toContain("fact check no_source");
-    expect(last).toContain(REPAIR_INSTRUCTION);
+    expect(last).toContain(EDIT_INSTRUCTION);
     const repair = (await runsOf(article.id)).find((r) => r.kind === "lint_retry");
-    expect(repair.input).toMatchObject({ mode: "repair", cause: "fact_check" });
+    expect(repair.input).toMatchObject({ mode: "repair", cause: "fact_check", edits: true });
+  });
+
+  it("a repair answered with edits changes only those passages, FAQ included (D134)", async () => {
+    const { site } = await activeSite();
+    const { article } = await writingArticle(site, { publishIn: 2 });
+    const { send } = fakeSend();
+    await writeArticle(article.id, { sdk: fakeAnthropic(() => goodArticle()).sdk, send });
+    const [v1] = await versionsOf(article.id);
+    const checker = fakeAnthropic(() => ({
+      claims: [{ id: "c1", section: "Ile trwa przegląd pieca?", claim: "Przegląd trwa godzinę." }],
+      red_flags: [{ claim_id: "c1", code: "no_source", note: "Brak w źródłach." }],
+      style_notes: [],
+    }));
+    await factCheckArticle(article.id, v1.id, { sdk: checker.sdk, send });
+
+    const editor = fakeAnthropic(() => ({
+      edits: [
+        { find: "Zwykle około godziny.", replace: "Czas zależy od stanu urządzenia." },
+        { find: "Tego zdania nie ma.", replace: "" },
+      ],
+    }));
+    expect(await writeArticle(article.id, { sdk: editor.sdk, send })).toMatchObject({
+      outcome: "lint_passed",
+    });
+    const [, v2] = await versionsOf(article.id);
+    expect(v2.bodyMarkdown).toContain("Czas zależy od stanu urządzenia. Dłużej trwa");
+    expect(v2.bodyMarkdown).not.toContain("Zwykle około godziny.");
+    expect(v2.faq[1].answer).toBe(
+      "Czas zależy od stanu urządzenia. Dłużej trwa tylko wtedy, gdy serwisant znajdzie usterkę.",
+    );
+    // Everything else is the previous draft word for word.
+    expect(v2.title).toBe(v1.title);
+    expect(v2.metaDescription).toBe(v1.metaDescription);
+    const [lint] = await checksOf(v2.id, "lint");
+    expect(lint.warnings).toEqual(
+      expect.arrayContaining(["repair edits applied 1/2", "repair edit 2 skipped: not_found"]),
+    );
   });
 });
 

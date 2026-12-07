@@ -45,8 +45,8 @@ describe("slots", () => {
   });
 
   it("skips slots whose writing would have to start in the past (D33)", () => {
-    // Monday 2027-01-11 12:00 Warsaw: Tue 12th needs writing to start on
-    // Fri 8th (3-day window + 1 day), Thu 14th on Sun 10th; both too late.
+    // Monday 2027-01-11 12:00 Warsaw: writing starts a week ahead (D136), so
+    // Tue 12th and Thu 14th (starts on the 5th and 7th) are too late.
     const now = new Date("2027-01-11T11:00:00Z");
     const slots = upcomingSlots(scheduleOf(site), { now, count: 3 });
     expect(slots.map((s) => s.publishAt.toISOString())).toEqual([
@@ -54,7 +54,7 @@ describe("slots", () => {
       "2027-01-21T08:00:00.000Z",
       "2027-01-26T08:00:00.000Z",
     ]);
-    expect(slots[0].writeStartAt.toISOString()).toBe("2027-01-15T08:00:00.000Z");
+    expect(slots[0].writeStartAt.toISOString()).toBe("2027-01-12T08:00:00.000Z");
   });
 
   it("manual-approval sites use the 3-day window; auto sites their own", () => {
