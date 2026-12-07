@@ -16,7 +16,7 @@ Status: `todo` · `in progress` · `waiting for test` · `done`
 | 4 | Keyword planning and calendar | waiting for test | high | Haiku 5.5 or Sonnet 5.5 (decision D6) |
 | 5 | Article pipeline | waiting for test (built; review done in `M5_REVIEW.md`, fixes after the polish pass, see "Road to manual testers") | xhigh | Sonnet 5.5 (writer), Haiku 5.5 (summaries, fact check), Batch API |
 | 6 | Presets (verses, church) | waiting for test (built 2026-12-06, D102 to D106) | high | none new |
-| 7 | Operations | todo | high | none new |
+| 7 | Operations | in progress (tester minimum built 2026-12-07, D111 to D115; cost dashboard, Limity view, monthly e-mail still to do) | high | none new |
 
 ## Coding agent: model and effort
 
@@ -1614,10 +1614,12 @@ articles are only tested after step 3.
        one article from your own material
 5. [x] M6 presets. Built 2026-12-06 (D102 to D106), UBG downloaded with
        your OK; your test steps are under "6. Presets". Effort high
-6. [ ] Minimum of M7 for testers: e-mails (ready for review, published,
+6. [x] Minimum of M7 for testers: e-mails (ready for review, published,
        failed; "damy znać" is a promise already shown), connection and
        publishing alerts, failed-jobs view in `/admin`. The cost dashboard
-       can wait (costs are already logged). Effort high
+       can wait (costs are already logged). Effort high. Built 2026-12-07
+       (D111 to D115, migration 0024, 626 tests pass, `next build`
+       passes); your checks are in "Step 6: you test" below
 7. [ ] Deploy (new, details to decide): VPS, domain with HTTPS,
        `next start` + worker as services, Postgres backups, plugin zip and
        updates served from the real `APP_URL`, env vars, error logging.
@@ -1651,6 +1653,73 @@ apply migrations 0022 and 0023):
       answer not found word for word" fails (each costs one fix call,
       about $0.10). If it's frequent, the writer prompt needs a nudge or
       the rule becomes a warning (#11, D95)
+
+**Step 6: you test** (restart the worker first: it applies migration 0024
+and starts the new `notify` job, every minute). Without `RESEND_API_KEY`
+each e-mail is printed in the worker output as `email (dev, not sent)`
+with its subject, link and full text. To get real e-mails, set
+`RESEND_API_KEY` and `EMAIL_FROM` (a domain verified in Resend; Resend's
+`onboarding@resend.dev` sender only delivers to your own Resend login
+address). Nothing here calls Anthropic or DataForSEO.
+
+- [ ] Disconnect test: stop the local WordPress (`docker compose stop
+      wordpress`) and wait 6 h, or shorten it: with WordPress stopped, in
+      psql set `last_checkin_at = now() - interval '7 hours'` on the site
+      and wait for the next `maintenance` run (every 10 min). You get "Twoja strona
+      przestała się z nami łączyć" (customer) and, as admin, "Problem do
+      sprawdzenia". `/admin` → Problemy lists the `site_offline` incident.
+      Start WordPress again: "Twoja strona znów się z nami łączy", and the
+      incident closes by itself
+- [ ] `/admin` → Problemy: "Zamknij" on an incident asks to confirm, then
+      shows "Zamknięty"; "Nieudane zadania" is empty or lists real failures
+      with their error
+- [ ] Read the Polish of the new e-mails in the worker output as they come
+      (texts in `messages/pl.json` → `Emails`). Articles ("Nowy artykuł",
+      "Artykuł czeka na Twoją akceptację", "Opublikowaliśmy", "Poprawki
+      gotowe") only come with `ARTICLE_PIPELINE=1`, so together with step 4
+- [ ] Church site with `ARTICLE_PIPELINE=1`: leave an article in "Do
+      akceptacji" for 2 days → "Przypomnienie: … czeka na Twoją
+      akceptację"; on its planned date from 08:00 → "Dziś mija planowana
+      data publikacji". Shortcut: move the `article_ready` entry back in
+      psql (`UPDATE site_events SET at = at - interval '2 days' WHERE
+      code = 'article_ready' AND article_id = '…'`)
+- [ ] "Damy znać": while a profile field or own title is being checked,
+      stop the worker for 6 minutes, then start it: when the run ends you
+      get "Zaktualizowaliśmy profil firmy" / "Sprawdziliśmy frazę dla …"
+
+Agent's notes on step 6, e-mails and alerts (2026-12-07):
+- `notify` queue (`src/jobs/handlers/notify.js`, every minute, steps
+  isolated like `maintenance`). Each e-mail: an `email_log` row (the
+  outbox, unique key = idempotency) and the `email-send` job created in
+  the same transaction; `email-send` got generic templates (`EMAIL_KINDS`,
+  `renderEmail` with greeting, body, detail, list items, one button,
+  footer) and a Resend tag `kind` per e-mail (Resend docs checked
+  2026-12-07: `tags`, idempotency key as 2nd argument, 10 requests/s).
+- Customer e-mails come from "Dziennik pracy" (`src/lib/notify/events.js`,
+  `site_events.notified_at`). Only to customers with access, never for
+  archived sites, never for events older than 3 days (after an outage).
+- Reminders and "Nie możemy opublikować" (`reminders.js`), slow runs
+  (`slow.js`, table `slow_notices`), admin alerts (`admin.js`), incidents
+  and failed jobs (`src/lib/incidents.js`, `pgboss.job` read directly:
+  `findJobs()` can't filter by state).
+- Fixes found on the way: a second "WordPress didn't publish" while a
+  `publish_failed` incident was open broke the whole ack transaction
+  (unique open incident); now ignored like the outbox does. `publish_failed`
+  incidents were never closed; now a later successful publish to the site
+  closes it once no article there waits for a retry (D115).
+- D101 follow-up done: the per-item catches in handoff, recovery, publish,
+  WordPress import, batch poll and the `maintenance` / `notify` steps
+  count into a `sweep_error` incident (`reportSweepError`), alerted from
+  the 3rd error.
+- `RETURNING old.*` in the incident alert needs Postgres 18 (like
+  `uuidv7()`); the VPS must run 18 too (step 7).
+- Not built (later): cost dashboard, admin "Limity" view (D58), monthly
+  e-mail, an e-mail switch in settings (D114), manual retry of a failed
+  job from `/admin` (automatic recovery covers articles, runs and
+  publishing; a manual retry could run a paid step twice).
+- For step 7 (deploy): set `RESEND_API_KEY` and `EMAIL_FROM` on the VPS
+  with a verified sending domain; D1 says check Resend's EU options for
+  GDPR when creating it.
 
 ### A. Keyword data and topic map
 
@@ -1942,10 +2011,16 @@ Decided: D12, D102 to D106 (2026-12-06). Prompt edits approved 2026-12-06.
 ## 7. Operations
 
 - [ ] Admin dashboard: cost per customer, failed jobs, churn signals
+      (failed jobs and open incidents done 2026-12-07: `/admin` →
+      Problemy, D115; costs and churn signals still to do)
 - [ ] Admin "Limity" view (D58): usage per site and cap (e.g. 2 of 2), when
       it frees up, reset button; customers only see a friendly message
-- [ ] Connection monitoring: no check-in for N hours → incident + alerts
-- [ ] Publishing failure alerts (customer and Adam)
+- [x] Connection monitoring: no check-in for N hours → incident + alerts
+      (6 h, D42; e-mails to the customer and the admins, D111, D115)
+- [x] Publishing failure alerts (customer and Adam) (D114, D115)
+- [x] Customer e-mails: ready for review, revision ready, published,
+      gaps to fill, WordPress held the post, indexing problem, review
+      reminders on manual sites, "damy znać" for slow runs (D111 to D114)
 - [ ] Monthly email to the customer (Polish)
 
 **You test:** disconnect a test site and get the alert, check the cost
@@ -2152,3 +2227,8 @@ All decided 2026-12-01.
 | D108 | Collaboration (planned) | Team members invited by e-mail into one customer account (owner / member; member can't see billing, invite or delete), member limit per plan. Plus a no-account review link per article for its credited author: comments, and approval when the customer turns on "Może akceptować" for that author (counts as manual approval). Details under "Planned features". Not before testers (decided 2026-12-06) |
 | D109 | Instant writing (planned) | "Napisz teraz" writes a topic with the regular API instead of the Batch API, counts toward the monthly limit; a higher-plan feature (`plans.instant_writing`), starter waits for the schedule. Open: instant first article for everyone. Not before testers (decided 2026-12-06) |
 | D110 | Plans and pricing | Two plans, prices gross (VAT included), monthly via Polar. Starter 99 zł: 1 site, 8 articles, 8 revisions, owner only. Pro 249 zł: 12 articles, 16 revisions, instant writing (D109), up to 5 team members and the author review link (D108), extra sites +69 zł each (8 articles, 8 revisions; Pro only). No agency plan: agencies use Pro + sites; site-limited client access would be a later Pro option. Testers get complimentary Pro. Not before testers (decided 2026-12-06) |
+| D111 | Customer e-mails (M7 minimum) | Sent from "Dziennik pracy" entries by the `notify` sweep (every minute), one per member of the account, only while the customer has access, never for archived sites or events older than 3 days. E-mailed: profile ready (full run), article ready (manual sites: "czeka na Twoją akceptację"; auto-publish: "Nowy artykuł", with the publish date), revision ready, revision failed, published, gaps to fill ([TK] waiting), WordPress held the post, indexing problem, site offline, site back online. Not e-mailed: topics planned, delays and retries we handle ourselves, the customer's own edits and WordPress changes. One button per e-mail to one screen (ux-plan §5). Agent's call within your choices, 2026-12-07 |
+| D112 | "Damy znać" | A brief, planning (customer-started, not daily or admin), own-title or material run with no progress for 5 min opens a `slow_notices` row; when it ends the customer gets one e-mail saying how it ended (planning waits 2 min for the next run of the chain). A full profile run that ends well sends only the "profil gotowy" e-mail, which always goes out (decided 2026-12-07) |
+| D113 | Review reminders | Only articles that need approval (church and other manual sites): one e-mail after 2 days in review (again for each new version), one on the planned date from 08:00 site time (not within 12 h of the article arriving), no 2-day reminder within 24 h after it. Auto-publish sites: no reminders, the "ready" e-mail gives the date (decided 2026-12-07) |
+| D114 | Publishing alerts for the customer; no e-mail settings | The customer gets an e-mail when they can act: site offline, WordPress held the post, and once per article when its first publish failed 3 times (about 8 h; "Nie możemy opublikować", retries go on). Shorter failures stay in "Dziennik pracy". No switches to turn e-mails off for testers (all service e-mails); ask testers, add a switch where needed (decided 2026-12-07) |
+| D115 | Admin alerts and "Problemy" | E-mail to every admin user: at once for each new incident (one open per site and kind), again every 24 h while open; `sweep_error` (D101: caught per-item errors in sweeps, counted per site) from the 3rd error; failed jobs (after all retries) at most once an hour. `/admin` → Problemy: open incidents with "Zamknij" (audit `incident.resolved`) and pg-boss failed jobs of the last 7 days, no manual retry. `publish_failed` closes by itself after a later successful publish to the site when no article waits for a retry (decided 2026-12-07) |

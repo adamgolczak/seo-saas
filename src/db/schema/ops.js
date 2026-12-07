@@ -1,7 +1,8 @@
 // Operations (SCHEMA.md §9). The partial NULLS NOT DISTINCT unique index on
 // open incidents is hand-written SQL in a custom migration (Drizzle's index
 // builder has no NULLS NOT DISTINCT).
-import { index, jsonb, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { index, jsonb, pgTable, text, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { createdAt, id, inCheck, tstz } from "./_helpers.js";
 import { authUsers } from "./auth.js";
 import { customers } from "./billing.js";
@@ -114,9 +115,44 @@ export const siteEvents = pgTable(
     calendarItemId: uuid("calendar_item_id").references(() => calendarItems.id, {
       onDelete: "set null",
     }),
+    // Set by the `notify` sweep once it has looked at the event (and queued
+    // any e-mail it maps to, src/lib/notify/events.js). Every event gets it,
+    // so the partial index below only holds the few not yet looked at.
+    notifiedAt: tstz("notified_at"),
   },
   (t) => [
     index("site_events_site_at_idx").on(t.siteId, t.at),
+    index("site_events_unnotified_idx")
+      .on(t.at)
+      .where(sql`notified_at IS NULL`),
     inCheck("site_events_code_check", t.code, SITE_EVENT_CODES),
+  ],
+);
+
+// "Trwa to dłużej niż zwykle, damy znać" (D112): a run the customer can
+// watch that made no progress for 5 minutes gets a notice; when it ends, the
+// notice closes and the customer gets an e-mail (src/lib/notify/slow.js).
+// `ref_id`: the brief run, the manual plan run, the material, or the site
+// for planning (seeds and plan runs follow each other, so the whole chain).
+export const SLOW_NOTICE_KINDS = ["brief", "plan", "manual", "material"];
+export const slowNotices = pgTable(
+  "slow_notices",
+  {
+    id: id(),
+    siteId: uuid("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "restrict" }),
+    kind: text("kind").notNull(),
+    refId: uuid("ref_id").notNull(),
+    noticedAt: tstz("noticed_at").notNull().defaultNow(),
+    closedAt: tstz("closed_at"),
+    // ok | failed | none (planning added nothing) | silent (no e-mail needed)
+    outcome: text("outcome"),
+  },
+  (t) => [
+    uniqueIndex("slow_notices_one_open")
+      .on(t.kind, t.refId)
+      .where(sql`closed_at IS NULL`),
+    inCheck("slow_notices_kind_check", t.kind, SLOW_NOTICE_KINDS),
   ],
 );

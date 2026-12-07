@@ -1,6 +1,9 @@
 // `email-send` job: one transactional email through Resend (D1).
-// Idempotent: an `email_log` row per (user, kind, token) is created first,
-// its id is Resend's idempotency key, and a `sent` row is never sent again.
+// Idempotent: an `email_log` row per (customer, user, kind, key) exists
+// before sending, its id is Resend's idempotency key, and a `sent` row is
+// never sent again. Two ways in: auth e-mails (verification, password reset)
+// create their row here; notification e-mails (src/lib/notify/) create it
+// in the transaction that queues the job and pass `emailLogId`.
 // Without RESEND_API_KEY outside production, the email is written to the
 // worker log instead (local development).
 import { createTranslator } from "next-intl";
@@ -13,9 +16,36 @@ import { withApiCall } from "../../lib/costs.js";
 import { getCustomerIdForUser } from "../../lib/customers.js";
 import messages from "../../../messages/pl.json" with { type: "json" };
 
-const KINDS = {
+// kind (stored in email_log, sent as a Resend tag) → `Emails.<namespace>`.
+export const EMAIL_KINDS = {
   verify_email: "VerifyEmail",
   reset_password: "ResetPassword",
+  // Customer notifications (D111 to D114)
+  brief_ready: "BriefReady",
+  article_ready: "ArticleReady",
+  article_ready_auto: "ArticleReadyAuto",
+  revision_done: "RevisionDone",
+  revision_failed: "RevisionFailed",
+  article_published: "ArticlePublished",
+  article_tk_waiting: "ArticleTkWaiting",
+  article_wp_held: "ArticleWpHeld",
+  article_index_problem: "ArticleIndexProblem",
+  publish_stuck: "PublishStuck",
+  site_offline: "SiteOffline",
+  site_online: "SiteOnline",
+  review_reminder: "ReviewReminder",
+  review_due: "ReviewDue",
+  slow_brief_ok: "SlowBriefOk",
+  slow_brief_failed: "SlowBriefFailed",
+  slow_plan_ok: "SlowPlanOk",
+  slow_plan_none: "SlowPlanNone",
+  slow_manual_ok: "SlowManualOk",
+  slow_manual_failed: "SlowManualFailed",
+  slow_material_ok: "SlowMaterialOk",
+  slow_material_failed: "SlowMaterialFailed",
+  // Admin alerts (D115)
+  admin_incidents: "AdminIncidents",
+  admin_failed_jobs: "AdminFailedJobs",
 };
 
 const escapeHtml = (s) =>
@@ -24,24 +54,55 @@ const escapeHtml = (s) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
 
-/** Subject, HTML and text for one email (Polish UI strings from messages/). */
-export function renderEmail(kind, { name, url }, locale = "pl") {
-  const ns = KINDS[kind];
+/**
+ * Subject, HTML and text for one email (Polish strings from messages/).
+ * `params`: `name` (greeting), `url` (the one button), plus whatever the
+ * kind's strings use (`title`, `site`, `date`, ...). `items`: lines for a
+ * list (admin alerts), each rendered with the kind's `item` string.
+ * Keys a kind may have: subject, body, detail, button, item, greeting,
+ * footer; greeting and footer fall back to `Emails.Common`.
+ */
+export function renderEmail(kind, params = {}, locale = "pl") {
+  const ns = EMAIL_KINDS[kind];
   if (!ns) throw new Error(`unknown email kind "${kind}"`);
   const t = createTranslator({ locale, messages, namespace: `Emails.${ns}` });
-  const greeting = t("greeting", { name });
-  const subject = t("subject");
-  const body = t("body");
-  const button = t("button");
-  const footer = t("footer");
-  const html = `<!doctype html><html lang="${locale}"><body style="font-family:Arial,sans-serif;line-height:1.5;color:#111">
-<p>${escapeHtml(greeting)}</p>
-<p>${escapeHtml(body)}</p>
-<p><a href="${escapeHtml(url)}" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;text-decoration:none;border-radius:6px">${escapeHtml(button)}</a></p>
-<p style="font-size:13px;color:#555">${escapeHtml(url)}</p>
-<p style="font-size:13px;color:#555">${escapeHtml(footer)}</p>
-</body></html>`;
-  const text = `${greeting}\n\n${body}\n\n${url}\n\n${footer}\n`;
+  const common = createTranslator({ locale, messages, namespace: "Emails.Common" });
+  const pick = (key) =>
+    t.has(key) ? t(key, params) : common.has(key) ? common(key, params) : null;
+  const { url, items = [] } = params;
+  const greeting = params.name ? pick("greeting") : common("greetingNoName");
+  const subject = t("subject", params);
+  const paragraphs = [pick("body"), t.has("detail") ? t("detail", params) : null].filter(Boolean);
+  const lines = items.map((it) => t("item", it));
+  const button = url && t.has("button") ? t("button", params) : null;
+  const footer = pick("footer");
+
+  const p = (text, style = "") => `<p${style ? ` style="${style}"` : ""}>${escapeHtml(text)}</p>`;
+  const small = "font-size:13px;color:#555";
+  const html = [
+    `<!doctype html><html lang="${locale}"><body style="font-family:Arial,sans-serif;line-height:1.5;color:#111">`,
+    p(greeting),
+    ...paragraphs.map((x) => p(x)),
+    lines.length ? `<ul>${lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>` : "",
+    button
+      ? `<p><a href="${escapeHtml(url)}" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;text-decoration:none;border-radius:6px">${escapeHtml(button)}</a></p>`
+      : "",
+    url ? p(url, small) : "",
+    footer ? p(footer, small) : "",
+    "</body></html>",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const text = [
+    greeting,
+    ...paragraphs,
+    lines.length ? lines.map((l) => `- ${l}`).join("\n") : null,
+    button ? `${button}: ${url}` : url,
+    footer,
+  ]
+    .filter(Boolean)
+    .join("\n\n")
+    .concat("\n");
   return { subject, html, text };
 }
 
@@ -52,7 +113,7 @@ export function emailSend(log) {
 }
 
 async function sendOne(job, log) {
-  const { kind, userId, url, tokenKey } = job.data;
+  const { kind, userId } = job.data;
   const db = getDb();
   const config = getConfig();
 
@@ -64,28 +125,23 @@ async function sendOne(job, log) {
     log.warn("email skipped: user no longer exists", { kind, jobId: job.id });
     return;
   }
-  const customerId = await getCustomerIdForUser(userId, db);
 
-  await db
-    .insert(emailLog)
-    .values({ customerId, userId, kind, periodKey: tokenKey })
-    .onConflictDoNothing();
-  // Normally one row; two if the customer appeared between retries.
-  const entries = await db
-    .select()
-    .from(emailLog)
-    .where(
-      and(eq(emailLog.userId, userId), eq(emailLog.kind, kind), eq(emailLog.periodKey, tokenKey)),
-    )
-    .orderBy(asc(emailLog.createdAt));
-  if (entries.some((e) => e.status === "sent")) return;
-  const entry = entries[0];
+  const entry = job.data.emailLogId
+    ? await notificationEntry(db, job.data.emailLogId)
+    : await authEntry(db, job.data);
+  if (!entry) {
+    log.warn("email skipped: no email_log row", { kind, jobId: job.id });
+    return;
+  }
+  if (entry.status === "sent") return;
+  const customerId = entry.customerId;
 
-  const { subject, html, text } = renderEmail(kind, { name: user.name, url });
+  const params = job.data.params ?? { url: job.data.url };
+  const { subject, html, text } = renderEmail(kind, { ...params, name: user.name });
 
   if (!config.resendApiKey) {
     if (config.isProd) throw new Error("RESEND_API_KEY missing");
-    log.info("email (dev, not sent)", { kind, to: user.email, subject, url });
+    log.info("email (dev, not sent)", { kind, to: user.email, subject, url: params.url, text });
     await markSent(db, entry.id, "dev-log");
     return;
   }
@@ -102,7 +158,14 @@ async function sendOne(job, log) {
     },
     async () => {
       const { data, error } = await resend.emails.send(
-        { from: config.emailFrom, to: [user.email], subject, html, text },
+        {
+          from: config.emailFrom,
+          to: [user.email],
+          subject,
+          html,
+          text,
+          tags: [{ name: "kind", value: kind }],
+        },
         { idempotencyKey: `email/${entry.id}` },
       );
       if (error) {
@@ -119,6 +182,29 @@ async function sendOne(job, log) {
     db,
   );
   await markSent(db, entry.id, data.id);
+}
+
+async function notificationEntry(db, id) {
+  const [row] = await db.select().from(emailLog).where(eq(emailLog.id, id));
+  return row ?? null;
+}
+
+/** Auth e-mails: the row is created here, keyed by the token. */
+async function authEntry(db, { kind, userId, tokenKey }) {
+  const customerId = await getCustomerIdForUser(userId, db);
+  await db
+    .insert(emailLog)
+    .values({ customerId, userId, kind, periodKey: tokenKey })
+    .onConflictDoNothing();
+  // Normally one row; two if the customer appeared between retries.
+  const entries = await db
+    .select()
+    .from(emailLog)
+    .where(
+      and(eq(emailLog.userId, userId), eq(emailLog.kind, kind), eq(emailLog.periodKey, tokenKey)),
+    )
+    .orderBy(asc(emailLog.createdAt));
+  return entries.find((e) => e.status === "sent") ?? entries[0] ?? null;
 }
 
 async function markSent(db, id, providerMessageId) {

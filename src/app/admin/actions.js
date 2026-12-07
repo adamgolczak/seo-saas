@@ -6,6 +6,7 @@ import { endOfDayWarsaw } from "@/lib/dates.js";
 import { archiveSite } from "@/lib/sites.js";
 import { resetPlanLimits } from "@/lib/limits.js";
 import { restartPlanning } from "@/lib/planning/restart.js";
+import { resolveIncident } from "@/lib/incidents.js";
 
 /** D21: admin "complimentary until <date>" switch. Date is end of that day, Warsaw time. */
 export async function setComplimentaryAction(_prev, formData) {
@@ -68,4 +69,15 @@ export async function restartPlanningAction(_prev, formData) {
   if (!res) return { ok: false, error: "restartFailed", siteId };
   refresh();
   return { ok: true, siteId, counts: { topics: res.counts.topics, keywords: res.counts.keywords } };
+}
+
+/** "Zamknij" on an open incident (M7 minimum). Logged; it reopens if the problem repeats. */
+export async function resolveIncidentAction(_prev, formData) {
+  const admin = await requireAdmin();
+  const id = String(formData.get("incidentId") ?? "");
+  if (!/^[0-9a-f-]{36}$/.test(id)) return { ok: false, error: "incidentResolveFailed" };
+  const ok = await resolveIncident({ id, adminUserId: admin.id });
+  if (!ok) return { ok: false, error: "incidentResolveFailed" };
+  refresh();
+  return { ok: true };
 }

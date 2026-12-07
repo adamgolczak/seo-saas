@@ -26,6 +26,7 @@ import { sendJob } from "../../jobs/producer.js";
 import { QUEUES } from "../../jobs/queues.js";
 import { itemTitle, logEvent } from "../events.js";
 import { logger } from "../logger.js";
+import { reportSweepError } from "../incidents.js";
 
 const APPROVED = ["approved", "not_required"];
 
@@ -256,6 +257,7 @@ export async function handOffDue({
       if (["handed_off", "swapped", "to_reserve", "moved_late"].includes(outcome)) count += 1;
     } catch (err) {
       log.error("handoff failed", { itemId: id, err: err.message });
+      await reportSweepError("handoff", { itemId: id, err }, db);
     }
   }
   return count;

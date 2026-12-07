@@ -22,6 +22,7 @@ import {
 import { onPublishAcked, onPublishFailed } from "../articles/publish.js";
 import { importWpChanges } from "../articles/wp-import.js";
 import { logger } from "../logger.js";
+import { reportSweepError } from "../incidents.js";
 
 export const LEASE_SECONDS = 10 * 60;
 export const MAX_LEASES = 5;
@@ -631,6 +632,7 @@ export async function storeChangeReports(siteId, reports, db = getDb()) {
       await importWpChanges(articleId, { db });
     } catch (err) {
       logger.error("wp import failed", { siteId, articleId, err: err.message });
+      await reportSweepError("wp_import", { articleId, err }, db);
     }
   }
   return stored;

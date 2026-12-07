@@ -8,19 +8,129 @@ import { RestartPlanningForm } from "@/components/app/restart-planning-form.js";
 import { listCustomersForAdmin } from "@/lib/customers.js";
 import { listSitesForAdmin } from "@/lib/sites.js";
 import { qualityStats } from "@/lib/articles/stats.js";
+import { ResolveIncidentForm } from "@/components/app/resolve-incident-form.js";
+import {
+  incidentError,
+  jobError,
+  jobRefs,
+  listFailedJobs,
+  listOpenIncidents,
+} from "@/lib/incidents.js";
 import { requireAdmin } from "@/lib/session.js";
 import { PageSkeleton, ui } from "@/components/ui.js";
 
 export default async function AdminPage() {
   const t = await getTranslations("Common");
+  const ta = await getTranslations("Admin");
   return (
     <div className="max-w-page grid w-full content-start gap-5">
+      <h1 className="page-title">{ta("pageTitle")}</h1>
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
+        <Problems />
         <Customers />
         <Sites />
         <Quality />
       </Suspense>
     </div>
+  );
+}
+
+/** Open incidents and failed jobs (M7 minimum, D115). The alert e-mails link here. */
+async function Problems() {
+  await requireAdmin();
+  const t = await getTranslations("Admin");
+  const format = await getFormatter();
+  const [incidents, jobs] = await Promise.all([listOpenIncidents(), listFailedJobs({ limit: 50 })]);
+  const at = (d) => format.dateTime(new Date(d), { dateStyle: "short", timeStyle: "short" });
+  return (
+    <section id="problemy" className="grid scroll-mt-20 gap-3">
+      <h2 className="page-title">{t("problemsTitle")}</h2>
+      <h3 className="font-semibold">{t("incidentsTitle")}</h3>
+      {incidents.length === 0 ? (
+        <p className="text-muted">{t("incidentsEmpty")}</p>
+      ) : (
+        <div className={`${ui.panel} overflow-x-auto`}>
+          <table className={ui.table}>
+            <thead>
+              <tr>
+                <th className={ui.th}>{t("incidentKind")}</th>
+                <th className={ui.th}>{t("incidentWhere")}</th>
+                <th className={ui.th}>{t("incidentOpened")}</th>
+                <th className={ui.th}>{t("incidentDetails")}</th>
+                <th className={ui.th}>
+                  <span className="sr-only">{t("incidentResolve")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {incidents.map((i) => (
+                <tr key={i.id}>
+                  <td className={ui.td}>
+                    {t.has(`incidentKinds.${i.kind}`) ? t(`incidentKinds.${i.kind}`) : i.kind}
+                  </td>
+                  <td className={ui.td}>
+                    {i.site_name ?? i.site_url ?? t("incidentGlobal")}
+                    {i.customer_name ? (
+                      <div className="text-muted text-xs">{i.customer_name}</div>
+                    ) : null}
+                  </td>
+                  <td className={ui.td}>
+                    {at(i.opened_at)}
+                    <div className="text-muted text-xs">
+                      {i.last_alerted_at
+                        ? t("incidentAlerted", { when: at(i.last_alerted_at) })
+                        : t("incidentNotAlerted")}
+                    </div>
+                  </td>
+                  <td className={`${ui.td} max-w-xl text-xs break-words`}>
+                    {incidentError(i.details) || "—"}
+                  </td>
+                  <td className={ui.td}>
+                    <ResolveIncidentForm incidentId={i.id} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <h3 className="mt-2 font-semibold">{t("failedJobsTitle")}</h3>
+      {jobs.length === 0 ? (
+        <p className="text-muted">{t("failedJobsEmpty")}</p>
+      ) : (
+        <div className={`${ui.panel} overflow-x-auto`}>
+          <table className={ui.table}>
+            <thead>
+              <tr>
+                <th className={ui.th}>{t("jobQueue")}</th>
+                <th className={ui.th}>{t("jobFailedAt")}</th>
+                <th className={ui.th}>{t("jobAttempts")}</th>
+                <th className={ui.th}>{t("jobError")}</th>
+                <th className={ui.th}>{t("jobRefs")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {jobs.map((j) => (
+                <tr key={j.id}>
+                  <td className={ui.td}>{j.name}</td>
+                  <td className={ui.td}>{j.completed_on ? at(j.completed_on) : "—"}</td>
+                  <td className={`${ui.td} tabular-nums`}>
+                    {j.retry_count + 1} / {j.retry_limit + 1}
+                  </td>
+                  <td className={`${ui.td} max-w-xl text-xs break-words`}>
+                    {jobError(j.output) || "—"}
+                  </td>
+                  <td className={`${ui.td} text-muted text-xs break-all`}>
+                    {jobRefs(j.data) || "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="text-muted text-xs">{t("failedJobsHint")}</p>
+    </section>
   );
 }
 
@@ -34,7 +144,7 @@ async function Customers() {
   const rows = await listCustomersForAdmin();
   return (
     <>
-      <h1 className="page-title">{t("title")}</h1>
+      <h2 className="page-title mt-4">{t("title")}</h2>
       {rows.length === 0 ? (
         <p className="text-muted">{t("empty")}</p>
       ) : (

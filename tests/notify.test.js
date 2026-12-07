@@ -1,0 +1,194 @@
+// Notification e-mails (M7 minimum, D111 to D115): rendering, which events
+// send what, and when the review reminders are due. Pure functions only;
+// the sweeps are in tests/db/notify.test.js.
+import { describe, expect, it } from "vitest";
+import { EMAIL_KINDS, renderEmail } from "@/jobs/handlers/email-send.js";
+import { emailForEvent } from "@/lib/notify/events.js";
+import { reminderCandidates } from "@/lib/notify/reminders.js";
+import messages from "../messages/pl.json" with { type: "json" };
+
+const site = { name: "firma.pl", url: "https://firma.pl", timezone: "Europe/Warsaw" };
+const HOUR = 60 * 60 * 1000;
+
+describe("renderEmail (notifications)", () => {
+  it("has Polish strings with a subject and body for every kind", () => {
+    for (const [kind, ns] of Object.entries(EMAIL_KINDS)) {
+      const strings = messages.Emails[ns];
+      expect(strings, kind).toBeTruthy();
+      expect(strings.subject, kind).toBeTruthy();
+      expect(strings.body, kind).toBeTruthy();
+    }
+  });
+
+  it("renders a customer e-mail with title, button, link and the site footer", () => {
+    const e = renderEmail("article_ready_auto", {
+      name: "Anna",
+      site: "firma.pl",
+      title: "Przegląd pieca: poradnik",
+      date: "czwartek, 10 grudnia",
+      url: "https://app.test/app/sites/1/articles/2",
+    });
+    expect(e.subject).toBe("Nowy artykuł: „Przegląd pieca: poradnik”");
+    expect(e.text).toContain("Dzień dobry, Anna!");
+    expect(e.text).toContain("Opublikujemy go czwartek, 10 grudnia");
+    expect(e.text).toContain("Przeczytaj artykuł: https://app.test/app/sites/1/articles/2");
+    expect(e.text).toContain("Ta wiadomość dotyczy strony firma.pl.");
+    expect(e.html).toContain('href="https://app.test/app/sites/1/articles/2"');
+  });
+
+  it("escapes article titles in HTML", () => {
+    const e = renderEmail("article_published", {
+      name: "A",
+      site: "firma.pl",
+      title: "<script>x</script>",
+      url: "https://a.test",
+    });
+    expect(e.html).not.toContain("<script>");
+    expect(e.html).toContain("&lt;script&gt;");
+  });
+
+  it("lists admin alert items and leaves out the site footer", () => {
+    const e = renderEmail("admin_incidents", {
+      name: "Adam",
+      count: 2,
+      url: "https://app.test/admin#problemy",
+      items: [
+        {
+          fresh: "yes",
+          since: "1.12.2026",
+          kind: "Strona nie łączy się",
+          where: "firma.pl",
+          error: "-",
+        },
+        {
+          fresh: "no",
+          since: "1.12.2026, 10:00",
+          kind: "Publikacja nie powiodła się",
+          where: "b.pl",
+          error: "boom",
+        },
+      ],
+    });
+    expect(e.subject).toBe("2 problemy do sprawdzenia");
+    expect(e.text).toContain("- Nowy: Strona nie łączy się, firma.pl. -");
+    expect(e.text).toContain(
+      "- Otwarty od 1.12.2026, 10:00: Publikacja nie powiodła się, b.pl. boom",
+    );
+    expect(e.html).toContain("<li>");
+    expect(e.text).not.toContain("Ta wiadomość dotyczy strony");
+  });
+
+  it("uses Polish plurals in the failed-jobs subject", () => {
+    const subject = (count) =>
+      renderEmail("admin_failed_jobs", { count, since: "x", items: [], url: "u" }).subject;
+    expect(subject(1)).toBe("1 zadanie nie powiodło się");
+    expect(subject(3)).toBe("3 zadania nie powiodły się");
+    expect(subject(5)).toBe("5 zadań nie powiodło się");
+  });
+});
+
+describe("emailForEvent (D111)", () => {
+  const ev = (code, params = {}) => ({
+    id: "e1",
+    site_id: "s1",
+    article_id: "a1",
+    code,
+    params: { title: "Tytuł", ...params },
+  });
+
+  it("asks for approval on manual sites and gives the date on auto-publish sites", () => {
+    expect(emailForEvent(ev("article_ready", { manual: true, dueAt: null }), site)).toMatchObject({
+      kind: "article_ready",
+      path: "/app/sites/s1/articles/a1",
+    });
+    const auto = emailForEvent(
+      ev("article_ready", { manual: false, dueAt: "2026-12-10T08:00:00.000Z" }),
+      site,
+    );
+    expect(auto.kind).toBe("article_ready_auto");
+    expect(auto.params.date).toBe("czwartek, 10 grudnia");
+  });
+
+  it("e-mails only a post WordPress held, not one the customer took down", () => {
+    expect(emailForEvent(ev("article_wp_status", { held: true }), site).kind).toBe(
+      "article_wp_held",
+    );
+    expect(emailForEvent(ev("article_wp_status", { live: false }), site)).toBeNull();
+    expect(emailForEvent(ev("article_wp_status", { live: true }), site)).toBeNull();
+  });
+
+  it("sends the connection alerts to the connection page", () => {
+    expect(emailForEvent(ev("site_offline"), site)).toMatchObject({
+      kind: "site_offline",
+      path: "/app/sites/s1/connections/wordpress",
+      params: { site: "firma.pl" },
+    });
+    expect(emailForEvent(ev("site_online"), site).kind).toBe("site_online");
+  });
+
+  it("stays quiet for events that need nothing from the customer", () => {
+    for (const code of [
+      "plan_done",
+      "plan_no_fit",
+      "article_delayed",
+      "article_swapped",
+      "article_publish_retry",
+      "article_updated",
+      "article_wp_edited",
+      "article_index_ok",
+      "topic_moved_late",
+    ]) {
+      expect(emailForEvent(ev(code), site), code).toBeNull();
+    }
+  });
+});
+
+describe("reminderCandidates (D113)", () => {
+  // Publish date Thursday 2026-12-10, 09:00 Warsaw (08:00 UTC).
+  const row = (since, over = {}) => ({
+    id: "a1",
+    publish_at: new Date("2026-12-10T08:00:00Z"),
+    timezone: "Europe/Warsaw",
+    since: new Date(since),
+    since_event_id: "ev1",
+    due_sent_at: null,
+    ...over,
+  });
+
+  it("reminds 2 days after the article arrived, not before", () => {
+    const r = row("2026-12-05T10:00:00Z");
+    expect(reminderCandidates(r, new Date("2026-12-07T09:59:00Z"))).toEqual([]);
+    expect(reminderCandidates(r, new Date("2026-12-07T10:00:00Z"))).toEqual([
+      { kind: "review_reminder", periodKey: "review_reminder:a1:ev1" },
+    ]);
+  });
+
+  it("reminds on the planned date from 08:00 site time", () => {
+    const r = row("2026-12-09T12:00:00Z");
+    expect(reminderCandidates(r, new Date("2026-12-10T06:59:00Z"))).toEqual([]); // 07:59 Warsaw
+    expect(reminderCandidates(r, new Date("2026-12-10T07:00:00Z"))).toEqual([
+      { kind: "review_due", periodKey: "review_due:a1:2026-12-10" },
+    ]);
+    // Only that day ("Dziś mija..."), never the day after.
+    expect(reminderCandidates(r, new Date("2026-12-11T09:00:00Z"))).toEqual([]);
+  });
+
+  it("skips the due-date reminder for an article that arrived less than 12 h before", () => {
+    const r = row("2026-12-10T05:00:00Z");
+    expect(reminderCandidates(r, new Date("2026-12-10T10:00:00Z"))).toEqual([]);
+    expect(reminderCandidates(r, new Date("2026-12-10T17:00:00Z"))).toEqual([
+      { kind: "review_due", periodKey: "review_due:a1:2026-12-10" },
+    ]);
+  });
+
+  it("holds the 2-day reminder for 24 h after the due-date one", () => {
+    const now = new Date("2026-12-10T12:00:00Z");
+    const r = row("2026-12-01T10:00:00Z", { due_sent_at: new Date("2026-12-10T07:00:00Z") });
+    expect(reminderCandidates(r, now)).toEqual([
+      { kind: "review_due", periodKey: "review_due:a1:2026-12-10" },
+    ]);
+    expect(reminderCandidates(r, new Date(now.getTime() + 20 * HOUR)).map((c) => c.kind)).toEqual([
+      "review_reminder",
+    ]);
+  });
+});

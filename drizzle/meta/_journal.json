@@ -169,6 +169,13 @@
       "when": 1796587447752,
       "tag": "0023_approval_and_late",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796602527870,
+      "tag": "0024_notifications",
+      "breakpoints": true
     }
   ]
 }

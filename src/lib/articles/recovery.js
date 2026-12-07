@@ -26,6 +26,7 @@ import { sendJob } from "../../jobs/producer.js";
 import { QUEUES } from "../../jobs/queues.js";
 import { RECOVERY_DELAYS_MS } from "./failure.js";
 import { loadArticle, swapOut } from "./writer.js";
+import { reportSweepError } from "../incidents.js";
 
 /** Failed articles whose recovery is due, on sites that may work now. */
 export async function recoveryDueArticles(db, now) {
@@ -179,6 +180,7 @@ export async function recoverFailedArticles({
       if (out.outcome) count += 1;
     } catch (err) {
       log.error("article recovery failed", { articleId: id, err: err.message });
+      await reportSweepError("recovery", { articleId: id, err }, db);
     }
   }
   return count;

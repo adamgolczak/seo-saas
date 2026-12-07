@@ -175,6 +175,7 @@
     "unavailable": "Płatności są chwilowo niedostępne. Spróbuj później."
   },
   "Admin": {
+    "pageTitle": "Panel administratora",
     "title": "Klienci",
     "customer": "Klient",
     "owner": "Login",
@@ -224,7 +225,37 @@
     "restartReason": "Powód nowego planu (wymagany)",
     "restartConfirm": "Zacząć planowanie od nowa dla {url}? Nienapisane jeszcze tematy planera i bank słów kluczowych trafią do archiwum (nie są usuwane). Tytuły klienta i pisane artykuły zostają. Nowy plan powstanie w ciągu kilku minut.",
     "restartDone": "Zarchiwizowano: {topics, plural, one {# temat} few {# tematy} other {# tematów}}, {keywords, plural, one {# frazę} few {# frazy} other {# fraz}}. Nowy plan już powstaje.",
-    "restartFailed": "Nie udało się zacząć od nowa (strona nie istnieje)."
+    "restartFailed": "Nie udało się zacząć od nowa (strona nie istnieje).",
+    "problemsTitle": "Problemy",
+    "incidentsTitle": "Otwarte incydenty",
+    "incidentsEmpty": "Brak otwartych incydentów.",
+    "incidentKind": "Rodzaj",
+    "incidentWhere": "Strona / klient",
+    "incidentOpened": "Od",
+    "incidentDetails": "Szczegóły",
+    "incidentAlerted": "alert wysłany {when}",
+    "incidentNotAlerted": "alert jeszcze nie wysłany",
+    "incidentResolve": "Zamknij",
+    "incidentResolveConfirm": "Zamknąć ten incydent? Jeśli problem trwa, otworzy się ponownie.",
+    "incidentResolved": "Zamknięty",
+    "incidentResolveFailed": "Nie udało się zamknąć (może już jest zamknięty).",
+    "incidentGlobal": "cała aplikacja",
+    "incidentKinds": {
+      "site_offline": "Strona nie łączy się",
+      "publish_failed": "Publikacja nie powiodła się",
+      "webhook_failed": "Webhook Polar nie przeszedł",
+      "duplicate_subscription": "Podwójna subskrypcja",
+      "unknown_product": "Nieznany produkt Polar",
+      "sweep_error": "Błąd zadania okresowego"
+    },
+    "failedJobsTitle": "Nieudane zadania (ostatnie 7 dni)",
+    "failedJobsEmpty": "Brak nieudanych zadań.",
+    "failedJobsHint": "Zadania, które skończyły się błędem po wszystkich próbach. pg-boss trzyma je 7 dni. Artykuły, przebiegi planowania i publikacje wznawiają się same; ta lista służy do znalezienia przyczyny.",
+    "jobQueue": "Kolejka",
+    "jobFailedAt": "Kiedy",
+    "jobAttempts": "Próby",
+    "jobError": "Błąd",
+    "jobRefs": "Dotyczy"
   },
   "Emails": {
     "VerifyEmail": {
@@ -240,6 +271,142 @@
       "body": "Otrzymaliśmy prośbę o zmianę hasła. Kliknij przycisk poniżej, aby ustawić nowe hasło. Link jest ważny przez godzinę.",
       "button": "Ustaw nowe hasło",
       "footer": "Jeśli to nie Ty prosiłeś o zmianę hasła, zignoruj tę wiadomość. Hasło pozostanie bez zmian."
+    },
+    "Common": {
+      "greeting": "Dzień dobry, {name}!",
+      "greetingNoName": "Dzień dobry!",
+      "footer": "Ta wiadomość dotyczy strony {site}. Wszystko, co dla niej robimy, zobaczysz też w aplikacji, w Dzienniku pracy."
+    },
+    "BriefReady": {
+      "subject": "Profil firmy jest gotowy do sprawdzenia",
+      "body": "Przeczytaliśmy stronę {site} i przygotowaliśmy profil Twojej firmy. Sprawdź go, popraw, co trzeba, i zatwierdź. Pierwsze artykuły zaplanujemy zaraz po zatwierdzeniu.",
+      "button": "Sprawdź profil"
+    },
+    "ArticleReady": {
+      "subject": "Artykuł czeka na Twoją akceptację: „{title}”",
+      "body": "Napisaliśmy artykuł „{title}”. Przeszedł naszą kontrolę jakości i sprawdzenie faktów. Opublikujemy go dopiero wtedy, gdy go zaakceptujesz.",
+      "button": "Przeczytaj artykuł"
+    },
+    "ArticleReadyAuto": {
+      "subject": "Nowy artykuł: „{title}”",
+      "body": "Napisaliśmy artykuł „{title}”. Przeszedł naszą kontrolę jakości i sprawdzenie faktów.",
+      "detail": "Opublikujemy go {date}, chyba że wcześniej poprosisz o poprawkę albo coś zmienisz. Nic nie musisz robić.",
+      "button": "Przeczytaj artykuł"
+    },
+    "RevisionDone": {
+      "subject": "Poprawki gotowe: „{title}”",
+      "body": "Nowa wersja artykułu „{title}” przeszła kontrolę jakości i czeka na Twoją akceptację.",
+      "button": "Zobacz poprawki"
+    },
+    "RevisionFailed": {
+      "subject": "Nie udało się poprawić „{title}”",
+      "body": "Poprawka artykułu „{title}” nie przeszła naszej kontroli jakości, więc tekst został bez zmian. Możesz poprosić o poprawkę jeszcze raz.",
+      "button": "Otwórz artykuł"
+    },
+    "ArticlePublished": {
+      "subject": "Opublikowaliśmy „{title}”",
+      "body": "Artykuł „{title}” jest już na Twojej stronie.",
+      "detail": "Jeśli zechcesz coś w nim zmienić, zrób to w aplikacji, a my wyślemy zmiany do WordPressa.",
+      "button": "Zobacz artykuł"
+    },
+    "ArticleTkWaiting": {
+      "subject": "Uzupełnij artykuł „{title}”",
+      "body": "Nie udało nam się napisać artykułu „{title}” bez informacji, które znasz tylko Ty. Uzupełnij zaznaczone miejsca i zaakceptuj artykuł, a opublikujemy go od razu.",
+      "button": "Uzupełnij artykuł"
+    },
+    "ArticleWpHeld": {
+      "subject": "WordPress nie opublikował „{title}”",
+      "body": "Wysłaliśmy artykuł „{title}” na Twoją stronę, ale WordPress go nie opublikował. Wpis jest w WordPressie, ale nie jest publiczny. Zwykle zatrzymuje go inna wtyczka na stronie.",
+      "detail": "Gdy opublikujesz go w WordPressie, zobaczymy to w aplikacji. Sami nie będziemy ponawiać publikacji.",
+      "button": "Otwórz artykuł"
+    },
+    "ArticleIndexProblem": {
+      "subject": "Google może nie znaleźć „{title}”",
+      "body": "Sprawdziliśmy opublikowany artykuł „{title}” i znaleźliśmy problem, przez który Google może go nie pokazać.",
+      "detail": "Co poprawić, piszemy na stronie artykułu w aplikacji. Sprawdzimy jeszcze kilka razy sami.",
+      "button": "Zobacz, co poprawić"
+    },
+    "PublishStuck": {
+      "subject": "Nie możemy opublikować „{title}”",
+      "body": "Od kilku godzin próbujemy opublikować artykuł „{title}”, ale Twoja strona go nie przyjmuje. Próbujemy dalej sami.",
+      "detail": "Wiemy o tym i sprawdzamy przyczynę. Jeśli niedawno coś zmieniało się na Twojej stronie (wtyczki, hosting, zabezpieczenia), to może być powód.",
+      "button": "Otwórz artykuł"
+    },
+    "SiteOffline": {
+      "subject": "Twoja strona przestała się z nami łączyć",
+      "body": "Od kilku godzin wtyczka Artykuły SEO na stronie {site} się nie odzywa, więc na razie nic nie publikujemy. Gdy strona wróci, nadrobimy zaległe publikacje.",
+      "detail": "Sprawdź, czy strona działa i czy wtyczka jest włączona w WordPressie (Wtyczki → Artykuły SEO). Jeśli wszystko wygląda dobrze, napisz do nas.",
+      "button": "Sprawdź połączenie"
+    },
+    "SiteOnline": {
+      "subject": "Twoja strona znów się z nami łączy",
+      "body": "Wtyczka na stronie {site} odezwała się ponownie. Publikujemy dalej według planu i nadrabiamy zaległości.",
+      "button": "Otwórz aplikację"
+    },
+    "ReviewReminder": {
+      "subject": "Przypomnienie: „{title}” czeka na Twoją akceptację",
+      "body": "Artykuł „{title}” od 2 dni czeka na Twoją akceptację. Bez niej go nie opublikujemy.",
+      "detail": "Planowana data publikacji: {date}.",
+      "button": "Przeczytaj artykuł"
+    },
+    "ReviewDue": {
+      "subject": "Dziś mija planowana data publikacji „{title}”",
+      "body": "Artykuł „{title}” miał się dziś ukazać, ale wciąż czeka na Twoją akceptację. Gdy go zaakceptujesz, opublikujemy go od razu.",
+      "button": "Przeczytaj artykuł"
+    },
+    "SlowBriefOk": {
+      "subject": "Zaktualizowaliśmy profil firmy",
+      "body": "Skończyliśmy pracę nad profilem firmy. Trwało to dłużej niż zwykle, przepraszamy. Nowa wersja czeka na Ciebie.",
+      "button": "Zobacz profil"
+    },
+    "SlowBriefFailed": {
+      "subject": "Nie udało się przygotować profilu firmy",
+      "body": "Tym razem nie udało nam się przygotować profilu firmy. Spróbuj ponownie w aplikacji. Jeśli to się powtórzy, napisz do nas.",
+      "button": "Otwórz profil"
+    },
+    "SlowPlanOk": {
+      "subject": "Nowe tematy są w kalendarzu",
+      "body": "Skończyliśmy planowanie. Trwało to dłużej niż zwykle, przepraszamy. Nowe tematy są już w kalendarzu.",
+      "button": "Zobacz kalendarz"
+    },
+    "SlowPlanNone": {
+      "subject": "Skończyliśmy planowanie",
+      "body": "Skończyliśmy planowanie, ale tym razem nie dodaliśmy nowych tematów. Dlaczego, piszemy w Dzienniku pracy.",
+      "button": "Otwórz Dziennik pracy"
+    },
+    "SlowManualOk": {
+      "subject": "Sprawdziliśmy frazę dla „{title}”",
+      "body": "Sprawdziliśmy frazę dla Twojego tematu „{title}”. Trwało to dłużej niż zwykle, przepraszamy.",
+      "button": "Zobacz temat"
+    },
+    "SlowManualFailed": {
+      "subject": "Nie udało się sprawdzić frazy dla „{title}”",
+      "body": "Nie udało się sprawdzić frazy dla tematu „{title}”. Temat został w kalendarzu. Zmień tytuł albo frazę, a sprawdzimy ją ponownie.",
+      "button": "Zobacz temat"
+    },
+    "SlowMaterialOk": {
+      "subject": "Tematy z Twojego materiału są gotowe",
+      "body": "Przeczytaliśmy Twój materiał i przygotowaliśmy propozycje tematów. Trwało to dłużej niż zwykle, przepraszamy. Wybierz temat, a zaplanujemy artykuł.",
+      "button": "Wybierz temat"
+    },
+    "SlowMaterialFailed": {
+      "subject": "Nie udało się przygotować tematów z materiału",
+      "body": "Tym razem nie udało nam się przygotować propozycji tematów z Twojego materiału. Spróbuj ponownie w aplikacji.",
+      "button": "Otwórz materiał"
+    },
+    "AdminIncidents": {
+      "subject": "{count, plural, one {Problem do sprawdzenia} few {# problemy do sprawdzenia} many {# problemów do sprawdzenia} other {# problemu do sprawdzenia}}",
+      "body": "W aplikacji są otwarte incydenty:",
+      "item": "{fresh, select, yes {Nowy} other {Otwarty od {since}}}: {kind}, {where}. {error}",
+      "button": "Otwórz panel administratora",
+      "footer": ""
+    },
+    "AdminFailedJobs": {
+      "subject": "{count, plural, one {# zadanie nie powiodło się} few {# zadania nie powiodły się} many {# zadań nie powiodło się} other {# zadania nie powiodło się}}",
+      "body": "Od {since} te zadania skończyły się błędem po wszystkich próbach:",
+      "item": "{queue}: {count} × {error}",
+      "button": "Otwórz panel administratora",
+      "footer": ""
     }
   },
   "Sites": {

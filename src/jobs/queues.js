@@ -22,6 +22,7 @@ export const QUEUES = {
   BATCH_POLL: "batch-poll",
   ARTICLE_PUBLISH: "article-publish",
   ARTICLE_INDEX_CHECK: "article-index-check",
+  NOTIFY: "notify",
 };
 
 export const QUEUE_OPTIONS = {
@@ -96,6 +97,11 @@ export const QUEUE_OPTIONS = {
   // checks, a few free requests to the customer's site each (D10). The
   // checks repeat themselves on a schedule, so a failed sweep isn't retried.
   [QUEUES.ARTICLE_INDEX_CHECK]: { policy: "short", retryLimit: 0 },
+  // Every minute: e-mails from new "Dziennik pracy" entries, reminders,
+  // slow-run notices and admin alerts (D111 to D115). Database work only
+  // (the e-mails go out as their own email-send jobs); a failed sweep is
+  // simply done again by the next one.
+  [QUEUES.NOTIFY]: { policy: "short", retryLimit: 0 },
 };
 
 /** Create every queue (idempotent). Run at worker and producer start. */

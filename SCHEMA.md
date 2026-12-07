@@ -731,6 +731,26 @@ Prices entered by hand from the providers' docs; never hard-coded.
 - `audit_log`: `id`, `at`, `actor_kind` (`user` | `admin` | `system` |
   `ai`), `actor_user_id NULL`, `customer_id NULL`, `site_id NULL`,
   `action`, `data jsonb`
+- `site_events` ("Dziennik pracy", D67): `id`, `site_id`, `at`, `code`,
+  `params jsonb`, `article_id NULL`, `calendar_item_id NULL`,
+  `notified_at NULL` (migration 0024, D111: set by the `notify` sweep once
+  it has looked at the event and queued any e-mail; partial index on `at
+  WHERE notified_at IS NULL`; rows from before 0024 backfilled)
+- `slow_notices` (migration 0024, D112): `id`, `site_id`, `kind` (`brief` |
+  `plan` | `manual` | `material`), `ref_id` (brief run, manual plan run,
+  material, or the site for a planning chain), `noticed_at`, `closed_at
+  NULL`, `outcome NULL` (`ok` | `failed` | `none` | `silent`). Unique
+  `(kind, ref_id) WHERE closed_at IS NULL`.
+- Incident kinds in use (M7 minimum): `site_offline`, `publish_failed`
+  (closed by a later successful publish to the site once no article waits
+  for a retry, or by the admin), `webhook_failed`, `unknown_product`,
+  `duplicate_subscription`, `sweep_error` (D101, D115: `details.count`,
+  `step`, `error`, `first_error`; alerted from the 3rd error).
+- `email_log` keys for notifications: `event:<site_event id>`,
+  `review_reminder:<article>:<event>`, `review_due:<article>:<date>`,
+  `publish_stuck:<article>:<version>`, `slow:<notice id>`,
+  `incidents:<time>`, `failed_jobs:<time>` (admin rows: `customer_id`
+  NULL, a shared cost).
 
 ## 10. Bible text (M6) [D21]
 

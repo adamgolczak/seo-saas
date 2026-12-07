@@ -8,6 +8,7 @@ import { requestWakeup } from "../../lib/plugin/nudge.js";
 import { sweepStuckArticles, sweepStuckRuns } from "../stuck-runs.js";
 import { handOffDue } from "../../lib/articles/handoff.js";
 import { recoverFailedArticles } from "../../lib/articles/recovery.js";
+import { reportSweepError } from "../../lib/incidents.js";
 
 export function maintenance(log, steps = defaultSteps()) {
   return async () => {
@@ -18,6 +19,7 @@ export function maintenance(log, steps = defaultSteps()) {
         if (count) log.info("maintenance", { step: name, count });
       } catch (err) {
         log.error("maintenance step failed", { step: name, err: err.message });
+        await reportSweepError(`maintenance:${name}`, { err });
       }
     }
   };

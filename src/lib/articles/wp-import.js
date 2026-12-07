@@ -41,6 +41,7 @@ import { sha256 } from "./publish-html.js";
 import { COPY, lintContext, lintShape } from "./review.js";
 import { htmlText, importBody } from "./wp-html.js";
 import { indexCheckSoon } from "./indexing.js";
+import { reportSweepError } from "../incidents.js";
 
 const WP_STATUSES = ["publish", "draft", "pending", "private", "future", "trash"];
 
@@ -329,6 +330,7 @@ export async function importPendingReports({ db = getDb(), now = new Date() } = 
       if (outcome === "imported") imported += 1;
     } catch (err) {
       logger.error("wp import failed", { articleId, err: err.message });
+      await reportSweepError("wp_import", { articleId, err }, db);
     }
   }
   return imported;

@@ -18,6 +18,7 @@ import { apiCalls, providerBatches } from "../../db/schema/index.js";
 import { finishApiCall, startApiCall } from "../costs.js";
 import { getClient, readReply, usageUnits } from "./claude.js";
 import { logger } from "../logger.js";
+import { reportSweepError } from "../incidents.js";
 
 /** `custom_id` must match `^[a-zA-Z0-9_-]{1,64}$` (docs, 2026-12-06). */
 export const CUSTOM_ID = /^[a-zA-Z0-9_-]{1,64}$/;
@@ -212,6 +213,11 @@ export async function pollBatches({
             customId: line?.custom_id ?? null,
             err: err.message,
           });
+          await reportSweepError(
+            "batch_result",
+            { ref: `${row.providerBatchId} ${line?.custom_id ?? ""}`.trim(), err },
+            db,
+          );
         }
       }
       await db
@@ -224,6 +230,7 @@ export async function pollBatches({
         .where(eq(providerBatches.id, row.id));
     } catch (err) {
       log.error("batch poll failed", { batch: row.providerBatchId, err: err.message });
+      await reportSweepError("batch_poll", { ref: row.providerBatchId, err }, db);
     }
   }
   return count;

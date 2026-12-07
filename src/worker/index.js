@@ -9,6 +9,7 @@ import { QUEUES, ensureQueues } from "../jobs/queues.js";
 import { systemPing } from "../jobs/handlers/system-ping.js";
 import { emailSend } from "../jobs/handlers/email-send.js";
 import { maintenance } from "../jobs/handlers/maintenance.js";
+import { notify } from "../jobs/handlers/notify.js";
 import { polarWebhook } from "../jobs/handlers/polar-webhook.js";
 import { wpWakeup } from "../jobs/handlers/wp-wakeup.js";
 import { briefCrawl, briefGenerate } from "../jobs/handlers/brief.js";
@@ -118,7 +119,10 @@ async function main() {
     QUEUES.ARTICLE_INDEX_CHECK,
     articleIndexCheck(log.child({ queue: QUEUES.ARTICLE_INDEX_CHECK })),
   );
+  await boss.work(QUEUES.NOTIFY, notify(log.child({ queue: QUEUES.NOTIFY })));
   await boss.schedule(QUEUES.MAINTENANCE, "*/10 * * * *");
+  // Customer e-mails and admin alerts (M7 minimum).
+  await boss.schedule(QUEUES.NOTIFY, "* * * * *");
   await boss.schedule(QUEUES.BATCH_POLL, "*/5 * * * *");
   // Publishing (D60: the hour + 0–30 min): checked every minute.
   await boss.schedule(QUEUES.ARTICLE_PUBLISH, "* * * * *");

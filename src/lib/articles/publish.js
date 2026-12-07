@@ -70,6 +70,7 @@ import { startTkRepair } from "./tk-repair.js";
 import { importPendingReports } from "./wp-import.js";
 import { indexCheckSoon } from "./indexing.js";
 import { sendJob } from "../../jobs/producer.js";
+import { reportSweepError, resolvePublishFailed } from "../incidents.js";
 
 /** Spread after the chosen hour (D60): 0 to 30 minutes, in seconds. */
 export const PUBLISH_SPREAD_S = 30 * 60;
@@ -489,6 +490,7 @@ export async function publishDue({
       if (outcome === "queued") queued += 1;
     } catch (err) {
       log.error("publish failed", { articleId: id, err: err.message });
+      await reportSweepError("publish", { articleId: id, err }, db);
     }
   }
   return queued;
@@ -585,6 +587,7 @@ export async function onPublishAcked(tx, cmd, result, now = new Date()) {
       .set({ publishAttempts: 0, publishRetryAt: null, updatedAt: now, ...indexCheckSoon(now) })
       .where(eq(articles.id, a.id));
     await audit(tx, a, "article.updated", { version: cmd.articleVersionId });
+    await resolvePublishFailed(tx, a.siteId, now);
     await logEvent(tx, {
       siteId: a.siteId,
       code: "article_updated",
@@ -609,6 +612,7 @@ export async function onPublishAcked(tx, cmd, result, now = new Date()) {
     version: cmd.articleVersionId,
     wp_post_id: result.wp_post_id ?? null,
   });
+  await resolvePublishFailed(tx, a.siteId, now);
   await logEvent(tx, {
     siteId: a.siteId,
     code: "article_published",
@@ -647,12 +651,16 @@ async function heldByWordPress(tx, cmd, result, now) {
     })
     .where(eq(articles.id, a.id));
   await audit(tx, a, "article.publish_held", { version: cmd.articleVersionId, wp_status: status });
-  await tx.insert(incidents).values({
-    customerId: a.customerId,
-    siteId: a.siteId,
-    kind: "publish_failed",
-    details: { command_id: cmd.id, ref: a.id, error: "wp_status", wp_status: status },
-  });
+  // One open per site (`incidents_one_open`): a second one is already known.
+  await tx
+    .insert(incidents)
+    .values({
+      customerId: a.customerId,
+      siteId: a.siteId,
+      kind: "publish_failed",
+      details: { command_id: cmd.id, ref: a.id, error: "wp_status", wp_status: status },
+    })
+    .onConflictDoNothing();
   await logEvent(tx, {
     siteId: a.siteId,
     code: "article_wp_status",
