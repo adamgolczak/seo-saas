@@ -1642,6 +1642,9 @@ articles are only tested after step 3.
        2026-12-07 (D116, migration 0025, 644 tests pass, `next build`
        passes); your checks are in "Step 8: you test" below
 9. [ ] Postponed tests: M2 A–D, M3 5b (authors), M4 steps, shell steps
+10. [ ] Design review fixes (D below; impeccable critique 2026-12-07,
+       23/40). All P1 and P2 findings, verse chips first, F18 and F3 built
+       properly (Adam's call 2026-12-07). 3 sessions, effort high
 
 **Step 3: you test** (most of it only shows with `ARTICLE_PIPELINE=1`, so
 together with step 4; restart `npm run dev` and the worker first, they
@@ -1986,6 +1989,112 @@ about $0.08 per material):
 - [ ] Topic page: "Twój materiał" panel with the links and the full text
 - [ ] After step 3 (step 4): write one article from material and read it:
       does it follow the material's points and tone, is the link in it once
+
+
+### D. Design review fixes (planned 2026-12-07)
+
+Impeccable critique of the screens built after the polish pass (material
+flow, verse chips, consent and legal pages, slow and offline notices):
+23/40. Adam's calls 2026-12-07: fix all P1 and P2 (36 of 53), verse chips
+first, build F18 (verse input) and F3 ("topics ready" e-mail) properly; the
+17 P3 items wait until after testers. Not seen live: the app pages (the
+`e2e-m3` login hasn't accepted `/zgody`; logging in on localhost fails
+because `APP_URL` is `192.168.1.237:3100`), verse chips and the notices
+(read from source). Use the `impeccable` skill for each session.
+
+Session 1, verse chips (church):
+
+- [ ] F17 (P1) Editor chip label shows the OSIS code ("John.3.16",
+      `src/lib/articles/editor-schema.js:47-56`): Tiptap node view with
+      `formatRefPl(parseRef(ref))` (`src/lib/bible/refs.js:51`), kind
+      (cytat / odnośnik), ✓ when the UBG lookup passed, `aria-label`
+- [ ] F18 (P1) A broken verse can't be fixed: click a chip or a "Werset"
+      toolbar button (church sites) → inline field taking Polish input
+      ("J 3,16"), parsed to OSIS, checked against UBG. Fix `Editor.broken`,
+      `Editor.lint.verseMissing`, `plainVerse` copy to match
+- [ ] F19 (P2) Broken chip differs by colour only (`globals.css:131-136`):
+      "!" icon, dashed `bad` border, hidden "błędny odnośnik"
+- [ ] F20 (P2) Save message shows raw `{{verse:…}}`
+      (`src/lib/articles/markdown.js:213-220`): readable ref and "Pokaż w
+      tekście" (scroll and ring the chip, like `tk-focus`)
+- [ ] F21 (P2) Editor hides the verse text: show it in a popover on
+      focus or tap
+- [ ] F16 (P2) `Material.form.versesHint`: name the translation (UBG)
+
+Session 2, material form and consent:
+
+- [ ] F1 (P1) `material-forms.js`: React 19 `<form action>` resets
+      uncontrolled fields (notes, links, date) after an error: controlled
+      state or re-seed from the action result. Verify live first
+- [ ] F2 (P1) Submit errors show next to the button, not the field: map
+      codes to fields, `aria-invalid` / `aria-describedby`, focus the first
+- [ ] F3 (P1) "Możesz zamknąć tę stronę" but no message when topics are
+      ready on time (only slow runs e-mail, `src/lib/notify/slow.js`): new
+      "Tematy z Twojego materiału są gotowe" e-mail when a material becomes
+      `ready` (not when the slow e-mail already went), amber count on
+      Kalendarz for materials waiting for a topic
+- [ ] F4 (P1) Failed state puts the retry `<form>` inside `Notice`'s `<p>`
+      (`[materialId]/page.js:70-76`, `src/components/ui.js:94`): `Notice`
+      renders a `<div>`
+- [ ] F5 (P2) Link inputs labelled by placeholder only: visible labels,
+      pre-fill `https://{site host}/`
+- [ ] F6 (P2) Loading a file overwrites typed text: Zastąp / Dopisz /
+      Anuluj
+- [ ] F7 (P2) No visible focus on "Wczytaj z pliku": `focus-within` outline
+- [ ] F8 (P2) `onlyMineWarning`: two sentences, rest into `onlyMineHint`;
+      no "zostaw pole puste" for a checkbox
+- [ ] F9 (P2) "Dodaj do kalendarza" disabled with no reason: enable and
+      show `errors.choose`, or preselect the first suggestion
+- [ ] F10 (P2) Same title on every material page: sub-line with date and
+      a text snippet, state in words
+- [ ] F15 (P2) Say what happens to the material (not published, used only
+      for the article, can be deleted, link to privacy policy)
+- [ ] F25 (P1) "[do uzupełnienia]" can reach production: fail start-up in
+      production when a `LEGAL_*` value is missing, `acceptLegalAction`
+      refuses while markers exist
+- [ ] F26 (P2) `/zgody`: 3–4 plain bullets above the checkbox (AI writes,
+      you review; nothing to pay in the beta; providers incl. USA; leave any
+      time). New legal copy: Adam reviews
+- [ ] F27 (P2) English browser bubble on the required checkbox:
+      `noValidate`, Polish inline error (`Legal.accept.required`)
+- [ ] F28 (P2) 13px checkbox with links inside its label (also
+      `signup-form.js:47`): 20px box, 44px row, links outside the label
+- [ ] F30 (P2) No way out of `/zgody`: "Wyloguj" and a contact line
+- [ ] F31 (P2) Sub-processor table cut off on phones
+      (`legal-document.js:62-85`): stacked rows below 640px
+- [ ] F32 (P2) Legal pages 14px and ~110-char lines (`(legal)/layout.js:9`):
+      `text-base`, `max-w-[68ch]`
+
+Session 3, slow and offline notices:
+
+- [ ] F37 (P2) Slow state uses amber (`ui.js:288-298`): muted text,
+      static light-teal segment, clock icon
+- [ ] F38 (P2) Current step segment vanishes in the slow state (~1.1:1):
+      keep `bg-accent/35`
+- [ ] F39 (P2) `Progress.slow`: say how ("Napiszemy e-mail, gdy
+      skończymy, możesz zamknąć stronę")
+- [ ] F41 (P2) One state, many names (stale: "przestała się łączyć" /
+      "nie łączy się od kilku godzin" / "brak kontaktu" / "brak kontaktu z
+      wtyczką"; disconnected likewise): one label and one headline per state
+- [ ] F42 (P2) `Sites.staleNotice` drops "wstrzymaliśmy publikacje,
+      nadrobimy": reassurance, what to check, inline button
+- [ ] F43 (P2) Disconnected is red in `connection-badge.js:4`, amber on
+      the overview: pick one
+- [ ] F44 (P2) Problem events look routine in `activity-list.js:70-81`:
+      dot per event code, pin an open `site_offline` at the top
+- [ ] F45 (P2) `Activity.events.site_offline.detail`: add what to check
+- [ ] F46 (P2) Activity rows don't look tappable: chevron, 44px row
+
+Later (P3, after testers): F11 number grouping on the material form, F12
+"Jak to działa" order on phones, F13 inline confirm instead of
+`window.confirm`, F14 date asked twice, F22 OSIS in verse tooltip, F23
+credit line in "Porównaj" and old versions, F24 keyboard move for chips,
+F29 "zapoznałem(-am)", F33 legal table of contents and links, F34 "Wróć"
+on legal pages, F35 footer landmark name, F36 "Nowe dokumenty" change line
+and skeleton, F40 polling stops after 30 min, F47 uppercase day headings,
+F48 pills in the sites list, F49 `{brand}` in copy, F50 specific
+INVALID_ORIGIN message, F51 `text-wrap: pretty`, F52 article title
+28px/600 vs 30px/700, F53 add 13px to the `DESIGN.md` type scale.
 
 ---
 
