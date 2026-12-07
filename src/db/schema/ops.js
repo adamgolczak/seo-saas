@@ -116,6 +116,8 @@ export const SITE_EVENT_CODES = [
   "review_sent",
   "review_comment",
   "review_approved",
+  // Instant writing (D109, D125): params.first, or params.by for "Napisz teraz".
+  "article_writing_now",
 ];
 
 export const siteEvents = pgTable(

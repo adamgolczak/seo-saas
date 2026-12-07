@@ -32,6 +32,8 @@ export const plans = pgTable("plans", {
   // the no-account review link (step 11 b). Gating as data; prices in D110.
   maxMembers: smallint("max_members").notNull().default(1),
   reviewLinks: boolean("review_links").notNull().default(false),
+  // "Napisz teraz" (D109): write a calendar topic at once, regular API.
+  instantWriting: boolean("instant_writing").notNull().default(false),
   createdAt: createdAt(),
 });
 
@@ -44,6 +46,9 @@ export const customers = pgTable(
     polarCustomerId: text("polar_customer_id").unique(),
     complimentaryUntil: tstz("complimentary_until"),
     complimentaryNote: text("complimentary_note"),
+    // When the first article after onboarding was handed off for instant
+    // writing (D125): once per customer, whatever the plan.
+    firstArticleAt: tstz("first_article_at"),
     complimentarySetBy: text("complimentary_set_by").references(() => authUsers.id, {
       onDelete: "set null",
     }),

@@ -45,11 +45,12 @@ export const PLAN_DEFAULTS = Object.freeze({
   maxSites: 1,
   maxMembers: 1,
   reviewLinks: false,
+  instantWriting: false,
 });
 
 /**
- * Articles per month, revisions per site per month, sites, logins and review
- * links for a customer's plan (no access: the starter fallback).
+ * Articles per month, revisions per site per month, sites, logins, review
+ * links and instant writing ("Napisz teraz", D109) for a customer's plan (no access: the starter fallback).
  */
 export async function planLimits(customerId, db = getDb()) {
   const [row] = await db
@@ -59,6 +60,7 @@ export async function planLimits(customerId, db = getDb()) {
       maxSites: plans.maxSites,
       maxMembers: plans.maxMembers,
       reviewLinks: plans.reviewLinks,
+      instantWriting: plans.instantWriting,
     })
     .from(customerAccess)
     .innerJoin(plans, eq(plans.code, customerAccess.planCode))

@@ -92,6 +92,10 @@ export function detailOf(t, ev, format) {
     case "revision_done":
       out.push(t(p.pending ? "parts.revisionPending" : "parts.revisionReady"));
       break;
+    case "article_writing_now":
+      // The first article (D125) is the app's own; "Napisz teraz" names who.
+      out.push(p.first ? t("parts.firstInstant") : t("article_writing_now.detail", p));
+      break;
     case "article_tk_repaired":
       out.push(t(p.approved === false ? "parts.tkRepairedManual" : "parts.tkRepaired"));
       break;
@@ -162,6 +166,7 @@ const TONES = {
   article_index_ok: "ok",
   site_online: "ok",
   article_approved: "ok",
+  article_writing_now: "ok",
   review_approved: "ok",
   site_offline: "check",
   review_comment: "check",

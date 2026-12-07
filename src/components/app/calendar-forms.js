@@ -7,6 +7,7 @@ import {
   editItemAction,
   itemAction,
   planNowAction,
+  writeNowAction,
 } from "@/app/app/sites/calendar-actions.js";
 import { ui } from "@/components/ui.js";
 
@@ -68,6 +69,44 @@ export function ItemButtons({ siteId, itemId, actions, className = "" }) {
           {t(label[a])}
         </button>
       ))}
+      <CalendarResult state={state} />
+    </form>
+  );
+}
+
+/**
+ * "Napisz teraz" (D109): write the topic at once instead of on schedule.
+ * `locked`: the plan doesn't include it, so the button is shown disabled
+ * with a short note (Starter).
+ */
+export function WriteNowButton({ siteId, itemId, locked = false }) {
+  const t = useTranslations("Calendar");
+  const [state, action, pending] = useActionState(writeNowAction, null);
+  if (locked) {
+    return (
+      <span className="flex flex-wrap items-center gap-2">
+        <button type="button" className={small} disabled aria-describedby={`wn-${itemId}`}>
+          {t("writeNow.button")}
+        </button>
+        <span id={`wn-${itemId}`} className="text-muted text-xs">
+          {t("writeNow.locked")}
+        </span>
+      </span>
+    );
+  }
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="siteId" value={siteId} />
+      <input type="hidden" name="itemId" value={itemId} />
+      <button
+        className={small}
+        disabled={pending}
+        onClick={(e) => {
+          if (!window.confirm(t("writeNow.confirm"))) e.preventDefault();
+        }}
+      >
+        {pending ? t("writeNow.pending") : t("writeNow.button")}
+      </button>
       <CalendarResult state={state} />
     </form>
   );

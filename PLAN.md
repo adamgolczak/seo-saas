@@ -157,12 +157,15 @@ Details and open points in `MILESTONES.md`, "Planned features" (D108).
   author reads the article without an account, leaves comments, and, if
   the customer allows it for that author, approves it.
 
-## Instant writing (planned, Pro)
+## Instant writing (Pro; first article for everyone)
 
 Scheduled articles are written through the Batch API: half price, but it can
 take hours. "Napisz teraz" writes a topic right away with the regular API
 (ready in about 5 to 10 minutes) and counts toward the monthly article limit.
-A Pro feature; Starter customers keep the schedule (D109, D110).
+A Pro feature; Starter customers keep the schedule (D109, D110). Every new
+customer's first article after onboarding is written this way too, whatever
+the plan, so the first result arrives the same day (D125). Built 2026-12-07
+(D127).
 
 ## Operations
 

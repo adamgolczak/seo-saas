@@ -80,6 +80,9 @@ UI.
   email addresses
 - `complimentary_until timestamptz NULL`, `complimentary_note`,
   `complimentary_set_by text → auth_users` (D21)
+- `first_article_at timestamptz NULL`: when the customer's first article was
+  handed off for instant writing (D125, migration 0029). Set once; the
+  first-article sweep also needs the customer to have no article at all
 - `locale text DEFAULT 'pl'`
 - `status`: `active` | `anonymised`; `anonymised_at` **[C17]**
 - `created_at`, `updated_at`
@@ -134,6 +137,7 @@ Plan limits as data (D16) **[D21]**.
   D110), `max_sites` (1 / 1)
 - `max_members` (1 / 5, logins including the owner) and `review_links`
   (false / true): collaboration gating as data (D122, migration 0027)
+- `instant_writing` (false / true): "Napisz teraz" (D109, migration 0029)
 
 ### `plan_products` (R18)
 - `polar_product_id text PK`, `plan_code → plans`, `note`
@@ -519,6 +523,9 @@ suggested from it.
   `customer_access.has_access` (R9, R16).
 - `publish_at` (from the calendar item). **Late manual approval (D31):** if
   the customer approves after `publish_at`, the article publishes right away.
+- `instant text NULL` (`first` | `write_now`, D109, D125, migration 0029):
+  handed off before its write start and written with the regular Messages
+  API, never the Batch API (fixes too). `publish_at` doesn't change
 - WordPress: `wp_post_id NULL`, `wp_permalink`, `wp_slug`,
   `wp_modified_gmt` and `wp_content_hash` (from the latest ack; the baseline
   for detecting WordPress edits, D23), `wp_changed_at NULL`

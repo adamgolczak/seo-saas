@@ -19,6 +19,7 @@ import {
 } from "@/lib/planning/calendar.js";
 import { PlanError, requestTopUp, startManualRun } from "@/lib/planning/runs.js";
 import { addSource, removeSource, setSourceMode } from "@/lib/planning/topic.js";
+import { WriteNowError, writeFirstArticles, writeNow } from "@/lib/articles/handoff.js";
 import { logger } from "@/lib/logger.js";
 
 async function ownSite(formData) {
@@ -50,8 +51,13 @@ export async function itemAction(_prev, formData) {
       const { refill } = await removeItem({ ...args, kind: intent });
       if (refill) await requestTopUp(site.id, "refill");
     } else if (intent === "restore") await restoreItem(args);
-    else if (intent === "approve") await approveTopic(args);
-    else if (intent === "schedule") await scheduleReserveItem(args);
+    else if (intent === "approve") {
+      await approveTopic(args);
+      // An approved topic can be the customer's first article (D125).
+      await writeFirstArticles({ customerId: site.customerId }).catch((err) =>
+        logger.warn("first article check failed", { err: err.message }),
+      );
+    } else if (intent === "schedule") await scheduleReserveItem(args);
     else if (intent === "replan") await startManualRun(args);
     else return { ok: false, error: "bad_request" };
   } catch (err) {
@@ -158,6 +164,26 @@ export async function approvalSettingsAction(_prev, formData) {
   }
   refresh();
   return { ok: true, message: "saved" };
+}
+
+/**
+ * "Napisz teraz" (D109): write this topic at once (Pro). On success the
+ * customer lands on the article, which shows the writing progress.
+ */
+export async function writeNowAction(_prev, formData) {
+  const { user, site } = await ownSite(formData);
+  let articleId;
+  try {
+    ({ articleId } = await writeNow({
+      siteId: site.id,
+      itemId: String(formData.get("itemId")),
+      userId: user.id,
+    }));
+  } catch (err) {
+    if (err instanceof WriteNowError) return { ok: false, error: err.code };
+    return fail(err, "writeNow");
+  }
+  redirect(`/app/sites/${site.id}/articles/${articleId}`);
 }
 
 /** "Zaplanuj teraz": fill free slots now instead of waiting for the daily run. */

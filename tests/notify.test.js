@@ -144,6 +144,7 @@ describe("emailForEvent (D111)", () => {
       "article_wp_edited",
       "article_index_ok",
       "topic_moved_late",
+      "article_writing_now",
     ]) {
       expect(emailForEvent(ev(code), site), code).toBeNull();
     }

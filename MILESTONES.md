@@ -1657,6 +1657,9 @@ articles are only tested after step 3.
        Session (b) built 2026-12-07 (D126, migration 0028, 689 tests
        pass, `next build` passes); your checks are in "Step 11b: you
        test". Next: instant writing (D109, D125) in a new session
+12. [x] Instant writing (D109, D125), before testers. Built 2026-12-07
+       (D127, migration 0029, 699 tests pass, `next build` passes); your
+       checks are in "Instant writing: you test" under "Planned features"
 
 **Step 3: you test** (most of it only shows with `ARTICLE_PIPELINE=1`, so
 together with step 4; restart `npm run dev` and the worker first, they
@@ -2465,22 +2468,51 @@ worker output with their links.
 
 ### Instant writing (D109)
 
-- [ ] "Napisz teraz" on a calendar topic (and own titles): writes right away
+- [x] "Napisz teraz" on a calendar topic (and own titles): writes right away
       with the regular Messages API instead of the Batch API, ready for
       review in about 5 to 10 minutes. Counts toward `articles_per_month`;
       the topic's publish date stays unless the customer moves it
-- [ ] Plan flag as data (`plans.instant_writing`: Starter `false`, Pro
+- [x] Plan flag as data (`plans.instant_writing`: Starter `false`, Pro
       `true`); Starter customers see the button locked with a short "w
       planie Pro" note. Costs logged as usual (Sonnet at full
       price, about double the batch price, still cents per article)
-- [ ] Re-check Anthropic docs and prices before building (CLAUDE.md rule)
+- [x] Re-check Anthropic docs and prices before building (CLAUDE.md rule):
+      checked 2026-12-07, Sonnet 5.5 $2 / $10 per MTok, Batch half; the
+      price book already matches, the request shape is unchanged
 
-- [ ] Every new customer's first article after onboarding is written
+- [x] Every new customer's first article after onboarding is written
       instantly, whatever the plan, so the first result arrives the same
       day instead of days later (decided 2026-12-07, D125)
 
-Built after step 11b, before testers (D125), in its own session at effort
-high.
+Built 2026-12-07 (D127, migration 0029).
+
+**Instant writing: you test** (restart `npm run dev` **and** the worker
+first, they apply migration 0029; everything here needs
+`ARTICLE_PIPELINE=1`):
+
+- [ ] Calendar (Pro, e.g. a complimentary account): an approved topic whose
+      writing hasn't started shows "Napisz teraz"; topics waiting for
+      approval or still being prepared don't. Click it and confirm: you
+      land on the article page with the progress steps; the article list
+      says "piszemy od razu, gotowe w ciągu kilkunastu minut"; Dziennik
+      pracy has "Piszemy „…” od razu" with your name
+- [ ] About 5 to 15 minutes later the article is in review; its publish
+      date is still the topic's date. In psql:
+      `SELECT operation, provider_batch_id FROM api_calls WHERE purpose =
+      'write' ORDER BY occurred_at DESC LIMIT 1;` shows `messages.create`
+      and no batch
+- [ ] The same button on the topic page ("Dlaczego ten temat")
+- [ ] Starter look: in psql set `plan_override_code = 'starter'` on the
+      customer: the button is greyed out with "w planie Pro" next to it
+      (set it back to NULL after)
+- [ ] First article: a brand-new account (new e-mail), connect a site,
+      approve the profile. When the first plan fills the calendar, the
+      earliest approved topic starts at once (Starter too; usually within
+      a minute of the plan, at the latest the next 10-minute maintenance
+      run). Dziennik pracy: "To Twój pierwszy artykuł, więc piszemy go od
+      razu…". The next topics wait for their dates
+- [ ] An existing account with articles never gets this (migration 0029
+      marks them as done)
 
 ---
 
@@ -2616,3 +2648,4 @@ All decided 2026-12-01.
 | D124 | Review link details (step 11b) | Comments go one way: the recipient comments, the customer reads them in the app and by e-mail and can turn one into a revision request with one click; the recipient sees their own earlier comments and whether each was handled; no replies back. Several recipients per article, one link each (own name on comments and approval), at most 5 open links per article; one approval from a recipient with "Może akceptować" is enough (decided by Adam 2026-12-07) |
 | D125 | Instant writing timing and first article | Built right after step 11b, in its own session (effort high), before testers (amends D109 "not before testers"). Every new customer's first article after onboarding is written at once whatever the plan (regular API, once per customer); "Napisz teraz" stays Pro (decided by Adam 2026-12-07) |
 | D126 | Review links (step 11b) | Public page `/opinia/<token>` (256-bit token, SHA-256 stored, shown once to the sender; `noindex`, `no-referrer` so the token doesn't leak through the article's links), image through `/opinia/<token>/obraz`. Open while not revoked, under 14 days, the article in review, approved or revising, and the customer has access on a plan with `review_links`; publishing closes it. Authors' "Może akceptować" and e-mail live on `site_authors` (read when used); other people's on the link. Same person again = new token, old link and its e-mail dead. Caps: 5 open links per article, 30 links sent per customer per 24 h, 30 comments per link per 24 h, in-memory 60 page views and 10 actions per address per minute. Comment → revision sends the comment text unchanged and takes one unit. E-mails: the link to the recipient; to the account, comments at most once per link and hour, approvals at once; the recipient gets nothing back (D124). Approval sets `approved_by = reviewer` (counts as a person's on manual sites), audit `actor_kind = reviewer`. Agent's call on the details, 2026-12-07 |
+| D127 | Instant writing (built) | Both ways in reuse the calendar handoff with an `articles.instant` mark (`first` / `write_now`): the article is created at once, keeps its publish date, and the writer always takes the regular API for it, recovery fixes included. "Napisz teraz": scheduled, approved topics whose writing hasn't started and whose data is ready; Pro only (`plans.instant_writing`), Starter sees it locked; no extra daily cap, since it only writes topics already in the calendar early. First article (D125): the earliest approved scheduled topic of a customer with no article and `customers.first_article_at` unset, claimed with that marker in the same transaction; started right after a plan run or top-up and after a topic approval, with the 10-minute maintenance sweep as the fallback; existing customers with articles were marked done in migration 0029. Dziennik pracy entry `article_writing_now`, no e-mail (the "ready" e-mail follows as usual) (built 2026-12-07) |

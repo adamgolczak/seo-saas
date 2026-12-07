@@ -71,7 +71,13 @@ async function Articles({ params, searchParams }) {
           className="min-w-44"
           steps={PREP_STEPS.map((s) => t(`steps.${s}`))}
           current={prepStep(r.status, r.hasVersion)}
-          note={r.readyBy ? t("readyBy", { date: date(r.readyBy) }) : null}
+          note={
+            r.instant
+              ? t("readyInstant")
+              : r.readyBy
+                ? t("readyBy", { date: date(r.readyBy) })
+                : null
+          }
         />
       );
     }

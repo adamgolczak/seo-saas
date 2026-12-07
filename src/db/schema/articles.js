@@ -70,6 +70,11 @@ export const articles = pgTable(
     approvedBy: text("approved_by"),
     approvalDueAt: tstz("approval_due_at"),
     publishAt: tstz("publish_at").notNull(),
+    // Instant writing (D109, D125): written at once with the regular
+    // Messages API, never the Batch API. `first`: the customer's first
+    // article after onboarding (every plan, once); `write_now`: "Napisz
+    // teraz" (Pro). Null: written on schedule. The publish date doesn't change.
+    instant: text("instant"),
     // Publish step: failed pushes so far and when the next one may start.
     publishAttempts: smallint("publish_attempts").notNull().default(0),
     publishRetryAt: tstz("publish_retry_at"),
@@ -155,6 +160,7 @@ export const articles = pgTable(
       "stuck",
       "content",
     ]),
+    inCheckNullable("articles_instant_check", t.instant, ["first", "write_now"]),
   ],
 );
 

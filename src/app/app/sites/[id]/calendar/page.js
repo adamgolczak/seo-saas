@@ -21,6 +21,7 @@ import {
   EditItem,
   ItemButtons,
   PlanNowButton,
+  WriteNowButton,
 } from "@/components/app/calendar-forms.js";
 import { SortableSchedule } from "@/components/app/sortable-schedule.js";
 import { requireCustomer } from "@/lib/session.js";
@@ -32,6 +33,9 @@ import { minCustomerDate } from "@/lib/planning/schedule.js";
 import { openMaterials } from "@/lib/planning/material.js";
 import { manualProgress, planProgress, progressProps } from "@/lib/progress.js";
 import { queuedTopUpSince } from "@/jobs/live.js";
+import { canWriteNow } from "@/lib/articles/handoff.js";
+import { planLimits } from "@/lib/limits.js";
+import { getConfig } from "@/lib/config.js";
 
 export default async function CalendarPage({ params }) {
   const t = await getTranslations("Common");
@@ -54,11 +58,12 @@ async function Calendar({ params }) {
   const tp = await getTranslations("Progress");
   const format = await getFormatter();
   const isAdmin = user.role === "admin";
-  const [cal, runs, access, materials] = await Promise.all([
+  const [cal, runs, access, materials, limits] = await Promise.all([
     listCalendar(site.id),
     latestRuns(site.id, 10),
     getAccess(customerId),
     openMaterials(site.id),
+    planLimits(customerId),
   ]);
   const isActive = (r) => ACTIVE_STATUSES.includes(r.status);
   const planActive = runs.find((r) => r.mode !== "manual" && isActive(r));
@@ -88,6 +93,8 @@ async function Calendar({ params }) {
   const shortDate = (d) =>
     format.dateTime(d, { day: "numeric", month: "short", timeZone: site.timezone });
   const hasBrief = Boolean(site.activeBriefVersionId);
+  // "Napisz teraz" (D109): Pro writes at once; Starter sees it locked.
+  const writeNowOn = hasBrief && Boolean(access?.hasAccess) && getConfig().articlePipeline;
   const busy = planWorking || preparing.size > 0 || (noFit && !noFitCapped);
 
   const warningText = (w) =>
@@ -194,6 +201,9 @@ async function Calendar({ params }) {
           ) : null}
           {it.editable && it.status === "scheduled" ? (
             <EditItem siteId={site.id} item={it} customer={customer} />
+          ) : null}
+          {writeNowOn && canWriteNow(it) && !preparing.has(it.id) ? (
+            <WriteNowButton siteId={site.id} itemId={it.id} locked={!limits.instantWriting} />
           ) : null}
         </div>
       </div>

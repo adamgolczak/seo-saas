@@ -76,6 +76,10 @@ const SAMPLES = {
   site_offline: [{ since: "2026-12-10T08:00:00.000Z" }],
   site_online: [{}],
   article_approved: [{ title: "Przegląd pieca", by: "Anna Nowak", byId: "u1" }],
+  article_writing_now: [
+    { title: "Przegląd pieca", first: true },
+    { title: "Przegląd pieca", first: false, by: "Anna Nowak", byId: "u1" },
+  ],
   article_edited: [{ title: "Przegląd pieca", by: "Anna Nowak", byId: "u1" }],
   revision_requested: [
     { title: "Przegląd pieca", by: "Anna Nowak", byId: "u1", request: "Dodaj ceny." },

@@ -71,6 +71,7 @@ export async function listSiteArticles(siteId, db = getDb()) {
       publishAt: articles.publishAt,
       approvalDueAt: articles.approvalDueAt,
       requiresManualApproval: articles.requiresManualApproval,
+      instant: articles.instant,
       job: articles.job,
       wpPermalink: articles.wpPermalink,
       indexCheckDueAt: articles.indexCheckDueAt,
@@ -112,7 +113,10 @@ export async function listSiteArticles(siteId, db = getDb()) {
       difficulty: r.job?.keyword_difficulty ?? null,
       publishAt: r.publishAt,
       autoPublishAt: !r.requiresManualApproval && r.approvalDueAt ? r.approvalDueAt : null,
-      readyBy: r.writeStartAt ? new Date(r.writeStartAt.getTime() + 24 * 3600_000) : null,
+      // Instant writing (D109, D125) is ready in minutes, not by a date.
+      instant: Boolean(r.instant),
+      readyBy:
+        !r.instant && r.writeStartAt ? new Date(r.writeStartAt.getTime() + 24 * 3600_000) : null,
       hasVersion: r.versions > 0,
       tkCount: v ? findTk(textOf(v)).length : 0,
       permalink: r.wpPermalink,

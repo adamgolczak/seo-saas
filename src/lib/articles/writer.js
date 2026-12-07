@@ -204,9 +204,11 @@ export function skillArgs(run, site) {
 
 /**
  * Batch (half price, up to 24 h) while the customer still gets the full
- * approval window after it; otherwise a direct call (D33).
+ * approval window after it; otherwise a direct call (D33). Instant articles
+ * (D109, D125) always take the direct call, fixes included.
  */
 export function writeMode(article, site, now = new Date()) {
+  if (article.instant) return "sync";
   const { windowDays } = scheduleOf(site);
   const left = new Date(article.publishAt).getTime() - now.getTime();
   return left >= windowDays * DAY + BATCH_SLACK_MS ? "batch" : "sync";

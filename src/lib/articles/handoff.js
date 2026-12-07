@@ -17,14 +17,29 @@
 // brief, a D70 partner on an old date) isn't written for a date it can't
 // keep. It moves to the site's next free date and is written from there;
 // the rest of the calendar stays as it is.
-import { and, asc, eq, gt, inArray, isNull, lte, ne } from "drizzle-orm";
+//
+// Instant writing (D109, D125): the same handoff, started early for one
+// approved item. The article is marked `instant`, so the writer calls the
+// regular Messages API instead of the Batch API (writer.js writeMode); the
+// publish date stays. Two ways in: "Napisz teraz" (writeNow, Pro plans) and
+// every customer's first article after onboarding (writeFirstArticles, any
+// plan, once per customer).
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, ne, notExists, sql } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
-import { articles, auditLog, calendarItems, customerAccess, sites } from "../../db/schema/index.js";
+import {
+  articles,
+  auditLog,
+  calendarItems,
+  customerAccess,
+  customers,
+  sites,
+} from "../../db/schema/index.js";
 import { getConfig } from "../config.js";
 import { manualApproval, nextFreeSlots, scheduleOf } from "../planning/schedule.js";
 import { sendJob } from "../../jobs/producer.js";
 import { QUEUES } from "../../jobs/queues.js";
-import { itemTitle, logEvent } from "../events.js";
+import { itemTitle, logEvent, logPersonEvent } from "../events.js";
+import { planLimits } from "../limits.js";
 import { logger } from "../logger.js";
 import { reportSweepError } from "../incidents.js";
 
@@ -122,7 +137,7 @@ export async function swapPartner(tx, item) {
 }
 
 /** Create the article for an approved item and queue its research. */
-async function createArticle(tx, site, item, send) {
+async function createArticle(tx, site, item, send, { instant = null, now = new Date() } = {}) {
   const [article] = await tx
     .insert(articles)
     .values({
@@ -134,11 +149,12 @@ async function createArticle(tx, site, item, send) {
       status: "researching",
       requiresManualApproval: manualApproval(site),
       publishAt: item.scheduledPublishAt,
+      instant,
     })
     .returning({ id: articles.id });
   await tx
     .update(calendarItems)
-    .set({ status: "handed_off", updatedAt: new Date() })
+    .set({ status: "handed_off", updatedAt: now })
     .where(eq(calendarItems.id, item.id));
   await send(QUEUES.ARTICLE_RESEARCH, { articleId: article.id }, { singletonKey: article.id }, tx);
   return article.id;
@@ -149,8 +165,16 @@ async function createArticle(tx, site, item, send) {
  * `handed_off`, `swapped` (another item was written in its place),
  * `to_reserve`, `moved_late` (D94), or a reason it waits: `not_due`,
  * `no_brief`, `no_job`.
+ *
+ * `instant` ("first" or "write_now"): hand it off now, whatever its write
+ * start, and only this item (no swap, no late move). Extra reasons it
+ * doesn't happen: `not_approved`, `no_access`, `not_first` (the customer
+ * already has an article, D125). `userId`: who clicked "Napisz teraz".
  */
-export async function handOffItem(itemId, { db = getDb(), now = new Date(), send = sendJob } = {}) {
+export async function handOffItem(
+  itemId,
+  { db = getDb(), now = new Date(), send = sendJob, instant = null, userId = null } = {},
+) {
   return db.transaction(async (tx) => {
     const [first] = await tx
       .select({ siteId: calendarItems.siteId })
@@ -164,17 +188,15 @@ export async function handOffItem(itemId, { db = getDb(), now = new Date(), send
       .from(calendarItems)
       .where(eq(calendarItems.id, itemId))
       .for("update");
-    if (
-      !site ||
-      site.archivedAt ||
-      !item ||
-      item.status !== "scheduled" ||
-      !item.writeStartAt ||
-      new Date(item.writeStartAt) > now
-    ) {
+    if (!site || site.archivedAt || !item || item.status !== "scheduled") {
+      return { outcome: "not_due" };
+    }
+    if (!instant && (!item.writeStartAt || new Date(item.writeStartAt) > now)) {
       return { outcome: "not_due" };
     }
     if (!site.activeBriefVersionId) return { outcome: "no_brief" };
+
+    if (instant) return handOffInstant(tx, site, item, { instant, userId, now, send });
 
     if (new Date(item.writeStartAt).getTime() < now.getTime() - LATE_AFTER_MS) {
       if (await moveLate(tx, site, item, now)) return { outcome: "moved_late" };
@@ -229,15 +251,210 @@ export async function handOffItem(itemId, { db = getDb(), now = new Date(), send
         params: { title: itemTitle(item), written: itemTitle(other) },
         at: now,
       });
-      const articleId = await createArticle(tx, site, moved, send);
+      const articleId = await createArticle(tx, site, moved, send, { now });
       return { outcome: "swapped", articleId };
     }
 
     // An own title whose data lookup hasn't finished has no job yet.
     if (!item.job) return { outcome: "no_job" };
-    const articleId = await createArticle(tx, site, item, send);
+    const articleId = await createArticle(tx, site, item, send, { now });
     return { outcome: "handed_off", articleId };
   });
+}
+
+/** The instant branch of handOffItem (site and item locked, item scheduled). */
+async function handOffInstant(tx, site, item, { instant, userId, now, send }) {
+  if (site.status !== "active") return { outcome: "not_due" };
+  if (!APPROVED.includes(item.topicApproval)) return { outcome: "not_approved" };
+  if (!item.job) return { outcome: "no_job" };
+  const [access] = await tx
+    .select({ hasAccess: customerAccess.hasAccess })
+    .from(customerAccess)
+    .where(eq(customerAccess.customerId, site.customerId));
+  if (!access?.hasAccess) return { outcome: "no_access" };
+  if (instant === "first") {
+    // Once per customer: claimed with the marker, and only while the
+    // customer has no article at all. The row lock serialises two sites.
+    const claimed = await tx
+      .update(customers)
+      .set({ firstArticleAt: now })
+      .where(
+        and(
+          eq(customers.id, site.customerId),
+          isNull(customers.firstArticleAt),
+          notExists(
+            tx
+              .select({ one: sql`1` })
+              .from(articles)
+              .where(eq(articles.customerId, site.customerId)),
+          ),
+        ),
+      )
+      .returning({ id: customers.id });
+    if (!claimed.length) return { outcome: "not_first" };
+  }
+  const articleId = await createArticle(tx, site, item, send, { instant, now });
+  await tx.insert(auditLog).values({
+    actorKind: userId ? "user" : "system",
+    actorUserId: userId,
+    customerId: site.customerId,
+    siteId: site.id,
+    action: instant === "first" ? "article.first_instant" : "article.write_now",
+    data: { item: item.id, article: articleId },
+  });
+  const params = { title: itemTitle(item), first: instant === "first" };
+  if (userId) {
+    await logPersonEvent(tx, {
+      siteId: site.id,
+      articleId,
+      code: "article_writing_now",
+      userId,
+      params,
+      now,
+    });
+  } else {
+    await logEvent(tx, {
+      siteId: site.id,
+      code: "article_writing_now",
+      articleId,
+      params,
+      at: now,
+    });
+  }
+  return { outcome: "handed_off", articleId };
+}
+
+/**
+ * Whether a calendar item offers "Napisz teraz": scheduled, still editable
+ * (its writing hasn't started), topic approved and its data ready. Plan,
+ * access and the pipeline switch are checked by the page.
+ */
+export function canWriteNow(item) {
+  return (
+    item?.status === "scheduled" &&
+    Boolean(item.editable) &&
+    APPROVED.includes(item.topicApproval) &&
+    Boolean(item.job)
+  );
+}
+
+/** Why "Napisz teraz" was refused (shown through the Calendar errors). */
+export class WriteNowError extends Error {
+  constructor(code) {
+    super(code);
+    this.code = code;
+  }
+}
+
+/**
+ * "Napisz teraz" (D109): write one scheduled, approved topic at once with
+ * the regular API. Pro plans only (`plans.instant_writing`); the article
+ * keeps its publish date and counts toward the month it publishes in, as
+ * every article does. Returns `{ articleId }` or throws WriteNowError.
+ */
+export async function writeNow(
+  { siteId, itemId, userId },
+  { db = getDb(), now = new Date(), send = sendJob, enabled } = {},
+) {
+  if (!(enabled ?? getConfig().articlePipeline)) throw new WriteNowError("pipeline_off");
+  const [site] = await db
+    .select({ id: sites.id, customerId: sites.customerId })
+    .from(sites)
+    .where(eq(sites.id, siteId));
+  if (!site) throw new WriteNowError("no_site");
+  const { instantWriting } = await planLimits(site.customerId, db);
+  if (!instantWriting) throw new WriteNowError("pro_only");
+  const [item] = await db
+    .select({ siteId: calendarItems.siteId })
+    .from(calendarItems)
+    .where(eq(calendarItems.id, itemId));
+  if (!item || item.siteId !== siteId) throw new WriteNowError("no_item");
+  const { outcome, articleId } = await handOffItem(itemId, {
+    db,
+    now,
+    send,
+    instant: "write_now",
+    userId,
+  });
+  if (outcome !== "handed_off") {
+    throw new WriteNowError(
+      {
+        not_due: "not_scheduled",
+        no_brief: "no_brief",
+        no_job: "not_ready",
+        not_approved: "not_approved",
+        no_access: "no_access",
+      }[outcome] ?? "generic",
+    );
+  }
+  return { articleId };
+}
+
+/**
+ * Customers whose first article can start now (D125): no article yet, marker
+ * unset, access, pipeline on. One candidate item per customer, the earliest
+ * approved scheduled topic with its data ready, on an active site with an
+ * approved brief. Optional `customerId` narrows it to one customer.
+ */
+export async function firstArticleCandidates(db, { customerId = null } = {}) {
+  const rows = await db
+    .select({
+      id: calendarItems.id,
+      customerId: sites.customerId,
+    })
+    .from(calendarItems)
+    .innerJoin(sites, eq(sites.id, calendarItems.siteId))
+    .innerJoin(customers, eq(customers.id, sites.customerId))
+    .innerJoin(customerAccess, eq(customerAccess.customerId, sites.customerId))
+    .where(
+      and(
+        eq(calendarItems.status, "scheduled"),
+        inArray(calendarItems.topicApproval, APPROVED),
+        isNotNull(calendarItems.job),
+        eq(sites.status, "active"),
+        isNull(sites.archivedAt),
+        isNotNull(sites.activeBriefVersionId),
+        eq(customerAccess.hasAccess, true),
+        isNull(customers.firstArticleAt),
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(articles)
+            .where(eq(articles.customerId, sites.customerId)),
+        ),
+        customerId ? eq(sites.customerId, customerId) : undefined,
+      ),
+    )
+    .orderBy(asc(calendarItems.scheduledPublishAt));
+  const seen = new Set();
+  return rows.filter((r) => !seen.has(r.customerId) && seen.add(r.customerId));
+}
+
+/**
+ * Every new customer's first article is written at once, whatever the plan
+ * (D125). Runs in the maintenance sweep and right after planning puts topics
+ * in a calendar. Returns how many started.
+ */
+export async function writeFirstArticles({
+  db = getDb(),
+  now = new Date(),
+  send = sendJob,
+  enabled,
+  customerId = null,
+  log = logger,
+} = {}) {
+  if (!(enabled ?? getConfig().articlePipeline)) return 0;
+  let count = 0;
+  for (const { id } of await firstArticleCandidates(db, { customerId })) {
+    try {
+      const { outcome } = await handOffItem(id, { db, now, send, instant: "first" });
+      if (outcome === "handed_off") count += 1;
+    } catch (err) {
+      log.error("first article failed", { itemId: id, err: err.message });
+      await reportSweepError("first_article", { itemId: id, err }, db);
+    }
+  }
+  return count;
 }
 
 /** Maintenance step: hand off every due item. Returns how many changed. */

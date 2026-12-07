@@ -1175,7 +1175,12 @@
       "duplicate": "To źródło jest już na liście.",
       "no_source": "Tego źródła już nie ma.",
       "no_sources": "Najpierw dodaj co najmniej jedno źródło.",
-      "material_gone": "Ten materiał został już użyty albo usunięty."
+      "material_gone": "Ten materiał został już użyty albo usunięty.",
+      "pro_only": "Pisanie od razu jest w planie Pro.",
+      "not_ready": "Ten temat jest jeszcze przygotowywany. Spróbuj za kilka minut.",
+      "not_approved": "Najpierw zaakceptuj ten temat.",
+      "no_access": "Twoja subskrypcja jest nieaktywna, więc nie możemy teraz pisać.",
+      "pipeline_off": "Pisanie artykułów jest chwilowo wyłączone. Spróbuj później."
     },
     "drag": {
       "lead": "Przeciągnij temat za uchwyt na inny termin albo użyj przycisków „Wyżej” i „Niżej”.",
@@ -1199,6 +1204,12 @@
         "ready": "Wybierz temat",
         "failed": "Nie udało się"
       }
+    },
+    "writeNow": {
+      "button": "Napisz teraz",
+      "pending": "Zaczynamy…",
+      "confirm": "Napisać ten artykuł od razu? Będzie gotowy do przeczytania w ciągu kilkunastu minut. Data publikacji się nie zmienia.",
+      "locked": "w planie Pro"
     }
   },
   "Keywords": {
@@ -1337,6 +1348,7 @@
       "ready": "Gotowe"
     },
     "readyBy": "do akceptacji najpóźniej {date}",
+    "readyInstant": "piszemy od razu, gotowe w ciągu kilkunastu minut",
     "indexing": {
       "ok": "Gotowy dla Google",
       "pending": "Sprawdzamy, czy Google go znajdzie",
@@ -1985,7 +1997,8 @@
         "index_canonical": "Adres kanoniczny wskazuje inną stronę.",
         "index_not_in_sitemap": "Artykułu nie ma w mapie witryny.",
         "index_no_sitemap": "Strona nie ma mapy witryny.",
-        "indexWhatToDo": "Co poprawić, piszemy na stronie artykułu. Sprawdzimy jeszcze kilka razy sami."
+        "indexWhatToDo": "Co poprawić, piszemy na stronie artykułu. Sprawdzimy jeszcze kilka razy sami.",
+        "firstInstant": "To Twój pierwszy artykuł, więc piszemy go od razu, bez czekania na termin. Będzie gotowy do przeczytania w ciągu kilkunastu minut."
       },
       "review_sent": {
         "title": "Wysłano link do opinii „{title}”",
@@ -1998,6 +2011,10 @@
       "review_approved": {
         "title": "Zaakceptowano „{title}” przez link",
         "detail": "Zaakceptował(a) {by} przez link do opinii."
+      },
+      "article_writing_now": {
+        "title": "Piszemy „{title}” od razu",
+        "detail": "Kto: {by}. Artykuł będzie gotowy do przeczytania w ciągu kilkunastu minut, data publikacji się nie zmienia."
       }
     }
   },

@@ -17,7 +17,7 @@ import {
   StateTag,
   ui,
 } from "@/components/ui.js";
-import { EditItem, ItemButtons } from "@/components/app/calendar-forms.js";
+import { EditItem, ItemButtons, WriteNowButton } from "@/components/app/calendar-forms.js";
 import { TopicSources } from "@/components/app/topic-sources.js";
 import { InfoTip } from "@/components/app/info-tip.js";
 import { requireCustomer } from "@/lib/session.js";
@@ -25,6 +25,10 @@ import { getCustomerSite } from "@/lib/sites.js";
 import { getTopic, MAX_SOURCES } from "@/lib/planning/topic.js";
 import { materialForItem } from "@/lib/planning/material.js";
 import { getDb } from "@/db/index.js";
+import { canWriteNow } from "@/lib/articles/handoff.js";
+import { planLimits } from "@/lib/limits.js";
+import { getAccess } from "@/lib/customers.js";
+import { getConfig } from "@/lib/config.js";
 
 export default async function TopicPage({ params }) {
   const t = await getTranslations("Common");
@@ -44,7 +48,11 @@ async function Topic({ params }) {
   if (!site || !/^[0-9a-f-]{36}$/.test(itemId)) notFound();
   const data = await getTopic(site.id, itemId);
   if (!data) notFound();
-  const material = await materialForItem(getDb(), itemId);
+  const [material, limits, access] = await Promise.all([
+    materialForItem(getDb(), itemId),
+    planLimits(customerId),
+    getAccess(customerId),
+  ]);
   const t = await getTranslations("Topic");
   const tm = await getTranslations("Material");
   const tc = await getTranslations("Calendar");
@@ -67,6 +75,12 @@ async function Topic({ params }) {
       })
     : t("reserve");
   const calendarHref = `/app/sites/${site.id}/calendar`;
+  // "Napisz teraz" (D109): Pro writes at once; Starter sees it locked.
+  const writeNowShown =
+    Boolean(site.activeBriefVersionId) &&
+    Boolean(access?.hasAccess) &&
+    getConfig().articlePipeline &&
+    canWriteNow(item);
 
   const meta = [
     t(`origin.${item.origin}`),
@@ -140,6 +154,9 @@ async function Topic({ params }) {
               <EditItem siteId={site.id} item={item} customer={customer} />
               {actions.length ? (
                 <ItemButtons siteId={site.id} itemId={item.id} actions={actions} />
+              ) : null}
+              {writeNowShown ? (
+                <WriteNowButton siteId={site.id} itemId={item.id} locked={!limits.instantWriting} />
               ) : null}
             </>
           ) : null

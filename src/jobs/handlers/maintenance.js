@@ -6,7 +6,7 @@ import { enqueueDailySyncs, markStaleSites, sitesToNudge } from "../../lib/plugi
 import { pruneNonces } from "../../lib/plugin/verify.js";
 import { requestWakeup } from "../../lib/plugin/nudge.js";
 import { sweepStuckArticles, sweepStuckRuns } from "../stuck-runs.js";
-import { handOffDue } from "../../lib/articles/handoff.js";
+import { handOffDue, writeFirstArticles } from "../../lib/articles/handoff.js";
 import { recoverFailedArticles } from "../../lib/articles/recovery.js";
 import { reportSweepError } from "../../lib/incidents.js";
 
@@ -39,6 +39,10 @@ function defaultSteps() {
     // Failed articles whose retry time came: run the failed step again, or
     // swap the topic out once retries are used up (D92).
     recovery: () => recoverFailedArticles(),
+    // A new customer's first article is written at once, any plan (D125).
+    // Usually started right after planning; this catches the rest (a topic
+    // approved later, a site that came back online, a crash in between).
+    firstArticles: () => writeFirstArticles(),
     // Calendar items whose write time came become articles (ARTICLE_PIPELINE=1).
     handOff: () => handOffDue(),
     // Daily re-sync, then nudge quiet sites so WP-Cron runs even without visitors.
