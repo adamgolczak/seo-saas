@@ -28,6 +28,10 @@ export const plans = pgTable("plans", {
   articlesPerMonth: smallint("articles_per_month").notNull(),
   revisionsPerSiteMonth: smallint("revisions_per_site_month").notNull(),
   maxSites: smallint("max_sites").notNull(),
+  // Collaboration (D108, D122): logins in the account, owner included, and
+  // the no-account review link (step 11 b). Gating as data; prices in D110.
+  maxMembers: smallint("max_members").notNull().default(1),
+  reviewLinks: boolean("review_links").notNull().default(false),
   createdAt: createdAt(),
 });
 
@@ -72,6 +76,36 @@ export const customerMembers = pgTable(
       .on(t.customerId)
       .where(sql`role = 'owner'`),
     inCheck("customer_members_role_check", t.role, ["owner", "member"]),
+  ],
+);
+
+// Team invitations (D108): the owner invites by e-mail; the link is single
+// use and expires after 7 days. Only a hash of the token is stored. An
+// invitation is open while neither accepted nor cancelled; at most one open
+// invitation per address and customer (a resend gets a new token).
+export const customerInvitations = pgTable(
+  "customer_invitations",
+  {
+    id: id(),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "restrict" }),
+    email: text("email").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    invitedBy: text("invited_by").references(() => authUsers.id, { onDelete: "set null" }),
+    expiresAt: tstz("expires_at").notNull(),
+    sentCount: smallint("sent_count").notNull().default(1),
+    lastSentAt: tstz("last_sent_at").notNull().defaultNow(),
+    acceptedAt: tstz("accepted_at"),
+    acceptedBy: text("accepted_by").references(() => authUsers.id, { onDelete: "set null" }),
+    cancelledAt: tstz("cancelled_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("customer_invitations_one_open")
+      .on(t.customerId, sql`lower(${t.email})`)
+      .where(sql`accepted_at IS NULL AND cancelled_at IS NULL`),
+    index("customer_invitations_email_idx").on(sql`lower(${t.email})`),
   ],
 );
 

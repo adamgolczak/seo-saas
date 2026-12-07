@@ -3,6 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Button, Notice, PageHeader, PageSkeleton, Panel } from "@/components/ui.js";
 import { requireCustomer } from "@/lib/session.js";
 import { polarConfigured } from "@/lib/polar.js";
+import { getOwner } from "@/lib/team.js";
 import { openPortal, startCheckout } from "./actions.js";
 import { CheckoutNotice } from "./checkout-notice.js";
 
@@ -18,7 +19,7 @@ export default async function BillingPage() {
 }
 
 async function Billing() {
-  const { access } = await requireCustomer();
+  const { customerId, isOwner, access } = await requireCustomer();
   const t = await getTranslations("Billing");
   const format = await getFormatter();
   const date = access?.accessUntil
@@ -26,6 +27,21 @@ async function Billing() {
     : "";
   const complimentary = access?.reason === "complimentary";
   const subscribed = access?.reason?.startsWith("subscription_");
+  // Billing is the owner's (D108): a member only sees who to ask.
+  if (!isOwner) {
+    const owner = await getOwner(customerId);
+    return (
+      <>
+        <PageHeader title={t("title")} />
+        <Notice tone={access?.hasAccess ? "info" : "warn"}>
+          {t(access?.hasAccess ? "memberNote" : "memberNoAccess", {
+            name: owner?.name ?? "",
+            email: owner?.email ?? "",
+          })}
+        </Notice>
+      </>
+    );
+  }
   return (
     <>
       <PageHeader title={t("title")} />

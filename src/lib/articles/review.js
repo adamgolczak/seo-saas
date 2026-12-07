@@ -28,6 +28,7 @@ import { creditLine, lookupVersion, verseFailures } from "../bible/verses.js";
 import { lintArticle } from "../gates.js";
 import { brokenVerses, countWords, findTk, resolveTk, VERSE_RE } from "./markdown.js";
 import { queueUpdate, updateBlock } from "./publish.js";
+import { articleTitle, logPersonEvent } from "../events.js";
 import { approvalBlock, resumeDue, tabOf } from "./status.js";
 import { importIfChanged } from "./wp-import.js";
 
@@ -308,6 +309,14 @@ export async function approveArticle(
       });
     }
     await audit(tx, a, userId, "article.approved", { version: versionId });
+    await logPersonEvent(tx, {
+      siteId: a.siteId,
+      articleId: a.id,
+      code: "article_approved",
+      userId,
+      params: { title: v?.title ?? (await articleTitle(tx, a)) },
+      now,
+    });
     return { status: "approved" };
   });
 }
@@ -494,6 +503,15 @@ export async function saveCustomerVersion(
       })
       .where(and(eq(articles.id, a.id), eq(articles.currentVersionId, base.id)));
     await audit(tx, a, userId, "article.customer_edit", { version: version.id, reason });
+    await logPersonEvent(tx, {
+      siteId: a.siteId,
+      articleId: a.id,
+      code: "article_edited",
+      userId,
+      params: { title: version.title ?? "" },
+      coalesce: true,
+      now,
+    });
     if (alt) await tx.update(media).set({ altText: alt.text }).where(eq(media.id, alt.mediaId));
     const push =
       a.status === "published"

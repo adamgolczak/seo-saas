@@ -100,6 +100,10 @@ export const SITE_EVENT_CODES = [
   "article_index_ok",
   "article_index_problem",
   "material_ready",
+  // What people in the account did (D108 "who did what"): params.by = name.
+  "article_approved",
+  "article_edited",
+  "revision_requested",
 ];
 
 export const siteEvents = pgTable(

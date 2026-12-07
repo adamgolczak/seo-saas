@@ -204,6 +204,8 @@ describe("JSON-LD and names", () => {
   it("login only returns to app paths", () => {
     expect(safeNext("/app/connect?site_url=x")).toBe("/app/connect?site_url=x");
     expect(safeNext("//evil.pl")).toBe("/app");
+    expect(safeNext("/zaproszenie/abc_-1")).toBe("/zaproszenie/abc_-1");
+    expect(safeNext("/zaproszenia")).toBe("/app");
     expect(safeNext("https://evil.pl")).toBe("/app");
     expect(safeNext(null)).toBe("/app");
   });

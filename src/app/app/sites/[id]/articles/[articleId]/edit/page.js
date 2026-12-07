@@ -7,7 +7,7 @@ import { Notice, PageSkeleton, Panel, Pill, ui } from "@/components/ui.js";
 import { ArticleEditor, RestoreVersion } from "@/components/app/article-editor.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
-import { getEditor, versionAuthor } from "@/lib/articles/editor.js";
+import { getEditor, versionByLabel } from "@/lib/articles/editor.js";
 import { lintMessages } from "@/lib/articles/lint-messages.js";
 import { renderMarkdown } from "@/lib/articles/markdown.js";
 import { editorVerses, lookupVersion } from "@/lib/bible/verses.js";
@@ -30,7 +30,7 @@ const UUID = /^[0-9a-f-]{36}$/;
 async function Edit({ params, searchParams }) {
   const { id, articleId } = await params;
   const { v } = await searchParams;
-  const { customerId } = await requireCustomer();
+  const { user, customerId } = await requireCustomer();
   const site = await getCustomerSite(customerId, id);
   if (!site || !UUID.test(articleId)) notFound();
   const data = await getEditor(site.id, articleId, {
@@ -38,6 +38,7 @@ async function Edit({ params, searchParams }) {
   });
   if (!data) notFound();
   const t = await getTranslations("Editor");
+  const tBy = await getTranslations("Editor.versions.by");
   const ta = await getTranslations("Articles");
   const format = await getFormatter();
   const { article, version, options } = data;
@@ -65,7 +66,7 @@ async function Edit({ params, searchParams }) {
                 {t("versions.item", { no: row.versionNo })}
                 <span className="text-muted">
                   {" · "}
-                  {t(`versions.by.${versionAuthor(row.origin)}`)} · {when(row.createdAt)}
+                  {versionByLabel(tBy, row, user.id)} · {when(row.createdAt)}
                 </span>
                 {row.gateStatus === "blocked" ? (
                   <span className="text-bad text-xs"> · {t("versions.blocked")}</span>

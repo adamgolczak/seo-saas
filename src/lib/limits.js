@@ -28,6 +28,8 @@ export const LIMITS = Object.freeze({
   // once; never two of them on neighbouring dates (D61). The rest waits in
   // reserve.
   topicsPerSeed: 2,
+  // Team invitation e-mails (new and resent) per customer per 24 h (D108).
+  invitesPerDay: 20,
 });
 
 // The starter plan as seeded in drizzle/0001 (D8, D16, D27). Only a fallback
@@ -36,15 +38,22 @@ export const PLAN_DEFAULTS = Object.freeze({
   articlesPerMonth: 8,
   revisionsPerSiteMonth: 8,
   maxSites: 1,
+  maxMembers: 1,
+  reviewLinks: false,
 });
 
-/** Articles per month, revisions per site per month and sites for a customer's plan. */
+/**
+ * Articles per month, revisions per site per month, sites, logins and review
+ * links for a customer's plan (no access: the starter fallback).
+ */
 export async function planLimits(customerId, db = getDb()) {
   const [row] = await db
     .select({
       articlesPerMonth: plans.articlesPerMonth,
       revisionsPerSiteMonth: plans.revisionsPerSiteMonth,
       maxSites: plans.maxSites,
+      maxMembers: plans.maxMembers,
+      reviewLinks: plans.reviewLinks,
     })
     .from(customerAccess)
     .innerJoin(plans, eq(plans.code, customerAccess.planCode))

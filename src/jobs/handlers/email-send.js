@@ -10,7 +10,7 @@ import { createTranslator } from "next-intl";
 import { Resend } from "resend";
 import { and, asc, eq } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
-import { authUsers, emailLog } from "../../db/schema/index.js";
+import { authUsers, customerInvitations, emailLog } from "../../db/schema/index.js";
 import { getConfig } from "../../lib/config.js";
 import { withApiCall } from "../../lib/costs.js";
 import { getCustomerIdForUser } from "../../lib/customers.js";
@@ -44,6 +44,8 @@ export const EMAIL_KINDS = {
   slow_manual_failed: "SlowManualFailed",
   slow_material_ok: "SlowMaterialOk",
   slow_material_failed: "SlowMaterialFailed",
+  // Team invitation (D108): to an address, not a login
+  team_invite: "TeamInvite",
   // Admin alerts (D115)
   admin_incidents: "AdminIncidents",
   admin_failed_jobs: "AdminFailedJobs",
@@ -113,17 +115,43 @@ export function emailSend(log) {
   };
 }
 
+/**
+ * Who gets the e-mail: { email, name }, or null to skip it. Logins by id; a
+ * team invitation goes to its address while it is open and this send is
+ * the latest (a resend makes the older link useless). A verification
+ * e-mail is skipped once the address is verified (an invitation link
+ * verifies it, D108).
+ */
+async function recipient(db, { kind, userId, params }) {
+  if (kind === "team_invite") {
+    const [inv] = await db
+      .select()
+      .from(customerInvitations)
+      .where(eq(customerInvitations.id, String(params?.invitationId ?? "")));
+    const open =
+      inv &&
+      !inv.acceptedAt &&
+      !inv.cancelledAt &&
+      inv.expiresAt > new Date() &&
+      inv.sentCount === params?.sentCount;
+    return open ? { email: inv.email, name: null } : null;
+  }
+  const [user] = await db
+    .select({ email: authUsers.email, name: authUsers.name, verified: authUsers.emailVerified })
+    .from(authUsers)
+    .where(eq(authUsers.id, userId ?? ""));
+  if (!user || (kind === "verify_email" && user.verified)) return null;
+  return user;
+}
+
 async function sendOne(job, log) {
-  const { kind, userId } = job.data;
+  const { kind } = job.data;
   const db = getDb();
   const config = getConfig();
 
-  const [user] = await db
-    .select({ email: authUsers.email, name: authUsers.name })
-    .from(authUsers)
-    .where(eq(authUsers.id, userId));
+  const user = await recipient(db, job.data);
   if (!user) {
-    log.warn("email skipped: user no longer exists", { kind, jobId: job.id });
+    log.warn("email skipped: no recipient (gone, verified or outdated)", { kind, jobId: job.id });
     return;
   }
 

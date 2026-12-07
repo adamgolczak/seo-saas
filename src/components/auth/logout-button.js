@@ -4,8 +4,11 @@ import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client.js";
 import { ui } from "@/components/ui.js";
 
-/** A plain "Wyloguj się" for screens outside the panel (the terms screen, F30). */
-export function LogoutButton({ children }) {
+/**
+ * A plain "Wyloguj się" for screens outside the panel (the terms screen,
+ * F30; the invitation page comes back to itself with `to`).
+ */
+export function LogoutButton({ children, to = "/login" }) {
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
   return (
@@ -16,7 +19,7 @@ export function LogoutButton({ children }) {
       onClick={async () => {
         setLeaving(true);
         await authClient.signOut();
-        router.push("/login");
+        router.push(to);
         router.refresh();
       }}
     >

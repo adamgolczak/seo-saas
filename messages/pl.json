@@ -142,7 +142,12 @@
       "TOO_MANY_REQUESTS": "Za dużo prób. Spróbuj ponownie za chwilę.",
       "BANNED_USER": "To konto jest zablokowane. Skontaktuj się z nami.",
       "generic": "Coś poszło nie tak. Spróbuj ponownie.",
-      "LEGAL_NOT_ACCEPTED": "Zaznacz akceptację regulaminu i polityki prywatności."
+      "LEGAL_NOT_ACCEPTED": "Zaznacz akceptację regulaminu i polityki prywatności.",
+      "INVITE_INVALID": "To zaproszenie już nie działa. Odśwież stronę albo poproś o nowe."
+    },
+    "invite": {
+      "name": "Imię i nazwisko",
+      "submit": "Załóż konto i dołącz"
     }
   },
   "Dashboard": {
@@ -169,7 +174,9 @@
     "hasAccess": "Masz aktywny dostęp.",
     "complimentary": "Masz bezpłatny dostęp do {date}. Nie musisz nic płacić.",
     "success": "Dziękujemy! Płatność jest przetwarzana. Status zaktualizuje się za chwilę.",
-    "unavailable": "Płatności są chwilowo niedostępne. Spróbuj później."
+    "unavailable": "Płatności są chwilowo niedostępne. Spróbuj później.",
+    "memberNote": "Płatnościami zajmuje się właściciel konta: {name} ({email}).",
+    "memberNoAccess": "Konto nie ma teraz aktywnej subskrypcji, więc artykuły nie są pisane ani publikowane. Płatnościami zajmuje się właściciel konta: {name} ({email})."
   },
   "Admin": {
     "pageTitle": "Panel administratora",
@@ -475,6 +482,13 @@
       "item": "{queue}: {count} × {error}",
       "button": "Otwórz panel administratora",
       "footer": ""
+    },
+    "TeamInvite": {
+      "subject": "{inviter} zaprasza Cię do Artykułów SEO",
+      "body": "{inviter} zaprasza Cię do wspólnej pracy nad artykułami{hasSites, select, yes { dla {sites}} other {}}. Razem zobaczycie artykuły do akceptacji, kalendarz tematów i profil firmy.",
+      "detail": "Kliknij przycisk i ustaw hasło. Link działa {days} dni i można go użyć tylko raz.",
+      "button": "Dołącz do zespołu",
+      "footer": "Jeśli nie spodziewasz się tego zaproszenia, po prostu zignoruj tę wiadomość."
     }
   },
   "Sites": {
@@ -1801,7 +1815,7 @@
   },
   "Activity": {
     "title": "Dziennik pracy",
-    "lead": "Co zrobiliśmy dla Twojej strony i dlaczego.",
+    "lead": "Co zrobiliśmy dla Twojej strony i dlaczego. Są tu też akceptacje, zmiany i prośby o poprawki osób z Twojego konta.",
     "empty": "Nic się jeszcze nie wydarzyło. Gdy przygotujemy profil, zaplanujemy tematy albo napiszemy artykuł, zobaczysz to tutaj.",
     "noOlder": "Nie ma starszych wpisów.",
     "older": "Starsze wpisy",
@@ -1878,6 +1892,41 @@
         "title": "„{title}” czeka na Twoje uzupełnienia",
         "detail": "Nie udało nam się napisać tekstu bez informacji, które znasz tylko Ty. Uzupełnij zaznaczone miejsca i zaakceptuj artykuł, a opublikujemy go od razu."
       },
+      "article_updated": {
+        "title": "Zaktualizowaliśmy „{title}” na Twojej stronie",
+        "detail": "Twoje zmiany z aplikacji są już widoczne w WordPressie."
+      },
+      "article_wp_edited": {
+        "title": "Zmiany z WordPressa w „{title}”"
+      },
+      "article_wp_status": {
+        "titleOff": "„{title}” zdjęto ze strony w WordPressie",
+        "titleLive": "„{title}” znów jest na Twojej stronie",
+        "titleHeld": "WordPress nie opublikował „{title}”"
+      },
+      "article_index_ok": {
+        "title": "„{title}” jest gotowy do indeksowania w Google",
+        "detail": "Strona działa, nie blokuje wyszukiwarek i jest w mapie witryny. Google zwykle dodaje nowe strony w ciągu kilku dni do kilku tygodni."
+      },
+      "article_index_problem": {
+        "title": "Google może nie znaleźć „{title}”"
+      },
+      "material_ready": {
+        "title": "Przygotowaliśmy tematy z Twojego materiału",
+        "detail": "Wybierz jeden z nich w kalendarzu, a zaplanujemy artykuł."
+      },
+      "article_approved": {
+        "title": "Zaakceptowano „{title}”",
+        "detail": "Kto: {by}."
+      },
+      "article_edited": {
+        "title": "Zmieniono tekst „{title}”",
+        "detail": "Kto: {by}."
+      },
+      "revision_requested": {
+        "title": "Poproszono o poprawkę „{title}”",
+        "detail": "Kto: {by}. Prośba: „{request}”"
+      },
       "parts": {
         "counts": "Sprawdziliśmy {fetched, plural, one {# frazę} few {# frazy} many {# fraz} other {# frazy}}. Do banku słów kluczowych: {bank}, odrzucone: {filtered}, duplikaty: {duplicates}.",
         "sameIntent": "Odpuściliśmy {count, plural, one {# temat} few {# tematy} many {# tematów} other {# tematu}}, bo Google pokazuje dla nich te same wyniki co dla Twoich artykułów.",
@@ -1918,29 +1967,6 @@
         "index_not_in_sitemap": "Artykułu nie ma w mapie witryny.",
         "index_no_sitemap": "Strona nie ma mapy witryny.",
         "indexWhatToDo": "Co poprawić, piszemy na stronie artykułu. Sprawdzimy jeszcze kilka razy sami."
-      },
-      "article_updated": {
-        "title": "Zaktualizowaliśmy „{title}” na Twojej stronie",
-        "detail": "Twoje zmiany z aplikacji są już widoczne w WordPressie."
-      },
-      "article_wp_edited": {
-        "title": "Zmiany z WordPressa w „{title}”"
-      },
-      "article_wp_status": {
-        "titleOff": "„{title}” zdjęto ze strony w WordPressie",
-        "titleLive": "„{title}” znów jest na Twojej stronie",
-        "titleHeld": "WordPress nie opublikował „{title}”"
-      },
-      "article_index_ok": {
-        "title": "„{title}” jest gotowy do indeksowania w Google",
-        "detail": "Strona działa, nie blokuje wyszukiwarek i jest w mapie witryny. Google zwykle dodaje nowe strony w ciągu kilku dni do kilku tygodni."
-      },
-      "article_index_problem": {
-        "title": "Google może nie znaleźć „{title}”"
-      },
-      "material_ready": {
-        "title": "Przygotowaliśmy tematy z Twojego materiału",
-        "detail": "Wybierz jeden z nich w kalendarzu, a zaplanujemy artykuł."
       }
     }
   },
@@ -2576,6 +2602,74 @@
         "data": "Imię lub nazwa, adres e-mail, dane podane w kasie Polar",
         "where": "USA (standardowe klauzule umowne)"
       }
+    }
+  },
+  "Team": {
+    "title": "Zespół",
+    "lead": "Osoby w zespole widzą wszystkie strony konta: mogą akceptować i poprawiać artykuły, planować tematy i zmieniać ustawienia. Płatności, zapraszanie i usuwanie osób należą do właściciela konta.",
+    "seats": "{used} z {max} osób",
+    "roles": {
+      "owner": "Właściciel",
+      "member": "Członek zespołu"
+    },
+    "members": {
+      "you": "Ty",
+      "remove": "Usuń z zespołu",
+      "removeConfirm": "Usunąć z zespołu: {name}? Ta osoba zostanie wylogowana i straci dostęp do konta. Jej zmiany zostaną w historii."
+    },
+    "invitations": {
+      "pill": "Zaproszenie",
+      "waiting": "Czeka na przyjęcie, link ważny do {date}",
+      "expired": "Link wygasł {date}. Wyślij zaproszenie ponownie.",
+      "resend": "Wyślij ponownie",
+      "cancel": "Anuluj",
+      "cancelConfirm": "Anulować zaproszenie dla {email}? Link z wiadomości przestanie działać."
+    },
+    "invite": {
+      "label": "Zaproś osobę",
+      "placeholder": "adres@firma.pl",
+      "submit": "Wyślij zaproszenie",
+      "hint": "Wyślemy link ważny 7 dni. Osoba ustawi hasło i od razu zobaczy konto."
+    },
+    "done": {
+      "invited": "Wysłaliśmy zaproszenie na {email}.",
+      "resent": "Wysłaliśmy zaproszenie ponownie na {email}. Poprzedni link już nie działa.",
+      "cancelled": "Zaproszenie anulowane.",
+      "removed": "Osoba usunięta z zespołu."
+    },
+    "locked": "Zapraszanie osób do konta jest w planie Pro.",
+    "full": "Zespół jest pełny: w Twoim planie konto może mieć najwyżej {max} osób, razem z zaproszeniami, które czekają. Anuluj zaproszenie albo usuń kogoś, aby zaprosić inną osobę.",
+    "memberNote": "Zapraszać i usuwać osoby może właściciel konta: {name} ({email}).",
+    "errors": {
+      "bad_email": "Wpisz poprawny adres e-mail.",
+      "already_member": "Ta osoba już jest w zespole.",
+      "plan": "Zapraszanie osób do konta jest w planie Pro.",
+      "limit": "Zespół jest pełny. Anuluj zaproszenie albo usuń kogoś z zespołu.",
+      "too_many": "Wysłaliśmy dziś już dużo zaproszeń. Spróbuj ponownie jutro.",
+      "not_found": "Tego zaproszenia albo tej osoby już nie ma. Odśwież stronę.",
+      "not_owner": "Tylko właściciel konta może zapraszać i usuwać osoby.",
+      "invalid": "To zaproszenie już nie działa. Poproś o nowe.",
+      "expired": "To zaproszenie wygasło. Poproś o nowe.",
+      "wrong_email": "To zaproszenie jest dla innego adresu e-mail.",
+      "other_customer": "Ten adres ma już własne konto w Artykułach SEO. Poproś o zaproszenie na inny adres.",
+      "generic": "Coś poszło nie tak. Spróbuj ponownie."
+    },
+    "join": {
+      "title": "Zaproszenie do zespołu",
+      "lead": "{inviter} zaprasza Cię do swojego konta w Artykułach SEO. Zaproszenie jest ważne do {date}.",
+      "submit": "Dołącz do zespołu",
+      "invalidTitle": "Ten link nie działa",
+      "invalid": "Zaproszenie zostało już użyte, anulowane albo wysłane ponownie nowym linkiem. Poproś osobę, która Cię zaprosiła, o nowe zaproszenie.",
+      "expiredTitle": "Zaproszenie wygasło",
+      "expired": "Link był ważny 7 dni. Poproś o nowe zaproszenie osobę, która Cię zaprosiła ({inviter}).",
+      "otherLogin": "To zaproszenie jest dla {email}, a teraz jest tu zalogowane konto {current}. Wyloguj się, aby dołączyć jako {email}.",
+      "logout": "Wyloguj się",
+      "otherAccount": "Adres {email} ma już własne konto w Artykułach SEO, a jeden adres może należeć tylko do jednego konta. Poproś o zaproszenie na inny adres e-mail.",
+      "hasLogin": "Masz już login z adresem {email}. Zaloguj się, a potem dołączysz do zespołu.",
+      "toLogin": "Zaloguj się",
+      "alreadyTitle": "Już jesteś w zespole",
+      "already": "Należysz już do tego konta.",
+      "toApp": "Przejdź do aplikacji"
     }
   }
 }

@@ -75,7 +75,11 @@ const runsOf = (articleId) =>
     .where(eq(articleRuns.articleId, articleId))
     .orderBy(asc(articleRuns.createdAt));
 
-const eventsOf = (site) => getDb().select().from(siteEvents).where(eq(siteEvents.siteId, site.id));
+// The app's own entries; who asked for the revision is checked in team.test.js.
+const eventsOf = async (site) =>
+  (await getDb().select().from(siteEvents).where(eq(siteEvents.siteId, site.id))).filter(
+    (e) => e.code !== "revision_requested",
+  );
 
 describe("requesting a revision", () => {
   it("takes a unit of the quota, pauses the window and queues the job", async () => {
@@ -91,7 +95,8 @@ describe("requesting a revision", () => {
       },
       { send },
     );
-    expect(await quotaOf(site)).toMatchObject({ used: 1, allowed: 8 });
+    // Test customers are complimentary, which is Pro: 16 revisions (D110, D122).
+    expect(await quotaOf(site)).toMatchObject({ used: 1, allowed: 16 });
     const req = await reload(revisionRequests, requestId);
     expect(req).toMatchObject({
       status: "queued",
@@ -128,15 +133,15 @@ describe("requesting a revision", () => {
     });
     await db()
       .insert(revisionQuota)
-      .values({ siteId: site.id, periodMonth: periodOf(site.timezone), used: 8, allowed: 8 });
+      .values({ siteId: site.id, periodMonth: periodOf(site.timezone), used: 16, allowed: 16 });
     await expect(requestRevision(args, { send })).rejects.toMatchObject({ code: "quota" });
-    await db().update(revisionQuota).set({ used: 7 });
+    await db().update(revisionQuota).set({ used: 15 });
     await expect(
       requestRevision({ ...args, baseVersionId: "00000000-0000-0000-0000-000000000000" }, { send }),
     ).rejects.toMatchObject({ code: "conflict" });
     await requestRevision(args, { send });
     await expect(requestRevision(args, { send })).rejects.toMatchObject({ code: "status" });
-    expect(await quotaOf(site)).toMatchObject({ used: 8 });
+    expect(await quotaOf(site)).toMatchObject({ used: 16 });
     // Approving is not possible while the AI works.
     await expect(approveArticle({ ...args, versionId: version.id }, {})).rejects.toMatchObject({
       code: "status",

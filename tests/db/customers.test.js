@@ -49,7 +49,7 @@ describe("setComplimentary", () => {
     expect(await getAccess(customerId)).toMatchObject({
       hasAccess: true,
       reason: "complimentary",
-      planCode: "starter",
+      planCode: "pro", // D122: complimentary = Pro
     });
 
     await setComplimentary({ customerId, until: null, adminUserId: admin.id });

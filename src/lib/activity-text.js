@@ -161,6 +161,7 @@ const TONES = {
   article_tk_repaired: "ok",
   article_index_ok: "ok",
   site_online: "ok",
+  article_approved: "ok",
   site_offline: "check",
   article_tk_waiting: "check",
   article_index_problem: "check",

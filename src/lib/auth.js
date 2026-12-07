@@ -16,16 +16,21 @@ import { getConfig } from "./config.js";
 import { ensureCustomerForUser } from "./customers.js";
 import { clientIp, recordLegalAcceptance } from "./legal.js";
 import { logger } from "./logger.js";
+import { acceptInvitation, findInvitation } from "./team.js";
 
 const log = logger.child({ mod: "auth" });
 
 /** Stable key for one token, so a retried job never sends twice. */
 /** Error code the signup form shows as "Zaakceptuj regulamin…" (D116). */
 export const LEGAL_NOT_ACCEPTED = "LEGAL_NOT_ACCEPTED";
+/** Sign-up from an invitation link that no longer works or isn't for this address. */
+export const INVITE_INVALID = "INVITE_INVALID";
 
 /**
  * Sign-up needs the terms checkbox (D116): the form sends acceptLegal: true;
- * without it the request is refused before any account is made.
+ * without it the request is refused before any account is made. A sign-up
+ * from a team invitation (D108) sends `inviteToken`: it must be open and
+ * for the same address.
  */
 export const requireLegalOnSignUp = createAuthMiddleware(async (ctx) => {
   if (ctx.path !== "/sign-up/email") return;
@@ -35,7 +40,47 @@ export const requireLegalOnSignUp = createAuthMiddleware(async (ctx) => {
       message: "The terms and privacy policy must be accepted",
     });
   }
+  if (ctx.body?.inviteToken !== undefined) {
+    const inv = await findInvitation(ctx.body.inviteToken);
+    const email = String(ctx.body?.email ?? "")
+      .trim()
+      .toLowerCase();
+    if (inv?.state !== "open" || inv.email.toLowerCase() !== email) {
+      throw new APIError("BAD_REQUEST", {
+        code: INVITE_INVALID,
+        message: "The invitation is not valid for this address",
+      });
+    }
+  }
 });
+
+/**
+ * After sign-up: a login from a team invitation joins that account (and its
+ * address counts as verified); any other gets its own customer (D26, D34).
+ * Failures are logged; the invitation page or the first visit retries.
+ */
+export async function setUpNewLogin(user, ctx) {
+  const token = ctx?.body?.inviteToken;
+  if (typeof token === "string" && token) {
+    try {
+      await acceptInvitation({ token, user });
+    } catch (err) {
+      log.error("joining the team at sign-up failed", {
+        userId: user.id,
+        err: err.code ?? err.message,
+      });
+    }
+    return;
+  }
+  try {
+    await ensureCustomerForUser(user);
+  } catch (err) {
+    log.error("customer creation after sign-up failed", {
+      userId: user.id,
+      err: err.message,
+    });
+  }
+}
 
 /** Store the sign-up acceptance; the "Akceptuję" screen catches a failure here. */
 export async function recordSignUpAcceptance(user, ctx) {
@@ -96,18 +141,11 @@ export function createAuth() {
     databaseHooks: {
       user: {
         create: {
-          // Every login gets its customer right away (D26, D34). If this
-          // fails, the app creates it on first visit (ensureCustomerForUser).
+          // Every login gets its customer right away (D26, D34), or joins
+          // the team that invited it (D108). Runs after the sign-up commits.
           after: async (user, ctx) => {
             await recordSignUpAcceptance(user, ctx);
-            try {
-              await ensureCustomerForUser(user);
-            } catch (err) {
-              log.error("customer creation after sign-up failed", {
-                userId: user.id,
-                err: err.message,
-              });
-            }
+            await setUpNewLogin(user, ctx);
           },
         },
       },

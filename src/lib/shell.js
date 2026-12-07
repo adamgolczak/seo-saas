@@ -23,7 +23,7 @@ import { requireCustomer } from "./session.js";
 const NOT_COUNTED = ["failed", "rejected_duplicate"];
 
 export const getShellData = cache(async () => {
-  const { user, customerId, access } = await requireCustomer();
+  const { user, customerId, isOwner, access } = await requireCustomer();
   const db = getDb();
   const siteRows = await db
     .select({
@@ -139,6 +139,8 @@ export const getShellData = cache(async () => {
       name: user.name,
       email: user.email,
       isAdmin: user.role === "admin",
+      // Billing is the owner's (D108); members don't see it.
+      isOwner,
     },
     planName: planRow?.name ?? null,
     supportEmail: getConfig().supportEmail ?? null,

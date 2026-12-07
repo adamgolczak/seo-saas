@@ -1,6 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
-import { requireCustomer } from "@/lib/session.js";
+import { requireOwner } from "@/lib/session.js";
 import { createCheckoutUrl, createPortalUrl } from "@/lib/billing.js";
 import { polarConfigured } from "@/lib/polar.js";
 import { logger } from "@/lib/logger.js";
@@ -8,7 +8,7 @@ import { logger } from "@/lib/logger.js";
 const log = logger.child({ mod: "billing" });
 
 export async function startCheckout() {
-  const { user, customerId, access } = await requireCustomer();
+  const { user, customerId, access } = await requireOwner();
   // R27: never offer a second subscription while one gives access.
   if (access?.hasAccess || !polarConfigured()) redirect("/app/billing");
   let url;
@@ -22,7 +22,7 @@ export async function startCheckout() {
 }
 
 export async function openPortal() {
-  const { customerId } = await requireCustomer();
+  const { customerId } = await requireOwner();
   let url;
   try {
     url = await createPortalUrl({ customerId });

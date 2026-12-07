@@ -165,20 +165,22 @@ function UserMenu({ user, planName, supportEmail }) {
             <User size={18} strokeWidth={1.7} className="text-muted" />
             {t("account")}
           </Link>
-          <Link
-            role="menuitem"
-            href="/app/billing"
-            onClick={() => menu.close(false)}
-            className={menuItem}
-          >
-            <CreditCard size={18} strokeWidth={1.7} className="text-muted" />
-            {t("billing")}
-            {planName ? (
-              <span className="bg-accent-soft text-accent-hover ml-auto rounded px-1.5 text-[0.6875rem] font-semibold">
-                {planName}
-              </span>
-            ) : null}
-          </Link>
+          {user.isOwner ? (
+            <Link
+              role="menuitem"
+              href="/app/billing"
+              onClick={() => menu.close(false)}
+              className={menuItem}
+            >
+              <CreditCard size={18} strokeWidth={1.7} className="text-muted" />
+              {t("billing")}
+              {planName ? (
+                <span className="bg-accent-soft text-accent-hover ml-auto rounded px-1.5 text-[0.6875rem] font-semibold">
+                  {planName}
+                </span>
+              ) : null}
+            </Link>
+          ) : null}
           {user.isAdmin ? (
             <Link
               role="menuitem"

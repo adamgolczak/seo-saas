@@ -95,7 +95,7 @@ describe("limitsReport", () => {
     expect(row.caps.planDay).toMatchObject({ used: LIMITS.planRunsPerDay, full: true });
     expect(row.caps.planDay.freesAt).toBeInstanceOf(Date);
     expect(row.caps.emptyDay).toMatchObject({ used: 1, full: false });
-    expect(row.month.revisions).toEqual({ used: 0, cap: 8 });
+    expect(row.month.revisions).toEqual({ used: 0, cap: 16 }); // complimentary = Pro
 
     await getDb().insert(planLimitResets).values({ siteId: site.id, reason: "test" });
     [row] = await limitsReport();

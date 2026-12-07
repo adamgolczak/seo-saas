@@ -83,12 +83,12 @@ describe("customer_access view", () => {
     expect(await access(c.id)).toMatchObject({ hasAccess: false, reason: "none", planCode: null });
   });
 
-  it("complimentary until a future date gives access on the override plan or starter (D21)", async () => {
+  it("complimentary until a future date gives access on the override plan or Pro (D21, D122)", async () => {
     const c = await newCustomer({ complimentaryUntil: inDays(30) });
     expect(await access(c.id)).toMatchObject({
       hasAccess: true,
       reason: "complimentary",
-      planCode: "starter",
+      planCode: "pro",
     });
   });
 

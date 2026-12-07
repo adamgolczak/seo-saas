@@ -75,6 +75,11 @@ const SAMPLES = {
   article_publish_retry: [{ title: "A" }],
   site_offline: [{ since: "2026-12-10T08:00:00.000Z" }],
   site_online: [{}],
+  article_approved: [{ title: "Przegląd pieca", by: "Anna Nowak", byId: "u1" }],
+  article_edited: [{ title: "Przegląd pieca", by: "Anna Nowak", byId: "u1" }],
+  revision_requested: [
+    { title: "Przegląd pieca", by: "Anna Nowak", byId: "u1", request: "Dodaj ceny." },
+  ],
   article_tk_repaired: [
     { title: "A", approved: true },
     { title: "A", approved: false },

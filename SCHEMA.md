@@ -92,7 +92,7 @@ pushed (R16). Columns: `customer_id`, `has_access`, `reason`, `plan_code`,
 
 Access if any of:
 - `complimentary_until > now()` (plan = `plan_override_code`, default
-  `starter`)
+  `pro` since migration 0027, D122; was `starter`)
 - a subscription with status `active`, `trialing` or `past_due` (D32: service
   continues while Polar retries a payment; the UI shows a "please update your
   card" banner)
@@ -111,11 +111,29 @@ never stored, so it can't disagree with billing (R16).
 - `UNIQUE(user_id)`: a login belongs to one customer in v1 (D34), so a
   session always knows which customer it acts for. Admins see all customers
   through the admin role, not membership.
+- Roles (D108): `owner` everything; `member` everything but billing,
+  inviting, removing people and deleting the account. Removing a member
+  deletes the row and their sessions; the login stays.
+
+### `customer_invitations` (D108, migration 0027)
+- `id`, `customer_id → customers`, `email` (lower-case), `token_hash text
+  UNIQUE` (SHA-256 of the link token; the token itself is never stored),
+  `invited_by → auth_users`, `expires_at` (7 days), `sent_count`,
+  `last_sent_at`, `accepted_at`, `accepted_by → auth_users`, `cancelled_at`,
+  `created_at`
+- Open = not accepted and not cancelled; partial unique: one open invitation
+  per (customer, lower(email)). A resend replaces the token (the old link
+  dies) and gives 7 more days.
+- Seats: owner + members + open invitations not yet expired ≤
+  `plans.max_members`.
 
 ### `plans`
 Plan limits as data (D16) **[D21]**.
-- `code text PK` (`'starter'`), `name`, `active`
-- `articles_per_month` (8), `revisions_per_site_month` (8, D8), `max_sites` (1)
+- `code text PK` (`'starter'`, `'pro'`), `name`, `active`
+- `articles_per_month` (8 / 12), `revisions_per_site_month` (8 / 16, D8,
+  D110), `max_sites` (1 / 1)
+- `max_members` (1 / 5, logins including the owner) and `review_links`
+  (false / true): collaboration gating as data (D122, migration 0027)
 
 ### `plan_products` (R18)
 - `polar_product_id text PK`, `plan_code → plans`, `note`
@@ -736,7 +754,9 @@ Prices entered by hand from the providers' docs; never hard-coded.
   `notified_at NULL` (migration 0024, D111: set by the `notify` sweep once
   it has looked at the event and queued any e-mail; partial index on `at
   WHERE notified_at IS NULL`; rows from before 0024 backfilled). Code
-  `material_ready` added in migration 0026 (F3, D120)
+  `material_ready` added in migration 0026 (F3, D120); `article_approved`,
+  `article_edited`, `revision_requested` in 0027 (D108 "who did what":
+  `params.by` = the person's name then, `byId` = login; not e-mailed)
 - `slow_notices` (migration 0024, D112): `id`, `site_id`, `kind` (`brief` |
   `plan` | `manual` | `material`), `ref_id` (brief run, manual plan run,
   material, or the site for a planning chain), `noticed_at`, `closed_at
@@ -747,6 +767,9 @@ Prices entered by hand from the providers' docs; never hard-coded.
   for a retry, or by the admin), `webhook_failed`, `unknown_product`,
   `duplicate_subscription`, `sweep_error` (D101, D115: `details.count`,
   `step`, `error`, `first_error`; alerted from the 3rd error).
+- `email_log` for a team invitation (`kind` `team_invite`): `user_id` NULL,
+  key `<invitation id>:<sent_count>`; the address is read from the
+  invitation when sending, never stored here.
 - `email_log` keys for notifications: `event:<site_event id>`,
   `review_reminder:<article>:<event>`, `review_due:<article>:<date>`,
   `publish_stuck:<article>:<version>`, `slow:<notice id>`,

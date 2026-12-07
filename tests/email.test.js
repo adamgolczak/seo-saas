@@ -16,6 +16,17 @@ describe("renderEmail", () => {
     expect(e.html).toContain("&lt;b&gt;x&lt;/b&gt;");
   });
 
+  it("renders the team invitation without a name, with or without sites (D108)", () => {
+    const params = { inviter: "Anna Nowak", url: "https://a.test/zaproszenie/x", days: 7 };
+    const withSites = renderEmail("team_invite", { ...params, hasSites: "yes", sites: "firma.pl" });
+    expect(withSites.subject).toBe("Anna Nowak zaprasza Cię do Artykułów SEO");
+    expect(withSites.text).toContain("Dzień dobry!");
+    expect(withSites.text).toContain("nad artykułami dla firma.pl.");
+    expect(withSites.text).toContain("Link działa 7 dni");
+    const none = renderEmail("team_invite", { ...params, hasSites: "no", sites: "" });
+    expect(none.text).toContain("nad artykułami. Razem");
+  });
+
   it("rejects unknown kinds", () => {
     expect(() => renderEmail("nope", { name: "a", url: "b" })).toThrow(/unknown email kind/);
   });

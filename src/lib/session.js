@@ -9,6 +9,7 @@ import { getAuth } from "./auth.js";
 import { ensureCustomerForUser, getAccess } from "./customers.js";
 import { hasAcceptedLegal } from "./legal.js";
 import { safeNext } from "./safe-next.js";
+import { getMembership } from "./team.js";
 
 export async function getSession() {
   // Read the request first: during prerendering this is where rendering
@@ -44,13 +45,31 @@ async function requireLegalAcceptance(user) {
   redirect(`/zgody?next=${encodeURIComponent(back)}`);
 }
 
-/** The user, their customer and the customer's access (customer_access). */
+/**
+ * The user, their customer, their role in it (owner / member, D108) and the
+ * customer's access (customer_access).
+ */
 export async function requireCustomer() {
   const user = await requireUser();
   await requireLegalAcceptance(user);
-  const customerId = await ensureCustomerForUser(user);
+  let membership = await getMembership(user.id);
+  if (!membership) {
+    await ensureCustomerForUser(user);
+    membership = await getMembership(user.id);
+  }
+  const { customerId, role } = membership;
   const access = await getAccess(customerId);
-  return { user, customerId, access };
+  return { user, customerId, role, isOwner: role === "owner", access };
+}
+
+/**
+ * Owner only (D108): billing, inviting and removing people. A member is
+ * sent to the account page, which says who the owner is.
+ */
+export async function requireOwner() {
+  const ctx = await requireCustomer();
+  if (!ctx.isOwner) redirect("/app");
+  return ctx;
 }
 
 /**

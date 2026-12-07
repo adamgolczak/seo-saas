@@ -46,7 +46,7 @@ import { ReviewError } from "./review.js";
 import { resumeDue, REVIEW_GRACE_MS } from "./status.js";
 
 export { resumeDue, REVIEW_GRACE_MS };
-import { articleTitle, logEvent } from "../events.js";
+import { articleTitle, logEvent, logPersonEvent } from "../events.js";
 import { finishTkRepair, tkFallback } from "./tk-repair.js";
 
 export const REVISION_TEXT_MIN = 3;
@@ -216,6 +216,17 @@ export async function requestRevision(
       siteId,
       action: "article.revision_requested",
       data: { article: a.id, request: req.id, version: baseVersionId },
+    });
+    await logPersonEvent(tx, {
+      siteId,
+      articleId: a.id,
+      code: "revision_requested",
+      userId,
+      params: {
+        title: await articleTitle(tx, a),
+        request: request.length > 160 ? `${request.slice(0, 157)}…` : request,
+      },
+      now,
     });
     await send(
       QUEUES.ARTICLE_REVISE,

@@ -1651,7 +1651,10 @@ articles are only tested after step 3.
        2026-12-07, so testers (complimentary Pro) can try it. Two
        sessions, effort high: (a) team members, (b) review link. Plan
        limits only as data (`plans` flags); Polar side of D110 stays later.
-       Details under "Planned features" → "Collaboration"
+       Details under "Planned features" → "Collaboration". Session (a)
+       built 2026-12-07 (D123, migration 0027, 670 tests pass, `next
+       build` passes); your checks are in "Step 11a: you test" there.
+       Session (b) next
 
 **Step 3: you test** (most of it only shows with `ARTICLE_PIPELINE=1`, so
 together with step 4; restart `npm run dev` and the worker first, they
@@ -2337,21 +2340,56 @@ and `plans.review_links` (Starter `false`, Pro `true`), complimentary
 accounts count as Pro, locked parts show "w planie Pro". Polar products,
 prices and upgrades stay in D110.
 
-Session (a), team members (builds on `customer_members`, D26):
+Session (a), team members (builds on `customer_members`, D26). Built
+2026-12-07 (D123):
 
-- [ ] The owner invites by e-mail from "Moje konto" → "Zespół". The invitation
+- [x] The owner invites by e-mail from "Moje konto" → "Zespół". The invitation
       link is single use and expires after 7 days; the owner can resend or
       cancel it. New table `customer_invitations` (e-mail, token hash,
       `invited_by`, `expires_at`, `accepted_at`)
-- [ ] Roles: `owner` = everything; `member` = everything except billing,
+- [x] Roles: `owner` = everything; `member` = everything except billing,
       inviting, removing members and deleting the account. One owner;
       handing ownership over is later
-- [ ] D34 stays (one customer per login): an e-mail that already belongs to
+- [x] D34 stays (one customer per login): an e-mail that already belongs to
       another customer can't accept; the message says to use another e-mail
-- [ ] Member limit per plan as data (`plans.max_members`): Starter 1 (owner
+- [x] Member limit per plan as data (`plans.max_members`): Starter 1 (owner
       only), Pro 5
-- [ ] Who did what: approvals, edits and revision requests show the
+- [x] Who did what: approvals, edits and revision requests show the
       person's name (Dziennik pracy, article history)
+
+**Step 11a: you test** (restart `npm run dev` **and** the worker first:
+the dev server keeps the old Better Auth setup in memory, so sign-up from
+an invitation only works after a restart; the worker needs the new
+`team_invite` e-mail). Migration 0027 is already in the dev database.
+Without `RESEND_API_KEY` the invitation e-mail is printed in the worker
+output with its link. The agent's test login `e2e-m3@example.test` has an
+open invitation for `e2e-team@example.test` (no inbox needed: the link is
+in the worker output after "Wyślij ponownie").
+
+- [ ] Moje konto (`/app`) → Zespół: you as Właściciel, "1 z 5 osób"
+      (complimentary = Pro). Invite an address you can read: "Wysłaliśmy
+      zaproszenie", the row "Zaproszenie · link ważny do …" with "Wyślij
+      ponownie" and "Anuluj". Read the e-mail's Polish
+- [ ] Open the link in a private window: sign-up form with the address
+      fixed. Set a name and password: you land in the app at once (no
+      "potwierdź e-mail"), see the same sites, and the menu has no
+      "Płatności i plan". `/app/billing` says who the owner is. Zespół
+      shows the list without buttons
+- [ ] As the member, edit an article, approve it or ask for a revision:
+      Dziennik pracy shows "Zaakceptowano …", "Zmieniono tekst …" (one
+      entry per hour of editing), "Poproszono o poprawkę …" with "Kto:
+      <name>"; as the owner, editor → Wersje shows the member's name on
+      their versions ("Ty" on your own)
+- [ ] Open a link while signed in as someone else: "jest tu zalogowane
+      konto …" with "Wyloguj się", which comes back to the invitation.
+      Invite an address that already has its own account (e.g.
+      `e2e-m2@example.test`): the link says it can't join (D34)
+- [ ] "Wyślij ponownie": the older link says "Ten link nie działa". "Anuluj":
+      same. Owner → "Usuń z zespołu" on the member: they are signed out;
+      signing in again gives them an empty account of their own
+- [ ] Starter look: in psql set `plan_override_code = 'starter'` on the
+      customer: Zespół says "Zapraszanie osób do konta jest w planie Pro"
+      (set it back to NULL after)
 
 Session (b), review link (Pro only, D110):
 
@@ -2527,3 +2565,4 @@ All decided 2026-12-01.
 | D120 | Material form and consent fixes (F1 to F10, F15, F25 to F32) | All material form fields are controlled (React 19 resets a form after its action); server errors carry the field (and the link row) and show under it with `aria-invalid`, focus on the first; a row left at the pre-filled `https://host/` counts as empty. An on-time material run writes a `material_ready` site event (migration 0026) whose e-mail "Tematy z Twojego materiału są gotowe" is skipped when a slow notice exists for that material (the slow e-mail goes instead; the `notify` sweep reads events before it opens notices, so they can't both go). "Kalendarz" shows an amber count of materials with topics ready or failed. "Usuń materiał" now erases text, notes and links (the form says it can be deleted). `Notice` renders a `<div>`. Production start-up runs the config check in `src/instrumentation.js` (fails on missing `LEGAL_*`); `acceptLegalAction` also refuses in production while any is missing (not locally, so `/zgody` stays testable without them). One `LegalConsent` field for sign-up and `/zgody`. Legal copy is new and waits for Adam's review. Agent's call within the approved findings, 2026-12-07 |
 | D121 | Slow and offline notices (F37 to F46) | Slow progress: no amber (nothing for the customer to do); the current segment stays light teal and stops pulsing, a clock marks the muted note, which promises the e-mail (D112) except for daily and admin planning (`Progress.slowQuiet`); `WorkProgress` drops its "możesz zamknąć" line while slow. One label per connection state everywhere (`Sites.status`: połączona, nie łączy się, rozłączona, czeka na połączenie; `Shell.site.status` removed). `ConnectionNotice` on Przegląd and the WordPress page: headline (the stale one matches the e-mail and Dziennik), publishing impact with the last check-in, what to check, one button (overview → connection page; WordPress page → the site's own `wp-admin/plugins.php` or the plugin's settings, new tab). Colours follow the dots: stale amber, disconnected red (new `Notice` tone `bad`, role status), pending neutral. Dziennik pracy: dot per event code (`toneOf`: green done, amber the customer's side, red our failure, grey routine), whole-row links with a chevron (44px), the latest `site_offline` pinned as "Trwa nadal" while the site is stale (not on older pages). Agent's call within the approved findings, 2026-12-07 |
 | D122 | Collaboration timing and gating | Collaboration (D108) is built before testers (step 11), team members first, then the review link. Plan gating as data only (`plans.max_members`, `plans.review_links`; complimentary = Pro); Polar products and prices stay in D110. Review links: per-site setting "Tylko autorzy" (default) or "Każdy" (any named person, no author entry needed); "Może akceptować" per recipient in both modes (decided by Adam 2026-12-07) |
+| D123 | Team members (step 11a) | Invitation bound to the invited address (case-insensitive); the link proves it, so sign-up from the link skips verification and signs in at once, and a signed-in login with that address joins with "Dołącz do zespołu". Signed in as another address: sign out first. Address with its own account: refused (D34), owner invites another. Seats: owner + members + open unexpired invitations ≤ `plans.max_members`; resend = new link (old one dies) + 7 days; at most 20 invitation e-mails per customer per 24 h (`LIMITS.invitesPerDay`). Removing a member deletes the membership and their sessions, the login stays (names in history keep working); their next sign-in gives them an empty account of their own. Members: no billing in the menu, account page or `/app/billing` (shows the owner), billing actions owner only. `pro` plan row added now with D110 numbers (12 articles, 16 revisions, 1 site, 5 logins, review links) and complimentary = Pro, so testers get 12 articles and 16 revisions. Who did what: Dziennik entries `article_approved`, `article_edited` (one per person per article per hour), `revision_requested` (with the request) with "Kto: <name>", not e-mailed; editor → Wersje shows a teammate's name. Agent's call within D108 and D122, 2026-12-07 |

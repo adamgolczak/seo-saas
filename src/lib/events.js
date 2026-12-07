@@ -4,7 +4,7 @@
 // reads (titles, counts, reasons as codes), never costs or limits (D58).
 import { and, desc, eq, lt } from "drizzle-orm";
 import { getDb } from "../db/index.js";
-import { articleVersions, SITE_EVENT_CODES, siteEvents } from "../db/schema/index.js";
+import { articleVersions, authUsers, SITE_EVENT_CODES, siteEvents } from "../db/schema/index.js";
 
 const MAX_LIST = 5;
 
@@ -20,6 +20,49 @@ export async function logEvent(
     articleId,
     calendarItemId,
     ...(at ? { at } : {}),
+  });
+}
+
+// Edits by one person to one article within this window are one entry.
+const EDIT_WINDOW_MS = 60 * 60 * 1000;
+
+/**
+ * What a person in the account did (D108 "who did what"): approvals, edits
+ * and revision requests, with their name as it was then (`by`) and their
+ * login (`byId`). `coalesce`: skip when the article's newest entry is the
+ * same thing by the same person within the hour (each save is a version,
+ * one entry is enough). No-op without a user.
+ */
+export async function logPersonEvent(
+  tx,
+  { siteId, articleId, code, userId, params = {}, coalesce = false, now = new Date() },
+) {
+  if (!userId) return;
+  if (coalesce) {
+    const [last] = await tx
+      .select({ code: siteEvents.code, params: siteEvents.params, at: siteEvents.at })
+      .from(siteEvents)
+      .where(and(eq(siteEvents.siteId, siteId), eq(siteEvents.articleId, articleId)))
+      .orderBy(desc(siteEvents.at), desc(siteEvents.id))
+      .limit(1);
+    if (
+      last?.code === code &&
+      last.params?.byId === userId &&
+      now.getTime() - last.at.getTime() < EDIT_WINDOW_MS
+    ) {
+      return;
+    }
+  }
+  const [u] = await tx
+    .select({ name: authUsers.name })
+    .from(authUsers)
+    .where(eq(authUsers.id, userId));
+  await logEvent(tx, {
+    siteId,
+    code,
+    articleId,
+    params: { ...params, by: u?.name ?? "", byId: userId },
+    at: now,
   });
 }
 

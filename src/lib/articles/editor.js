@@ -10,6 +10,7 @@ import {
   articleChecks,
   articles,
   articleVersions,
+  authUsers,
   media,
   siteAuthors,
   wpTerms,
@@ -58,6 +59,19 @@ const visibleSql = (currentVersionId) =>
 /** Who made a version, as the "Wersje" list says it. */
 export const versionAuthor = (origin) =>
   origin === "customer_edit" ? "you" : origin === "wordpress_import" ? "wordpress" : "ai";
+
+/**
+ * Label of who made a version for the viewer: "Ty" for their own, the
+ * person's name for a teammate's (D108), else AI / WordPress.
+ * `t` is the translator for `Editor.versions.by`.
+ */
+export function versionByLabel(t, row, viewerId) {
+  const kind = versionAuthor(row.origin);
+  if (kind === "you" && row.createdBy && row.createdBy !== viewerId && row.createdByName) {
+    return row.createdByName;
+  }
+  return t(kind);
+}
 
 const line = (max) =>
   z
@@ -158,8 +172,12 @@ export async function getEditor(siteId, articleId, { versionId = null, db = getD
         origin: articleVersions.origin,
         createdAt: articleVersions.createdAt,
         gateStatus: articleVersions.gateStatus,
+        // Who made a customer version (D108: names when several people work).
+        createdBy: articleVersions.createdBy,
+        createdByName: authUsers.name,
       })
       .from(articleVersions)
+      .leftJoin(authUsers, eq(authUsers.id, articleVersions.createdBy))
       .where(and(eq(articleVersions.articleId, article.id), visibleSql(article.currentVersionId)))
       .orderBy(desc(articleVersions.versionNo))
       .limit(VERSIONS_SHOWN),
