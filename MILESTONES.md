@@ -2397,8 +2397,8 @@ Session (b), review link (Pro only, D110):
       links go only to the article's credited author. "Każdy" also lets
       the customer send one to anyone by name and e-mail, no author entry
       needed (e.g. an elder board). "Może akceptować" is set per recipient
-      in both modes (your call 2026-12-07; confirm the details before
-      session b)
+      in both modes (your call 2026-12-07). Details confirmed 2026-12-07
+      (D124): one-way comments, several recipients with one link each
 
 - [ ] Review screen → "Wyślij do autora": a private link for the article's
       credited author (`site_authors`), no account needed. The app never
@@ -2431,9 +2431,12 @@ Session (b), review link (Pro only, D110):
       price, about double the batch price, still cents per article)
 - [ ] Re-check Anthropic docs and prices before building (CLAUDE.md rule)
 
-Open point: let every new customer's first article after onboarding be
-written instantly, whatever the plan, so the first result arrives the same
-day instead of days later (better first impression for a small cost).
+- [ ] Every new customer's first article after onboarding is written
+      instantly, whatever the plan, so the first result arrives the same
+      day instead of days later (decided 2026-12-07, D125)
+
+Built after step 11b, before testers (D125), in its own session at effort
+high.
 
 ---
 
@@ -2566,3 +2569,5 @@ All decided 2026-12-01.
 | D121 | Slow and offline notices (F37 to F46) | Slow progress: no amber (nothing for the customer to do); the current segment stays light teal and stops pulsing, a clock marks the muted note, which promises the e-mail (D112) except for daily and admin planning (`Progress.slowQuiet`); `WorkProgress` drops its "możesz zamknąć" line while slow. One label per connection state everywhere (`Sites.status`: połączona, nie łączy się, rozłączona, czeka na połączenie; `Shell.site.status` removed). `ConnectionNotice` on Przegląd and the WordPress page: headline (the stale one matches the e-mail and Dziennik), publishing impact with the last check-in, what to check, one button (overview → connection page; WordPress page → the site's own `wp-admin/plugins.php` or the plugin's settings, new tab). Colours follow the dots: stale amber, disconnected red (new `Notice` tone `bad`, role status), pending neutral. Dziennik pracy: dot per event code (`toneOf`: green done, amber the customer's side, red our failure, grey routine), whole-row links with a chevron (44px), the latest `site_offline` pinned as "Trwa nadal" while the site is stale (not on older pages). Agent's call within the approved findings, 2026-12-07 |
 | D122 | Collaboration timing and gating | Collaboration (D108) is built before testers (step 11), team members first, then the review link. Plan gating as data only (`plans.max_members`, `plans.review_links`; complimentary = Pro); Polar products and prices stay in D110. Review links: per-site setting "Tylko autorzy" (default) or "Każdy" (any named person, no author entry needed); "Może akceptować" per recipient in both modes (decided by Adam 2026-12-07) |
 | D123 | Team members (step 11a) | Invitation bound to the invited address (case-insensitive); the link proves it, so sign-up from the link skips verification and signs in at once, and a signed-in login with that address joins with "Dołącz do zespołu". Signed in as another address: sign out first. Address with its own account: refused (D34), owner invites another. Seats: owner + members + open unexpired invitations ≤ `plans.max_members`; resend = new link (old one dies) + 7 days; at most 20 invitation e-mails per customer per 24 h (`LIMITS.invitesPerDay`). Removing a member deletes the membership and their sessions, the login stays (names in history keep working); their next sign-in gives them an empty account of their own. Members: no billing in the menu, account page or `/app/billing` (shows the owner), billing actions owner only. `pro` plan row added now with D110 numbers (12 articles, 16 revisions, 1 site, 5 logins, review links) and complimentary = Pro, so testers get 12 articles and 16 revisions. Who did what: Dziennik entries `article_approved`, `article_edited` (one per person per article per hour), `revision_requested` (with the request) with "Kto: <name>", not e-mailed; editor → Wersje shows a teammate's name. Agent's call within D108 and D122, 2026-12-07 |
+| D124 | Review link details (step 11b) | Comments go one way: the recipient comments, the customer reads them in the app and by e-mail and can turn one into a revision request with one click; the recipient sees their own earlier comments and whether each was handled; no replies back. Several recipients per article, one link each (own name on comments and approval), at most 5 open links per article; one approval from a recipient with "Może akceptować" is enough (decided by Adam 2026-12-07) |
+| D125 | Instant writing timing and first article | Built right after step 11b, in its own session (effort high), before testers (amends D109 "not before testers"). Every new customer's first article after onboarding is written at once whatever the plan (regular API, once per customer); "Napisz teraz" stays Pro (decided by Adam 2026-12-07) |
