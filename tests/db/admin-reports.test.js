@@ -2,7 +2,7 @@
 // and churn signals (M7).
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { apiCalls, planLimitResets, planRuns } from "@/db/schema/index.js";
-import { costReport, monthOf } from "@/lib/admin/costs.js";
+import { costReport, monthOf, usageTotals } from "@/lib/admin/costs.js";
 import { limitsReport } from "@/lib/admin/limits.js";
 import { churnReport } from "@/lib/admin/churn.js";
 import { LIMITS } from "@/lib/limits.js";
@@ -71,6 +71,44 @@ describe("costReport", () => {
     expect(r.shared).toEqual([expect.objectContaining({ cost_scope: "shared", total: 0.01 })]);
     expect(r.totals.all).toBeCloseTo(0.16);
     expect(r.purposes[0]).toMatchObject({ provider: "anthropic", purpose: "write" });
+  });
+});
+
+describe("usageTotals", () => {
+  it("sums Claude and DataForSEO for today, this month and all time", async () => {
+    const a = await customerWithAccess();
+    await call({
+      provider: "anthropic",
+      purpose: "write",
+      customerId: a.customerId,
+      costUsd: "0.12",
+    });
+    await call({
+      provider: "anthropic",
+      purpose: "summary",
+      customerId: a.customerId,
+      costUsd: null,
+    });
+    await call({ provider: "dataforseo", purpose: "serp", costScope: "shared", costUsd: "0.002" });
+    await call({
+      provider: "anthropic",
+      purpose: "write",
+      customerId: a.customerId,
+      costUsd: "9",
+      occurredAt: new Date("2025-01-15T12:00:00Z"),
+    });
+    await call({ provider: "resend", purpose: "email", costScope: "shared", costUsd: "0.01" });
+
+    const u = await usageTotals();
+    expect(u.anthropic).toMatchObject({ todayCalls: 2, monthCalls: 2, lifetimeCalls: 3 });
+    expect(u.anthropic.today).toBeCloseTo(0.12);
+    expect(u.anthropic.month).toBeCloseTo(0.12);
+    expect(u.anthropic.lifetime).toBeCloseTo(9.12);
+    expect(u.dataforseo).toMatchObject({ todayCalls: 1, lifetimeCalls: 1 });
+    expect(u.dataforseo.today).toBeCloseTo(0.002);
+    // Other providers (e-mail) are not in these totals.
+    expect(u.total.lifetime).toBeCloseTo(9.122);
+    expect(u.total.lifetimeCalls).toBe(4);
   });
 });
 

@@ -19,7 +19,7 @@ import {
 import { requireAdmin } from "@/lib/session.js";
 import { getConfig } from "@/lib/config.js";
 import { missingLegalDetails } from "@/lib/legal.js";
-import { costReport, parseMonth, shiftMonth } from "@/lib/admin/costs.js";
+import { costReport, parseMonth, shiftMonth, usageTotals } from "@/lib/admin/costs.js";
 import { churnReport } from "@/lib/admin/churn.js";
 import { limitsReport } from "@/lib/admin/limits.js";
 import { Notice, PageSkeleton, ui } from "@/components/ui.js";
@@ -125,7 +125,7 @@ async function Costs({ searchParams }) {
   const t = await getTranslations("Admin");
   const format = await getFormatter();
   const month = parseMonth((await searchParams)?.miesiac);
-  const r = await costReport(month);
+  const [r, usage] = await Promise.all([costReport(month), usageTotals()]);
   const rate = getConfig().usdPlnRate;
   const usd = (v) =>
     format.number(v, {
@@ -154,10 +154,45 @@ async function Costs({ searchParams }) {
     return row.has_access && row.reason === "complimentary" ? t("costsFree") : t("costsNoPlan");
   };
   const num = `${ui.td} text-right tabular-nums`;
+  const spend = (row, key) => (
+    <>
+      {money(row[key])}
+      <div className="text-muted text-xs">{t("usageCalls", { count: row[`${key}Calls`] })}</div>
+    </>
+  );
   return (
     <section id="koszty" className="grid scroll-mt-20 gap-3">
-      <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h2 className="page-title">{t("costsTitle")}</h2>
+      <h2 className="page-title mt-4">{t("costsTitle")}</h2>
+      <div className={`${ui.panel} overflow-x-auto`}>
+        <table className={`${ui.table} min-w-[36rem]`}>
+          <caption className="sr-only">{t("usageTitle")}</caption>
+          <thead>
+            <tr>
+              <th className={ui.th}>{t("costsProvider")}</th>
+              <th className={`${ui.th} text-right`}>{t("usageToday")}</th>
+              <th className={`${ui.th} text-right`}>{t("usageMonth")}</th>
+              <th className={`${ui.th} text-right`}>{t("usageLifetime")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[
+              ["anthropic", t("usageClaude")],
+              ["dataforseo", t("costsDataforseo")],
+              ["total", t("costsTotal")],
+            ].map(([key, label]) => (
+              <tr key={key} className={key === "total" ? "font-semibold" : undefined}>
+                <td className={ui.td}>{label}</td>
+                <td className={num}>{spend(usage[key], "today")}</td>
+                <td className={num}>{spend(usage[key], "month")}</td>
+                <td className={num}>{spend(usage[key], "lifetime")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-muted text-xs">{t("usageHint")}</p>
+      <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <h3 className="font-semibold">{t("usageByMonth")}</h3>
         <span className="text-muted">{t("costsMonth", { month })}</span>
         <a href={`?miesiac=${shiftMonth(month, -1)}#koszty`} className={`${ui.link} text-sm`}>
           {t("costsPrev")}

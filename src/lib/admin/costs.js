@@ -101,3 +101,47 @@ export async function costReport(month, db = getDb()) {
     },
   };
 }
+
+/**
+ * Spend on Claude (Anthropic) and DataForSEO: today and this calendar month
+ * (Warsaw time) and since the start, with call counts. All customers and
+ * shared costs together; unpriced and pending calls count as calls, not cost.
+ */
+export async function usageTotals(db = getDb()) {
+  const today = sql`date_trunc('day', now() AT TIME ZONE 'Europe/Warsaw') AT TIME ZONE 'Europe/Warsaw'`;
+  const month = sql`date_trunc('month', now() AT TIME ZONE 'Europe/Warsaw') AT TIME ZONE 'Europe/Warsaw'`;
+  const { rows } = await db.execute(sql`
+    SELECT provider,
+           coalesce(sum(cost_usd) FILTER (WHERE occurred_at >= ${today}), 0) AS today,
+           count(*) FILTER (WHERE occurred_at >= ${today})::int AS today_calls,
+           coalesce(sum(cost_usd) FILTER (WHERE occurred_at >= ${month}), 0) AS month,
+           count(*) FILTER (WHERE occurred_at >= ${month})::int AS month_calls,
+           coalesce(sum(cost_usd), 0) AS lifetime,
+           count(*)::int AS lifetime_calls
+    FROM api_calls
+    WHERE provider IN ('anthropic', 'dataforseo')
+    GROUP BY provider
+  `);
+  const empty = { today: 0, todayCalls: 0, month: 0, monthCalls: 0, lifetime: 0, lifetimeCalls: 0 };
+  const out = { anthropic: { ...empty }, dataforseo: { ...empty } };
+  for (const r of rows) {
+    out[r.provider] = {
+      today: num(r.today),
+      todayCalls: r.today_calls,
+      month: num(r.month),
+      monthCalls: r.month_calls,
+      lifetime: num(r.lifetime),
+      lifetimeCalls: r.lifetime_calls,
+    };
+  }
+  const sum = (k) => out.anthropic[k] + out.dataforseo[k];
+  out.total = {
+    today: sum("today"),
+    todayCalls: sum("todayCalls"),
+    month: sum("month"),
+    monthCalls: sum("monthCalls"),
+    lifetime: sum("lifetime"),
+    lifetimeCalls: sum("lifetimeCalls"),
+  };
+  return out;
+}
