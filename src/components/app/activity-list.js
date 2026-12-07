@@ -1,9 +1,15 @@
 // Dziennik pracy entries (ux-plan §3.7, D67): grouped by day, newest first;
-// time, one bold line (what) and one muted line (why / result). Used by the
-// full page and the dashboard (last 5). Server component.
+// a dot for the kind of entry (F44), time, one bold line (what) and one
+// muted line (why / result). Entries with a screen behind them are whole-row
+// links with a chevron (F46). While the site doesn't check in, its latest
+// "przestała się łączyć" entry is pinned on top. Used by the full page and
+// the dashboard (last 5). Server component.
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { detailOf, hrefOf, titleOf } from "@/lib/activity-text.js";
+import { ChevronRight } from "lucide-react";
+import { StatusDot } from "@/components/ui.js";
+import { detailOf, hrefOf, titleOf, toneOf } from "@/lib/activity-text.js";
+import { latestEvent } from "@/lib/events.js";
 
 /** "YYYY-MM-DD" of a moment in the site's time zone. */
 function dayKey(date, timeZone) {
@@ -25,14 +31,53 @@ export async function describeEvents(site, events) {
     title: titleOf(t, ev),
     detail: detailOf(t, ev, format),
     href: hrefOf(site.id, ev),
+    tone: toneOf(ev),
   }));
 }
 
-export async function ActivityList({ site, events, now = new Date() }) {
+/** One entry: dot, time, title and detail; a link row when it has a screen. */
+function Entry({ r, time }) {
+  const body = (
+    <>
+      <StatusDot status={r.tone} className="mt-[6px]" />
+      <time
+        dateTime={new Date(r.at).toISOString()}
+        className="text-muted pt-px text-xs tabular-nums"
+      >
+        {time}
+      </time>
+      <div className="grid min-w-0 gap-0.5">
+        <p className="text-sm font-semibold">{r.title}</p>
+        {r.detail ? <p className="text-muted text-[0.8125rem]">{r.detail}</p> : null}
+      </div>
+    </>
+  );
+  const grid = "grid min-h-11 grid-cols-[0.5rem_3.25rem_1fr_auto] gap-x-3 rounded-md px-2 py-3";
+  if (!r.href) return <div className={grid}>{body}</div>;
+  return (
+    <Link
+      href={r.href}
+      className={`${grid} group hover:bg-ground focus-visible:outline-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2`}
+    >
+      {body}
+      <ChevronRight
+        size={18}
+        strokeWidth={1.7}
+        aria-hidden="true"
+        className="text-muted group-hover:text-accent self-center transition-colors"
+      />
+    </Link>
+  );
+}
+
+export async function ActivityList({ site, events, now = new Date(), pin = true }) {
   const t = await getTranslations("Activity");
   const format = await getFormatter();
   const tz = site.timezone;
-  const rows = await describeEvents(site, events);
+  const open =
+    pin && site.connectionStatus === "stale" ? await latestEvent(site.id, "site_offline") : null;
+  const [pinned] = open ? await describeEvents(site, [open]) : [];
+  const rows = (await describeEvents(site, events)).filter((r) => r.id !== pinned?.id);
   const today = dayKey(now, tz);
   const yesterday = dayKey(new Date(now.getTime() - 86_400_000), tz);
   const days = [];
@@ -47,39 +92,31 @@ export async function ActivityList({ site, events, now = new Date() }) {
       : d.key === yesterday
         ? t("yesterday")
         : format.dateTime(d.at, { weekday: "short", day: "numeric", month: "long", timeZone: tz });
+  const time = (r) => format.dateTime(r.at, { hour: "2-digit", minute: "2-digit", timeZone: tz });
+  // The pinned entry may be days old: its day ("7 gru") in place of the time.
+  const pinnedTime = (r) =>
+    dayKey(r.at, tz) === today
+      ? time(r)
+      : format.dateTime(r.at, { day: "numeric", month: "short", timeZone: tz });
+  const heading = "text-muted text-xs font-semibold tracking-wide uppercase";
 
   return (
     <div className="grid gap-5">
+      {pinned ? (
+        <section aria-label={t("ongoing")} className="grid gap-2">
+          <h3 className={heading}>{t("ongoing")}</h3>
+          <div className="bg-warn-soft -mx-2 rounded-md">
+            <Entry r={pinned} time={pinnedTime(pinned)} />
+          </div>
+        </section>
+      ) : null}
       {days.map((d) => (
         <section key={d.key} aria-label={dayLabel(d)} className="grid gap-2">
-          <h3 className="text-muted text-xs font-semibold tracking-wide uppercase">
-            {dayLabel(d)}
-          </h3>
-          <ol className="grid">
+          <h3 className={heading}>{dayLabel(d)}</h3>
+          <ol className="-mx-2 grid">
             {d.rows.map((r) => (
-              <li
-                key={r.id}
-                className="border-line grid grid-cols-[3.25rem_1fr] gap-x-3 border-t py-3 first:border-t-0 first:pt-1"
-              >
-                <time
-                  dateTime={new Date(r.at).toISOString()}
-                  className="text-muted pt-px text-xs tabular-nums"
-                >
-                  {format.dateTime(r.at, { hour: "2-digit", minute: "2-digit", timeZone: tz })}
-                </time>
-                <div className="grid min-w-0 gap-0.5">
-                  {r.href ? (
-                    <Link
-                      href={r.href}
-                      className="hover:text-accent-hover text-sm font-semibold underline-offset-2 hover:underline"
-                    >
-                      {r.title}
-                    </Link>
-                  ) : (
-                    <p className="text-sm font-semibold">{r.title}</p>
-                  )}
-                  {r.detail ? <p className="text-muted text-[0.8125rem]">{r.detail}</p> : null}
-                </div>
+              <li key={r.id} className="border-line border-t first:border-t-0">
+                <Entry r={r} time={time(r)} />
               </li>
             ))}
           </ol>

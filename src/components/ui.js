@@ -1,6 +1,7 @@
 // Shared UI pieces and class strings (DESIGN.md). Text always comes from
 // i18n callers. No hooks here, so these work in server and client components.
 import Link from "next/link";
+import { Clock } from "lucide-react";
 
 const cx = (...parts) => parts.filter(Boolean).join(" ");
 
@@ -85,6 +86,8 @@ export function Field({ label, hint, error, ...input }) {
 const noticeTones = {
   info: "bg-neutral-soft text-ink",
   error: "bg-bad-soft text-bad",
+  // Same look as error, but a state shown on load (role status, not alert).
+  bad: "bg-bad-soft text-bad",
   warn: "bg-warn-soft text-warn",
   ok: "bg-ok-soft text-ok",
 };
@@ -272,6 +275,10 @@ export function KdBadge({ value, label }) {
  * light teal, next grey) plus one line of text. `steps` are labels, `current`
  * the index of the step in progress (steps.length = all done). `note` is
  * the time to expect or the "taking longer" line.
+ *
+ * Slow (`stuck`, F37/F38): nothing for the customer to do, so no amber. The
+ * current segment stays light teal but stops pulsing, and a clock marks the
+ * note, which stays muted.
  */
 export function ProgressSteps({ steps, current, note, stuck = false, className }) {
   const label = steps[Math.min(current, steps.length - 1)];
@@ -286,17 +293,28 @@ export function ProgressSteps({ steps, current, note, stuck = false, className }
               i < current
                 ? "bg-accent"
                 : i === current
-                  ? stuck
-                    ? "bg-warn-soft"
-                    : "bg-accent/35 motion-safe:animate-pulse"
+                  ? cx("bg-accent/35", !stuck && "motion-safe:animate-pulse")
                   : "bg-neutral-soft",
             )}
           />
         ))}
       </div>
-      <p className={cx("text-[0.8125rem]", stuck ? "text-warn" : "text-ink")}>
+      <p className="text-ink text-[0.8125rem]">
         <span className="font-medium">{label}</span>
-        {note ? <span className={stuck ? "" : "text-muted"}> · {note}</span> : null}
+        {note ? (
+          <span className="text-muted">
+            {" · "}
+            {stuck ? (
+              <Clock
+                size={13}
+                strokeWidth={1.9}
+                aria-hidden="true"
+                className="mr-1 inline-block align-[-2px]"
+              />
+            ) : null}
+            {note}
+          </span>
+        ) : null}
       </p>
     </div>
   );
@@ -304,14 +322,15 @@ export function ProgressSteps({ steps, current, note, stuck = false, className }
 
 /**
  * Work in progress on a screen (docs/ux-plan.md section 4): what we are
- * doing, the named steps, and that the customer can leave.
+ * doing, the named steps, and that the customer can leave. When slow, the
+ * steps' note already says so (with the e-mail), so `away` is not repeated.
  */
 export function WorkProgress({ title, away, className, ...steps }) {
   return (
     <section className={cx("border-line bg-surface grid gap-3 rounded-lg border p-4", className)}>
       <div className="grid gap-0.5">
         <p className="font-semibold">{title}</p>
-        {away ? <p className="text-muted text-[0.8125rem]">{away}</p> : null}
+        {away && !steps.stuck ? <p className="text-muted text-[0.8125rem]">{away}</p> : null}
       </div>
       <ProgressSteps {...steps} />
     </section>

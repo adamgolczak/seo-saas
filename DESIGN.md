@@ -311,6 +311,10 @@ Background work is shown as named steps with a time to expect, never a bare
 spinner: a row of short segments (done teal, current light teal, next grey)
 plus one line of text ("Piszemy tekst · gotowe ok. 14:00"). Used in tables,
 page headers and the phone screen. States and timings: `docs/ux-plan.md`.
+Slow (no progress for 5 min): never amber, since nothing waits for the
+customer; the current segment stays light teal without the pulse, a small
+clock leads the muted note, which says we'll e-mail when there is an
+e-mail to promise (D121).
 
 ### Quality report (signature)
 

@@ -55,13 +55,14 @@ function StatusDot({ status, label }) {
 
 function SiteSwitcher({ sites }) {
   const t = useTranslations("Shell.site");
+  const tStatus = useTranslations("Sites.status");
   const params = useParams();
   const pathname = usePathname();
   const menu = useMenu();
   const site = currentSite(sites, params?.id);
   if (!site) return null;
   const host = site.url?.replace(/^https?:\/\//, "").replace(/\/$/, "") || site.name;
-  const status = (s) => t(`status.${s in CONNECTION_DOT ? s : "pending"}`);
+  const status = (s) => tStatus(s in CONNECTION_DOT ? s : "pending");
   const chip =
     "bg-shell-raised flex h-8 min-w-0 items-center gap-2 rounded-md px-2.5 text-[0.8125rem]";
 

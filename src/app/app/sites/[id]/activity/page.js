@@ -38,7 +38,7 @@ async function Activity({ params, searchParams }) {
       <PageHeader title={t("title")} sub={t("lead")} />
       <Panel>
         {shown.length ? (
-          <ActivityList site={site} events={shown} />
+          <ActivityList site={site} events={shown} pin={!before} />
         ) : (
           <p className="text-muted text-sm">{before ? t("noOlder") : t("empty")}</p>
         )}

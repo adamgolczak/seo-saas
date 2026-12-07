@@ -7,6 +7,7 @@ import { ChevronRight } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Notice, PageHeader, PageSkeleton, Panel, ui } from "@/components/ui.js";
 import { DisconnectButton, SyncButton, TestPostForm } from "@/components/app/site-forms.js";
+import { ConnectionNotice } from "@/components/app/connection-notice.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite, getSyncedData, siteHost } from "@/lib/sites.js";
 import { recentCommands } from "@/lib/plugin/outbox.js";
@@ -29,7 +30,6 @@ async function Connection({ params }) {
   const site = await getCustomerSite(customerId, id);
   if (!site) notFound();
   const t = await getTranslations("Sites");
-  const ts = await getTranslations("Shell.site");
   const tc = await getTranslations("Connections");
   const tb = await getTranslations("Brief");
   const format = await getFormatter();
@@ -55,12 +55,10 @@ async function Connection({ params }) {
         title={t("connectionPage.title")}
         sub={t("connectionPage.sub", {
           host: siteHost(site.url) || site.name,
-          status: ts(`status.${status}`),
+          status: t(`status.${status}`),
         })}
       />
-      {status === "stale" ? <Notice tone="warn">{t("staleNotice")}</Notice> : null}
-      {status === "disconnected" ? <Notice tone="warn">{t("disconnectedNotice")}</Notice> : null}
-      {status === "pending" ? <Notice>{t("pendingNotice")}</Notice> : null}
+      <ConnectionNotice site={site} status={status} where="connection" />
 
       <Panel title={t("connection")}>
         <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1.5">

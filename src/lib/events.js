@@ -72,6 +72,17 @@ export function planParams({ seed, plan, planned, alreadyPlanned = [], clashes =
   };
 }
 
+/** The newest event of one code for a site, or null (e.g. the open `site_offline`). */
+export async function latestEvent(siteId, code, db = getDb()) {
+  const [row] = await db
+    .select()
+    .from(siteEvents)
+    .where(and(eq(siteEvents.siteId, siteId), eq(siteEvents.code, code)))
+    .orderBy(desc(siteEvents.at), desc(siteEvents.id))
+    .limit(1);
+  return row ?? null;
+}
+
 /** Newest first, `before` (an event's `at`) pages back. */
 export async function listEvents(siteId, { limit = 50, before = null } = {}, db = getDb()) {
   return db

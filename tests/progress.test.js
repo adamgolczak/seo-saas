@@ -71,4 +71,14 @@ describe("slow work", () => {
     expect(late.stuck).toBe(true);
     expect(late.note).toBe("slow");
   });
+
+  it("promises no e-mail for planning nobody waits for (D112)", () => {
+    const since = new Date(now - 6 * 60_000);
+    const note = (run) => progressProps(t, planProgress(run), since, now).note;
+    expect(note({ mode: "plan", status: "planning", reason: "onboarding" })).toBe("slow");
+    expect(note({ mode: "plan", status: "planning", reason: null })).toBe("slow");
+    expect(note({ mode: "plan", status: "planning", reason: "daily" })).toBe("slowQuiet");
+    expect(note({ mode: "seeds", status: "planning", reason: "admin" })).toBe("slowQuiet");
+    expect(note(null)).toBe("slowQuiet"); // only a top-up job queued, no run yet
+  });
 });

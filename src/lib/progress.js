@@ -25,16 +25,22 @@ export function briefProgress(run) {
   return { group: "brief", steps, current, expect: field ? "field" : "brief" };
 }
 
+/** Planning runs nobody waits for: no "damy znać" e-mail (D112, notify/slow.js). */
+const QUIET_PLAN_REASONS = ["daily", "admin"];
+
 /**
  * Planning → "Wybieramy tematy → Sprawdzamy wyszukiwania → Planujemy".
  * `run` is the active seeds/plan run, or null while only a top-up is queued.
+ * `quiet`: a slow run of this kind sends no e-mail, so the slow line must
+ * not promise one (a queued top-up has no run, so no notice either).
  */
 export function planProgress(run) {
   const steps = ["choose", "search", "plan"];
   let current = 0;
   if (run?.mode === "plan" && run.status === "fetching_data") current = 1;
   if (run?.mode === "plan" && run.status === "planning") current = 2;
-  return { group: "plan", steps, current, expect: "plan" };
+  const quiet = !run || QUIET_PLAN_REASONS.includes(run.reason ?? "");
+  return { group: "plan", steps, current, expect: "plan", quiet };
 }
 
 /** Customer's own title (manual run) → "Sprawdzamy frazę → Planujemy". */
@@ -49,7 +55,8 @@ export function manualProgress(run) {
 
 /**
  * Props for <ProgressSteps>: translated labels plus the expected time, or
- * the "taking longer" line once nothing moved for SLOW_AFTER_MS.
+ * the "taking longer" line once nothing moved for SLOW_AFTER_MS. That line
+ * promises an e-mail (D112) unless the run is `quiet`.
  */
 export function progressProps(t, progress, since, now = Date.now()) {
   const stuck = isSlow(since, now);
@@ -57,7 +64,7 @@ export function progressProps(t, progress, since, now = Date.now()) {
     steps: progress.steps.map((s) => t(`${progress.group}.${s}`)),
     current: progress.current,
     stuck,
-    note: stuck ? t("slow") : t(`expect.${progress.expect}`),
+    note: stuck ? t(progress.quiet ? "slowQuiet" : "slow") : t(`expect.${progress.expect}`),
   };
 }
 

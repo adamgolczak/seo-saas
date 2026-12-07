@@ -1642,9 +1642,11 @@ articles are only tested after step 3.
        2026-12-07 (D116, migration 0025, 644 tests pass, `next build`
        passes); your checks are in "Step 8: you test" below
 9. [ ] Postponed tests: M2 A–D, M3 5b (authors), M4 steps, shell steps
-10. [ ] Design review fixes (D below; impeccable critique 2026-12-07,
+10. [x] Design review fixes (D below; impeccable critique 2026-12-07,
        23/40). All P1 and P2 findings, verse chips first, F18 and F3 built
-       properly (Adam's call 2026-12-07). 3 sessions, effort high
+       properly (Adam's call 2026-12-07). 3 sessions, effort high. All
+       three built 2026-12-07 (D119 to D121); your checks are under each
+       session in D below; the P3 list waits until after testers
 
 **Step 3: you test** (most of it only shows with `ARTICLE_PIPELINE=1`, so
 together with step 4; restart `npm run dev` and the worker first, they
@@ -2126,25 +2128,62 @@ e-mail; on any site with an approved profile):
       are new claims, your call before testers see them
 - [ ] i. Phone (390px): `/prywatnosc` shows the providers as cards
 
-Session 3, slow and offline notices:
+Session 3, slow and offline notices: built 2026-12-07 (D121), effort
+high. 657 tests pass, `next build` passes. Seen live (production build on
+port 3200, e2e-m3 login): the overview, Dziennik pracy and WordPress page
+with the E2E M3 site set to "nie łączy się", then "rozłączona", at 1440
+and 390; test entries, the site state and the `/zgody` acceptance were
+put back afterwards. Not seen live: the slow progress line (needs a run
+stuck for 5 minutes); it is in your steps below.
 
-- [ ] F37 (P2) Slow state uses amber (`ui.js:288-298`): muted text,
+- [x] F37 (P2) Slow state uses amber (`ui.js:288-298`): muted text,
       static light-teal segment, clock icon
-- [ ] F38 (P2) Current step segment vanishes in the slow state (~1.1:1):
+- [x] F38 (P2) Current step segment vanishes in the slow state (~1.1:1):
       keep `bg-accent/35`
-- [ ] F39 (P2) `Progress.slow`: say how ("Napiszemy e-mail, gdy
-      skończymy, możesz zamknąć stronę")
-- [ ] F41 (P2) One state, many names (stale: "przestała się łączyć" /
+- [x] F39 (P2) `Progress.slow`: say how ("Napiszemy e-mail, gdy
+      skończymy, możesz zamknąć stronę"). Daily and admin planning send no
+      e-mail (D112), so they get `Progress.slowQuiet` without the promise
+- [x] F41 (P2) One state, many names (stale: "przestała się łączyć" /
       "nie łączy się od kilku godzin" / "brak kontaktu" / "brak kontaktu z
       wtyczką"; disconnected likewise): one label and one headline per state
-- [ ] F42 (P2) `Sites.staleNotice` drops "wstrzymaliśmy publikacje,
+- [x] F42 (P2) `Sites.staleNotice` drops "wstrzymaliśmy publikacje,
       nadrobimy": reassurance, what to check, inline button
-- [ ] F43 (P2) Disconnected is red in `connection-badge.js:4`, amber on
-      the overview: pick one
-- [ ] F44 (P2) Problem events look routine in `activity-list.js:70-81`:
+- [x] F43 (P2) Disconnected is red in `connection-badge.js:4`, amber on
+      the overview: pick one (red everywhere)
+- [x] F44 (P2) Problem events look routine in `activity-list.js:70-81`:
       dot per event code, pin an open `site_offline` at the top
-- [ ] F45 (P2) `Activity.events.site_offline.detail`: add what to check
-- [ ] F46 (P2) Activity rows don't look tappable: chevron, 44px row
+- [x] F45 (P2) `Activity.events.site_offline.detail`: add what to check
+- [x] F46 (P2) Activity rows don't look tappable: chevron, 44px row
+
+**Session 3: you test** (restart `npm run dev` first: during the build
+the running dev server didn't pick up the new `latestEvent` export in
+`src/lib/events.js` and showed "latestEvent is not a function"):
+
+- [ ] a. On a site that has stopped checking in (or set one to `stale` in
+      the database): Przegląd shows the amber "Twoja strona przestała się
+      z nami łączyć" box with the last check-in time, what to check and
+      "Szczegóły połączenia"; Połączenie z WordPress shows the same box
+      with "Otwórz wtyczki w WordPressie" (opens `/wp-admin/plugins.php` of
+      that site in a new tab)
+- [ ] b. Rozłączona site: the box is red, like the dot in the top bar and
+      the "rozłączona" badge; the button opens Ustawienia → Artykuły SEO in
+      WordPress
+- [ ] c. The state reads the same everywhere: "połączona", "nie łączy
+      się", "rozłączona", "czeka na połączenie" (top bar, sidebar dot,
+      page sub-lines, sites list, admin)
+- [ ] d. Dziennik pracy: each entry has a dot (green done, amber needs
+      you or your site, red our failure, grey routine); entries that open
+      a screen have a chevron and a hover; while the site doesn't check
+      in, "Trwa nadal" pins the offline entry at the top (also in the
+      last 5 on Przegląd)
+- [ ] e. Slow run (a profile, topics or material taking over 5 min, e.g.
+      stop the worker for a while): the step line stays teal and muted
+      with a clock, not amber, and says we'll e-mail; daily planning's
+      slow line says "Praca trwa dalej" without the e-mail
+- [ ] f. Read the new copy: `Sites.connectionNotice.*`, `Sites.status`,
+      `Shell.nav.connectionDot`, `Sites.neverCheckedIn`, `Progress.slow`,
+      `Progress.slowQuiet`, `Activity.ongoing`,
+      `Activity.events.site_offline.detail`
 
 Later (P3, after testers): F11 number grouping on the material form, F12
 "Jak to działa" order on phones, F13 inline confirm instead of
@@ -2470,3 +2509,4 @@ All decided 2026-12-01.
 | D118 | D7 prompts approved | `skills/source-summarizer/`, `skills/fact-checker/`, the writer's `REPAIR_INSTRUCTION` and `BAD_JSON_FAILURE` approved as written, plus one fix: `misquoted_scripture` and `doctrine` added to the fact checker's `output-format.md` code list. `ARTICLE_PIPELINE=1` for step 4. To watch: how often `no_source` / `business_mismatch` block articles; if often, loosen the prompt or make a rule a warning (decided by Adam 2026-12-07) |
 | D119 | Verse chips in the editor (F16 to F21) | Chips are a React node view: Polish reference, kind word, ✓ when the site's translation has the verse (lookup sent with the page and after each save), "!" + dashed border + hidden words when broken. Selecting a chip opens a card under it (Tiptap bubble menu, fixed position) with the text and "Zmień"; broken chips open with the field. One field for fixing and for the toolbar's "Werset" (church sites only): Polish input (UBG abbreviations and names, Roman numerals, "," or ":", ranges across chapters, OSIS) → `osisFromPl`, checked by `verseAction` against the translation before the chip changes; quote or reference only chosen there. Save message and lint list name refs as "J 3,16". The card closes on Escape or "Anuluj" with the cursor after the chip. Agent's call within F17 to F21, 2026-12-07 |
 | D120 | Material form and consent fixes (F1 to F10, F15, F25 to F32) | All material form fields are controlled (React 19 resets a form after its action); server errors carry the field (and the link row) and show under it with `aria-invalid`, focus on the first; a row left at the pre-filled `https://host/` counts as empty. An on-time material run writes a `material_ready` site event (migration 0026) whose e-mail "Tematy z Twojego materiału są gotowe" is skipped when a slow notice exists for that material (the slow e-mail goes instead; the `notify` sweep reads events before it opens notices, so they can't both go). "Kalendarz" shows an amber count of materials with topics ready or failed. "Usuń materiał" now erases text, notes and links (the form says it can be deleted). `Notice` renders a `<div>`. Production start-up runs the config check in `src/instrumentation.js` (fails on missing `LEGAL_*`); `acceptLegalAction` also refuses in production while any is missing (not locally, so `/zgody` stays testable without them). One `LegalConsent` field for sign-up and `/zgody`. Legal copy is new and waits for Adam's review. Agent's call within the approved findings, 2026-12-07 |
+| D121 | Slow and offline notices (F37 to F46) | Slow progress: no amber (nothing for the customer to do); the current segment stays light teal and stops pulsing, a clock marks the muted note, which promises the e-mail (D112) except for daily and admin planning (`Progress.slowQuiet`); `WorkProgress` drops its "możesz zamknąć" line while slow. One label per connection state everywhere (`Sites.status`: połączona, nie łączy się, rozłączona, czeka na połączenie; `Shell.site.status` removed). `ConnectionNotice` on Przegląd and the WordPress page: headline (the stale one matches the e-mail and Dziennik), publishing impact with the last check-in, what to check, one button (overview → connection page; WordPress page → the site's own `wp-admin/plugins.php` or the plugin's settings, new tab). Colours follow the dots: stale amber, disconnected red (new `Notice` tone `bad`, role status), pending neutral. Dziennik pracy: dot per event code (`toneOf`: green done, amber the customer's side, red our failure, grey routine), whole-row links with a chevron (44px), the latest `site_offline` pinned as "Trwa nadal" while the site is stale (not on older pages). Agent's call within the approved findings, 2026-12-07 |

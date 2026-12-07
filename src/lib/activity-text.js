@@ -145,3 +145,30 @@ export function hrefOf(siteId, ev) {
     return `/app/sites/${siteId}/connections/wordpress`;
   return null;
 }
+
+// Dot per entry (F44), StatusDot tones: green for work that landed, amber
+// for a problem on the customer's side or something waiting for them, red
+// for work of ours that failed, grey for routine moves we handled.
+const TONES = {
+  brief_ready: "ok",
+  plan_done: "ok",
+  own_title_checked: "ok",
+  material_ready: "ok",
+  article_ready: "ok",
+  revision_done: "ok",
+  article_published: "ok",
+  article_updated: "ok",
+  article_tk_repaired: "ok",
+  article_index_ok: "ok",
+  site_online: "ok",
+  site_offline: "check",
+  article_tk_waiting: "check",
+  article_index_problem: "check",
+  plan_failed: "bad",
+  revision_failed: "bad",
+};
+
+export function toneOf(ev) {
+  if (ev.code === "article_wp_status") return ev.params?.live ? "ok" : "check";
+  return TONES[ev.code] ?? "empty";
+}

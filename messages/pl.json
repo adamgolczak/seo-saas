@@ -60,8 +60,8 @@
       },
       "connectionDot": {
         "ok": "połączona",
-        "check": "brak kontaktu",
-        "empty": "niepołączona",
+        "check": "nie łączy się",
+        "empty": "czeka na połączenie",
         "bad": "rozłączona"
       },
       "materials": "{count, plural, one {materiał czeka na wybór tematu} few {materiały czekają na wybór tematu} other {materiałów czeka na wybór tematu}}"
@@ -69,13 +69,7 @@
     "site": {
       "switch": "Zmień stronę",
       "all": "Wszystkie strony",
-      "none": "Dodaj stronę WordPress",
-      "status": {
-        "connected": "wtyczka połączona",
-        "stale": "brak kontaktu z wtyczką",
-        "pending": "czeka na połączenie",
-        "disconnected": "wtyczka odłączona"
-      }
+      "none": "Dodaj stronę WordPress"
     },
     "user": {
       "menu": "Menu konta",
@@ -488,11 +482,11 @@
     "empty": "Nie masz jeszcze podłączonej strony.",
     "noAccess": "Bez aktywnej subskrypcji możesz przeglądać strony, ale nie podłączysz nowej.",
     "lastCheckin": "ostatni kontakt {when}",
-    "neverCheckedIn": "brak kontaktu",
+    "neverCheckedIn": "wtyczka jeszcze się nie połączyła",
     "status": {
-      "pending": "oczekuje na połączenie",
+      "pending": "czeka na połączenie",
       "connected": "połączona",
-      "stale": "brak kontaktu",
+      "stale": "nie łączy się",
       "disconnected": "rozłączona"
     },
     "howTo": {
@@ -502,9 +496,26 @@
       "connect": "Otwórz Ustawienia → Artykuły SEO i kliknij „Połącz”.",
       "confirm": "Potwierdź połączenie na stronie, która się otworzy. Wrócisz do WordPressa automatycznie."
     },
-    "staleNotice": "Strona nie łączy się z nami od kilku godzin. Sprawdź, czy działa i czy wtyczka Artykuły SEO jest włączona.",
-    "disconnectedNotice": "Strona jest rozłączona. Aby połączyć ją ponownie, kliknij „Połącz” w ustawieniach wtyczki w WordPressie.",
-    "pendingNotice": "Strona czeka na połączenie. Zainstaluj wtyczkę i kliknij „Połącz” w jej ustawieniach.",
+    "connectionNotice": {
+      "stale": {
+        "title": "Twoja strona przestała się z nami łączyć",
+        "body": "Wtyczka nie odzywa się od {when}, więc na razie nic nie publikujemy. Gdy strona wróci, nadrobimy zaległe publikacje.",
+        "whenUnknown": "kilku godzin",
+        "check": "Sprawdź, czy strona działa i czy wtyczka Artykuły SEO jest włączona w WordPressie (Wtyczki).",
+        "action": "Otwórz wtyczki w WordPressie"
+      },
+      "disconnected": {
+        "title": "Strona jest rozłączona",
+        "body": "Nowe artykuły nie będą publikowane, dopóki nie połączysz jej ponownie.",
+        "check": "W WordPressie otwórz Ustawienia → Artykuły SEO i kliknij „Połącz”.",
+        "action": "Otwórz ustawienia wtyczki"
+      },
+      "pending": {
+        "title": "Strona czeka na połączenie",
+        "body": "Zainstaluj wtyczkę i kliknij „Połącz” w jej ustawieniach."
+      },
+      "newTab": "(otworzy się w nowej karcie)"
+    },
     "connection": "Połączenie",
     "fields": {
       "url": "Adres",
@@ -1237,7 +1248,8 @@
       "manual": "zwykle około minuty",
       "material": "zwykle 1–2 minuty"
     },
-    "slow": "Trwa to dłużej niż zwykle, damy znać",
+    "slow": "Trwa to dłużej niż zwykle. Napiszemy e-mail, gdy skończymy, więc możesz zamknąć stronę.",
+    "slowQuiet": "Trwa to dłużej niż zwykle. Praca trwa dalej, możesz zamknąć stronę.",
     "away": "Możesz zamknąć tę stronę, praca trwa dalej.",
     "material": {
       "read": "Czytamy materiał",
@@ -1796,6 +1808,7 @@
     "newest": "Wróć do najnowszych",
     "today": "Dziś",
     "yesterday": "Wczoraj",
+    "ongoing": "Trwa nadal",
     "events": {
       "brief_ready": {
         "title": "Przygotowaliśmy profil firmy",
@@ -1852,7 +1865,7 @@
       },
       "site_offline": {
         "title": "Twoja strona przestała się z nami łączyć",
-        "detail": "Od kilku godzin wtyczka się nie odzywa, więc na razie nic nie publikujemy. Gdy strona wróci, nadrobimy zaległe publikacje."
+        "detail": "Od kilku godzin wtyczka się nie odzywa, więc na razie nic nie publikujemy. Sprawdź, czy strona działa i czy wtyczka Artykuły SEO jest włączona w WordPressie. Gdy strona wróci, nadrobimy zaległe publikacje."
       },
       "site_online": {
         "title": "Twoja strona znów się z nami łączy",

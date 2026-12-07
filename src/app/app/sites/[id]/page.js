@@ -8,20 +8,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Check, ChevronRight, Info } from "lucide-react";
-import {
-  Notice,
-  PageHeader,
-  PageSkeleton,
-  Panel,
-  ProgressSteps,
-  TextLink,
-  ui,
-} from "@/components/ui.js";
+import { PageHeader, PageSkeleton, Panel, ProgressSteps, TextLink, ui } from "@/components/ui.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite, siteHost } from "@/lib/sites.js";
 import { getShellData } from "@/lib/shell.js";
 import { StartBriefButton } from "@/components/app/brief-forms.js";
 import { ActivityList } from "@/components/app/activity-list.js";
+import { ConnectionNotice } from "@/components/app/connection-notice.js";
 import { KeywordChart } from "@/components/app/keyword-chart.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import {
@@ -74,7 +67,6 @@ async function Site({ params }) {
   const t = await getTranslations("Sites");
   const to = await getTranslations("Overview");
   const tp = await getTranslations("Progress");
-  const ts = await getTranslations("Shell.site");
   const format = await getFormatter();
   const isAdmin = user.role === "admin";
   const live = site.connectionStatus === "connected" || site.connectionStatus === "stale";
@@ -109,18 +101,16 @@ async function Site({ params }) {
         title={t("overview.title")}
         sub={t("overview.sub", {
           host: siteHost(site.url) || site.name,
-          status: ts(`status.${status}`),
+          status: t(`status.${status}`),
         })}
       />
-      {status === "stale" ? <Notice tone="warn">{t("staleNotice")}</Notice> : null}
-      {status === "disconnected" ? <Notice tone="warn">{t("disconnectedNotice")}</Notice> : null}
-      {status === "pending" && !setup ? <Notice>{t("pendingNotice")}</Notice> : null}
-      {status !== "connected" && !setup ? (
-        <p>
-          <TextLink href={`${base}/connections/wordpress`}>
-            {t("overview.connectionDetails")}
-          </TextLink>
-        </p>
+      {status === "stale" || status === "disconnected" || (status === "pending" && !setup) ? (
+        <ConnectionNotice
+          site={site}
+          status={status}
+          where="overview"
+          detailsHref={`${base}/connections/wordpress`}
+        />
       ) : null}
 
       {setup ? (

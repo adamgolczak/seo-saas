@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { createFormatter, createTranslator } from "use-intl/core";
 import { SITE_EVENT_CODES } from "@/db/schema/index.js";
-import { detailOf, hrefOf, titleOf } from "@/lib/activity-text.js";
+import { detailOf, hrefOf, titleOf, toneOf } from "@/lib/activity-text.js";
 import { planParams } from "@/lib/events.js";
 
 const messages = JSON.parse(readFileSync(new URL("../messages/pl.json", import.meta.url), "utf8"));
@@ -158,5 +158,25 @@ describe("Dziennik pracy texts", () => {
     );
     expect(hrefOf("s", { code: "brief_ready" })).toBe("/app/sites/s/brief");
     expect(hrefOf("s", { code: "plan_done" })).toBeNull();
+  });
+});
+
+describe("toneOf (F44)", () => {
+  const tones = ["ok", "check", "bad", "empty"];
+
+  it("gives every event code a StatusDot tone", () => {
+    for (const code of SITE_EVENT_CODES) expect(tones).toContain(toneOf({ code, params: {} }));
+  });
+
+  it("marks problems apart from routine entries", () => {
+    expect(toneOf({ code: "site_offline" })).toBe("check");
+    expect(toneOf({ code: "site_online" })).toBe("ok");
+    expect(toneOf({ code: "plan_failed" })).toBe("bad");
+    expect(toneOf({ code: "revision_failed" })).toBe("bad");
+    expect(toneOf({ code: "article_tk_waiting" })).toBe("check");
+    expect(toneOf({ code: "article_published" })).toBe("ok");
+    expect(toneOf({ code: "topic_moved_late" })).toBe("empty");
+    expect(toneOf({ code: "article_wp_status", params: { live: true } })).toBe("ok");
+    expect(toneOf({ code: "article_wp_status", params: { held: true } })).toBe("check");
   });
 });
