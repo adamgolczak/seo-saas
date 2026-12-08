@@ -2974,6 +2974,32 @@ After J.9: Adam picks what to fix from the second critique (see J.9).
       (Geist) is a false positive. Dev note: pages opened on
       `127.0.0.1:3100` don't hydrate (not in `allowedDevOrigins`).
 
+Adam's choices after the second critique (2026-12-08): publishing truth
+first, top 5 issues only (the other findings stay in the snapshot), and
+F1 as D154. F numbers below are the second critique's.
+
+- [ ] 10. Top 5 from the second critique, then polish.
+  - [ ] F1 (D154): on a site that isn't connected, the review rail,
+        Artykuły "Publikacja" cell and Przegląd "Następna publikacja"
+        replace "Opublikujemy sami…" with an amber notice "Strona nie jest
+        połączona. Nie opublikujemy artykułu, dopóki nie połączysz
+        WordPressa." and a "Połącz WordPress" button. Approval stays
+        possible.
+  - [ ] F12: a decision at the end of the read on desktop (sticky rail
+        from 1024px with Zatwierdź / Poproś o zmiany / Popraw sam, or the
+        block repeated after the article).
+  - [ ] F6, F7, F8: no machine voice. Labels "Poprawki w tym miesiącu",
+        "nasza propozycja", "Uzupełniliśmy, sprawdź", "Wersja N · od nas",
+        "Zastosuj naszą wersję"; brief-builder notes in customer Polish
+        (prompt change needs Adam's OK first, else post-processing).
+        Keep one honest AI disclosure (material privacy note, legal).
+  - [ ] F4, F40: amber only for what blocks writing or publishing;
+        Mapa tematów rows neutral; profile dot on the parent item only;
+        profile header "Zatwierdzony · N pól możesz jeszcze uzupełnić".
+  - [ ] F17, F18: Firma one "Edytuj" per field, "Zaproponuj ponownie" in
+        "⋯", finished fields on one line; Autorzy rows with edit in a side
+        panel.
+
 ## 6. Presets
 
 Decided: D12, D102 to D106 (2026-12-06). Prompt edits approved 2026-12-06.
@@ -3457,3 +3483,4 @@ All decided 2026-12-01.
 | D151 | Pro tools (J.7, F33) | CPC shown in złoty at the NBP table A average USD rate, fetched once a working day by the `fx-rate` job into `fx_rates` (USD shown until the first rate exists). CSV export on Słowa kluczowe (current filters) and Artykuły (all tabs), Polish Excel format. Target phrase as its own "Fraza" column in Artykuły only; Kalendarz keeps its row layout. Overlap note for a phrase that is the main phrase of one live topic and appears in another (grey tag in Słowa kluczowe, muted line in Kalendarz); no API cost. Adam chose all four recommended options (2026-12-08) |
 | D152 | Form pages on wide screens | Form and detail pages (`max-w-form`) stop at 1600px again, so the right column stays near the main one; data pages stay full width (D128). A list page with nothing in it yet (Autorzy with no authors) drops the right column and shows its forms in one ~768px column, existing WordPress users first. Adam chose this over only fixing the empty state or only the cap (2026-12-08) |
 | D153 | Adding an author | "+ Dodaj autora" opens its own page (/authors/new): existing WordPress users first (one click), then the new-account form; after either the list opens again. The author list page shows only the authors. Adam chose this over a side panel or keeping the form on the list page (2026-12-08) |
+| D154 | Approving on a site that isn't connected | Approval stays possible, but nothing on the panel promises publishing: the review rail, the Artykuły "Publikacja" cell and Przegląd "Następna publikacja" show an amber "Strona nie jest połączona. Nie opublikujemy artykułu, dopóki nie połączysz WordPressa." with "Połącz WordPress" instead of "Opublikujemy sami…". Adam chose this over blocking approval (2026-12-08, second critique F1) |
