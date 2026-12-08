@@ -202,14 +202,17 @@ export function AuthorForm({ siteId, author }) {
   );
 }
 
-export function AddAuthorButton({ siteId, wpUserId }) {
+/** `back`: after adding, go back to the author list (the /authors/new page, D153). */
+export function AddAuthorButton({ siteId, wpUserId, back = false }) {
   const t = useTranslations("Authors");
   const [state, action, pending] = useActionState(addAuthorAction, null);
   return (
     <form action={action} className="flex items-center gap-3">
       <input type="hidden" name="siteId" value={siteId} />
       <input type="hidden" name="wpUserId" value={wpUserId} />
-      <button className={linkButton} disabled={pending}>
+      {back ? <input type="hidden" name="back" value="list" /> : null}
+      {/* A state change, so a small outline button, not a link (J.3). */}
+      <button className={ui.small} disabled={pending}>
         {t("add.button")}
       </button>
       {state?.error ? <AuthorResult state={state} /> : null}
@@ -239,12 +242,13 @@ export function AdminAddSiteForm() {
  * `reviewLinks`: the plan has review links (Pro): the e-mail is for them,
  * with "Może akceptować" and a separate WordPress login choice.
  */
-export function NewAuthorForm({ siteId, reviewLinks = false }) {
+export function NewAuthorForm({ siteId, reviewLinks = false, back = false }) {
   const t = useTranslations("Authors");
   const [state, action, pending] = useActionState(createAuthorAction, null);
   return (
     <form action={action} className="grid gap-3" key={state?.ok ? "done" : "form"}>
       <input type="hidden" name="siteId" value={siteId} />
+      {back ? <input type="hidden" name="back" value="list" /> : null}
       <label className="grid gap-1 text-sm">
         <span className="font-medium">{t("new.name")}</span>
         <input name="name" className={input} required minLength={2} maxLength={120} />

@@ -1167,7 +1167,15 @@
       "bad_name": "nieprawidłowe imię i nazwisko.",
       "other": "WordPress odrzucił zgłoszenie ({code})."
     },
-    "noneNew": "Nie ma jeszcze autorów. Utwórz pierwszego: założymy mu konto w Twoim WordPressie."
+    "noneNew": "Nie ma jeszcze autorów. Dodaj pierwszego: założymy mu konto w Twoim WordPressie.",
+    "addButton": "Dodaj autora",
+    "newPage": {
+      "title": "Dodaj autora",
+      "lead": "Wybierz osobę, która ma już konto w Twoim WordPressie, albo utwórz nowe konto.",
+      "fromWp": "Z Twojego WordPressa",
+      "fromWpLead": "Te osoby mają już konto. Dodamy je jako autorów bez zmiany ich uprawnień.",
+      "newAccount": "Nowe konto"
+    }
   },
   "Categories": {
     "title": "Kategorie",

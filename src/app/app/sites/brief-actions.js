@@ -160,6 +160,9 @@ export async function createAuthorAction(_prev, formData) {
   } catch (err) {
     return fail(err, "createAuthor");
   }
+  // From /authors/new (D153): back to the list, where the new author shows
+  // "Konto pojawi się za chwilę" until the plugin has created the account.
+  if (formData.get("back") === "list") redirect(`/app/sites/${site.id}/authors`);
   refresh();
   return { ok: true, message: "queued" };
 }
@@ -173,6 +176,7 @@ export async function addAuthorAction(_prev, formData) {
   } catch (err) {
     return fail(err, "addAuthor");
   }
+  if (formData.get("back") === "list") redirect(`/app/sites/${site.id}/authors`);
   refresh();
   return { ok: true, message: "saved" };
 }

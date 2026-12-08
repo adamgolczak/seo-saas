@@ -2901,6 +2901,15 @@ Rules from the critique (apply on every page):
       detail pages; data pages stay full width. Checked at 2000 and 1280
       as `ui-audit` (temporary session, deleted). Still open for J.9: the
       filled "Zapisz" in each author card (J.3 button rule).
+      Then (D153, Adam's choice): adding an author is its own page,
+      `authors/new/page.js` (back link, "Z Twojego WordPressa" with small
+      outline "Dodaj jako autora", then "Nowe konto" form; ~768px).
+      `NewAuthorForm` / `AddAuthorButton` take `back`, and
+      `createAuthorAction` / `addAuthorAction` then redirect to the list.
+      List page: author cards only (~768px), header outline "+ Dodaj
+      autora"; no authors: EmptyState with the filled button. Checked at
+      1600 and 390; on the local test WordPress "Dodaj jako autora" went
+      back to the list with the new author (row removed afterwards).
 - [ ] 8. Type (F43, F44, F45): 13px step in the DESIGN.md ramp, 15 and
       11px mapped, caption max 70ch, `text-wrap: pretty` (overlaps H.8,
       H.9).
@@ -3388,3 +3397,4 @@ All decided 2026-12-01.
 | D150 | Very general phrases and unknown difficulty (J.4, F13) | Phrases with 10 000+ searches/month are "bardzo ogólna": grey tag with (i), left out of the Przegląd demand figure (now "Popyt w Twoich tematach"). Keyword difficulty 0 from DataForSEO means no estimate: shown as a dash, off the scatter, sorted with empty values, never an "easy" reason. Adam chose this over flag-only or showing both sums (2026-12-08) |
 | D151 | Pro tools (J.7, F33) | CPC shown in złoty at the NBP table A average USD rate, fetched once a working day by the `fx-rate` job into `fx_rates` (USD shown until the first rate exists). CSV export on Słowa kluczowe (current filters) and Artykuły (all tabs), Polish Excel format. Target phrase as its own "Fraza" column in Artykuły only; Kalendarz keeps its row layout. Overlap note for a phrase that is the main phrase of one live topic and appears in another (grey tag in Słowa kluczowe, muted line in Kalendarz); no API cost. Adam chose all four recommended options (2026-12-08) |
 | D152 | Form pages on wide screens | Form and detail pages (`max-w-form`) stop at 1600px again, so the right column stays near the main one; data pages stay full width (D128). A list page with nothing in it yet (Autorzy with no authors) drops the right column and shows its forms in one ~768px column, existing WordPress users first. Adam chose this over only fixing the empty state or only the cap (2026-12-08) |
+| D153 | Adding an author | "+ Dodaj autora" opens its own page (/authors/new): existing WordPress users first (one click), then the new-account form; after either the list opens again. The author list page shows only the authors. Adam chose this over a side panel or keeping the form on the list page (2026-12-08) |
