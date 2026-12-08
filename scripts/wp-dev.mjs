@@ -145,7 +145,7 @@ async function setup(seo = "yoast") {
   console.log(`\nReady with SEO plugin: ${seo}.`);
   console.log("Next: start the app (npm run dev, npm run worker), log in to");
   console.log(
-    `${WP_URL}/wp-admin (admin / admin) → Ustawienia → Artykuły SEO → Połącz.`,
+    `${WP_URL}/wp-admin (admin / admin) → Ustawienia → PodbijSEO → Połącz.`,
   );
 }
 

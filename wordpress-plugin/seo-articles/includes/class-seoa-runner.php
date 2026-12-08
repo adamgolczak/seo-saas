@@ -26,7 +26,7 @@ final class SEOA_Runner {
 	public static function schedules( $schedules ) {
 		$schedules['seoa_5min'] = array(
 			'interval' => 300,
-			'display'  => 'Every 5 minutes (Artykuły SEO)',
+			'display'  => 'Every 5 minutes (PodbijSEO)',
 		);
 		return $schedules;
 	}

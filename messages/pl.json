@@ -1,6 +1,6 @@
 {
   "Metadata": {
-    "title": "Artykuły SEO dla Twojej firmy",
+    "title": "PodbijSEO: artykuły SEO dla Twojej firmy",
     "description": "Badamy słowa kluczowe, piszemy artykuły po polsku i publikujemy je na Twojej stronie WordPress."
   },
   "Errors": {
@@ -36,7 +36,7 @@
     "sites": "Strony"
   },
   "Shell": {
-    "brand": "Artykuły SEO",
+    "brand": "PodbijSEO",
     "skip": "Przejdź do treści",
     "openMenu": "Otwórz menu",
     "closeMenu": "Zamknij menu",
@@ -97,7 +97,7 @@
       "billing": "Płatności i plan",
       "admin": "Panel administratora",
       "help": "Pomoc i kontakt",
-      "helpSubject": "Pytanie o Artykuły SEO",
+      "helpSubject": "Pytanie o PodbijSEO",
       "legal": "Regulamin i prywatność",
       "logout": "Wyloguj"
     },
@@ -453,8 +453,8 @@
     },
     "SiteOffline": {
       "subject": "Twoja strona przestała się z nami łączyć",
-      "body": "Od kilku godzin wtyczka Artykuły SEO na stronie {site} się nie odzywa, więc na razie nic nie publikujemy. Gdy strona wróci, nadrobimy zaległe publikacje.",
-      "detail": "Sprawdź, czy strona działa i czy wtyczka jest włączona w WordPressie (Wtyczki → Artykuły SEO). Jeśli wszystko wygląda dobrze, napisz do nas.",
+      "body": "Od kilku godzin wtyczka PodbijSEO na stronie {site} się nie odzywa, więc na razie nic nie publikujemy. Gdy strona wróci, nadrobimy zaległe publikacje.",
+      "detail": "Sprawdź, czy strona działa i czy wtyczka jest włączona w WordPressie (Wtyczki → PodbijSEO). Jeśli wszystko wygląda dobrze, napisz do nas.",
       "button": "Sprawdź połączenie"
     },
     "SiteOnline": {
@@ -588,7 +588,7 @@
         },
         "todo": {
           "heading": "Czeka na Ciebie:",
-          "offline": "Strona przestała się z nami łączyć, więc nic nie publikujemy. Sprawdź, czy wtyczka Artykuły SEO jest włączona w WordPressie.",
+          "offline": "Strona przestała się z nami łączyć, więc nic nie publikujemy. Sprawdź, czy wtyczka PodbijSEO jest włączona w WordPressie.",
           "review": "{count, plural, one {# artykuł czeka} few {# artykuły czekają} many {# artykułów czeka} other {# artykułu czeka}} na Twoją akceptację lub uzupełnienie.",
           "index": "{count, plural, one {# artykuł ma} few {# artykuły mają} many {# artykułów ma} other {# artykułu ma}} problem z indeksowaniem. Szczegóły są przy artykule w aplikacji."
         },
@@ -616,9 +616,9 @@
     },
     "howTo": {
       "title": "Jak podłączyć stronę",
-      "download": "Pobierz wtyczkę Artykuły SEO (plik .zip).",
+      "download": "Pobierz wtyczkę PodbijSEO (plik .zip).",
       "install": "W panelu WordPress wybierz Wtyczki → Dodaj nową → Wyślij wtyczkę na serwer, wskaż plik i włącz wtyczkę.",
-      "connect": "Otwórz Ustawienia → Artykuły SEO i kliknij „Połącz”.",
+      "connect": "Otwórz Ustawienia → PodbijSEO i kliknij „Połącz”.",
       "confirm": "Potwierdź połączenie na stronie, która się otworzy. Wrócisz do WordPressa automatycznie."
     },
     "connectionNotice": {
@@ -626,13 +626,13 @@
         "title": "Twoja strona przestała się z nami łączyć",
         "body": "Wtyczka nie odzywa się od {when}, więc na razie nic nie publikujemy. Gdy strona wróci, nadrobimy zaległe publikacje.",
         "whenUnknown": "kilku godzin",
-        "check": "Sprawdź, czy strona działa i czy wtyczka Artykuły SEO jest włączona w WordPressie (Wtyczki).",
+        "check": "Sprawdź, czy strona działa i czy wtyczka PodbijSEO jest włączona w WordPressie (Wtyczki).",
         "action": "Otwórz wtyczki w WordPressie"
       },
       "disconnected": {
         "title": "Strona jest rozłączona",
         "body": "Nowe artykuły nie będą publikowane, dopóki nie połączysz jej ponownie.",
-        "check": "W WordPressie otwórz Ustawienia → Artykuły SEO i kliknij „Połącz”.",
+        "check": "W WordPressie otwórz Ustawienia → PodbijSEO i kliknij „Połącz”.",
         "action": "Otwórz ustawienia wtyczki"
       },
       "pending": {
@@ -736,14 +736,14 @@
       "sub": "{host} · {status}"
     },
     "pluginUpdate": {
-      "title": "Jest nowa wersja wtyczki Artykuły SEO: {latest} (na stronie: {current})",
+      "title": "Jest nowa wersja wtyczki PodbijSEO: {latest} (na stronie: {current})",
       "missing": "Bez aktualizacji nie działa: {features}. Wpisy, ustawienia i połączenie zostają bez zmian.",
       "body": "Zaktualizuj ją, gdy znajdziesz chwilę. Wpisy, ustawienia i połączenie zostają bez zmian.",
       "features": {
         "categories": "zarządzanie kategoriami"
       },
       "steps": {
-        "plugins": "W WordPressie wejdź w Wtyczki i przy „Artykuły SEO” kliknij „Zaktualizuj teraz”.",
+        "plugins": "W WordPressie wejdź w Wtyczki i przy „PodbijSEO” kliknij „Zaktualizuj teraz”.",
         "checkAgain": "Nie ma tego przycisku? Otwórz Kokpit → Aktualizacje i kliknij „Sprawdź ponownie”. WordPress zapyta nas o nową wersję.",
         "upload": "Albo pobierz plik wtyczki i wyślij go w Wtyczki → Dodaj nową → Wyślij wtyczkę, a potem wybierz „Zastąp obecną wersję przesłaną”."
       },
@@ -796,11 +796,11 @@
     }
   },
   "TestPost": {
-    "title": "Testowy wpis z aplikacji Artykuły SEO",
-    "titleUpdated": "Testowy wpis z aplikacji Artykuły SEO (aktualizacja {stamp})",
-    "slug": "testowy-wpis-artykuly-seo",
-    "excerpt": "Ten wpis sprawdza połączenie strony z aplikacją Artykuły SEO. Możesz go usunąć.",
-    "intro": "To jest testowy wpis opublikowany przez aplikację Artykuły SEO. Sprawdza, czy wtyczka poprawnie ustawia autora, kategorię, tagi, obrazek wyróżniający, pola SEO i dane strukturalne.",
+    "title": "Testowy wpis z aplikacji PodbijSEO",
+    "titleUpdated": "Testowy wpis z aplikacji PodbijSEO (aktualizacja {stamp})",
+    "slug": "testowy-wpis-podbijseo",
+    "excerpt": "Ten wpis sprawdza połączenie strony z aplikacją PodbijSEO. Możesz go usunąć.",
+    "intro": "To jest testowy wpis opublikowany przez aplikację PodbijSEO. Sprawdza, czy wtyczka poprawnie ustawia autora, kategorię, tagi, obrazek wyróżniający, pola SEO i dane strukturalne.",
     "h2a": "Co sprawdza ten wpis",
     "pA": "Wtyczka pobiera polecenia z aplikacji i wykonuje je w WordPressie. Ten wpis zawiera elementy, które później znajdą się w każdym artykule:",
     "li1": "autora i kategorię wybrane przez aplikację,",
@@ -813,19 +813,19 @@
     "faq1q": "Czy mogę usunąć ten wpis?",
     "faq1a": "Tak. To tylko test połączenia. Usunięcie go nie wpływa na działanie wtyczki.",
     "faq2q": "Skąd pochodzi ten wpis?",
-    "faq2a": "Opublikowała go wtyczka Artykuły SEO na polecenie aplikacji, aby sprawdzić połączenie.",
+    "faq2a": "Opublikowała go wtyczka PodbijSEO na polecenie aplikacji, aby sprawdzić połączenie.",
     "category": "Test wtyczki",
     "categorySlug": "test-wtyczki",
     "tag1": "test połączenia",
     "tag1Slug": "test-polaczenia",
-    "tag2": "Artykuły SEO",
-    "tag2Slug": "artykuly-seo",
-    "seoTitle": "Testowy wpis | Artykuły SEO",
-    "metaDescription": "Testowy wpis sprawdzający połączenie strony z aplikacją Artykuły SEO: autor, kategoria, tagi, obrazek, pola SEO i dane strukturalne.",
+    "tag2": "PodbijSEO",
+    "tag2Slug": "podbijseo",
+    "seoTitle": "Testowy wpis | PodbijSEO",
+    "metaDescription": "Testowy wpis sprawdzający połączenie strony z aplikacją PodbijSEO: autor, kategoria, tagi, obrazek, pola SEO i dane strukturalne.",
     "focusKeyword": "testowy wpis",
-    "imageLabel": "Artykuły SEO: test połączenia",
-    "imageFileName": "test polaczenia artykuly seo",
-    "imageAlt": "Grafika testowa: połączenie strony z aplikacją Artykuły SEO",
+    "imageLabel": "PodbijSEO: test połączenia",
+    "imageFileName": "test polaczenia podbijseo",
+    "imageAlt": "Grafika testowa: połączenie strony z aplikacją PodbijSEO",
     "authorJob": "Autor treści",
     "authorKnows": "marketing internetowy"
   },
@@ -1201,7 +1201,7 @@
     "none": "Strona nie ma jeszcze kategorii. Dodaj pierwszą obok.",
     "noneYet": "Strona nie ma jeszcze kategorii.",
     "connectFirst": "Kategorie zapisujemy od razu w Twoim WordPressie, więc zarządzisz nimi po połączeniu strony.",
-    "pluginOld": "Zarządzanie kategoriami wymaga wtyczki Artykuły SEO w wersji {version} lub nowszej, a na stronie jest {current}.",
+    "pluginOld": "Zarządzanie kategoriami wymaga wtyczki PodbijSEO w wersji {version} lub nowszej, a na stronie jest {current}.",
     "pluginOldLink": "Jak zaktualizować wtyczkę",
     "posts": "{count, plural, =0 {brak wpisów} one {# wpis} few {# wpisy} other {# wpisów}}",
     "isDefault": "Domyślna",
@@ -2381,7 +2381,7 @@
       },
       "site_offline": {
         "title": "Twoja strona przestała się z nami łączyć",
-        "detail": "Od kilku godzin wtyczka się nie odzywa, więc na razie nic nie publikujemy. Sprawdź, czy strona działa i czy wtyczka Artykuły SEO jest włączona w WordPressie. Gdy strona wróci, nadrobimy zaległe publikacje."
+        "detail": "Od kilku godzin wtyczka się nie odzywa, więc na razie nic nie publikujemy. Sprawdź, czy strona działa i czy wtyczka PodbijSEO jest włączona w WordPressie. Gdy strona wróci, nadrobimy zaległe publikacje."
       },
       "site_online": {
         "title": "Twoja strona znów się z nami łączy",
@@ -2616,7 +2616,7 @@
       "done": "gotowe",
       "connect": {
         "title": "Podłącz stronę WordPress",
-        "lead": "Wtyczka Artykuły SEO publikuje artykuły i pozwala nam poznać Twoją stronę.",
+        "lead": "Wtyczka PodbijSEO publikuje artykuły i pozwala nam poznać Twoją stronę.",
         "action": "Jak podłączyć stronę"
       },
       "profile": {

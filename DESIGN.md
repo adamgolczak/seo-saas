@@ -1,5 +1,5 @@
 ---
-name: Artykuły SEO (working name)
+name: PodbijSEO
 description: Customer panel of a done-for-you SEO service. A professional SEO tool in plain Polish.
 colors:
   sidebar: "#FBFBFC"
@@ -127,7 +127,7 @@ components:
     rounded: "{rounded.xl}"
 ---
 
-# Design System: Artykuły SEO (working name)
+# Design System: PodbijSEO
 
 Status: direction A "Rejestr" (Stripe Dashboard as reference), chosen by
 Adam on 2026-12-08 from the mock-ups on the design canvas (MILESTONES E

@@ -1,6 +1,6 @@
 <?php
 /**
- * WordPress side of the UI: Settings → Artykuły SEO (connect, disconnect,
+ * WordPress side of the UI: Settings → PodbijSEO (connect, disconnect,
  * check now), a dashboard widget and a notice when the connection breaks.
  * Everything else happens in the app.
  */
@@ -28,8 +28,8 @@ final class SEOA_Admin {
 
 	public static function menu() {
 		add_options_page(
-			__( 'SEO Articles', 'seo-articles' ),
-			__( 'SEO Articles', 'seo-articles' ),
+			__( 'PodbijSEO', 'seo-articles' ),
+			__( 'PodbijSEO', 'seo-articles' ),
 			self::CAP,
 			self::PAGE,
 			array( __CLASS__, 'render' )
@@ -192,7 +192,7 @@ final class SEOA_Admin {
 		$messages = self::messages();
 		$errors   = self::error_texts();
 		$moved    = $conn && SEOA_Settings::moved();
-		echo '<div class="wrap"><h1>' . esc_html__( 'SEO Articles', 'seo-articles' ) . '</h1>';
+		echo '<div class="wrap"><h1>' . esc_html__( 'PodbijSEO', 'seo-articles' ) . '</h1>';
 		if ( isset( $messages[ $msg ] ) && isset( $errors[ $err ] ) ) {
 			printf( '<div class="notice notice-error"><p>%s</p></div>', esc_html( $errors[ $err ] ) );
 		} elseif ( isset( $messages[ $msg ] ) ) {
@@ -206,7 +206,7 @@ final class SEOA_Admin {
 		if ( $moved && 'site_moved' !== $err ) {
 			printf( '<div class="notice notice-warning"><p>%s</p></div>', esc_html( self::moved_text() ) );
 		}
-		echo '<p>' . esc_html__( 'This plugin connects your site to the SEO Articles app. Articles are planned, written and reviewed in the app; the plugin publishes them here.', 'seo-articles' ) . '</p>';
+		echo '<p>' . esc_html__( 'This plugin connects your site to the PodbijSEO app. Articles are planned, written and reviewed in the app; the plugin publishes them here.', 'seo-articles' ) . '</p>';
 
 		echo '<table class="form-table" role="presentation"><tbody>';
 		if ( $moved ) {
@@ -274,7 +274,7 @@ final class SEOA_Admin {
 
 	public static function dashboard() {
 		if ( current_user_can( 'edit_posts' ) ) {
-			wp_add_dashboard_widget( 'seoa_dashboard', __( 'SEO Articles', 'seo-articles' ), array( __CLASS__, 'render_widget' ) );
+			wp_add_dashboard_widget( 'seoa_dashboard', __( 'PodbijSEO', 'seo-articles' ), array( __CLASS__, 'render_widget' ) );
 		}
 	}
 
@@ -293,7 +293,7 @@ final class SEOA_Admin {
 			esc_html(
 				sprintf(
 					/* translators: %d: number of published articles */
-					_n( '%d article published by SEO Articles.', '%d articles published by SEO Articles.', SEOA_Posts::count_published(), 'seo-articles' ),
+					_n( '%d article published by PodbijSEO.', '%d articles published by PodbijSEO.', SEOA_Posts::count_published(), 'seo-articles' ),
 					SEOA_Posts::count_published()
 				)
 			)
@@ -319,11 +319,11 @@ final class SEOA_Admin {
 		$conn  = SEOA_Settings::connection();
 		$state = SEOA_Settings::state();
 		if ( ! $conn && 'revoked' === $state['status'] ) {
-			$text = __( 'SEO Articles: the connection with the app was ended. New articles will not be published.', 'seo-articles' );
+			$text = __( 'PodbijSEO: the connection with the app was ended. New articles will not be published.', 'seo-articles' );
 		} elseif ( $conn && SEOA_Settings::moved() ) {
-			$text = __( 'SEO Articles: the address of this site differs from the connected one. New articles will not be published here.', 'seo-articles' );
+			$text = __( 'PodbijSEO: the address of this site differs from the connected one. New articles will not be published here.', 'seo-articles' );
 		} elseif ( $conn && $state['last_error'] && $state['last_ok_at'] && time() - (int) $state['last_ok_at'] > 6 * HOUR_IN_SECONDS ) {
-			$text = __( 'SEO Articles: the plugin cannot reach the app. New articles will not be published.', 'seo-articles' );
+			$text = __( 'PodbijSEO: the plugin cannot reach the app. New articles will not be published.', 'seo-articles' );
 		} else {
 			return;
 		}

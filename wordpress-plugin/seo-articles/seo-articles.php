@@ -1,11 +1,11 @@
 <?php
 /**
- * Plugin Name:       Artykuły SEO
- * Description:       Connects this site to the Artykuły SEO app, which plans, writes and publishes SEO articles.
- * Version:           0.1.5
+ * Plugin Name:       PodbijSEO
+ * Description:       Connects this site to the PodbijSEO app, which plans, writes and publishes SEO articles.
+ * Version:           0.1.6
  * Requires at least: 6.2
  * Requires PHP:      7.4
- * Author:            Artykuły SEO
+ * Author:            PodbijSEO
  * License:           GPL-2.0-or-later
  * Text Domain:       seo-articles
  * Domain Path:       /languages
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SEOA_VERSION', '0.1.5' );
+define( 'SEOA_VERSION', '0.1.6' );
 define( 'SEOA_FILE', __FILE__ );
 define( 'SEOA_DIR', plugin_dir_path( __FILE__ ) );
 

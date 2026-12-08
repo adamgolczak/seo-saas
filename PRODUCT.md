@@ -57,7 +57,7 @@ always win, nothing is overwritten silently).
 
 ## Brand Commitments
 
-- No brand yet. Plugin display name "Artykuły SEO" is a working name (D36).
+- Brand: PodbijSEO (podbijseo.pl). Plugin display name "PodbijSEO"; slug stays `seo-articles` (D36, D155).
   The panel's look must accept a later name, logo and accent colour without
   a redesign.
 - Look (decided by Adam, 2026-12-06): a professional SEO tool, at Ahrefs'
