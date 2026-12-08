@@ -40,6 +40,7 @@ import {
 import { applyDetectedPresets, presetFlagsFromSite } from "./presets.js";
 import { requestTopUp } from "../planning/topup.js";
 import { logEvent } from "../events.js";
+import { normalizeEmail } from "../team.js";
 
 export const ACTIVE_STATUSES = ["queued", "crawling", "running"];
 
@@ -779,20 +780,61 @@ const newAuthorSchema = z.object({
     .string()
     .max(BIO_MAX * 2)
     .optional(),
+  reviewEmail: z
+    .string()
+    .trim()
+    .max(254)
+    .transform((v) => v || null)
+    .pipe(z.email().nullable()),
+  reviewCanApprove: z.boolean().optional(),
+  consentRequired: z.boolean().optional(),
 });
 
 /**
+ * The "Dodaj nowego autora" form's e-mail fields, by plan. Pro (review
+ * links): the e-mail is for review links and reaches the WordPress account
+ * only with "Może logować się do WordPressa" (the Author role can publish
+ * in WordPress); Starter: it is the WordPress login's, as before (D47).
+ */
+export function newAuthorEmails(
+  { email, wpLogin = false, canApprove = false, consentRequired = false },
+  reviewLinks,
+) {
+  const typed = String(email ?? "").trim();
+  if (!reviewLinks) return { email: typed };
+  if (wpLogin && !typed) throw new BriefError("login_needs_email");
+  // D145: the app sends the consent link itself, so it needs the address.
+  if (consentRequired && !typed) throw new BriefError("consent_needs_email");
+  return {
+    email: wpLogin ? typed : "",
+    reviewEmail: typed,
+    reviewCanApprove: Boolean(canApprove || consentRequired),
+    consentRequired: Boolean(consentRequired),
+  };
+}
+
+/**
  * Add a new author: the plugin creates their WordPress account with the
- * Author role on its next check-in (D47). The e-mail is optional (without
- * one WordPress gets an address that can't receive mail) and is never kept
- * by the app after the plugin's answer. The bio is the customer's own text.
+ * Author role on its next check-in (D47). `email` is the WordPress account's
+ * (optional: without one WordPress gets an address that can't receive mail)
+ * and is never kept by the app after the plugin's answer. `reviewEmail` and
+ * `reviewCanApprove` are the review link settings (D126, Pro; the caller
+ * checks the plan), kept on the author. The bio is the customer's own text.
  */
 export async function createAuthor({ siteId, userId = null, ...input }, db = getDb()) {
-  const parsed = newAuthorSchema.safeParse({ ...input, email: input.email ?? "" });
+  const parsed = newAuthorSchema.safeParse({
+    ...input,
+    email: input.email ?? "",
+    reviewEmail: input.reviewEmail ?? "",
+  });
   if (!parsed.success) {
     const field = parsed.error.issues[0]?.path[0];
     throw new BriefError(
-      field === "email" ? "bad_email" : field === "name" ? "bad_name" : "invalid_value",
+      field === "email" || field === "reviewEmail"
+        ? "bad_email"
+        : field === "name"
+          ? "bad_name"
+          : "invalid_value",
     );
   }
   const v = parsed.data;
@@ -813,6 +855,9 @@ export async function createAuthor({ siteId, userId = null, ...input }, db = get
         expertise: (v.expertise ?? []).filter(Boolean),
         expertiseSource: "customer",
         styleSource: "customer",
+        reviewEmail: v.reviewEmail ? normalizeEmail(v.reviewEmail) : null,
+        reviewCanApprove: Boolean(v.reviewCanApprove || v.consentRequired),
+        consentRequired: Boolean(v.consentRequired && v.reviewEmail),
       })
       .returning();
     await enqueueCommand(tx, {
@@ -826,7 +871,14 @@ export async function createAuthor({ siteId, userId = null, ...input }, db = get
       customerId: site.customerId,
       siteId,
       action: "author.create_requested",
-      data: { author_id: row.id, name: v.name, with_email: Boolean(v.email) },
+      data: {
+        author_id: row.id,
+        name: v.name,
+        with_email: Boolean(v.email),
+        review_email: Boolean(v.reviewEmail),
+        can_approve: Boolean(v.reviewCanApprove),
+        consent_required: Boolean(v.consentRequired && v.reviewEmail),
+      },
     });
     return row;
   });

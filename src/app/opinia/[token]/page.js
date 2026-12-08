@@ -8,7 +8,7 @@ import { connection } from "next/server";
 import { headers } from "next/headers";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Card, Notice, PageSkeleton, Panel, Pill } from "@/components/ui.js";
-import { ApproveForm, CommentForm } from "@/components/review-link/public-forms.js";
+import { ApproveForm, CommentForm, RefuseForm } from "@/components/review-link/public-forms.js";
 import { findReviewLink, markViewed } from "@/lib/review-links.js";
 import { getReview } from "@/lib/articles/review.js";
 import { renderMarkdown } from "@/lib/articles/markdown.js";
@@ -93,9 +93,12 @@ async function ReviewLinkView({ params }) {
         })
       : previewHtml(version.bodyHtml);
   const faq = Array.isArray(version.faq) ? version.faq.filter((q) => q?.question && q?.answer) : [];
-  const approved = article.status === "approved";
+  // D145: an author whose consent is needed approves even a text the
+  // customer approved earlier; until then it isn't "approved" for them.
+  const approved = article.status === "approved" && !found.consentPending;
   const revising = article.status === "revising";
-  const canApproveNow = found.canApprove && !data.approvalBlock;
+  const canApproveNow =
+    found.canApprove && !(found.consentPending ? data.textBlock : data.approvalBlock);
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -164,11 +167,19 @@ async function ReviewLinkView({ params }) {
           <Panel title={t("approve.title")}>
             {canApproveNow ? (
               <>
-                <p className="text-muted text-sm">{t("approve.text")}</p>
+                {found.refusedHere ? <Notice tone="warn">{t("refuse.done")}</Notice> : null}
+                <p className="text-muted text-sm">
+                  {found.consentPending ? t("approve.consentText") : t("approve.text")}
+                </p>
                 <ApproveForm token={token} versionId={version.id} />
+                {found.consentPending && !found.refusedHere ? (
+                  <RefuseForm token={token} versionId={version.id} />
+                ) : null}
               </>
             ) : (
-              <p className="text-muted text-sm">{t(`approve.blocked.${data.approvalBlock}`)}</p>
+              <p className="text-muted text-sm">
+                {t(`approve.blocked.${found.consentPending ? data.textBlock : data.approvalBlock}`)}
+              </p>
             )}
           </Panel>
         ) : null}
@@ -196,6 +207,7 @@ async function ReviewLinkView({ params }) {
                           timeZone: site.timezone,
                         })}
                       </span>
+                      {c.refusal ? <Pill tone="warn">{t("yours.refusal")}</Pill> : null}
                       <Pill tone={c.handledKind ? "ok" : "neutral"}>
                         {t(`yours.state.${c.handledKind ?? "waiting"}`)}
                       </Pill>

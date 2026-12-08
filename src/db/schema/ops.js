@@ -116,6 +116,12 @@ export const SITE_EVENT_CODES = [
   "review_sent",
   "review_comment",
   "review_approved",
+  // Author consent (D145): the app sent the author their link (params.to,
+  // params.again), and a publication held for it (once per version).
+  "consent_sent",
+  "consent_waiting",
+  // The author refused (params.by, params.reason, params.linkId).
+  "consent_refused",
   // Instant writing (D109, D125): params.first, or params.by for "Napisz teraz".
   "article_writing_now",
   // Headless WordPress (D137): what the daily check found, and all clear.

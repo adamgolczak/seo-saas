@@ -10,6 +10,7 @@ import {
   addAuthor,
   approveVersion,
   createAuthor,
+  newAuthorEmails,
   removeFailedAuthor,
   saveCustomerField,
   saveGuidelines,
@@ -18,6 +19,7 @@ import {
   updateAuthor,
 } from "@/lib/brief/runs.js";
 import { logger } from "@/lib/logger.js";
+import { planLimits } from "@/lib/limits.js";
 
 async function ownSite(formData) {
   const ctx = await requireAccess();
@@ -133,15 +135,24 @@ export async function updateAuthorAction(_prev, formData) {
   return { ok: true, message: "saved" };
 }
 
-/** New author: the plugin creates the WordPress account (D47). */
+/** New author: the plugin creates the WordPress account (D47); e-mails by plan (newAuthorEmails). */
 export async function createAuthorAction(_prev, formData) {
-  const { user, site } = await ownSite(formData);
+  const { user, site, customerId } = await ownSite(formData);
+  const { reviewLinks } = await planLimits(customerId);
   try {
     await createAuthor({
       siteId: site.id,
       userId: user.id,
       name: String(formData.get("name") ?? ""),
-      email: String(formData.get("email") ?? ""),
+      ...newAuthorEmails(
+        {
+          email: formData.get("email"),
+          wpLogin: formData.get("wpLogin") === "on",
+          canApprove: formData.get("reviewCanApprove") === "on",
+          consentRequired: formData.get("consentRequired") === "on",
+        },
+        reviewLinks,
+      ),
       roleText: String(formData.get("roleText") ?? ""),
       expertise: lines(formData.get("expertise")),
       bio: String(formData.get("bio") ?? ""),

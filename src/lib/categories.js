@@ -15,10 +15,12 @@ import { slugify } from "./articles/slug.js";
 import { enqueueCommand } from "./plugin/outbox.js";
 import { CATEGORY_KINDS as KINDS } from "./plugin/category-ack.js";
 import { requestWakeup } from "./plugin/nudge.js";
+import { PLUGIN_FEATURES, versionAtLeast } from "./plugin/releases.js";
 import { renderBrief } from "./brief/runs.js";
 
 /** First plugin release with the category commands. */
-export const CATEGORY_PLUGIN_VERSION = "0.1.4";
+export const CATEGORY_PLUGIN_VERSION = PLUGIN_FEATURES.find((f) => f.key === "categories").version;
+export { versionAtLeast };
 export const NAME_MAX = 60;
 export const DESCRIPTION_MAX = 1000;
 /** Failed changes are shown this long, unless a later change replaced them. */
@@ -29,18 +31,6 @@ export class CategoryError extends Error {
     super(code);
     this.code = code;
   }
-}
-
-/** "0.1.10" >= "0.1.4"; unknown versions are old. */
-export function versionAtLeast(version, min) {
-  if (!version) return false;
-  const a = String(version).split(/[.-]/).map(Number);
-  const b = String(min).split(".").map(Number);
-  for (let i = 0; i < b.length; i++) {
-    const x = Number.isFinite(a[i]) ? a[i] : 0;
-    if (x !== b[i]) return x > b[i];
-  }
-  return true;
 }
 
 export const categoriesSupported = (site) =>

@@ -83,6 +83,13 @@ export async function sendReviewReminders({ db = getDb(), now = new Date(), send
         SELECT 1 FROM revision_requests r
         WHERE r.article_id = a.id AND r.status IN ('queued', 'running')
       )
+      -- D145: the author approves these, not the customer (their link and
+      -- reminders go to the author, notify/consent.js).
+      AND NOT EXISTS (
+        SELECT 1 FROM site_authors sa
+        WHERE sa.site_id = a.site_id AND sa.wp_user_id = v.author_wp_user_id
+          AND sa.consent_required
+      )
   `);
   let queued = 0;
   for (const row of rows) {

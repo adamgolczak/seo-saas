@@ -8,6 +8,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { ExternalLink } from "lucide-react";
 import { ButtonLink, Notice, ui } from "@/components/ui.js";
 import { wpAdminHref } from "@/lib/wp-admin.js";
+import { wpHomeUrl } from "@/lib/site-address.js";
 
 const TONE = { stale: "warn", disconnected: "bad", pending: "info" };
 
@@ -23,7 +24,8 @@ export async function ConnectionNotice({ site, status, where, detailsHref }) {
   const when = site.lastCheckinAt
     ? format.dateTime(site.lastCheckinAt, { dateStyle: "medium", timeStyle: "short" })
     : t(`connectionNotice.stale.whenUnknown`);
-  const wpHref = where === "connection" ? wpAdminHref(site.url, status) : null;
+  // WordPress's own address: on a headless site the public one has no wp-admin.
+  const wpHref = where === "connection" ? wpAdminHref(wpHomeUrl(site) || site.url, status) : null;
 
   return (
     <Notice tone={TONE[status]} className="grid gap-1 px-4 py-3">

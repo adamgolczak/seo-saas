@@ -128,6 +128,7 @@ export async function authorReviewAction(_prev, formData) {
       authorId,
       email: String(formData.get("reviewEmail") ?? ""),
       canApprove: formData.get("reviewCanApprove") === "on",
+      consentRequired: formData.get("consentRequired") === "on",
       userId: user.id,
     });
   } catch (err) {

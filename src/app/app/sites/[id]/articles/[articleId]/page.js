@@ -169,6 +169,12 @@ async function Review({ params, searchParams }) {
       ? "quota"
       : null;
   const reviewHref = `${listHref}/${article.id}`;
+  // D145: the credited author approves this text, not the customer.
+  const consentWaiting =
+    data.consent.needed &&
+    !data.consent.given &&
+    ["in_review", "approved"].includes(article.status) &&
+    !showPending;
   // Indexing check (D10): refresh while one is due within 15 minutes.
   const indexing = data.indexing;
   const indexSoon = Boolean(indexing?.soon);
@@ -213,7 +219,7 @@ async function Review({ params, searchParams }) {
                 articleId={article.id}
                 versionId={version.id}
                 status={article.status}
-                block={data.approvalBlock}
+                block={consentWaiting ? "author_consent" : data.approvalBlock}
                 nextHref={nextHref}
                 listHref={listHref}
                 nextPublish={null}
@@ -277,6 +283,33 @@ async function Review({ params, searchParams }) {
         </Notice>
       ) : null}
       {revisionNote ? <Notice>{t("revision.note", { note: revisionNote })}</Notice> : null}
+      {consentWaiting ? (
+        <Notice tone="warn" className="grid gap-1 px-4 py-3">
+          {data.consent.refusal ? (
+            <>
+              <p className="font-semibold">
+                {t("consent.refusedTitle", { name: data.consent.authorName ?? "" })}
+              </p>
+              <blockquote className="border-warn/50 border-l-2 pl-3 whitespace-pre-line">
+                {data.consent.refusal.reason}
+              </blockquote>
+              <p>{t("consent.refusedBody")}</p>
+            </>
+          ) : (
+            <>
+              <p className="font-semibold">
+                {t("consent.title", { name: data.consent.authorName ?? "" })}
+              </p>
+              <p>{t("consent.body")}</p>
+            </>
+          )}
+          {editable ? (
+            <Link href={`${reviewHref}/edit`} className={`${ui.link} justify-self-start`}>
+              {t("consent.changeAuthor")}
+            </Link>
+          ) : null}
+        </Notice>
+      ) : null}
       {data.wpEdit && !showPending ? (
         <Notice>
           {t("wpEdited", { date: date(data.wpEdit.at) })}
@@ -385,11 +418,13 @@ async function Review({ params, searchParams }) {
                 ? t("rail.published")
                 : article.status === "unpublished"
                   ? t("rail.unpublished")
-                  : article.status === "approved"
-                    ? t("rail.approvedAt", { date: date(article.publishAt) })
-                    : article.requiresManualApproval || !article.approvalDueAt
-                      ? t("rail.manual")
-                      : t("rail.auto", { date: date(article.approvalDueAt) })}
+                  : consentWaiting
+                    ? t("rail.consent", { date: date(article.publishAt) })
+                    : article.status === "approved"
+                      ? t("rail.approvedAt", { date: date(article.publishAt) })
+                      : article.requiresManualApproval || !article.approvalDueAt
+                        ? t("rail.manual")
+                        : t("rail.auto", { date: date(article.approvalDueAt) })}
             </p>
             {article.status === "published" && /^https?:\/\//i.test(data.publicUrl ?? "") ? (
               <a

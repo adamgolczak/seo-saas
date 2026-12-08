@@ -1,0 +1,7 @@
+ALTER TABLE "site_events" DROP CONSTRAINT "site_events_code_check";--> statement-breakpoint
+ALTER TABLE "site_authors" ADD COLUMN "consent_required" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "review_comments" ADD COLUMN "refusal" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "review_links" ADD COLUMN "refused_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "review_links" ADD COLUMN "refused_version_id" uuid;--> statement-breakpoint
+ALTER TABLE "review_links" ADD CONSTRAINT "review_links_refused_version_id_article_versions_id_fk" FOREIGN KEY ("refused_version_id") REFERENCES "public"."article_versions"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "site_events" ADD CONSTRAINT "site_events_code_check" CHECK ("site_events"."code" IN ('brief_ready', 'plan_done', 'plan_no_fit', 'plan_failed', 'own_title_checked', 'topic_swapped_unapproved', 'topic_to_reserve_unapproved', 'topic_moved_late', 'article_ready', 'article_delayed', 'article_swapped', 'revision_done', 'revision_failed', 'article_published', 'article_publish_retry', 'site_offline', 'site_online', 'article_tk_repaired', 'article_tk_waiting', 'article_updated', 'article_wp_edited', 'article_wp_status', 'article_index_ok', 'article_index_problem', 'material_ready', 'article_approved', 'article_edited', 'revision_requested', 'review_sent', 'review_comment', 'review_approved', 'consent_sent', 'consent_waiting', 'consent_refused', 'article_writing_now', 'headless_problem', 'headless_ok'));

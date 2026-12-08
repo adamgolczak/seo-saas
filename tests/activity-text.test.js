@@ -108,6 +108,19 @@ const SAMPLES = {
     { title: "Przegląd pieca", by: "Jan Kowalski", linkId: "l1", comment: "Za długi wstęp." },
   ],
   review_approved: [{ title: "Przegląd pieca", by: "Jan Kowalski", linkId: "l1" }],
+  consent_sent: [
+    { title: "Przegląd pieca", to: "Anna Nowak", again: "no" },
+    { title: "Przegląd pieca", to: "Anna Nowak", again: "yes" },
+  ],
+  consent_waiting: [{ title: "Przegląd pieca", author: "Anna Nowak", version: "v1" }],
+  consent_refused: [
+    {
+      title: "Przegląd pieca",
+      by: "Anna Nowak",
+      reason: "Nie zgadzam się z akapitem 2.",
+      linkId: "l1",
+    },
+  ],
   article_tk_repaired: [
     { title: "A", approved: true },
     { title: "A", approved: false },

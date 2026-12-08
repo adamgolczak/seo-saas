@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Artykuły SEO
  * Description:       Connects this site to the Artykuły SEO app, which plans, writes and publishes SEO articles.
- * Version:           0.1.4
+ * Version:           0.1.5
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Artykuły SEO
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SEOA_VERSION', '0.1.4' );
+define( 'SEOA_VERSION', '0.1.5' );
 define( 'SEOA_FILE', __FILE__ );
 define( 'SEOA_DIR', plugin_dir_path( __FILE__ ) );
 

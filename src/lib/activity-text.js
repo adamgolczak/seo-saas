@@ -189,6 +189,8 @@ const TONES = {
   article_writing_now: "ok",
   review_approved: "ok",
   site_offline: "check",
+  consent_waiting: "check",
+  consent_refused: "check",
   review_comment: "check",
   article_tk_waiting: "check",
   article_index_problem: "check",

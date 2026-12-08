@@ -5,7 +5,12 @@
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { ReviewError } from "@/lib/articles/review.js";
-import { ReviewLinkError, addReviewComment, approveByLink } from "@/lib/review-links.js";
+import {
+  ReviewLinkError,
+  addReviewComment,
+  approveByLink,
+  refuseByLink,
+} from "@/lib/review-links.js";
 import { clientIp, hit, REVIEW_ACTION_LIMIT } from "@/lib/rate-limit.js";
 import { logger } from "@/lib/logger.js";
 
@@ -52,4 +57,21 @@ export async function reviewLinkApproveAction(_prev, formData) {
   }
   refresh();
   return { ok: true };
+}
+
+/** D145: the author whose consent is needed says no, with a reason. */
+export async function reviewLinkRefuseAction(_prev, formData) {
+  if (await limited()) return { ok: false, error: "too_fast" };
+  const reason = String(formData.get("reason") ?? "");
+  try {
+    await refuseByLink({
+      token: String(formData.get("token") ?? ""),
+      versionId: String(formData.get("versionId") ?? ""),
+      reason,
+    });
+  } catch (err) {
+    return { ...fail(err, "refuse"), reason };
+  }
+  refresh();
+  return { ok: true, at: Date.now() };
 }

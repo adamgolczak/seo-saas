@@ -308,6 +308,7 @@ export function AuthorReviewForm({ siteId, author }) {
   const [state, action, pending] = useActionState(authorReviewAction, null);
   const [email, setEmail] = useState(author.reviewEmail ?? "");
   const [canApprove, setCanApprove] = useState(Boolean(author.reviewCanApprove));
+  const [consent, setConsent] = useState(Boolean(author.consentRequired));
   return (
     <form action={action} className="border-line grid gap-3 border-t pt-3">
       <Hidden fields={{ siteId, authorId: author.id }} />
@@ -330,14 +331,29 @@ export function AuthorReviewForm({ siteId, author }) {
         <input
           type="checkbox"
           name="reviewCanApprove"
-          checked={canApprove}
+          checked={canApprove || consent}
           onChange={(e) => setCanApprove(e.target.checked)}
           className={`${ui.checkbox} mt-0.5`}
-          disabled={pending}
+          disabled={pending || consent}
         />
         <span>
           {t("canApprove")}
           <span className="text-muted block text-xs">{t("canApproveHint")}</span>
+        </span>
+      </label>
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          name="consentRequired"
+          checked={consent}
+          onChange={(e) => setConsent(e.target.checked)}
+          className={`${ui.checkbox} mt-0.5`}
+          disabled={pending}
+          aria-invalid={state?.error === "consent_needs_email" || undefined}
+        />
+        <span>
+          {t("consent")}
+          <span className="text-muted block text-xs">{t("consentHint")}</span>
         </span>
       </label>
       <div className="flex flex-wrap items-center gap-3">

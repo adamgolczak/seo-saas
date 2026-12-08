@@ -15,6 +15,7 @@ import { getShellData } from "@/lib/shell.js";
 import { StartBriefButton } from "@/components/app/brief-forms.js";
 import { ActivityList } from "@/components/app/activity-list.js";
 import { ConnectionNotice } from "@/components/app/connection-notice.js";
+import { PluginUpdateNotice } from "@/components/app/plugin-update-notice.js";
 import { KeywordChart } from "@/components/app/keyword-chart.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import {
@@ -108,6 +109,13 @@ async function Site({ params }) {
         <ConnectionNotice
           site={site}
           status={status}
+          where="overview"
+          detailsHref={`${base}/connections/wordpress`}
+        />
+      ) : null}
+      {status === "connected" ? (
+        <PluginUpdateNotice
+          site={site}
           where="overview"
           detailsHref={`${base}/connections/wordpress`}
         />

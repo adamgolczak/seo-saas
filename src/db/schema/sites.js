@@ -306,6 +306,9 @@ export const siteAuthors = pgTable(
     // author may approve through it ("Może akceptować", off by default).
     reviewEmail: text("review_email"),
     reviewCanApprove: boolean("review_can_approve").notNull().default(false),
+    // D145: articles credited to this author publish only after the author
+    // approves them through their review link (Pro; needs review_email).
+    consentRequired: boolean("consent_required").notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

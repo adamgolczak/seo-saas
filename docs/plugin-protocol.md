@@ -186,3 +186,20 @@ stays after cancellation.
 current in `plugin_releases`. WordPress asks `GET /api/plugin/v1/update`
 through `update_plugins_<host>`; the zip is served by
 `/api/plugin/download/<file>` (`latest` for the customer download link).
+
+- The plugin caches the update answer for 1 hour and clears it when
+  Kokpit → Aktualizacje opens (`load-update-core.php`, where "Sprawdź
+  ponownie" lives), so a new release shows there at once (0.1.5+).
+- Automatic updates (0.1.5+): on its first load the plugin adds itself to
+  WordPress's `auto_update_plugins` site option (the list the "Włącz
+  automatyczne aktualizacje" link writes) and sets `seoa_auto_update_set`,
+  so a customer who turns it off keeps it off. WordPress then installs new
+  releases on its twice-daily update run.
+- The app says "Jest nowa wersja wtyczki" (`PluginUpdateNotice`, rules in
+  `pluginUpdateState`, `src/lib/plugin/releases.js`) on Przegląd and
+  Połączenia → WordPress: at once (amber) when a feature in
+  `PLUGIN_FEATURES` needs it, at once (blue) when the site's plugin is
+  older than 0.1.5 and can't update itself, otherwise only once the release
+  is 2 days old (auto-update had its chance). The connection page lists
+  the three ways to update, opens the site's own Wtyczki screen (WordPress
+  address, not a headless front) and links the zip.

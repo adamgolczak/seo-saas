@@ -58,7 +58,7 @@ async function Categories({ params }) {
         <p className="text-muted text-sm">{t("connectFirst")}</p>
       ) : !supported ? (
         <p className="text-warn text-sm" role="status">
-          {t("pluginOld", { version: CATEGORY_PLUGIN_VERSION })}{" "}
+          {t("pluginOld", { version: CATEGORY_PLUGIN_VERSION, current: site.pluginVersion ?? "?" })}{" "}
           <TextLink href={`/app/sites/${site.id}/connections/wordpress`}>
             {t("pluginOldLink")}
           </TextLink>

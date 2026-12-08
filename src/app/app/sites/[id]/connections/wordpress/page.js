@@ -8,6 +8,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Notice, PageHeader, PageSkeleton, Panel, ui } from "@/components/ui.js";
 import { DisconnectButton, SyncButton, TestPostForm } from "@/components/app/site-forms.js";
 import { ConnectionNotice } from "@/components/app/connection-notice.js";
+import { PluginUpdateNotice } from "@/components/app/plugin-update-notice.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite, getSyncedData, siteHost } from "@/lib/sites.js";
 import { recentCommands } from "@/lib/plugin/outbox.js";
@@ -59,6 +60,7 @@ async function Connection({ params }) {
         })}
       />
       <ConnectionNotice site={site} status={status} where="connection" />
+      <PluginUpdateNotice site={site} where="connection" />
 
       <Panel title={t("connection")}>
         <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1.5">

@@ -42,6 +42,16 @@ version changes. "Source only" = not in the vendor's docs, read from code.
   `response` / `no_update`. The filter runs only during `wp_update_plugins()`
   (every 12 h). "View details" uses the `plugins_api` filter (`$action ===
   'plugin_information'`, matching `$args->slug`).
+- Automatic plugin updates (read in WordPress 7.1.5 core, 2026-12-08,
+  `WP_Automatic_Updater::should_update`): a plugin updates by itself when
+  its update item has `autoupdate`, or when auto-updates for plugins are
+  enabled (`wp_is_auto_update_enabled_for_type`) and its file is in the
+  site option `auto_update_plugins`; filter `auto_update_plugin` has the
+  last word. Core sets `$update->plugin = $plugin_file` on items from
+  `update_plugins_<host>`, so self-hosted plugins qualify. Runs from
+  `wp_maybe_auto_update` after the twice-daily version check.
+  `wp_update_plugins()` re-checks after 1 minute on update-core.php, 1 hour
+  on plugins.php / update.php, 12 hours otherwise.
 - Translations bundled in the plugin still need `load_plugin_textdomain()`
   on `init` (6.7+). `.l10n.php` files are supported since 6.5 and win over
   `.mo`; `.mo` is still loaded when no `.l10n.php` exists. Don't call `__()`

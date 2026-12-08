@@ -527,6 +527,13 @@
       "button": "Przeczytaj artykuł",
       "footer": "Jeśli nie spodziewasz się tej wiadomości, po prostu ją zignoruj."
     },
+    "ReviewConsent": {
+      "subject": "Prośba o zgodę na publikację: „{title}”",
+      "body": "Artykuł „{title}” ma się ukazać na stronie {site} z Twoim podpisem. Przeczytaj go i zaakceptuj, jeśli się zgadzasz: bez Twojej zgody nie zostanie opublikowany. Możesz też zostawić uwagi. Nie potrzebujesz konta.",
+      "detail": "Link działa {days} dni i tylko do publikacji artykułu. Nie przekazuj go dalej.",
+      "button": "Przeczytaj artykuł",
+      "footer": "Jeśli nie spodziewasz się tej wiadomości, po prostu ją zignoruj."
+    },
     "ReviewComment": {
       "subject": "{by} skomentował(a) „{title}”",
       "body": "{by} zostawił(a) komentarz do artykułu „{title}”: „{comment}”",
@@ -537,6 +544,12 @@
       "subject": "{by} zaakceptował(a) „{title}”",
       "body": "{by} zaakceptował(a) artykuł „{title}” przez link do opinii. Opublikujemy go w zaplanowanym terminie.",
       "detail": "Do publikacji możesz jeszcze wycofać akceptację albo zmienić tekst.",
+      "button": "Zobacz artykuł"
+    },
+    "ConsentRefused": {
+      "subject": "{by} nie zgadza się na publikację „{title}”",
+      "body": "{by} nie zgodził(a) się na publikację artykułu „{title}” ze swoim podpisem. Uzasadnienie: „{reason}”",
+      "detail": "Artykuł nie zostanie opublikowany. W aplikacji możesz z uzasadnienia poprosić o poprawkę, poprawić tekst sam albo zmienić autora. Po zmianie tekstu wyślemy autorowi nowy link.",
       "button": "Zobacz artykuł"
     }
   },
@@ -672,6 +685,24 @@
     "connectionPage": {
       "title": "Połączenie z WordPress",
       "sub": "{host} · {status}"
+    },
+    "pluginUpdate": {
+      "title": "Jest nowa wersja wtyczki Artykuły SEO: {latest} (na stronie: {current})",
+      "missing": "Bez aktualizacji nie działa: {features}. Wpisy, ustawienia i połączenie zostają bez zmian.",
+      "body": "Zaktualizuj ją, gdy znajdziesz chwilę. Wpisy, ustawienia i połączenie zostają bez zmian.",
+      "features": {
+        "categories": "zarządzanie kategoriami"
+      },
+      "steps": {
+        "plugins": "W WordPressie wejdź w Wtyczki i przy „Artykuły SEO” kliknij „Zaktualizuj teraz”.",
+        "checkAgain": "Nie ma tego przycisku? Otwórz Kokpit → Aktualizacje i kliknij „Sprawdź ponownie”. WordPress zapyta nas o nową wersję.",
+        "upload": "Albo pobierz plik wtyczki i wyślij go w Wtyczki → Dodaj nową → Wyślij wtyczkę, a potem wybierz „Zastąp obecną wersję przesłaną”."
+      },
+      "auto": "Od tej wersji wtyczka będzie aktualizować się sama. Możesz to wyłączyć w WordPressie (Wtyczki → „Wyłącz automatyczne aktualizacje”).",
+      "openPlugins": "Otwórz wtyczki w WordPressie",
+      "newTab": "(otwiera się w nowej karcie)",
+      "download": "Pobierz wtyczkę {latest}",
+      "howTo": "Jak zaktualizować"
     }
   },
   "Connect": {
@@ -1025,6 +1056,8 @@
   "Authors": {
     "title": "Autorzy artykułów",
     "lead": "Artykuły podpisuje prawdziwa osoba z Twojej firmy. Wpisz, na czym zna się każdy autor: do każdego tematu dobierzemy najlepszego.",
+    "leadReview": "Autor może też przeczytać artykuł przed publikacją przez link do opinii, a jeśli może akceptować, zatwierdzić go za Ciebie.",
+    "leadReviewPro": "W planie Pro autor może też przeczytać artykuł przed publikacją przez link do opinii i go zaakceptować.",
     "none": "Nie ma jeszcze autorów. Dodaj autora poniżej: utworzymy mu konto w WordPressie.",
     "role": "Rola w firmie",
     "expertise": "Na czym się zna",
@@ -1033,6 +1066,7 @@
     "isDefault": "Domyślny autor",
     "makeDefault": "Ustaw jako domyślnego",
     "inactive": "Nie podpisuje artykułów",
+    "consentBadge": "Zatwierdza swoje artykuły",
     "deactivate": "Wyłącz",
     "activate": "Włącz ponownie",
     "save": "Zapisz",
@@ -1052,7 +1086,9 @@
       "bad_email": "Nieprawidłowy adres e-mail.",
       "connectFirst": "Najpierw podłącz stronę wtyczką.",
       "not_linked": "To konto nie jest jeszcze utworzone w WordPressie.",
-      "invalid_value": "Sprawdź wpisane dane."
+      "invalid_value": "Sprawdź wpisane dane.",
+      "login_needs_email": "Do logowania w WordPressie potrzebny jest e-mail.",
+      "consent_needs_email": "Do zgody autora potrzebny jest jego e-mail: tam wyślemy link."
     },
     "bio": "Krótkie bio (widoczne w WordPressie)",
     "bioHint": "Pojawia się na stronie autora, a w wielu motywach także pod artykułami. Napisz je samodzielnie: to publiczna informacja o prawdziwej osobie.",
@@ -1062,10 +1098,18 @@
     "remove": "Usuń",
     "new": {
       "title": "Dodaj nowego autora",
-      "lead": "Utworzymy dla tej osoby konto w WordPressie z rolą Autor. Nie wyślemy żadnej wiadomości.",
+      "lead": "Utworzymy dla tej osoby konto w WordPressie z rolą Autor. Teraz nie wyślemy żadnej wiadomości.",
       "name": "Imię i nazwisko",
       "email": "E-mail (opcjonalnie)",
       "emailHint": "Podaj go, jeśli autor ma się logować do WordPressa (przez „Nie pamiętasz hasła?”). Bez e-maila konto służy tylko do podpisywania artykułów.",
+      "emailHintReview": "Wyślemy na niego artykuły tego autora do opinii przed publikacją, gdy o to poprosisz. Bez e-maila link skopiujesz i przekażesz sam.",
+      "canApprove": "Może akceptować artykuły",
+      "canApproveHint": "Autor zobaczy przy artykule przycisk „Akceptuję”. Jego akceptacja liczy się tak samo jak Twoja.",
+      "consent": "Wymaga zgody autora na publikację",
+      "consentHint": "Artykuł podpisany tym autorem nie zostanie opublikowany bez jego akceptacji. Link wyślemy mu sami. Potrzebny jest e-mail.",
+      "wpLogin": "Może logować się do WordPressa",
+      "wpLoginHint": "Konto w WordPressie dostanie ten e-mail, więc autor ustawi hasło przez „Nie pamiętasz hasła?”. Rola Autor pozwala mu w WordPressie pisać i publikować własne wpisy. Bez tego konto służy tylko do podpisywania artykułów.",
+      "reviewPro": "W planie Pro autor dostanie też artykuły do opinii na ten e-mail i może je akceptować.",
       "submit": "Utwórz autora",
       "queued": "Zlecone. Konto pojawi się za chwilę.",
       "connectFirst": "Nowych autorów można dodawać, gdy strona jest podłączona."
@@ -1084,8 +1128,8 @@
     "listLabel": "Kategorie strony",
     "none": "Strona nie ma jeszcze kategorii. Dodaj pierwszą obok.",
     "connectFirst": "Kategoriami można zarządzać, gdy strona jest podłączona wtyczką.",
-    "pluginOld": "Do zarządzania kategoriami potrzebna jest wtyczka w wersji {version} lub nowszej. Zaktualizuj wtyczkę w WordPressie (Wtyczki → Artykuły SEO → Aktualizuj).",
-    "pluginOldLink": "Sprawdź połączenie",
+    "pluginOld": "Zarządzanie kategoriami wymaga wtyczki Artykuły SEO w wersji {version} lub nowszej, a na stronie jest {current}.",
+    "pluginOldLink": "Jak zaktualizować wtyczkę",
     "posts": "{count, plural, =0 {brak wpisów} one {# wpis} few {# wpisy} other {# wpisów}}",
     "isDefault": "Domyślna",
     "saving": "Zapisujemy w WordPressie…",
@@ -1524,7 +1568,8 @@
     "blocked": {
       "tk": "Najpierw uzupełnij zaznaczone miejsca (w panelu po prawej).",
       "gate": "Ta wersja nie przeszła kontroli, więc nie można jej zatwierdzić.",
-      "status": "Tego artykułu nie można teraz zatwierdzić."
+      "status": "Tego artykułu nie można teraz zatwierdzić.",
+      "author_consent": "Ten artykuł zatwierdza autor, pod którym jest podpisany."
     },
     "errors": {
       "conflict": "Artykuł zmienił się w międzyczasie. Odśwież stronę, aby zobaczyć nową wersję.",
@@ -1537,7 +1582,8 @@
       "generic": "Coś poszło nie tak. Spróbuj ponownie.",
       "quota": "Limit poprawek na ten miesiąc wykorzystany. Odnowi się {date}.",
       "empty_request": "Opisz, co zmienić (choć kilka słów).",
-      "too_long": "Prośba jest za długa (do 2000 znaków)."
+      "too_long": "Prośba jest za długa (do 2000 znaków).",
+      "author_consent": "Ten artykuł musi zaakceptować jego autor. Możesz zmienić autora w edytorze."
     },
     "rail": {
       "publish": "Publikacja",
@@ -1545,6 +1591,7 @@
       "manual": "Opublikujemy dopiero po Twojej akceptacji.",
       "auto": "Opublikujemy sami {date}, jeśli nic nie zmienisz.",
       "approvedAt": "Zaakceptowany. Opublikujemy {date}.",
+      "consent": "Opublikujemy po akceptacji autora, najwcześniej {date}.",
       "author": "Autor",
       "keyword": "Słowo kluczowe",
       "phrase": "Fraza",
@@ -1628,6 +1675,13 @@
         "not_in_sitemap": "Artykułu nie ma w mapie witryny ({url}), więc Google trafi na niego później.",
         "no_sitemap": "Nie znaleźliśmy mapy witryny, z której Google dowiaduje się o nowych artykułach. Włącz ją we wtyczce SEO (np. Yoast SEO, Rank Math) albo wyłącz w Ustawienia → Czytanie opcję „Proś wyszukiwarki o nieindeksowanie witryny”."
       }
+    },
+    "consent": {
+      "title": "Czeka na zgodę autora: {name}",
+      "body": "Artykuł podpisany nazwiskiem tego autora nie zostanie opublikowany, dopóki autor go nie zaakceptuje. Link do akceptacji wysyłamy mu sami i przypominamy po 2 dniach. Jeśli nie możesz czekać, zmień autora artykułu.",
+      "refusedTitle": "{name} nie zgadza się na publikację",
+      "refusedBody": "Artykuł nie zostanie opublikowany. W panelu Opinie możesz z tego uzasadnienia jednym kliknięciem poprosić o poprawkę, możesz też poprawić tekst sam albo zmienić autora. Po zmianie tekstu wyślemy autorowi nowy link.",
+      "changeAuthor": "Zmień autora w edytorze"
     }
   },
   "Editor": {
@@ -2239,6 +2293,18 @@
       "review_approved": {
         "title": "Zaakceptowano „{title}” przez link",
         "detail": "Zaakceptował(a) {by} przez link do opinii."
+      },
+      "consent_sent": {
+        "title": "Poprosiliśmy autora o zgodę na „{title}”",
+        "detail": "{again, select, yes {Przypomnienie: nowy link do akceptacji poszedł do {to}.} other {Link do akceptacji poszedł e-mailem do {to}. Bez jego zgody artykuł nie zostanie opublikowany.}}"
+      },
+      "consent_waiting": {
+        "title": "„{title}” czeka na zgodę autora",
+        "detail": "Nadszedł termin publikacji, ale {author} jeszcze nie zaakceptował(a) artykułu. Opublikujemy go zaraz po akceptacji. Możesz też zmienić autora w edytorze."
+      },
+      "consent_refused": {
+        "title": "{by} nie zgadza się na publikację „{title}”",
+        "detail": "Uzasadnienie: „{reason}”. Artykuł czeka. Możesz poprosić o poprawkę, poprawić tekst albo zmienić autora."
       },
       "article_writing_now": {
         "title": "Piszemy „{title}” od razu",
@@ -2974,6 +3040,8 @@
     "approvedBy": "Zaakceptował(a) {name} przez link.",
     "canApprove": "Może akceptować",
     "canApproveHint": "Ta osoba zobaczy też przycisk „Akceptuję”. Jej akceptacja liczy się tak samo jak Twoja.",
+    "consent": "Wymaga zgody autora na publikację",
+    "consentHint": "Artykuł podpisany tym autorem nie zostanie opublikowany, dopóki autor sam go nie zaakceptuje. Link do akceptacji wyślemy mu sami i przypomnimy. Ty możesz najwyżej zmienić autora artykułu. Potrzebny jest e-mail.",
     "save": "Zapisz",
     "saved": "Zapisano.",
     "send": {
@@ -3028,7 +3096,8 @@
       "state": {
         "revision": "Poprawka zlecona",
         "done": "Załatwione"
-      }
+      },
+      "refusal": "Autor nie zgadza się na publikację"
     },
     "mode": {
       "title": "Linki do opinii",
@@ -3060,7 +3129,8 @@
       "conflict": "Artykuł zmienił się w międzyczasie. Odśwież stronę.",
       "not_found": "Nie znaleźliśmy tego. Odśwież stronę.",
       "bad_request": "Coś poszło nie tak. Spróbuj ponownie.",
-      "generic": "Coś poszło nie tak. Spróbuj ponownie."
+      "generic": "Coś poszło nie tak. Spróbuj ponownie.",
+      "consent_needs_email": "Do zgody autora potrzebny jest jego e-mail: tam wyślemy link."
     }
   },
   "ReviewLink": {
@@ -3091,7 +3161,8 @@
         "status": "Teraz nie można zaakceptować: trwają poprawki. Wróć za kilka minut.",
         "gate": "Tej wersji nie można jeszcze zaakceptować. Firma musi ją najpierw poprawić.",
         "tk": "Firma musi jeszcze uzupełnić kilka miejsc w tekście. Potem będzie można go zaakceptować."
-      }
+      },
+      "consentText": "Artykuł ma być opublikowany z Twoim podpisem. Bez Twojej akceptacji go nie opublikujemy. Jeśli coś trzeba zmienić, zostaw komentarz."
     },
     "yours": {
       "title": "Twoje komentarze",
@@ -3099,7 +3170,8 @@
         "waiting": "Czeka",
         "revision": "Poprawka zlecona",
         "done": "Załatwione"
-      }
+      },
+      "refusal": "Odmowa"
     },
     "invalidTitle": "Link nie działa",
     "invalid": "Ten link nie działa: został zatrzymany albo zastąpiony nowym. Jeśli masz nowszą wiadomość, użyj linku z niej.",
@@ -3126,7 +3198,17 @@
       "off": "Ten link już nie działa.",
       "expired": "Ten link wygasł.",
       "closed": "Artykuł nie czeka już na opinię.",
-      "generic": "Coś poszło nie tak. Spróbuj ponownie."
+      "generic": "Coś poszło nie tak. Spróbuj ponownie.",
+      "no_refuse": "Odmowa dotyczy tylko autora, którego zgoda jest potrzebna."
+    },
+    "refuse": {
+      "open": "Nie zgadzam się na publikację",
+      "label": "Dlaczego się nie zgadzasz?",
+      "placeholder": "Np. nie podpiszę się pod drugim akapitem, bo…",
+      "hint": "Firma zobaczy Twoje uzasadnienie i może poprawić tekst albo zmienić autora. Gdy tekst się zmieni, wyślemy Ci nowy link.",
+      "submit": "Wyślij odmowę",
+      "cancel": "Anuluj",
+      "done": "Nie zgodziłeś(-aś) się na publikację tej wersji. Firma dostała Twoje uzasadnienie. Gdy tekst się zmieni, wyślemy Ci nowy link. Jeśli zmienisz zdanie, możesz go jednak zaakceptować."
     }
   }
 }

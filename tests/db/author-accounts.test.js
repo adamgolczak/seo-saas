@@ -6,6 +6,7 @@ import { outboxCommands, siteAuthors, wpUsers } from "@/db/schema/index.js";
 import { ackCommand, leaseCommands } from "@/lib/plugin/outbox.js";
 import {
   createAuthor,
+  newAuthorEmails,
   listSiteAuthors,
   removeFailedAuthor,
   renderAuthors,
@@ -161,5 +162,57 @@ describe("bio updates", () => {
       .from(wpUsers)
       .where(and(eq(wpUsers.siteId, siteId), eq(wpUsers.wpUserId, 3)));
     expect(u).toMatchObject({ bio: "Nowe bio", roles: ["editor"] });
+  });
+});
+
+describe("new author and review links (D126)", () => {
+  it("Pro: the e-mail is for review links; WordPress gets it only with the login box", () => {
+    expect(newAuthorEmails({ email: " anna@firma.pl ", canApprove: true }, true)).toEqual({
+      email: "",
+      reviewEmail: "anna@firma.pl",
+      reviewCanApprove: true,
+      consentRequired: false,
+    });
+    expect(newAuthorEmails({ email: "anna@firma.pl", wpLogin: true }, true)).toEqual({
+      email: "anna@firma.pl",
+      reviewEmail: "anna@firma.pl",
+      reviewCanApprove: false,
+      consentRequired: false,
+    });
+    expect(() => newAuthorEmails({ email: "", wpLogin: true }, true)).toThrow(
+      expect.objectContaining({ code: "login_needs_email" }),
+    );
+  });
+
+  it("Starter: the e-mail is the WordPress login's, no review settings", () => {
+    expect(
+      newAuthorEmails({ email: "anna@firma.pl", wpLogin: false, canApprove: true }, false),
+    ).toEqual({ email: "anna@firma.pl" });
+  });
+
+  it("keeps the review e-mail and approval on the author, not in WordPress", async () => {
+    const { siteId } = await connectedSite();
+    const author = await createAuthor({
+      siteId,
+      name: "Anna Nowak",
+      ...newAuthorEmails({ email: "Anna@Firma.pl", canApprove: true }, true),
+    });
+    expect(author).toMatchObject({ reviewEmail: "anna@firma.pl", reviewCanApprove: true });
+    const cmd = await authorCommand(siteId);
+    expect(cmd.payload.email).toBeNull();
+    await ackCommand(siteId, { command_id: cmd.id, ok: true, result: result() });
+    const [linked] = await listSiteAuthors(siteId);
+    expect(linked).toMatchObject({
+      wpUserId: 7,
+      reviewEmail: "anna@firma.pl",
+      reviewCanApprove: true,
+    });
+  });
+
+  it("refuses a bad review e-mail", async () => {
+    const { siteId } = await connectedSite();
+    await expect(
+      createAuthor({ siteId, name: "Anna", reviewEmail: "nie-email" }),
+    ).rejects.toMatchObject({ code: "bad_email" });
   });
 });

@@ -50,8 +50,10 @@ export const EMAIL_KINDS = {
   // Review links (D108): the link goes to an address; comments and
   // approvals made through it go to the customer
   review_link: "ReviewLink",
+  review_consent: "ReviewConsent",
   review_comment: "ReviewComment",
   review_approved: "ReviewApproved",
+  consent_refused: "ConsentRefused",
   // Admin alerts (D115)
   admin_incidents: "AdminIncidents",
   admin_failed_jobs: "AdminFailedJobs",
@@ -142,7 +144,7 @@ async function recipient(db, { kind, userId, params }) {
       inv.sentCount === params?.sentCount;
     return open ? { email: inv.email, name: null } : null;
   }
-  if (kind === "review_link") {
+  if (kind === "review_link" || kind === "review_consent") {
     // Only the latest send of a link still open (a new send replaces the token).
     const [link] = await db
       .select()

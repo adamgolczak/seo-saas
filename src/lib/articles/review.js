@@ -33,6 +33,7 @@ import { approvalBlock, resumeDue, tabOf } from "./status.js";
 import { importIfChanged } from "./wp-import.js";
 import { pendingTopicCount } from "./handoff.js";
 import { toPublicUrl } from "../site-address.js";
+import { authorConsent } from "../author-consent.js";
 
 export class ReviewError extends Error {
   constructor(code, details = {}) {
@@ -243,6 +244,7 @@ export async function getReview(siteId, articleId, db = getDb()) {
       .orderBy(articles.publishAt),
   ]);
   const tk = version ? findTk(textOf(version)) : [];
+  const consent = await authorConsent(db, article, version?.id);
   // The UBG text of every placeholder, so the screen shows what readers see (M6).
   const [site] = await db.select().from(sites).where(eq(sites.id, siteId));
   const verseLookup = version ? await lookupVersion(db, version, site) : null;
@@ -279,6 +281,20 @@ export async function getReview(siteId, articleId, db = getDb()) {
       gateStatus: version?.gateStatus,
       tkCount: tk.length,
     }),
+    // What blocks approving the text itself, whatever the status (an author
+    // consenting to a text the customer approved earlier, D145).
+    textBlock: approvalBlock({
+      status: "in_review",
+      gateStatus: version?.gateStatus,
+      tkCount: tk.length,
+    }),
+    // D145: the credited author must approve this text through their link.
+    consent: {
+      needed: consent.needed,
+      given: consent.given,
+      authorName: consent.author?.name ?? null,
+      refusal: consent.refusal ? { reason: consent.refusal.reason, at: consent.refusal.at } : null,
+    },
     nextInQueue: queue.map((q) => q.id).filter((id) => id !== article.id),
     wpEdit: wpEditOf(version),
     // A live article whose newest text isn't in WordPress yet (step 7c).
@@ -368,6 +384,8 @@ export async function approveArticle(
 ) {
   return db.transaction(async (tx) => {
     const a = await lockArticle(tx, siteId, articleId);
+    // D145: the credited author's own approval is needed, not the customer's.
+    if ((await authorConsent(tx, a, versionId)).needed) throw new ReviewError("author_consent");
     const v = await approveLocked(tx, a, versionId, { approvedBy: "customer", now });
     if (a.pendingAiVersionId) {
       await audit(tx, a, userId, "article.ai_version_discarded", {
@@ -548,7 +566,9 @@ export async function saveCustomerVersion(
       warnings: lint.warnings,
     });
 
-    const keepApproval = a.status === "approved" && !broken.length;
+    // D145: a text the author must consent to goes back to them after any edit.
+    const keepApproval =
+      a.status === "approved" && !broken.length && !(await authorConsent(tx, a, version.id)).needed;
     await tx
       .update(articles)
       .set({

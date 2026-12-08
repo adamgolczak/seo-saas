@@ -233,7 +233,11 @@ export function AdminAddSiteForm() {
 }
 
 /** "Dodaj nowego autora": the plugin creates the WordPress account (D47). */
-export function NewAuthorForm({ siteId }) {
+/**
+ * `reviewLinks`: the plan has review links (Pro): the e-mail is for them,
+ * with "Może akceptować" and a separate WordPress login choice.
+ */
+export function NewAuthorForm({ siteId, reviewLinks = false }) {
   const t = useTranslations("Authors");
   const [state, action, pending] = useActionState(createAuthorAction, null);
   return (
@@ -259,9 +263,47 @@ export function NewAuthorForm({ siteId }) {
       </label>
       <label className="grid gap-1 text-sm">
         <span className="font-medium">{t("new.email")}</span>
-        <input name="email" type="email" className={input} maxLength={254} />
-        <span className="text-muted text-xs">{t("new.emailHint")}</span>
+        <input
+          name="email"
+          type="email"
+          className={input}
+          maxLength={254}
+          aria-invalid={
+            ["bad_email", "login_needs_email", "consent_needs_email"].includes(state?.error) ||
+            undefined
+          }
+        />
+        <span className="text-muted text-xs">
+          {reviewLinks ? t("new.emailHintReview") : t("new.emailHint")}
+        </span>
       </label>
+      {reviewLinks ? (
+        <>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="reviewCanApprove" className={`${ui.checkbox} mt-0.5`} />
+            <span>
+              {t("new.canApprove")}
+              <span className="text-muted block text-xs">{t("new.canApproveHint")}</span>
+            </span>
+          </label>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="consentRequired" className={`${ui.checkbox} mt-0.5`} />
+            <span>
+              {t("new.consent")}
+              <span className="text-muted block text-xs">{t("new.consentHint")}</span>
+            </span>
+          </label>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="wpLogin" className={`${ui.checkbox} mt-0.5`} />
+            <span>
+              {t("new.wpLogin")}
+              <span className="text-muted block text-xs">{t("new.wpLoginHint")}</span>
+            </span>
+          </label>
+        </>
+      ) : (
+        <p className="text-muted text-xs">{t("new.reviewPro")}</p>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <button className={primary} disabled={pending}>
           {t("new.submit")}

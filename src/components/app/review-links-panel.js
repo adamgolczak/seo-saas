@@ -53,6 +53,11 @@ export async function ReviewLinksPanel({ site, articleId, versionId }) {
         <ul className="grid gap-3">
           {waiting.map((c) => (
             <li key={c.id} className="bg-warn-soft/50 grid gap-1.5 rounded-md p-3">
+              {c.refusal ? (
+                <Pill tone="warn" className="justify-self-start">
+                  {t("comments.refusal")}
+                </Pill>
+              ) : null}
               <p className="text-muted text-xs">
                 {t("comments.meta", { name: c.name, date: when(c.createdAt) })}
                 {c.versionNo ? ` · ${t("comments.version", { no: c.versionNo })}` : ""}

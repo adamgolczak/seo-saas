@@ -81,6 +81,13 @@ export function emailForEvent(e, site) {
         params: { ...base, by: p.by ?? "", comment: p.comment ?? "" },
         periodKey: `review:${p.linkId}:${Math.floor(new Date(e.at).getTime() / 3_600_000)}`,
       };
+    // D145: the author said no; the customer can act (revise, edit, change author).
+    case "consent_refused":
+      return {
+        kind: "consent_refused",
+        path: articlePath(e),
+        params: { ...base, by: p.by ?? "", reason: p.reason ?? "" },
+      };
     case "review_approved":
       return {
         kind: "review_approved",

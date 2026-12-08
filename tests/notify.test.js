@@ -36,6 +36,28 @@ describe("renderEmail (notifications)", () => {
     expect(e.html).toContain('href="https://app.test/app/sites/1/articles/2"');
   });
 
+  it("renders the author consent e-mails (D145)", () => {
+    const ask = renderEmail("review_consent", {
+      site: "firma.pl",
+      title: "Przegląd pieca",
+      days: 14,
+      url: "https://app.test/opinia/x",
+    });
+    expect(ask.subject).toBe("Prośba o zgodę na publikację: „Przegląd pieca”");
+    expect(ask.text).toContain("z Twoim podpisem");
+    expect(ask.text).toContain("bez Twojej zgody nie zostanie opublikowany");
+    const no = renderEmail("consent_refused", {
+      name: "Adam",
+      site: "firma.pl",
+      title: "Przegląd pieca",
+      by: "Anna Nowak",
+      reason: "Nie podpiszę akapitu 2.",
+      url: "https://app.test/app/sites/1/articles/2",
+    });
+    expect(no.subject).toBe("Anna Nowak nie zgadza się na publikację „Przegląd pieca”");
+    expect(no.text).toContain("Uzasadnienie: „Nie podpiszę akapitu 2.”");
+  });
+
   it("escapes article titles in HTML", () => {
     const e = renderEmail("article_published", {
       name: "A",

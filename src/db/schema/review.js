@@ -52,6 +52,12 @@ export const reviewLinks = pgTable(
     approvedVersionId: uuid("approved_version_id").references(() => articleVersions.id, {
       onDelete: "restrict",
     }),
+    // D145: the author whose consent is needed said no to this version (the
+    // reason is a review comment with `refusal`). Cleared when they approve.
+    refusedAt: tstz("refused_at"),
+    refusedVersionId: uuid("refused_version_id").references(() => articleVersions.id, {
+      onDelete: "restrict",
+    }),
     revokedAt: tstz("revoked_at"),
     revokedBy: text("revoked_by").references(() => authUsers.id, { onDelete: "set null" }),
     createdAt: createdAt(),
@@ -82,6 +88,8 @@ export const reviewComments = pgTable(
     // The version the recipient was reading.
     versionId: uuid("version_id").references(() => articleVersions.id, { onDelete: "restrict" }),
     body: text("body").notNull(),
+    // D145: the reason of the author's refusal to consent, not a plain comment.
+    refusal: boolean("refusal").notNull().default(false),
     createdAt: createdAt(),
     // The customer handled it: `revision` (turned into a revision request)
     // or `done` (marked as dealt with). The recipient sees which.

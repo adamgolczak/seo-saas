@@ -34,7 +34,7 @@
 //
 // Every publish or update ack arms the indexing check (D10, indexing.js).
 import { createHash } from "node:crypto";
-import { and, desc, eq, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
 import {
   articles,
@@ -46,6 +46,7 @@ import {
   outboxCommands,
   revisionRequests,
   siteAuthors,
+  siteEvents,
   sites,
   wpTerms,
 } from "../../db/schema/index.js";
@@ -72,6 +73,7 @@ import { indexCheckSoon } from "./indexing.js";
 import { sendJob } from "../../jobs/producer.js";
 import { toPublicUrl } from "../site-address.js";
 import { reportSweepError, resolvePublishFailed } from "../incidents.js";
+import { authorConsent } from "../author-consent.js";
 
 /** Spread after the chosen hour (D60): 0 to 30 minutes, in seconds. */
 export const PUBLISH_SPREAD_S = 30 * 60;
@@ -424,6 +426,33 @@ export async function startPublish(
       return { outcome };
     }
     if (block) return { outcome: block };
+    // D145: held until the credited author approves this very text (also on
+    // auto-publish sites and for approvals made before the switch was on).
+    const consent = await authorConsent(tx, a, version.id);
+    if (consent.needed && !consent.given) {
+      // Dziennik: once per version, so the customer sees why it didn't go out.
+      const [seen] = await tx
+        .select({ id: siteEvents.id })
+        .from(siteEvents)
+        .where(
+          and(
+            eq(siteEvents.articleId, a.id),
+            eq(siteEvents.code, "consent_waiting"),
+            sql`${siteEvents.params}->>'version' = ${version.id}`,
+          ),
+        )
+        .limit(1);
+      if (!seen) {
+        await logEvent(tx, {
+          siteId: site.id,
+          articleId: a.id,
+          code: "consent_waiting",
+          params: { title: version.title ?? "", author: consent.author.name, version: version.id },
+          at: now,
+        });
+      }
+      return { outcome: "author_consent" };
+    }
 
     const autoApproved = a.status === "in_review";
     const { payload, html } = await buildPostPayload(tx, { article: a, version, site, lookup });

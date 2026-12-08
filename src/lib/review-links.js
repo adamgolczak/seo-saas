@@ -31,12 +31,15 @@ import { articleTitle, logEvent, logPersonEvent } from "./events.js";
 import { LIMITS, planLimits } from "./limits.js";
 import { appLink, queueEmail, siteLabel } from "./notify/send.js";
 import { normalizeEmail } from "./team.js";
+import { authorConsent } from "./author-consent.js";
 
 export const REVIEW_LINK_DAYS = 14;
 export const MAX_OPEN_LINKS = 5;
 export const COMMENT_MAX = 2000;
 export const NAME_MAX = 120;
 export const REVIEW_LINK_EMAIL_KIND = "review_link";
+/** The link e-mail to an author whose consent is needed (D145). */
+export const CONSENT_EMAIL_KIND = "review_consent";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Article statuses in which a link can be sent and used. */
@@ -65,9 +68,17 @@ export function linkState(link, articleStatus, now = new Date()) {
   return "open";
 }
 
-/** The recipient may approve: the author's switch, or the link's own for anyone else. */
-export const mayApprove = (link, author) =>
-  link.siteAuthorId ? Boolean(author?.reviewCanApprove) : Boolean(link.canApprove);
+/**
+ * The recipient may approve: the author's switch, or the link's own for
+ * anyone else. When the credited author must consent (D145, `consent` from
+ * authorConsent), only that author's link approves, switch or not.
+ */
+export const mayApprove = (link, author, consent = null) =>
+  consent?.needed
+    ? Boolean(link.siteAuthorId) && link.siteAuthorId === consent.author?.id
+    : link.siteAuthorId
+      ? Boolean(author?.reviewCanApprove)
+      : Boolean(link.canApprove);
 
 /** Who a link is for, as the key of the one-open-link-per-person index. */
 export function recipientKey({ authorId, email, name }) {
@@ -108,6 +119,7 @@ export async function listReviewLinks(
   const { article, site } = row;
   const { reviewLinks: allowed } = await planLimits(article.customerId, db);
   const author = await creditedAuthor(db, siteId, article.currentVersionId);
+  const consent = await authorConsent(db, article);
   const links = await db
     .select({ link: reviewLinks, author: siteAuthors, sender: authUsers.name })
     .from(reviewLinks)
@@ -141,7 +153,8 @@ export async function listReviewLinks(
           id: author.id,
           name: author.name,
           email: author.reviewEmail,
-          canApprove: author.reviewCanApprove,
+          canApprove: author.reviewCanApprove || consent.needed,
+          consentRequired: consent.needed,
         }
       : null,
     approvedBy,
@@ -152,7 +165,7 @@ export async function listReviewLinks(
         name: link.name,
         email: link.email,
         isAuthor: Boolean(link.siteAuthorId),
-        canApprove: mayApprove(link, a),
+        canApprove: mayApprove(link, a, consent),
         state: linkState(link, article.status, now),
         expiresAt: link.expiresAt,
         lastSentAt: link.lastSentAt,
@@ -164,6 +177,7 @@ export async function listReviewLinks(
       id: c.id,
       name,
       body: c.body,
+      refusal: c.refusal,
       createdAt: c.createdAt,
       versionNo,
       handledAt: c.handledAt,
@@ -199,9 +213,21 @@ async function sentToday(tx, customerId, now) {
  * more days. Returns { linkId, url, emailed, renewed }; `url` is shown once.
  */
 export async function sendReviewLink(
-  { siteId, articleId, userId, authorId = null, name = "", email = "", canApprove = false },
+  {
+    siteId,
+    articleId,
+    userId = null,
+    authorId = null,
+    name = "",
+    email = "",
+    canApprove = false,
+    system = false,
+  },
   { now = new Date(), db = getDb(), send } = {},
 ) {
+  // `system`: sent by the app itself to an author whose consent is needed
+  // (D145, sendConsentLinks), not by a person in the account.
+  if (system && !authorId) throw new ReviewLinkError("not_author");
   const typedEmail = String(email ?? "").trim();
   const address = typedEmail ? normalizeEmail(typedEmail) : null;
   if (typedEmail && !address) throw new ReviewLinkError("bad_email");
@@ -215,9 +241,11 @@ export async function sendReviewLink(
     if (!LINK_STATUSES.includes(a.status)) throw new ReviewLinkError("status");
 
     let recipient;
+    let consent = { needed: false };
     if (authorId) {
       const author = await creditedAuthor(tx, siteId, a.currentVersionId);
       if (!author || author.id !== authorId) throw new ReviewLinkError("not_author");
+      consent = await authorConsent(tx, a);
       const to = address ?? author.reviewEmail ?? null;
       if (address && address !== author.reviewEmail) {
         await tx
@@ -230,7 +258,7 @@ export async function sendReviewLink(
         name: author.name,
         email: to,
         canApprove: false,
-        mayApprove: author.reviewCanApprove,
+        mayApprove: author.reviewCanApprove || consent.needed,
       };
     } else {
       if (site.reviewLinkMode !== "anyone") throw new ReviewLinkError("authors_only");
@@ -310,6 +338,7 @@ export async function sendReviewLink(
       customerId: a.customerId,
       siteId,
       userId,
+      actorKind: system ? "system" : "user",
       action: "review.link_sent",
       data: {
         article: a.id,
@@ -319,28 +348,37 @@ export async function sendReviewLink(
         renewed: Boolean(existing),
       },
     });
-    await logPersonEvent(tx, {
-      siteId,
-      articleId: a.id,
-      code: "review_sent",
-      userId,
-      params: { title, to: link.name, emailed: link.email ? "yes" : "no" },
-      now,
-    });
+    if (system) {
+      await logEvent(tx, {
+        siteId,
+        articleId: a.id,
+        code: "consent_sent",
+        params: { title, to: link.name, again: existing ? "yes" : "no" },
+        at: now,
+      });
+    } else {
+      await logPersonEvent(tx, {
+        siteId,
+        articleId: a.id,
+        code: "review_sent",
+        userId,
+        params: { title, to: link.name, emailed: link.email ? "yes" : "no" },
+        now,
+      });
+    }
 
     const url = reviewUrl(token);
     let emailed = false;
     if (link.email) {
-      const [sender] = await tx
-        .select({ name: authUsers.name })
-        .from(authUsers)
-        .where(eq(authUsers.id, userId));
+      const [sender] = userId
+        ? await tx.select({ name: authUsers.name }).from(authUsers).where(eq(authUsers.id, userId))
+        : [];
       emailed = await queueEmail(
         tx,
         {
           customerId: a.customerId,
           userId: null,
-          kind: REVIEW_LINK_EMAIL_KIND,
+          kind: consent.needed ? CONSENT_EMAIL_KIND : REVIEW_LINK_EMAIL_KIND,
           periodKey: `${link.id}:${link.sentCount}`,
           params: {
             linkId: link.id,
@@ -495,20 +533,28 @@ export async function setReviewLinkMode({ siteId, mode, userId }, { db = getDb()
 }
 
 /**
- * Autorzy: the author's e-mail for review links (empty clears it) and
- * "Może akceptować". Applies to the author's open links at once.
+ * Autorzy: the author's e-mail for review links (empty clears it), "Może
+ * akceptować" and "Wymaga zgody autora na publikację" (D145: needs the
+ * e-mail, since the app sends the link itself; implies "Może akceptować").
+ * Applies to the author's open links at once.
  */
 export async function updateAuthorReview(
-  { siteId, authorId, email, canApprove, userId },
+  { siteId, authorId, email, canApprove, consentRequired = false, userId },
   { db = getDb() } = {},
 ) {
   const typed = String(email ?? "").trim();
   const address = typed ? normalizeEmail(typed) : null;
   if (typed && !address) throw new ReviewLinkError("bad_email");
+  if (consentRequired && !address) throw new ReviewLinkError("consent_needs_email");
   return db.transaction(async (tx) => {
     const [a] = await tx
       .update(siteAuthors)
-      .set({ reviewEmail: address, reviewCanApprove: Boolean(canApprove), updatedAt: new Date() })
+      .set({
+        reviewEmail: address,
+        reviewCanApprove: Boolean(canApprove || consentRequired),
+        consentRequired: Boolean(consentRequired),
+        updatedAt: new Date(),
+      })
       .where(and(eq(siteAuthors.id, authorId), eq(siteAuthors.siteId, siteId)))
       .returning({ id: siteAuthors.id });
     if (!a) throw new ReviewLinkError("not_found");
@@ -521,7 +567,12 @@ export async function updateAuthorReview(
       siteId,
       userId,
       action: "review.author_settings",
-      data: { author: authorId, email: address, canApprove: Boolean(canApprove) },
+      data: {
+        author: authorId,
+        email: address,
+        canApprove: Boolean(canApprove || consentRequired),
+        consentRequired: Boolean(consentRequired),
+      },
     });
     return { ok: true };
   });
@@ -558,18 +609,26 @@ export async function findReviewLink(token, { now = new Date(), db = getDb() } =
     .select({
       id: reviewComments.id,
       body: reviewComments.body,
+      refusal: reviewComments.refusal,
       createdAt: reviewComments.createdAt,
       handledKind: reviewComments.handledKind,
     })
     .from(reviewComments)
     .where(eq(reviewComments.linkId, link.id))
     .orderBy(asc(reviewComments.createdAt));
+  const consent = await authorConsent(db, article);
   return {
     link,
     article,
     site,
     state,
-    canApprove: mayApprove(link, author),
+    canApprove: mayApprove(link, author, consent),
+    // D145: this link's author must consent and hasn't yet (also when the
+    // customer approved the text before the switch was turned on).
+    consentPending: consent.needed && !consent.given && link.siteAuthorId === consent.author?.id,
+    // They already said no to the text as it is now (they may still approve).
+    refusedHere:
+      Boolean(link.refusedVersionId) && link.refusedVersionId === article.currentVersionId,
     approvedHere: Boolean(link.approvedAt) && link.approvedVersionId === article.approvedVersionId,
     comments,
   };
@@ -680,11 +739,22 @@ export async function approveByLink({ token, versionId }, { now = new Date(), db
     if (link.siteAuthorId) {
       [author] = await tx.select().from(siteAuthors).where(eq(siteAuthors.id, link.siteAuthorId));
     }
-    if (!mayApprove(link, author)) throw new ReviewLinkError("no_approve");
-    const v = await approveLocked(tx, a, String(versionId), { approvedBy: "reviewer", now });
+    const consent = await authorConsent(tx, a);
+    if (!mayApprove(link, author, consent)) throw new ReviewLinkError("no_approve");
+    // An author consenting to a text the customer had already approved (D145).
+    const consenting = consent.needed && !consent.given && a.status === "approved";
+    const v = await approveLocked(
+      tx,
+      consenting ? { ...a, status: "in_review" } : a,
+      String(versionId),
+      {
+        approvedBy: "reviewer",
+        now,
+      },
+    );
     await tx
       .update(reviewLinks)
-      .set({ approvedAt: now, approvedVersionId: v.id })
+      .set({ approvedAt: now, approvedVersionId: v.id, refusedAt: null, refusedVersionId: null })
       .where(eq(reviewLinks.id, link.id));
     if (a.pendingAiVersionId) {
       await audit(tx, {
@@ -710,6 +780,78 @@ export async function approveByLink({ token, versionId }, { now = new Date(), db
       at: now,
     });
     return { status: "approved" };
+  });
+}
+
+/**
+ * D145: the author whose consent is needed says no to the version they
+ * read, with a reason (required). The reason is a review comment (with
+ * `refusal`), so the customer can turn it into a revision request with one
+ * click; the article stays held. A consent already given to this version is
+ * taken back (approved → in review). Reminders stop until the text changes;
+ * a new version gets the author a new link at once (notify/consent.js).
+ */
+export async function refuseByLink(
+  { token, versionId, reason },
+  { now = new Date(), db = getDb() } = {},
+) {
+  const text = String(reason ?? "").trim();
+  if (!text) throw new ReviewLinkError("empty");
+  if (text.length > COMMENT_MAX) throw new ReviewLinkError("too_long");
+  return db.transaction(async (tx) => {
+    const { link, article: a } = await lockOpenLink(tx, token, now);
+    const consent = await authorConsent(tx, a);
+    if (!consent.needed || link.siteAuthorId !== consent.author?.id) {
+      throw new ReviewLinkError("no_refuse");
+    }
+    if (String(versionId) !== a.currentVersionId) throw new ReviewError("conflict");
+    const [comment] = await tx
+      .insert(reviewComments)
+      .values({
+        linkId: link.id,
+        articleId: a.id,
+        versionId: a.currentVersionId,
+        body: text,
+        refusal: true,
+        createdAt: now,
+      })
+      .returning();
+    await tx
+      .update(reviewLinks)
+      .set({
+        refusedAt: now,
+        refusedVersionId: a.currentVersionId,
+        ...(link.approvedVersionId === a.currentVersionId
+          ? { approvedAt: null, approvedVersionId: null }
+          : {}),
+      })
+      .where(eq(reviewLinks.id, link.id));
+    if (a.status === "approved" && a.approvedVersionId === a.currentVersionId) {
+      await tx
+        .update(articles)
+        .set({ status: "in_review", approvedVersionId: null, approvedBy: null, updatedAt: now })
+        .where(eq(articles.id, a.id));
+    }
+    await audit(tx, {
+      customerId: a.customerId,
+      siteId: a.siteId,
+      actorKind: "reviewer",
+      action: "review.consent_refused",
+      data: { article: a.id, link: link.id, comment: comment.id, version: a.currentVersionId },
+    });
+    await logEvent(tx, {
+      siteId: a.siteId,
+      articleId: a.id,
+      code: "consent_refused",
+      params: {
+        title: await articleTitle(tx, a),
+        by: link.name,
+        linkId: link.id,
+        reason: text.length > 300 ? `${text.slice(0, 297)}…` : text,
+      },
+      at: now,
+    });
+    return { status: "refused", commentId: comment.id };
   });
 }
 

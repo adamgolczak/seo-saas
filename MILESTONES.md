@@ -2528,9 +2528,40 @@ change):
       Kategorie after the next pull (up to 5 minutes, or "Synchronizuj")
 - [ ] Ustawienia → "Tylko moje kategorie": the Kategorie screen's side
       panel text changes
-- [ ] Lifehouse is on plugin 0.1.3: WordPress offers 0.1.4 in Wtyczki
-      (update check every 12 h). Until updated, Kategorie shows the update
-      message; after updating, the categories with descriptions appear
+- [ ] Lifehouse is on plugin 0.1.3: Przegląd and Połączenia → WordPress
+      say "Jest nowa wersja wtyczki" with the three ways to update (Wtyczki
+      → "Zaktualizuj teraz"; Kokpit → Aktualizacje → "Sprawdź ponownie";
+      upload the zip). After updating to 0.1.5 the notice goes, Kategorie
+      shows the categories, and Wtyczki shows automatic updates on
+
+**Added 2026-12-08 after review: plugin updates (D143).** Nothing told the
+customer their plugin was old, and the download link was gone once
+connected. Plugin 0.1.5 turns WordPress's automatic updates on for itself
+once (a customer's "off" stays off) and caches the update answer 1 h,
+cleared on Kokpit → Aktualizacje. The app shows `PluginUpdateNotice` on
+Przegląd and Połączenia → WordPress (rules in `docs/plugin-protocol.md`
+"Updates"); the connection notice's wp-admin link now uses WordPress's own
+address on headless sites. Checked live: test WordPress 0.1.4 → 0.1.5
+through WordPress's updater, auto-updates on after the first page load,
+connection kept, "off" stays off; notice seen on Lifehouse (0.1.3). Tests:
+`tests/plugin-update.test.js`; 813 pass.
+
+**Added 2026-12-08: review links when adding an author (D144).** Checked
+live on the test site: the form created "Ewa Opiniująca" with review
+e-mail and "Może akceptować"; WordPress got `@autor.invalid`, not the
+e-mail; "Może logować się" without an e-mail shows the error and creates
+nothing. Tests in `tests/db/author-accounts.test.js`; 817 pass. The test
+WordPress keeps author "Ewa Opiniująca" (user 5).
+
+**Added 2026-12-08: author consent (D145).** The idea behind review links
+was that the person credited under an article agrees to it; until now
+"Może akceptować" only let them approve instead of the customer. Built as
+in the D145 row (migration 0035: `site_authors.consent_required`, event
+codes `consent_sent` and `consent_waiting`). Tests:
+`tests/db/author-consent.test.js` (16, with refusal), `tests/notify.test.js`. Refusal added the same day at Adam's request (migration 0035 also has `review_links.refused_at` / `refused_version_id`, `review_comments.refusal`, event `consent_refused`). Checked live on a test article: consent link sent by the worker, approve, refuse with a reason (customer notice, Opinie entry with "Poproś o poprawkę", e-mail queued); the test articles were deleted. Open: a live (published) article
+edited later is updated in WordPress without asking the author again; the
+"artykuł gotowy" e-mail on manual sites still says it waits for the
+customer's approval.
 
 ---
 
@@ -2987,3 +3018,6 @@ All decided 2026-12-01.
 | D140 | Approval presets are defaults, not locks | Church, health and legal_finance sites (`preset_force_manual_approval`) see the full Akceptacja form in Ustawienia. Detecting the preset sets manual article approval and topic approval on, both marked "(Zalecane)"; other sites get "(Zalecane)" on automatic publishing. Choosing automatic on a preset site shows a warning but is allowed. Effective approval = the customer's setting only; the writer's `requires_manual_approval` (still required by `lintArticle` for these presets) no longer holds an article. Migration 0033 stored the forced values as settings for existing preset sites. Verse placeholders still block publishing when broken (D22). Decided by Adam 2026-12-08 |
 | D141 | Categories and tags of AI articles (PLAN.md "Categories and tags") | No category screen in the app: terms come from the WordPress sync; new ones are created by the plugin when an article that uses them is published. The writer gets `site_terms` (categories without "uncategorized", top 100 tags, with post counts) and a SKILL.md rule to pick existing names. Guard `src/lib/articles/terms.js` on every AI version: an existing name maps to its term ID; a new category is kept only if the cluster has 3+ non-skipped calendar items, otherwise the cluster's earlier category, then `publishing.default_category`, then the most used real category; at most 2 new tags per article (new names another article already proposed are reused, not counted); new names of the base version (customer edits) are kept. The customer's own picks in the editor are not guarded. Editor: "Nowa kategoria…" lets the customer type a new category (a name matching an existing one picks that one, in the browser and in `editorChanges`) (decided 2026-12-08) |
 | D142 | Category management in the app | Customers add, edit and delete categories in a "Kategorie" screen so they never need wp-admin. Changes go to WordPress at once through new plugin actions `upsert_category` / `delete_category` (pg-boss jobs, like authors in D47). Fields: name, slug (warning when an existing category with posts changes its archive URL), description, parent (one level), delete (confirmation; posts move to the default category; the default category cannot be deleted). AI prefers the customer's categories and may still propose a new one under the D141 guard, visible in review; Ustawienia switch "Tylko moje kategorie" makes the list strict. Tags stay automatic with no screen. Replaces D141's "no category screen" (decided 2026-12-08). Built 2026-12-08 as plugin outbox commands (plugin 0.1.4); a deleted category is never re-created by the AI or by publishing. Sidebar: under "Treści" after Kalendarz, since customers edit categories and the AI adds them with articles (Adam's call, 2026-12-08) |
+| D143 | Plugin updates reach every site | Plugin 0.1.5+ adds itself once to WordPress's auto-update list (`auto_update_plugins`); turning it off in Wtyczki is respected. The app tells the customer about a newer plugin on Przegląd and Połączenia → WordPress: at once when a feature needs it or the plugin can't update itself, else after 2 days; the connection page explains the three ways to update and links the zip. Adam's call, 2026-12-08 |
+| D144 | Review links when adding an author | On Pro, "Dodaj nowego autora" asks for the e-mail for review links (kept on the author as `review_email`) and "Może akceptować artykuły"; the same e-mail goes to the WordPress account only with "Może logować się do WordPressa" (default off, since the Author role can publish in WordPress; without it the account gets the `@autor.invalid` address as in D47). On Starter the form is as before (e-mail = WordPress login) with one line saying review links are Pro. Autorzy's lead mentions review and approval. Rule: `newAuthorEmails` in `src/lib/brief/runs.js`. Adam's call, 2026-12-08 |
+| D145 | Author consent before publishing | Per author on Autorzy (and in "Dodaj nowego autora"): "Wymaga zgody autora na publikację" (`site_authors.consent_required`, Pro, needs the author's e-mail, implies "Może akceptować"). An article credited to such an author publishes only after that author approves that exact version through their own review link: the customer's "Zatwierdź" is refused (`author_consent`), auto-publish and earlier customer approvals are held at publish time (`consent_waiting` in Dziennik, once per version), nobody else's link approves for them, and a customer edit of an author-approved text sends it back to the author. The customer's way out is crediting another author in the editor. The app sends the link itself (`notify` step `consentLinks`, e-mail `review_consent`, Dziennik `consent_sent`) once the text passes the gate, and renews it 2 days after the last send, at most 3 sends; the customer's review reminders skip these articles. The author may also refuse, with a required reason ("Nie zgadzam się na publikację", `refuseByLink`): the reason is a review comment marked `refusal`, so "Poproś o poprawkę" turns it into a revision; the customer gets e-mail `consent_refused`, a Dziennik entry and a notice with the quote; the article stays held, a consent already given to that version is taken back, reminders stop, and a new version of the text gets the author a new link at once; the author may still approve the refused text later. Off on Starter (no review links). Rule in `src/lib/author-consent.js`. Adam's call, 2026-12-08 |

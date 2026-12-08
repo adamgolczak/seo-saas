@@ -47,7 +47,10 @@ async function Authors({ params }) {
   return (
     <>
       <LiveRefresh active={authors.some((a) => a.wpState === "creating")} />
-      <PageHeader title={t("title")} sub={t("lead")} />
+      <PageHeader
+        title={t("title")}
+        sub={`${t("lead")} ${linksAllowed ? t("leadReview") : t("leadReviewPro")}`}
+      />
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="grid min-w-0 gap-5">
@@ -64,6 +67,11 @@ async function Authors({ params }) {
                 {!a.active ? (
                   <span className="border-line rounded-full border px-2 py-0.5 text-xs">
                     {t("inactive")}
+                  </span>
+                ) : null}
+                {linksAllowed && a.consentRequired ? (
+                  <span className="border-line rounded-full border px-2 py-0.5 text-xs">
+                    {t("consentBadge")}
                   </span>
                 ) : null}
               </div>
@@ -88,7 +96,7 @@ async function Authors({ params }) {
             {connected ? (
               <>
                 <p className="text-muted text-sm">{t("new.lead")}</p>
-                <NewAuthorForm siteId={site.id} />
+                <NewAuthorForm siteId={site.id} reviewLinks={linksAllowed} />
               </>
             ) : (
               <p className="text-muted text-sm">{t("new.connectFirst")}</p>
