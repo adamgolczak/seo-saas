@@ -125,9 +125,7 @@ async function ReviewLinkView({ params }) {
             />
           ) : null}
           <div className="grid gap-2">
-            <h2 className="text-ink text-2xl leading-tight font-semibold sm:text-[1.75rem]">
-              {version.title}
-            </h2>
+            <h2 className="article-title">{version.title}</h2>
             {author ? (
               <p className="text-muted text-sm">
                 {t("byAuthor", { name: author.name })}
@@ -138,14 +136,14 @@ async function ReviewLinkView({ params }) {
           <div className="article-body" dangerouslySetInnerHTML={{ __html: html }} />
           {data.credit ? <p className="text-muted text-xs">{data.credit}</p> : null}
           {faq.length ? (
-            <section className="grid gap-3">
-              <h3 className="text-lg font-semibold">{t("faqTitle")}</h3>
-              <dl className="grid gap-3">
+            <section className="article-faq">
+              <h3>{t("faqTitle")}</h3>
+              <dl>
                 {faq.map((q) => (
-                  <div key={q.question} className="grid gap-1">
-                    <dt className="font-medium">{q.question}</dt>
+                  <div key={q.question}>
+                    <dt>{q.question}</dt>
                     <dd
-                      className="article-body text-muted"
+                      className="article-body"
                       dangerouslySetInnerHTML={{
                         __html: renderMarkdown(q.answer, {
                           verses: data.verses,

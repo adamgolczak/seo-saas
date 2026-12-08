@@ -6,6 +6,7 @@ import {
   briefView,
   fieldFor,
   fieldStatus,
+  groupStatus,
   pageOfField,
 } from "@/lib/brief/status.js";
 import { PROFILE_PAGE_KEYS, navDot, navPages } from "@/components/shell/nav.js";
@@ -73,6 +74,17 @@ describe("status dots", () => {
     expect(company.fields.find((f) => f.field.path === "business.phone").status).toBe("empty");
   });
 
+  it("a group with no main fields counts all of them (J.9: Publikacja)", () => {
+    const row = (status, main = false) => ({ status, field: { main } });
+    expect(groupStatus([row("empty")])).toBe("empty");
+    expect(groupStatus([row("ok"), row("empty")])).toBe("empty");
+    expect(groupStatus([row("ok")])).toBe("ok");
+    // With a main field, empty secondary ones still don't count.
+    expect(groupStatus([row("ok", true), row("empty")])).toBe("ok");
+    expect(groupStatus([row("ok", true), row("check")])).toBe("check");
+    expect(groupStatus([])).toBe("empty");
+  });
+
   it("hides approval settings once the profile was approved", () => {
     const brief = { publishing: { approval: F("always_manual") } };
     const before = briefView(brief)
@@ -97,7 +109,7 @@ describe("sidebar dots", () => {
     expect(navDot("connection", { connectionStatus: "connected" })).toBe("ok");
     expect(navDot("connection", { connectionStatus: "stale" })).toBe("check");
     expect(navDot("connection", { connectionStatus: "disconnected" })).toBe("bad");
-    expect(navDot("connection", { connectionStatus: "pending" })).toBe("empty");
+    expect(navDot("connection", { connectionStatus: "pending" })).toBe("check");
     expect(navDot("profile", { profile: null })).toBe("empty");
     expect(navDot("profile", { profile: { draft: true, status: "ok" } })).toBe("check");
     expect(navDot("profile.tone", { profile: { pages: { tone: "ok" } } })).toBe("ok");

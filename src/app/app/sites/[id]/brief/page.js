@@ -188,7 +188,8 @@ async function Overview({ params }) {
         ) : null}
 
         <div className="grid justify-items-start gap-2">
-          <TextLink href={`/app/sites/${site.id}/authors`}>{t("authorsLink")}</TextLink>
+          {/* The next step after the profile; it leaves the page, so "→". */}
+          <TextLink href={`/app/sites/${site.id}/authors`}>{t("authorsNext")}</TextLink>
           {canStart ? (
             <StartBriefButton
               siteId={site.id}

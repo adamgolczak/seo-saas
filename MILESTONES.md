@@ -2912,6 +2912,7 @@ Rules from the critique (apply on every page):
       back to the list with the new author (row removed afterwards).
 Next (Adam, 2026-12-08): J.8 first, then J.9, each in a fresh session at
 high effort. Not pushed yet: commits after 76e342d (ask before pushing).
+After J.9: Adam picks what to fix from the second critique (see J.9).
 
 - [x] 8. Type (F43, F44, F45): 13px step in the DESIGN.md ramp, 15 and
       11px mapped, caption max 70ch, `text-wrap: pretty` (overlaps H.8,
@@ -2931,7 +2932,47 @@ high effort. Not pushed yet: commits after 76e342d (ask before pushing).
       build` passes. Not checked live: auto mode refused reading the
       basic-auth secret for the browser; please look at Słowa kluczowe
       (chart labels 12px), the sidebar badges and ⌘K.
-- [ ] 9. `impeccable polish`, then re-run the critique.
+- [x] 9. `impeccable polish`, then re-run the critique.
+      Built 2026-12-08. Author card (J.7 leftover): one form per author
+      (`AuthorCard` in `brief-forms.js`, `AuthorReviewFields` in
+      `review-link-forms.js`), one outline Zapisz saving profile and review
+      fields together (`saveAuthorCard`), default / deactivate / remove in
+      its "⋯" menu. Polish 404 and error pages (`src/app/not-found.js`,
+      `src/app/app/not-found.js`, `src/app/app/error.js` with `retry`,
+      `Errors` texts). Pending connection amber in the sidebar and on
+      Połączenia (F10 of the first run; `navDot` "check"). State changes
+      drawn as links became small outline buttons, cancels ghost, filled
+      saves outline (brief fields, categories, sync, disconnect, material
+      links). Kategorie: flush list, Edytuj + "⋯" (delete inside), drawn
+      sub-category icon. Profil firmy: Publikacja no longer "Gotowe" over
+      an empty field (`groupStatus` counts all fields when a group has no
+      main ones; test added), "Zaproponuj" on empty fields, footer link
+      "Dalej: autorzy artykułów →". Shared `ui.legend`, `ui.checkbox`
+      `flex-none` ("Tylko moje kategorie" was squeezed to 13 px),
+      `Checked` (drawn check instead of "✓"; "●" and "└" replaced too).
+      Article review, old version and public review link: title
+      `.article-title` (30/700), FAQ `.article-faq` in the article's own
+      hierarchy. Editor: save bar sticks under the top bar (was hidden),
+      top bar and save bar opaque. 48 gutters on material, review and
+      editor two-column pages. Artykuły: no repeated date in the
+      auto-publish line; Kalendarz approval bar names topics waiting in
+      the other tab; Strony states in one column; WordPress page empty
+      data panel hidden. Phone: Dziennik time above the title. Palette
+      selection, caret and scrollbars. DESIGN.md: these rules, the
+      `metric-value` token, accent hex fixed. 875 tests pass, `next build`
+      passes, no horizontal overflow on 19 pages at 390. Checked live at
+      1280 and 390 as `ui-audit` and `e2e-m3` (temporary sessions deleted,
+      both set back to admin).
+      Critique re-run (dual agent, `.impeccable/critique/2026-12-08T18-52-07Z__src-app-app.md`,
+      git-ignored): 25/40 (was 22), 1 P1, 20 P2, 26 P3, 47 findings; F5
+      (church wording in Ustawienia) and F15 ("Zmień" accessible name)
+      fixed during the run. Top: F1 the panel promises auto-publishing on
+      a site that isn't connected (review rail, Artykuły, Przegląd KPI);
+      F12 no decision at the end of the article on desktop; F6-F8 machine
+      voice ("Poprawki AI", "crawla", "w polu price"); F4 amber
+      everywhere; F17-F18 Firma and Autorzy walls. Detector: `overused-font`
+      (Geist) is a false positive. Dev note: pages opened on
+      `127.0.0.1:3100` don't hydrate (not in `allowedDevOrigins`).
 
 ## 6. Presets
 

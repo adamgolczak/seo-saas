@@ -35,7 +35,7 @@ import { editorAction, restoreAction } from "@/app/app/sites/article-actions.js"
 import { articleExtensions, Markdown } from "@/lib/articles/editor-schema.js";
 import { VerseChip, VerseContext, VerseInsert, VerseMenu } from "@/components/app/verse-chips.js";
 import { slugify as slugText } from "@/lib/articles/slug.js";
-import { Button, Notice, Panel, Spinner, ui } from "@/components/ui.js";
+import { Button, Checked, Notice, Panel, Spinner, StatusDot, ui } from "@/components/ui.js";
 import { ImageField } from "@/components/app/image-field.js";
 
 const FAQ_MAX = 10;
@@ -160,7 +160,8 @@ function Toolbar({ editor, verses }) {
   };
 
   return (
-    <div className="border-line bg-surface sticky top-0 z-10 grid gap-2 border-b px-2 py-1.5">
+    // Sticks under the top bar (56px) and the save bar (56px).
+    <div className="border-line bg-surface sticky top-28 z-10 grid gap-2 border-b px-2 py-1.5">
       <div
         role="toolbar"
         aria-label={t("toolbar.label")}
@@ -544,7 +545,7 @@ function FaqField({ form, setForm }) {
 function LintList({ messages }) {
   const t = useTranslations("Editor");
   if (messages == null) return <p className="text-muted text-sm">{t("quality.afterSave")}</p>;
-  if (!messages.length) return <p className="text-ok text-sm">✓ {t("quality.allGood")}</p>;
+  if (!messages.length) return <Checked className="text-sm">{t("quality.allGood")}</Checked>;
   return (
     <>
       <p className="text-muted text-xs">{t("quality.intro")}</p>
@@ -811,8 +812,15 @@ export function ArticleEditor({
 
   return (
     <div className="grid gap-4">
-      <div className="bg-ground/95 sticky top-0 z-20 flex flex-wrap items-center justify-end gap-3 py-2 backdrop-blur">
-        {dirty ? <span className="text-warn text-xs font-medium">● {t("unsaved")}</span> : null}
+      {/* Sticks under the shell's 56px top bar (top-0 hid it behind the bar
+          once scrolled); white with a rule, like the top bar (J.9). */}
+      <div className="bg-surface border-line sticky top-14 z-20 flex h-14 items-center justify-end gap-3 border-b">
+        {dirty ? (
+          <span className="text-warn flex items-center gap-1.5 text-xs font-medium">
+            <StatusDot status="check" />
+            {t("unsaved")}
+          </span>
+        ) : null}
         <Button
           type="button"
           onClick={() => save()}
@@ -829,7 +837,7 @@ export function ArticleEditor({
 
       <fieldset
         disabled={!editable}
-        className="3xl:grid-cols-[minmax(0,1fr)_43rem] grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]"
+        className="3xl:grid-cols-[minmax(0,1fr)_43rem] grid min-w-0 items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_21rem]"
       >
         <div className="grid min-w-0 gap-4">
           <div className={`${ui.panel} grid gap-1.5 p-4 sm:px-8`}>
@@ -847,7 +855,7 @@ export function ArticleEditor({
               onChange={(e) =>
                 setForm((f) => ({ ...f, title: e.target.value.replace(/\n/g, " ") }))
               }
-              className="text-ink field-sizing-content w-full resize-none bg-transparent text-2xl leading-tight font-semibold outline-none sm:text-[1.75rem]"
+              className="article-title field-sizing-content w-full resize-none bg-transparent outline-none"
             />
           </div>
 

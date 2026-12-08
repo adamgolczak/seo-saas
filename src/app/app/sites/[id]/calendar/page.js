@@ -325,9 +325,12 @@ async function Calendar({ params, searchParams }) {
     </th>
   );
 
-  function ApprovalBar({ list }) {
+  // `other`: the tab with the rest of the pending topics, so the counts add
+  // up to the badge and Przegląd ("6 here, 1 in reserve" = 7, J.9).
+  function ApprovalBar({ list, other }) {
     const pending = pendingIn(list);
     if (!pending.length) return null;
+    const rest = other ? pendingIn(other.list).length : 0;
     const first = pending
       .filter((it) => it.writeStartAt)
       .map((it) => new Date(it.writeStartAt))
@@ -339,6 +342,17 @@ async function Calendar({ params, searchParams }) {
         action={<ApproveAllButton siteId={site.id} itemIds={pending.map((it) => it.id)} />}
       >
         {first ? t("approveAll.firstWrite", { date: shortDate(first) }) : t("approveAll.lead")}
+        {rest ? (
+          <>
+            {" "}
+            <Link
+              href={other.href}
+              className="text-accent-hover font-medium underline underline-offset-4"
+            >
+              {t(other.key, { count: rest })}
+            </Link>
+          </>
+        ) : null}
       </Notice>
     );
   }
@@ -430,7 +444,14 @@ async function Calendar({ params, searchParams }) {
 
           {tab === "scheduled" ? (
             <>
-              <ApprovalBar list={cal.scheduled} />
+              <ApprovalBar
+                list={cal.scheduled}
+                other={{
+                  list: cal.reserve,
+                  href: `${base}?tab=reserve`,
+                  key: "approveAll.inReserve",
+                }}
+              />
               {cal.scheduled.length || vacantRows.length ? (
                 <SortableSchedule
                   siteId={site.id}
@@ -553,7 +574,10 @@ async function Calendar({ params, searchParams }) {
           {tab === "reserve" ? (
             <>
               <p className="text-muted text-sm">{t("reserve.lead")}</p>
-              <ApprovalBar list={cal.reserve} />
+              <ApprovalBar
+                list={cal.reserve}
+                other={{ list: cal.scheduled, href: base, key: "approveAll.inSchedule" }}
+              />
               {cal.reserve.length ? (
                 <div className="overflow-x-auto">
                   <table className={`${ui.table} table-stack min-w-[48rem]`}>

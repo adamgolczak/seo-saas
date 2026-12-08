@@ -22,7 +22,7 @@ export function ConnectForm({ params, choices = [], canAddNew = true }) {
       <input type="hidden" name="challenge" value={params.challenge} />
       {choices.length ? (
         <fieldset className="grid gap-2.5" disabled={pending}>
-          <legend className={`${ui.label} mb-1`}>{t("join.legend")}</legend>
+          <legend className={ui.legend}>{t("join.legend")}</legend>
           {choices.map((c) => (
             <label key={c.id} className="grid grid-cols-[auto_1fr] items-start gap-x-2 text-sm">
               <input

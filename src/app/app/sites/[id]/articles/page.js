@@ -27,6 +27,9 @@ import { listSiteArticles } from "@/lib/articles/review.js";
 import { firstWaiting } from "@/lib/waiting.js";
 import { PREP_STEPS, prepStep, TABS, WORKING } from "@/lib/articles/status.js";
 
+const sameMinute = (a, b) =>
+  a && b && Math.floor(new Date(a).getTime() / 60000) === Math.floor(new Date(b).getTime() / 60000);
+
 export default async function ArticlesPage({ params, searchParams }) {
   const t = await getTranslations("Common");
   return (
@@ -280,7 +283,10 @@ async function Articles({ params, searchParams }) {
                     <span className="inline-block first-letter:uppercase">{date(r.publishAt)}</span>
                     {r.status === "in_review" && r.autoPublishAt ? (
                       <div className="text-muted max-w-56 text-xs whitespace-normal">
-                        {t("autoPublish", { date: date(r.autoPublishAt) })}
+                        {/* The date is right above: say it again only if it differs. */}
+                        {sameMinute(r.autoPublishAt, r.publishAt)
+                          ? t("autoPublishSame")
+                          : t("autoPublish", { date: date(r.autoPublishAt) })}
                       </div>
                     ) : null}
                   </td>

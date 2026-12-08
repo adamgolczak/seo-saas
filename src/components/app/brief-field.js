@@ -15,7 +15,6 @@ const presetValueLabel = (t, k, v) =>
   PRESET_CHOICES[k]?.includes(v) ? t(`presetChoices.${k}.${v}`) : v;
 
 const input = ui.input;
-const linkButton = ui.link;
 
 const lines = (s) =>
   String(s ?? "")
@@ -239,16 +238,17 @@ function Editor({ field, draft, setDraft }) {
               ))}
               <button
                 type="button"
-                className={`${linkButton} text-bad justify-self-start`}
+                className={`${ui.ghost} justify-self-start`}
                 onClick={() => setDraft(draft.filter((_, j) => j !== i))}
               >
                 {t("removeItem")}
               </button>
             </fieldset>
           ))}
+          {/* Adds a row: a state change, so a small outline button (J.3). */}
           <button
             type="button"
-            className={`${linkButton} justify-self-start`}
+            className={`${ui.small} justify-self-start`}
             onClick={() =>
               setDraft([...draft, Object.fromEntries(field.item.map((s) => [s.key, ""]))])
             }
@@ -404,10 +404,13 @@ export function BriefField({
             <input type="hidden" name="value" value={JSON.stringify(fromDraft(field, draft))} />
             <Editor field={field} draft={draft} setDraft={setDraft} />
             <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Button loading={saving}>{t("save")}</Button>
+              {/* Typed forms keep one outline Zapisz; Anuluj is ghost (J.3). */}
+              <Button variant="secondary" loading={saving}>
+                {t("save")}
+              </Button>
               <button
                 type="button"
-                className={linkButton}
+                className={ui.ghost}
                 onClick={() => {
                   setDraft(toDraft(field, obj?.value));
                   setEditing(false);
@@ -452,7 +455,8 @@ export function BriefField({
                 <input type="hidden" name="siteId" value={siteId} />
                 <input type="hidden" name="request" value={`field:${field.path}`} />
                 <button className={ui.small} disabled={busy || regenerating}>
-                  {t("regenerate")}
+                  {/* "ponownie" only when there is something to redo. */}
+                  {t(status === "empty" ? "propose" : "regenerate")}
                 </button>
               </form>
               <Result state={saveState?.ok ? saveState : regenState} />

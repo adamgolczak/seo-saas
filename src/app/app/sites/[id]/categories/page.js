@@ -4,7 +4,8 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { PageHeader, PageSkeleton, Panel, TextLink, ui } from "@/components/ui.js";
+import { CornerDownRight } from "lucide-react";
+import { PageHeader, PageSkeleton, Panel, Pill, TextLink, ui } from "@/components/ui.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import { ConnectFirstNotice } from "@/components/app/connection-notice.js";
 import { CategoryForm, CategoryRowActions } from "@/components/app/category-forms.js";
@@ -80,45 +81,50 @@ async function Categories({ params }) {
         </ul>
       ) : null}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid items-start gap-12 max-sm:gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
         {/* Nothing to list and nothing to add yet: the notice says why (F32). */}
         {!connected && categories.length === 0 && creating.length === 0 ? null : (
-          <section className={`${ui.panel} min-w-0`} aria-label={t("listLabel")}>
+          // A flush list like Strony and the tables (direction A), no box.
+          <section className="min-w-0" aria-label={t("listLabel")}>
             {categories.length === 0 && creating.length === 0 ? (
-              <p className="text-muted p-4 text-sm">{t(editable ? "none" : "noneYet")}</p>
+              <p className="text-muted text-sm">{t(editable ? "none" : "noneYet")}</p>
             ) : (
-              <ul className="divide-line divide-y">
+              <ul className="border-line divide-line-soft divide-y border-y">
                 {categories.map((c) => {
                   const waiting = pendingFor(c);
                   return (
-                    <li key={c.wpTermId} className={`grid gap-1.5 p-4 ${c.depth ? "pl-10" : ""}`}>
-                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <h2 className="font-semibold">
-                          {c.depth ? (
-                            <span className="text-muted" aria-hidden="true">
-                              └{" "}
+                    <li
+                      key={c.wpTermId}
+                      className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 py-3 ${c.depth ? "pl-6" : ""}`}
+                    >
+                      <div className="grid min-w-0 gap-1">
+                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                          <h2 className="font-semibold">
+                            {c.depth ? (
+                              <CornerDownRight
+                                size={14}
+                                strokeWidth={1.9}
+                                aria-hidden="true"
+                                className="text-muted mr-1 inline-block align-[-1px]"
+                              />
+                            ) : null}
+                            {c.name}
+                          </h2>
+                          <span className="text-muted text-sm tabular-nums">
+                            {t("posts", { count: c.postCount ?? 0 })}
+                          </span>
+                          {c.isDefault ? <Pill>{t("isDefault")}</Pill> : null}
+                          {waiting.length ? (
+                            <span className="text-muted text-xs">
+                              {waiting.some((w) => w.kind === "delete_category")
+                                ? t("deleting")
+                                : t("saving")}
                             </span>
                           ) : null}
-                          {c.name}
-                        </h2>
-                        <span className="text-muted text-sm tabular-nums">
-                          {t("posts", { count: c.postCount ?? 0 })}
-                        </span>
-                        {c.isDefault ? (
-                          <span className="border-line rounded-full border px-2 py-0.5 text-xs">
-                            {t("isDefault")}
-                          </span>
-                        ) : null}
-                        {waiting.length ? (
-                          <span className="text-muted text-xs">
-                            {waiting.some((w) => w.kind === "delete_category")
-                              ? t("deleting")
-                              : t("saving")}
-                          </span>
-                        ) : null}
+                        </div>
+                        <p className="text-muted text-xs break-all">/{c.slug}</p>
+                        {c.description ? <p className="text-sm">{c.description}</p> : null}
                       </div>
-                      <p className="text-muted text-xs break-all">/{c.slug}</p>
-                      {c.description ? <p className="text-sm">{c.description}</p> : null}
                       {editable && !waiting.length ? (
                         <CategoryRowActions
                           siteId={site.id}
@@ -132,7 +138,7 @@ async function Categories({ params }) {
                   );
                 })}
                 {creating.map((p) => (
-                  <li key={p.id} className="grid gap-1 p-4">
+                  <li key={p.id} className="grid gap-1 py-3">
                     <div className="flex flex-wrap items-baseline gap-3">
                       <h2 className="font-semibold">{p.name}</h2>
                       <span className="text-muted text-xs">{t("creating")}</span>
@@ -144,7 +150,7 @@ async function Categories({ params }) {
           </section>
         )}
 
-        <div className="grid min-w-0 gap-5">
+        <div className={ui.sections}>
           {editable ? (
             <Panel title={t("new")}>
               <CategoryForm siteId={site.id} parents={parents} />

@@ -2,7 +2,7 @@
 // (waiting first, then handled), the links sent with their state, and
 // "Wyślij do autora". Pro only: Starter sees a short "w planie Pro" note.
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Panel, Pill, TextLink } from "@/components/ui.js";
+import { Checked, Panel, Pill, TextLink } from "@/components/ui.js";
 import {
   CommentActions,
   RevokeLinkButton,
@@ -46,7 +46,7 @@ export async function ReviewLinksPanel({ site, articleId, versionId }) {
       className={waiting.length ? "border-warn/40" : undefined}
     >
       {data.approvedBy ? (
-        <p className="text-ok text-sm">✓ {t("approvedBy", { name: data.approvedBy })}</p>
+        <Checked className="text-sm">{t("approvedBy", { name: data.approvedBy })}</Checked>
       ) : null}
 
       {waiting.length ? (

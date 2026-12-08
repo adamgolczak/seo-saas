@@ -3,6 +3,20 @@
     "title": "Artykuły SEO dla Twojej firmy",
     "description": "Badamy słowa kluczowe, piszemy artykuły po polsku i publikujemy je na Twojej stronie WordPress."
   },
+  "Errors": {
+    "notFound": {
+      "title": "Nie ma takiej strony",
+      "body": "Adres mógł się zmienić albo ta strona już nie istnieje. Wróć do panelu i wybierz ją z menu.",
+      "back": "Wróć do panelu"
+    },
+    "error": {
+      "title": "Nie udało się wczytać tej strony",
+      "body": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę. Jeśli błąd się powtarza, napisz do nas i podaj kod poniżej.",
+      "retry": "Spróbuj ponownie",
+      "back": "Wróć do panelu",
+      "digest": "Kod błędu: {digest}"
+    }
+  },
   "Home": {
     "heading": "Artykuły SEO dla Twojej firmy",
     "lead": "Badamy słowa kluczowe, piszemy dwa artykuły tygodniowo i publikujemy je na Twojej stronie WordPress.",
@@ -818,6 +832,7 @@
   "Brief": {
     "title": "Profil firmy",
     "lead": "Na tym profilu opieramy każdy artykuł. Przejdź przez części profilu, popraw to, co się nie zgadza, i zatwierdź. Twoje zmiany zawsze mają pierwszeństwo.",
+    "authorsNext": "Dalej: autorzy artykułów →",
     "authorsLink": "Autorzy artykułów",
     "versionInfo": "Wersja {no}, {when}",
     "status": {
@@ -865,6 +880,7 @@
     "save": "Zapisz",
     "saved": "Zapisano.",
     "regenerate": "Zaproponuj ponownie",
+    "propose": "Zaproponuj",
     "regenerateConfirm": "Twoja wersja tego pola zostanie zastąpiona propozycją AI. Kontynuować?",
     "regenerateQueued": "Zlecone. Propozycja pojawi się za chwilę.",
     "addItem": "Dodaj",
@@ -1111,6 +1127,7 @@
     "style": "Styl pisania (opcjonalnie)",
     "isDefault": "Domyślny autor",
     "makeDefault": "Ustaw jako domyślnego",
+    "menu": "Więcej akcji: {name}",
     "inactive": "Nie podpisuje artykułów",
     "consentBadge": "Zatwierdza swoje artykuły",
     "deactivate": "Wyłącz",
@@ -1207,6 +1224,7 @@
     "cancel": "Anuluj",
     "edit": "Edytuj",
     "delete": "Usuń",
+    "menu": "Więcej akcji: {name}",
     "defaultNoDelete": "Domyślnej kategorii nie można usunąć.",
     "deleteConfirm": "Usunąć kategorię „{name}”?",
     "deleteConfirmPosts": "{count, plural, one {# wpis bez innej kategorii trafi} few {# wpisy bez innej kategorii trafią} other {# wpisów bez innej kategorii trafi}} do kategorii „{target}”.",
@@ -1433,7 +1451,7 @@
       "leadShort": "Przeciągnij temat za uchwyt na inny termin albo użyj „Przesuń wyżej / niżej” w menu „⋯”.",
       "leadPhone": "Aby zmienić termin tematu, użyj „Przesuń wyżej / niżej” w menu „⋯”."
     },
-    "settingsLink": "Dni i godzina publikacji",
+    "settingsLink": "Zmień dni i godzinę publikacji",
     "scheduleShort": "Publikujemy: {when}",
     "scheduleChange": "Zmień",
     "fromMaterial": {
@@ -1483,7 +1501,9 @@
       "title": "{count, plural, one {# temat czeka na Twoją akceptację.} few {# tematy czekają na Twoją akceptację.} many {# tematów czeka na Twoją akceptację.} other {# tematu czeka na Twoją akceptację.}}",
       "firstWrite": "Pierwszy zaczynamy pisać {date}.",
       "lead": "Zaakceptuj je, zanim zaczniemy pisać.",
-      "button": "Akceptuj wszystkie ({count})"
+      "button": "Akceptuj wszystkie ({count})",
+      "inReserve": "{count, plural, one {Jeszcze # temat czeka w rezerwie.} few {Jeszcze # tematy czekają w rezerwie.} many {Jeszcze # tematów czeka w rezerwie.} other {Jeszcze # tematu czeka w rezerwie.}}",
+      "inSchedule": "{count, plural, one {Jeszcze # temat czeka w zaplanowanych.} few {Jeszcze # tematy czekają w zaplanowanych.} many {Jeszcze # tematów czeka w zaplanowanych.} other {Jeszcze # tematu czeka w zaplanowanych.}}"
     },
     "menu": {
       "label": "Więcej akcji: {title}",
@@ -1659,6 +1679,7 @@
     "view": "Zobacz",
     "onSite": "Na stronie",
     "autoPublish": "Opublikujemy sami {date}, jeśli nic nie zmienisz",
+    "autoPublishSame": "Opublikujemy sami, jeśli nic nie zmienisz",
     "state": {
       "tk": "{count, plural, one {Uzupełnij # rzecz} few {Uzupełnij # rzeczy} other {Uzupełnij # rzeczy}}",
       "allPassed": "Wszystko zaliczone",
@@ -1728,7 +1749,7 @@
     "delayedTitle": "Ten artykuł się opóźnia",
     "delayedText": "Mieliśmy chwilowy problem techniczny przy jego przygotowaniu. Spróbujemy ponownie automatycznie, nic nie musisz robić.",
     "approve": "Zatwierdź artykuł",
-    "approved": "Zaakceptowany ✓",
+    "approved": "Zaakceptowany",
     "undo": "Cofnij",
     "withdraw": "Wycofaj akceptację",
     "edit": "Popraw sam",
@@ -3292,7 +3313,7 @@
       "authors": "Tylko autorzy",
       "authorsHint": "Link dostaje tylko autor podpisany pod artykułem.",
       "anyone": "Każdy",
-      "anyoneHint": "Także inne osoby, które wskażesz z imienia i nazwiska, np. rada starszych albo wspólnik."
+      "anyoneHint": "Także inne osoby, które wskażesz z imienia i nazwiska, np. wspólnik, kierownik albo osoba, która zatwierdza treści."
     },
     "author": {
       "title": "Link do opinii",

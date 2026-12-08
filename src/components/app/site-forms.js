@@ -20,7 +20,8 @@ export function SyncButton({ siteId }) {
   return (
     <form action={action} className="flex items-center gap-3">
       <input type="hidden" name="siteId" value={siteId} />
-      <button className={linkButton} disabled={pending}>
+      {/* State changes: small outline buttons, not links (J.3). */}
+      <button className={ui.small} disabled={pending}>
         {t("syncNow")}
       </button>
       <Result state={state} />
@@ -40,7 +41,7 @@ export function DisconnectButton({ siteId }) {
       }}
     >
       <input type="hidden" name="siteId" value={siteId} />
-      <button className={`${linkButton} text-bad`} disabled={pending}>
+      <button className={ui.smallDanger} disabled={pending}>
         {t("disconnect")}
       </button>
       <Result state={state} />

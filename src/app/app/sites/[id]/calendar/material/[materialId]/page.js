@@ -80,7 +80,7 @@ async function Material({ params }) {
         })}
         actions={<TextLink href={calendarHref}>{t("back")}</TextLink>}
       />
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid items-start gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="grid min-w-0 gap-5">
           {suggesting ? (
             <WorkProgress

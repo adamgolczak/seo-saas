@@ -119,22 +119,24 @@ async function Edit({ params, searchParams }) {
             {t("versions.backToCurrent")}
           </Link>
         </div>
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
           <article className={`${ui.panel} grid gap-5 p-5 sm:p-8`}>
-            <h2 className="text-ink text-2xl leading-tight font-semibold">{version.title}</h2>
+            <h2 className="article-title">{version.title}</h2>
             <div className="article-body" dangerouslySetInnerHTML={{ __html: html ?? "" }} />
             {faq.length ? (
-              <dl className="grid gap-3">
-                {faq.map((q) => (
-                  <div key={q.question} className="grid gap-1">
-                    <dt className="font-medium">{q.question}</dt>
-                    <dd
-                      className="article-body text-muted"
-                      dangerouslySetInnerHTML={{ __html: renderMarkdown(q.answer, verseOpts) }}
-                    />
-                  </div>
-                ))}
-              </dl>
+              <div className="article-faq">
+                <dl>
+                  {faq.map((q) => (
+                    <div key={q.question}>
+                      <dt>{q.question}</dt>
+                      <dd
+                        className="article-body"
+                        dangerouslySetInnerHTML={{ __html: renderMarkdown(q.answer, verseOpts) }}
+                      />
+                    </div>
+                  ))}
+                </dl>
+              </div>
             ) : null}
           </article>
           <aside className="grid gap-4">

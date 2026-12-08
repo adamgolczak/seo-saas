@@ -68,6 +68,12 @@ typography:
     fontSize: "1.875rem"
     fontWeight: 700
     lineHeight: 1.2
+  metric-value:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: "-0.01em"
     letterSpacing: "-0.02em"
 rounded:
   sm: "4px"
@@ -147,10 +153,11 @@ Mode: Operate. Familiar patterns, standard controls, brand only in details.
 
 ### Primary
 
-- **Accent `#0B7A84` (petrol teal)**: primary buttons, active navigation,
+- **Accent `#0A6670` (petrol teal)**: primary buttons, active navigation,
   focus rings, selected tab underline, "scheduled" status, our own data
-  highlights (keywords we are writing about). Hover `#08636B`, soft
-  background `#E2F2F3`. Chosen to differ from Ahrefs orange, Semrush and
+  highlights (keywords we are writing about). Hover `#074C53`, soft
+  background `#EEF6F7`. Text selection is accent at 20% on white, the
+  caret is accent, scrollbars `line-strong` (J.9). Chosen to differ from Ahrefs orange, Semrush and
   Surfer purple, and the purple that reads as "AI". A future brand colour
   replaces this one token.
 
@@ -172,12 +179,12 @@ Mode: Operate. Familiar patterns, standard controls, brand only in details.
 - Article status colours (dots, segment bars): published `#1B7A47`, to
   review `#D08A11`, in progress or scheduled `#5AAEB6` (light teal), reserve
   `#C9D3DB`. Always next to a text label or legend, never colour alone.
-  The accent teal `#0B7A84` was dropped for segments in step 6c: the
+  The accent teal (then `#0B7A84`) was dropped for segments in step 6c: the
   `dataviz` validator measured it too close to the published green
   (normal-vision ΔE 9.4, floor 15); the light teal passes (17.5).
 - Charts (`dataviz` skill, emphasis form): our data in the accent
-  `#0B7A84`, everything else in `#A3ADBB` (2.3:1 on white, so the chart
-  always has a table view), highlight areas in accent-soft `#E2F2F3`.
+  `#0A6670`, everything else in `#A3ADBB` (2.3:1 on white, so the chart
+  always has a table view), highlight areas in accent-soft `#EEF6F7`.
   Solid 1px gridlines in `line`, axis text in `muted`, never series colour
   on text.
 - Keyword difficulty meter segments (all at least 5:1 on white): low 0–29
@@ -211,13 +218,16 @@ next-intl's number formatter.
   table headers, badges, chart text), 13 `text-small` (secondary lines,
   breadcrumbs, field labels, row and notice buttons; inherits line
   height), 14 `text-sm` (body), 16 `text-base` (brand, search field,
-  metric values, verse text), 17 panel title, 24/28 page title. No 11 or
-  15px. Article preview has its own ramp (16 body, 17 h3, 20 h2).
+  topic page metric values, verse text), 17 panel title, 24/28 page title
+  and KPI figures (`metric-value`, `KpiStrip`). No 11 or 15px. Article
+  preview has its own ramp (16 body, 17 h3, 20 h2).
 - Wrapping: `text-wrap: pretty` on paragraphs, list items, labels and
   definitions, `balance` on headings (`globals.css` base layer). Muted
   captions under charts stop at 70ch.
 - Article preview and editor: 16px / 1.7, measure ~70 characters, title
-  30px / 700 (phone 19–26px). Headings inside the article follow the
+  `.article-title` 26px on the phone, 30px / 700 from 640px. FAQ
+  (`.article-faq`): heading like an article h2, questions 17px / 600,
+  answers in ink as article body (J.9). Headings inside the article follow the
   customer's site only in the plain preview, never in the panel chrome.
 
 ## Layout
@@ -236,6 +246,8 @@ next-intl's number formatter.
   forms ~768px. A rare "add" form gets its own page, not a column next
   to the list (Autorzy: "+ Dodaj autora" → /authors/new, D153). From 1792px (`3xl`) the article review and editor rails
   split into two columns so the article column stays ~800-900px.
+- Two-column forms and detail pages (material, article review, editor,
+  Kategorie): 48 gutter, 32 when stacked (J.9).
 - Spacing on a 4px grid (tokens above), J.3 scale: 4–8 inside a
   component; 12 list rows; 16 field to field and heading to content
   (`Panel`); 24 last field to its button and notice to the next block;
@@ -280,7 +292,11 @@ text. Secondary: white with a `line-strong` border. Rules (J.3):
   (36 header, 32 rows and notices, 40+ phone).
 - Text link (`ui.link`, min 24px, 44 on the phone): navigation only,
   never a state change; "→" when it leaves the page.
-- Ghost: the "⋯" menu (`ui.icon`, no border), drag, close, (i).
+- Ghost: the "⋯" menu (`ui.icon`, no border), drag, close, (i), Anuluj
+  (`ui.ghost`).
+- A card that is one form (author card) has one outline Zapisz; its
+  state changes (default author, deactivate, remove) go in its "⋯" menu
+  (J.9).
 - No state drawn as a button (a setting is text + "Zmień").
 - Settings save themselves (D149, `useAutosave` + `SaveStatus`
   "Zapisano"); typed forms keep one outline Zapisz.
@@ -320,7 +336,11 @@ text ("ze strony", "wpisane przez Ciebie", "propozycja AI"); the AI's
 question inside the card on amber soft; value, evidence, "Edytuj" (or
 "Uzupełnij") edits in place. Secondary fields follow in a lighter
 `surface-subtle` "Szczegóły" group, indented, never folded. A field
-reached by its `#f-` link is tinted accent soft.
+reached by its `#f-` link is tinted accent soft. A section's state
+counts its main fields; a section with no main fields (Publikacja)
+counts all of them and shows them without a "Szczegóły" group
+(`groupStatus`, J.9). An empty field offers "Zaproponuj", a filled one
+"Zaproponuj ponownie".
 
 ### Sections and tables
 
@@ -349,7 +369,10 @@ the backdrop and navigation close it.
 
 36px, 6px radius, `line` border, teal border and ring on focus, error text
 under the field in `bad` with the fix in words. Labels always visible above
-the field (no placeholder-only labels).
+the field (no placeholder-only labels). Fieldset legends `ui.legend` (14px
+/ 500 ink, 8 below). Checkboxes `ui.checkbox` (16px, never shrink next to
+long text). Passed checks use `Checked` (drawn Lucide check, never a "✓"
+glyph); no text glyphs as icons anywhere (J.9).
 
 ### Navigation
 
@@ -402,6 +425,16 @@ customer ("1 do sprawdzenia") or "Wszystko zaliczone".
 Search result snippet (URL line, blue title, description) in Arial at
 Google's sizes, from the article's meta title and description. The only
 place where non-Geist type and Google blue appear.
+
+### Error and missing pages (J.9)
+
+Polish, from `messages/pl.json` `Errors`. Inside the panel
+(`src/app/app/not-found.js`, `error.js`): the shell stays, a page header
+with what happened and what to do, one filled button ("Wróć do panelu",
+or "Spróbuj ponownie" with an outline "Wróć do panelu"), and the error
+code in muted text so support can find it. Outside the panel
+(`src/app/not-found.js`): one centred box. No eyebrow label above the
+title.
 
 ## Do's and Don'ts
 

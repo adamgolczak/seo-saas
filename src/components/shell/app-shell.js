@@ -36,7 +36,7 @@ export async function AppShell({ withSidebar = true, children }) {
         ) : null}
         <div className="min-w-0">
           <header
-            className={`bg-surface/95 border-line sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4 backdrop-blur-sm sm:px-6 ${
+            className={`bg-surface border-line sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4 sm:px-6 ${
               withSidebar ? "lg:border-b-transparent lg:px-10" : "lg:px-10"
             }`}
           >

@@ -27,7 +27,7 @@ export function SitePicker({ sites, selected = null, disabled }) {
   if (!sites.length) return <input type="hidden" name="access" value="all" />;
   return (
     <fieldset className="grid gap-1.5" disabled={disabled}>
-      <legend className="text-small mb-1 font-semibold">{t("label")}</legend>
+      <legend className={ui.legend}>{t("label")}</legend>
       <label className="flex items-center gap-2 text-sm">
         <input
           type="radio"

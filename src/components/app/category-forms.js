@@ -10,6 +10,7 @@ import {
 } from "@/app/app/sites/category-actions.js";
 import { slugify } from "@/lib/articles/slug.js";
 import { ui } from "@/components/ui.js";
+import { ActionMenu } from "@/components/ui-client.js";
 import { SaveStatus, useAutosave } from "@/components/app/autosave.js";
 
 const NAME_MAX = 60;
@@ -143,11 +144,13 @@ export function CategoryForm({ siteId, category = null, parents, hasChildren = f
       </label>
       <Warnings warnings={state?.warnings} />
       <div className="flex flex-wrap items-center gap-3">
-        <button className={ui.primary} disabled={pending}>
+        {/* Adding is the column's one action; editing a row keeps an
+            outline Zapisz and a ghost Anuluj (J.3). */}
+        <button className={category ? ui.secondary : ui.primary} disabled={pending}>
           {category ? t("save") : t("add")}
         </button>
         {onDone ? (
-          <button type="button" className={ui.link} onClick={onDone}>
+          <button type="button" className={ui.ghost} onClick={onDone}>
             {t("cancel")}
           </button>
         ) : null}
@@ -166,7 +169,7 @@ export function CategoryRowActions({ siteId, category, parents, hasChildren, def
   const [state, action, pending] = useActionState(deleteCategoryAction, null);
   if (editing) {
     return (
-      <div className="border-line mt-2 border-t pt-3">
+      <div className="border-line-soft col-span-full mt-1 border-t pt-4">
         <CategoryForm
           siteId={siteId}
           category={category}
@@ -178,41 +181,48 @@ export function CategoryRowActions({ siteId, category, parents, hasChildren, def
     );
   }
   const posts = category.postCount ?? 0;
+  // One visible action per row (outline), delete in the "⋯" menu, red and
+  // confirmed (J.3, DESIGN.md tables).
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <button type="button" className={ui.link} onClick={() => setEditing(true)}>
-        {t("edit")}
-      </button>
-      {category.isDefault ? (
-        <span className="text-muted text-xs">{t("defaultNoDelete")}</span>
-      ) : (
-        <form
-          action={action}
-          onSubmit={(e) => {
-            const text = [
-              t("deleteConfirm", { name: category.name }),
-              posts > 0
-                ? defaultName
-                  ? t("deleteConfirmPosts", { count: posts, target: defaultName })
-                  : t("deleteConfirmPostsDefault", { count: posts })
-                : null,
-              hasChildren ? t("deleteConfirmChildren") : null,
-            ]
-              .filter(Boolean)
-              .join("\n\n");
-            if (!window.confirm(text)) e.preventDefault();
-          }}
-        >
-          <input type="hidden" name="siteId" value={siteId} />
-          <input type="hidden" name="wpTermId" value={category.wpTermId} />
-          <button className={ui.linkDanger} disabled={pending}>
-            {t("delete")}
-          </button>
-        </form>
-      )}
-      <div aria-live="polite">
+    <div className="flex items-center gap-1 self-start">
+      <div aria-live="polite" className="mr-2 text-right">
         <Result state={state} />
       </div>
+      <button type="button" className={ui.small} onClick={() => setEditing(true)}>
+        {t("edit")}
+      </button>
+      <ActionMenu label={t("menu", { name: category.name })}>
+        {category.isDefault ? (
+          <button type="button" role="menuitem" disabled className={`${ui.menuItem} grid gap-0.5`}>
+            <span>{t("delete")}</span>
+            <span className="text-muted text-xs">{t("defaultNoDelete")}</span>
+          </button>
+        ) : (
+          <form
+            action={action}
+            onSubmit={(e) => {
+              const text = [
+                t("deleteConfirm", { name: category.name }),
+                posts > 0
+                  ? defaultName
+                    ? t("deleteConfirmPosts", { count: posts, target: defaultName })
+                    : t("deleteConfirmPostsDefault", { count: posts })
+                  : null,
+                hasChildren ? t("deleteConfirmChildren") : null,
+              ]
+                .filter(Boolean)
+                .join("\n\n");
+              if (!window.confirm(text)) e.preventDefault();
+            }}
+          >
+            <input type="hidden" name="siteId" value={siteId} />
+            <input type="hidden" name="wpTermId" value={category.wpTermId} />
+            <button role="menuitem" className={ui.menuItemDanger} disabled={pending}>
+              {t("delete")}
+            </button>
+          </form>
+        )}
+      </ActionMenu>
     </div>
   );
 }

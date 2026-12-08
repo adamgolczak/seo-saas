@@ -6,14 +6,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ChevronRight, Globe } from "lucide-react";
-import { PageHeader, PageSkeleton, StatusDot } from "@/components/ui.js";
+import { PageHeader, PageSkeleton } from "@/components/ui.js";
+import { ConnectionBadge } from "@/components/app/connection-badge.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite, siteHost } from "@/lib/sites.js";
 
 export default async function ConnectionsPage({ params }) {
   const t = await getTranslations("Common");
   return (
-    <div className="max-w-form grid w-full content-start gap-5">
+    <div className="max-w-form grid w-full content-start gap-8">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Connections params={params} />
       </Suspense>
@@ -21,17 +22,16 @@ export default async function ConnectionsPage({ params }) {
   );
 }
 
-const DOT = { connected: "ok", stale: "check", disconnected: "bad", pending: "empty" };
-
 async function Connections({ params }) {
   const { id } = await params;
   const { customerId, scope } = await requireCustomer();
   const site = await getCustomerSite(scope, id);
   if (!site) notFound();
   const t = await getTranslations("Connections");
-  const ts = await getTranslations("Sites");
   const format = await getFormatter();
-  const status = site.connectionStatus in DOT ? site.connectionStatus : "pending";
+  const status = ["connected", "stale", "disconnected"].includes(site.connectionStatus)
+    ? site.connectionStatus
+    : "pending";
   const lastCheckin = site.lastCheckinAt
     ? format.dateTime(site.lastCheckinAt, { dateStyle: "medium", timeStyle: "short" })
     : t("never");
@@ -43,7 +43,7 @@ async function Connections({ params }) {
         <li>
           <Link
             href={`/app/sites/${site.id}/connections/wordpress`}
-            className="border-line bg-surface hover:border-accent/50 group grid h-full gap-3 rounded-lg border p-4 transition-colors"
+            className="border-line bg-surface hover:border-accent/50 group grid h-full gap-3 rounded-xl border p-4 transition-colors"
           >
             <div className="flex items-center gap-3">
               <span className="bg-ground text-muted grid size-9 flex-none place-items-center rounded-md">
@@ -60,10 +60,7 @@ async function Connections({ params }) {
                 className="text-muted group-hover:text-accent flex-none transition-colors"
               />
             </div>
-            <p className="flex items-center gap-2 text-sm">
-              <StatusDot status={DOT[status]} />
-              <span className="font-medium">{ts(`status.${status}`)}</span>
-            </p>
+            <ConnectionBadge status={status} />
             <p className="text-muted text-small">
               {status === "pending"
                 ? t("wordpress.pending")

@@ -100,7 +100,7 @@ function AddForm({ siteId, itemId, onDone }) {
         <button className={ui.primary} disabled={pending}>
           {t("sources.save")}
         </button>
-        <button type="button" className={ui.link} onClick={onDone}>
+        <button type="button" className={ui.ghost} onClick={onDone}>
           {t("sources.cancel")}
         </button>
         <CalendarResult state={state} />
@@ -117,7 +117,7 @@ function ModeForm({ siteId, itemId, sourceMode, hasSources }) {
       <input type="hidden" name="siteId" value={siteId} />
       <input type="hidden" name="itemId" value={itemId} />
       <fieldset className="grid gap-1.5 text-sm" disabled={pending}>
-        <legend className={`${ui.label} mb-1`}>{t("sources.modeLabel")}</legend>
+        <legend className={ui.legend}>{t("sources.modeLabel")}</legend>
         {["mixed", "only_mine"].map((m) => (
           <label key={m} className="inline-flex items-center gap-2">
             <input

@@ -52,10 +52,15 @@ export function fieldStatus({ obj, question, conflicts = [] }) {
     : "ok";
 }
 
-/** A group's dot: amber if anything needs checking, grey if a main field is empty. */
+/**
+ * A group's dot: amber if anything needs checking, grey if a main field is
+ * empty. A group with no main fields (Publikacja) counts its own fields, so
+ * its heading never says "Gotowe" over an empty one (J.9).
+ */
 export function groupStatus(fields) {
   if (fields.some((f) => f.status === "check")) return "check";
-  if (fields.some((f) => f.status === "empty" && f.field.main)) return "empty";
+  const counted = fields.some((f) => f.field.main) ? fields.filter((f) => f.field.main) : fields;
+  if (counted.some((f) => f.status === "empty")) return "empty";
   return fields.length ? "ok" : "empty";
 }
 

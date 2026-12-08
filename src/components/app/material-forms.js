@@ -10,6 +10,7 @@ import {
   readFileAction,
   retryMaterialAction,
 } from "@/app/app/sites/material-actions.js";
+import { Plus, X } from "lucide-react";
 import { KdBadge, kdBand, Notice, Panel, Spinner, ui } from "@/components/ui.js";
 
 function MaterialError({ state }) {
@@ -160,7 +161,7 @@ export function MaterialForm({ siteId, siteUrl, minDate, min, max, maxLinks, ver
     <form
       action={action}
       noValidate
-      className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]"
+      className="grid items-start gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,1fr)_22rem]"
     >
       <input type="hidden" name="siteId" value={siteId} />
       <Panel>
@@ -247,7 +248,7 @@ export function MaterialForm({ siteId, siteUrl, minDate, min, max, maxLinks, ver
                 <button type="button" className={ui.small} onClick={() => applyIncoming("append")}>
                   {t("form.fileAppend")}
                 </button>
-                <button type="button" className={ui.link} onClick={() => applyIncoming(null)}>
+                <button type="button" className={ui.ghost} onClick={() => applyIncoming(null)}>
                   {t("form.fileCancel")}
                 </button>
               </div>
@@ -269,8 +270,9 @@ export function MaterialForm({ siteId, siteUrl, minDate, min, max, maxLinks, ver
         </label>
 
         <fieldset className="grid gap-3 text-sm">
-          <legend className="font-medium">{t("form.links")}</legend>
-          <p className="text-muted -mt-1.5 text-xs">{t("form.linksHint", { max: maxLinks })}</p>
+          {/* A legend isn't a grid item: its own margin, no negative pull (J.9). */}
+          <legend className={ui.legend}>{t("form.links")}</legend>
+          <p className="text-muted text-xs">{t("form.linksHint", { max: maxLinks })}</p>
           {links.map((l, i) => {
             const urlError = errors.at("url", i);
             const descError = errors.at("description", i);
@@ -279,7 +281,11 @@ export function MaterialForm({ siteId, siteUrl, minDate, min, max, maxLinks, ver
             return (
               <div
                 key={l.key}
-                className="grid items-start gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+                className={`grid items-start gap-x-3 gap-y-2 ${
+                  links.length > 1
+                    ? "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+                    : "sm:grid-cols-2"
+                }`}
               >
                 <div className="grid gap-1">
                   <label htmlFor={urlId} className="text-muted text-xs font-medium">
@@ -319,32 +325,34 @@ export function MaterialForm({ siteId, siteUrl, minDate, min, max, maxLinks, ver
                   <FieldError id={`${descId}-error`} code={descError} />
                 </div>
                 {links.length > 1 ? (
+                  // Removing an unsaved row is a close, not a link (J.3): ghost icon.
                   <button
                     type="button"
-                    className={`${ui.linkDanger} sm:mt-6 sm:h-9`}
+                    className={`${ui.icon} sm:mt-[1.375rem] sm:size-9`}
                     aria-label={t("form.removeLinkNamed", { n: i + 1 })}
+                    title={t("form.removeLink")}
                     onClick={() => {
                       errors.clear();
                       setLinks(links.filter((x) => x.key !== l.key));
                     }}
                   >
-                    {t("form.removeLink")}
+                    <X size={16} strokeWidth={2} aria-hidden="true" />
                   </button>
-                ) : (
-                  <span className="max-sm:hidden" />
-                )}
+                ) : null}
               </div>
             );
           })}
           {links.length < maxLinks ? (
             <div>
+              {/* Adds a row: a state change, so a small outline button (J.3). */}
               <button
                 type="button"
-                className={ui.link}
+                className={ui.small}
                 onClick={() =>
                   setLinks([...links, { key: nextKey++, url: linkPrefix, description: "" }])
                 }
               >
+                <Plus size={14} strokeWidth={2} aria-hidden="true" />
                 {t("form.addLink")}
               </button>
             </div>
@@ -352,7 +360,7 @@ export function MaterialForm({ siteId, siteUrl, minDate, min, max, maxLinks, ver
         </fieldset>
       </Panel>
 
-      <div className="grid gap-5">
+      <div className={ui.sections}>
         <Panel title={t("form.sideTitle")}>
           <div className="grid gap-1.5 text-sm">
             <label htmlFor="material-date" className="font-medium">

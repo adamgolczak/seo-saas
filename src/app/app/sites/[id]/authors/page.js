@@ -5,9 +5,8 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Plus } from "lucide-react";
-import { ButtonLink, EmptyState, PageHeader, PageSkeleton, ui } from "@/components/ui.js";
-import { AuthorForm } from "@/components/app/brief-forms.js";
-import { AuthorReviewForm } from "@/components/app/review-link-forms.js";
+import { ButtonLink, EmptyState, PageHeader, PageSkeleton } from "@/components/ui.js";
+import { AuthorCard } from "@/components/app/brief-forms.js";
 import { planLimits } from "@/lib/limits.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import { ConnectFirstNotice } from "@/components/app/connection-notice.js";
@@ -25,8 +24,6 @@ export default async function AuthorsPage({ params }) {
     </div>
   );
 }
-
-const box = ui.box;
 
 async function Authors({ params }) {
   const { id } = await params;
@@ -79,27 +76,9 @@ async function Authors({ params }) {
           </EmptyState>
         ) : null
       ) : (
-        <div className="grid min-w-0 gap-5">
+        <div className="grid min-w-0 gap-6">
           {authors.map((a) => (
-            <section key={a.id} className={`${box} ${a.active ? "" : "opacity-70"}`}>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="panel-title">{a.name}</h2>
-                {a.isDefault ? (
-                  <span className="border-ok text-ok rounded-full border px-2 py-0.5 text-xs">
-                    {t("isDefault")}
-                  </span>
-                ) : null}
-                {!a.active ? (
-                  <span className="border-line rounded-full border px-2 py-0.5 text-xs">
-                    {t("inactive")}
-                  </span>
-                ) : null}
-                {linksAllowed && a.consentRequired ? (
-                  <span className="border-line rounded-full border px-2 py-0.5 text-xs">
-                    {t("consentBadge")}
-                  </span>
-                ) : null}
-              </div>
+            <AuthorCard key={a.id} siteId={site.id} author={a} review={linksAllowed}>
               {a.wpState === "creating" ? <p className="text-sm">{t("creating")}</p> : null}
               {a.wpState === "failed" ? (
                 <p className="text-bad text-sm">{t("failed", { reason: wpError(a.wpError) })}</p>
@@ -110,9 +89,7 @@ async function Authors({ params }) {
               {a.expertiseSource === "ai" ? (
                 <p className="text-warn text-sm">{t("aiFilled")}</p>
               ) : null}
-              <AuthorForm siteId={site.id} author={a} />
-              {linksAllowed && a.wpUserId ? <AuthorReviewForm siteId={site.id} author={a} /> : null}
-            </section>
+            </AuthorCard>
           ))}
         </div>
       )}

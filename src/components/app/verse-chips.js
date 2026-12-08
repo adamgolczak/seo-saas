@@ -196,7 +196,7 @@ export function VerseForm({
         )}
       </div>
       <fieldset className="grid gap-1">
-        <legend className="text-small mb-1 font-semibold">{t("kindLegend")}</legend>
+        <legend className={ui.legend}>{t("kindLegend")}</legend>
         {["verse", "ref"].map((k) => (
           <label key={k} className="flex min-h-8 items-center gap-2 text-sm">
             <input

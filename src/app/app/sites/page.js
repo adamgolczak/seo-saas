@@ -32,7 +32,11 @@ async function Sites() {
           // A flush list, like the tables (F22): rules between rows, no box.
           <ul className="border-line divide-line-soft divide-y border-y">
             {rows.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+              // Fixed columns, so the states line up under each other.
+              <li
+                key={s.id}
+                className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[minmax(0,1fr)_12rem_minmax(0,16rem)] sm:items-center"
+              >
                 <div className="grid min-w-0 gap-0.5">
                   <Link
                     href={`/app/sites/${s.id}`}
@@ -43,7 +47,7 @@ async function Sites() {
                   <span className="text-muted truncate text-xs">{s.url}</span>
                 </div>
                 <ConnectionBadge status={s.connectionStatus} />
-                <span className="text-muted ml-auto text-xs">
+                <span className="text-muted text-xs sm:text-right">
                   {s.lastCheckinAt
                     ? t("lastCheckin", { when: format.relativeTime(s.lastCheckinAt) })
                     : t("neverCheckedIn")}

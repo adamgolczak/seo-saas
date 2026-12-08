@@ -109,7 +109,12 @@ export function RefuseForm({ token, versionId }) {
         <Button type="submit" variant="secondary" loading={pending}>
           {t("refuse.submit")}
         </Button>
-        <button type="button" className={ui.link} onClick={() => setOpen(false)} disabled={pending}>
+        <button
+          type="button"
+          className={ui.ghost}
+          onClick={() => setOpen(false)}
+          disabled={pending}
+        >
           {t("refuse.cancel")}
         </button>
       </div>

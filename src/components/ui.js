@@ -1,7 +1,7 @@
 // Shared UI pieces and class strings (DESIGN.md). Text always comes from
 // i18n callers. No hooks here, so these work in server and client components.
 import Link from "next/link";
-import { AlertTriangle, ChevronRight, Clock, Info } from "lucide-react";
+import { AlertTriangle, Check, ChevronRight, Clock, Info } from "lucide-react";
 import { knownKd } from "../lib/keyword-metrics.js";
 
 const cx = (...parts) => parts.filter(Boolean).join(" ");
@@ -17,7 +17,8 @@ export const ui = {
     "w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm leading-relaxed text-ink outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/25 focus-visible:outline-none",
   select:
     "h-9 rounded-lg border border-line-strong bg-surface px-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 focus-visible:outline-none",
-  checkbox: "size-4 accent-accent",
+  // flex-none: next to a long label in a flex row it must not shrink (J.9).
+  checkbox: "size-4 flex-none accent-accent",
   primary: cx(btnBase, "bg-accent text-white hover:bg-accent-hover"),
   secondary: cx(btnBase, "border border-line-strong bg-surface text-ink hover:bg-ground"),
   danger: cx(btnBase, "border border-line-strong bg-surface text-bad hover:bg-bad-soft"),
@@ -46,6 +47,10 @@ export const ui = {
   panel: "rounded-xl border border-line bg-surface",
   box: "grid gap-3 rounded-xl border border-line bg-surface p-4",
   label: "text-xs font-medium text-muted",
+  // A group's label (fieldset legend): the same 14px medium as field labels,
+  // so "Dni publikacji" and "Godzina" read as siblings (J.9). A legend is not
+  // a grid item, so it carries its own bottom margin.
+  legend: "mb-2 text-sm font-medium text-ink",
   // Sections of a page (J.3 spacing): 48px apart, 32px on the phone. The
   // page wrapper keeps 32px between the header, notices and this group.
   sections: "grid min-w-0 content-start gap-12 max-sm:gap-8",
@@ -248,7 +253,13 @@ export function Panel({
       {title ? (
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 className="panel-title">{title}</h2>
-          {context ? <span className="text-muted text-small">{context}</span> : null}
+          {/* On the phone the context drops under the title, so the title
+              and its link keep one row (J.9). */}
+          {context ? (
+            <span className="text-muted text-small max-sm:order-last max-sm:basis-full">
+              {context}
+            </span>
+          ) : null}
           {actions ? (
             <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>
           ) : null}
@@ -256,6 +267,19 @@ export function Panel({
       ) : null}
       {padded ? <div className="grid min-w-0 gap-4">{children}</div> : children}
     </section>
+  );
+}
+
+/**
+ * A passed check: a drawn check mark (Lucide, not a "✓" glyph) and the text
+ * in green. `as` sets the element (li in lists, p elsewhere).
+ */
+export function Checked({ as: Tag = "p", className, children }) {
+  return (
+    <Tag className={cx("text-ok flex items-start gap-1.5", className)}>
+      <Check size={15} strokeWidth={2.25} aria-hidden="true" className="mt-[3px] flex-none" />
+      <span className="min-w-0">{children}</span>
+    </Tag>
   );
 }
 

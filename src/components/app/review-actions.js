@@ -1,6 +1,6 @@
 "use client";
 // Review actions (docs/ux-plan.md 3.3): approve with no modal, then
-// "Zaakceptowany ✓ · Cofnij" for 10 seconds (D69) with where and when it
+// "Zaakceptowany (check) · Cofnij" for 10 seconds (D69) with where and when it
 // goes live (J.1, F31), then the next article in
 // the queue or "To wszystko na dziś". Later: "Wycofaj akceptację" until
 // publishing starts. [TK] markers (D74): fill in or remove the sentence.
@@ -10,6 +10,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Check } from "lucide-react";
 import { reviewAction, revisionAction, tkAction } from "@/app/app/sites/article-actions.js";
 import { Button, Notice, ui } from "@/components/ui.js";
 
@@ -70,7 +71,10 @@ export function ApproveControls({
       >
         <Hidden fields={{ ...fields, intent: "withdraw" }} />
         <span className="flex items-center gap-2">
-          <span className="text-ok text-sm font-semibold">{t("approved")}</span>
+          <span className="text-ok flex items-center gap-1 text-sm font-semibold">
+            {t("approved")}
+            <Check size={15} strokeWidth={2.5} aria-hidden="true" />
+          </span>
           <span className="text-muted" aria-hidden="true">
             ·
           </span>
@@ -271,7 +275,7 @@ export function RevisionRequest({
             </Notice>
           ) : null}
           <div className="flex justify-end gap-2">
-            <button type="button" className={ui.link} onClick={() => setOpen(false)}>
+            <button type="button" className={ui.ghost} onClick={() => setOpen(false)}>
               {t("revision.cancel")}
             </button>
             <Button loading={pending}>{t("revision.send")}</Button>

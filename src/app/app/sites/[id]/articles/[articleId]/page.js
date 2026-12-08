@@ -12,6 +12,7 @@ import {
   Pill,
   WorkProgress,
   ui,
+  Checked,
 } from "@/components/ui.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import { IndexCheckButton } from "@/components/app/index-check-button.js";
@@ -381,7 +382,7 @@ async function Review({ params, searchParams }) {
         </Notice>
       ) : null}
 
-      <div className="3xl:grid-cols-[minmax(0,1fr)_41rem] grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="3xl:grid-cols-[minmax(0,1fr)_41rem] grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <article className={`${ui.panel} grid gap-5 p-5 sm:p-10`}>
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element -- private, auth-checked file
@@ -398,9 +399,7 @@ async function Review({ params, searchParams }) {
             </p>
           )}
           <div className="grid gap-2">
-            <h1 className="text-ink text-2xl leading-tight font-semibold sm:text-[1.75rem]">
-              {shown.title}
-            </h1>
+            <h1 className="article-title">{shown.title}</h1>
             {author ? (
               <p className="text-muted text-sm">
                 {t("byAuthor", { name: author.name })}
@@ -411,14 +410,14 @@ async function Review({ params, searchParams }) {
           <div className="article-body" dangerouslySetInnerHTML={{ __html: html }} />
           {data.credit && !showPending ? <p className="text-muted text-xs">{data.credit}</p> : null}
           {faq.length ? (
-            <section className="grid gap-3">
-              <h2 className="text-lg font-semibold">{t("faqTitle")}</h2>
-              <dl className="grid gap-3">
+            <section className="article-faq">
+              <h2>{t("faqTitle")}</h2>
+              <dl>
                 {faq.map((q) => (
-                  <div key={q.question} className="grid gap-1">
-                    <dt className="font-medium">{q.question}</dt>
+                  <div key={q.question}>
+                    <dt>{q.question}</dt>
                     <dd
-                      className="article-body text-muted"
+                      className="article-body"
                       dangerouslySetInnerHTML={{ __html: renderMarkdown(q.answer, verseOpts) }}
                     />
                   </div>
@@ -540,12 +539,10 @@ async function Review({ params, searchParams }) {
           <Panel title={data.tk.length ? t("rail.passed") : t("rail.quality")}>
             <ul className="grid gap-1.5 text-sm">
               {checks.lint?.ok || ["customer_edit", "wordpress_import"].includes(version.origin) ? (
-                <li className="text-ok">✓ {t("rail.passedLint")}</li>
+                <Checked as="li">{t("rail.passedLint")}</Checked>
               ) : null}
-              {checks.fact_check?.ok ? (
-                <li className="text-ok">✓ {t("rail.passedFacts")}</li>
-              ) : null}
-              {image?.altText ? <li className="text-ok">✓ {t("rail.passedImage")}</li> : null}
+              {checks.fact_check?.ok ? <Checked as="li">{t("rail.passedFacts")}</Checked> : null}
+              {image?.altText ? <Checked as="li">{t("rail.passedImage")}</Checked> : null}
             </ul>
           </Panel>
 
@@ -554,7 +551,7 @@ async function Review({ params, searchParams }) {
               <div className="grid gap-1.5 text-sm">
                 {indexing.state === "ok" ? (
                   <>
-                    <p className="text-ok">✓ {t("indexing.ok")}</p>
+                    <Checked>{t("indexing.ok")}</Checked>
                     <p className="text-muted text-xs">
                       {t("indexing.okNote", { date: date(indexing.checkedAt) })}
                     </p>

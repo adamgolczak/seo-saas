@@ -11,8 +11,11 @@ import {
   startBriefAction,
   updateAuthorAction,
 } from "@/app/app/sites/brief-actions.js";
+import { authorReviewAction } from "@/app/app/sites/review-link-actions.js";
 import { Result } from "./brief-field.js";
-import { ui } from "@/components/ui.js";
+import { AuthorReviewFields, useReviewErrorText } from "./review-link-forms.js";
+import { Button, Pill, ui } from "@/components/ui.js";
+import { ActionMenu, MenuSeparator } from "@/components/ui-client.js";
 
 const input = ui.input;
 const primary = ui.primary;
@@ -83,7 +86,7 @@ export function GuidelinesForm({ siteId, value, proposal = null }) {
           <p className="whitespace-pre-line">{proposal}</p>
           <p className="text-muted">{t("guidelines.proposalLead")}</p>
           <div>
-            <button type="button" className={linkButton} onClick={insertProposal}>
+            <button type="button" className={ui.small} onClick={insertProposal}>
               {t("guidelines.useProposal")}
             </button>
           </div>
@@ -118,13 +121,81 @@ function AuthorResult({ state }) {
   return null;
 }
 
-export function AuthorForm({ siteId, author }) {
+/**
+ * One author (Autorzy, J.9): name and tags, then the fields and, on Pro,
+ * the review-link fields, all saved by one outline "Zapisz" (no filled
+ * button per card, J.3). "Ustaw jako domyślnego", "Wyłącz" and, for a
+ * failed account, "Usuń" are state changes, so they live in the "⋯" menu
+ * (destructive last, after a rule), not as links. `children`: status lines
+ * from the server (account being created, failed, AI-filled).
+ */
+export function AuthorCard({ siteId, author, review = false, children }) {
   const t = useTranslations("Authors");
-  const [state, action, pending] = useActionState(updateAuthorAction, null);
+  const reviewError = useReviewErrorText();
+  const [state, action, pending] = useActionState(saveAuthorCard, null);
+  const [intent, setIntent] = useState("save");
+  const menuItems = [];
+  if (author.wpUserId && author.active && !author.isDefault) {
+    menuItems.push(
+      <button key="default" role="menuitem" name="intent" value="default" className={ui.menuItem}>
+        {t("makeDefault")}
+      </button>,
+    );
+  }
+  if (author.wpUserId) {
+    menuItems.push(
+      <button
+        key="active"
+        role="menuitem"
+        name="intent"
+        value={author.active ? "deactivate" : "activate"}
+        className={ui.menuItem}
+      >
+        {author.active ? t("deactivate") : t("activate")}
+      </button>,
+    );
+  }
+  if (author.wpState === "failed") {
+    if (menuItems.length) menuItems.push(<MenuSeparator key="sep" />);
+    menuItems.push(
+      <button
+        key="remove"
+        role="menuitem"
+        name="intent"
+        value="remove"
+        className={ui.menuItemDanger}
+      >
+        {t("remove")}
+      </button>,
+    );
+  }
+  const error = state?.error
+    ? state.scope === "review"
+      ? reviewError(state.error)
+      : t(t.has(`errors.${state.error}`) ? `errors.${state.error}` : "errors.generic")
+    : null;
   return (
-    <form action={action} className="grid gap-3">
+    <form
+      action={action}
+      onSubmit={(e) => setIntent(e.nativeEvent.submitter?.value ?? "save")}
+      className={`${ui.box} gap-4 p-5 ${author.active ? "" : "opacity-70"}`}
+    >
       <input type="hidden" name="siteId" value={siteId} />
       <input type="hidden" name="authorId" value={author.id} />
+      <div className="flex items-start gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+          <h2 className="panel-title">{author.name}</h2>
+          {author.isDefault ? <Pill tone="info">{t("isDefault")}</Pill> : null}
+          {!author.active ? <Pill>{t("inactive")}</Pill> : null}
+          {review && author.consentRequired ? <Pill>{t("consentBadge")}</Pill> : null}
+        </div>
+        {menuItems.length ? (
+          <ActionMenu label={t("menu", { name: author.name })} className="-mt-1 -mr-1">
+            {menuItems}
+          </ActionMenu>
+        ) : null}
+      </div>
+      {children}
       <label className="grid gap-1 text-sm">
         <span className="font-medium">{t("role")}</span>
         <input
@@ -167,39 +238,43 @@ export function AuthorForm({ siteId, author }) {
           defaultValue={author.styleNotes ?? ""}
         />
       </label>
-      <div className="flex flex-wrap items-center gap-4">
-        <button name="intent" value="save" className={primary} disabled={pending}>
+      {review && author.wpUserId ? (
+        <AuthorReviewFields
+          author={author}
+          pending={pending}
+          error={state?.scope === "review" ? state.error : null}
+        />
+      ) : null}
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <Button
+          variant="secondary"
+          name="intent"
+          value="save"
+          loading={pending && intent === "save"}
+          disabled={pending}
+        >
           {t("save")}
-        </button>
-        {author.wpUserId && author.active && !author.isDefault ? (
-          <button name="intent" value="default" className={linkButton} disabled={pending}>
-            {t("makeDefault")}
-          </button>
-        ) : null}
-        {author.wpUserId ? (
-          <button
-            name="intent"
-            value={author.active ? "deactivate" : "activate"}
-            className={linkButton}
-            disabled={pending}
-          >
-            {author.active ? t("deactivate") : t("activate")}
-          </button>
-        ) : null}
-        {author.wpState === "failed" ? (
-          <button
-            name="intent"
-            value="remove"
-            className={`${linkButton} text-bad`}
-            disabled={pending}
-          >
-            {t("remove")}
-          </button>
-        ) : null}
-        <AuthorResult state={state} />
+        </Button>
+        <span aria-live="polite" className="text-sm">
+          {error ? <span className="text-bad">{error}</span> : null}
+          {state?.ok && !pending ? <span className="text-ok">{t("saved")}</span> : null}
+        </span>
       </div>
     </form>
   );
+}
+
+/**
+ * The card's one action: the author's fields, then (Pro, linked author) the
+ * review-link fields. Menu intents (default, activate, remove) only call the
+ * author action, which ignores the fields for them.
+ */
+async function saveAuthorCard(prev, formData) {
+  const intent = String(formData.get("intent") ?? "save");
+  const first = await updateAuthorAction(prev, formData);
+  if (!first?.ok || intent !== "save" || !formData.has("reviewEmail")) return first;
+  const second = await authorReviewAction(prev, formData);
+  return second?.ok ? second : { ...second, scope: "review" };
 }
 
 /** `back`: after adding, go back to the author list (the /authors/new page, D153). */

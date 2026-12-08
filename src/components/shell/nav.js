@@ -83,9 +83,9 @@ export const NAV_GROUPS = [
 export function navDot(dot, site) {
   if (!dot || !site) return null;
   if (dot === "connection") {
-    return (
-      { connected: "ok", stale: "check", disconnected: "bad" }[site.connectionStatus] ?? "empty"
-    );
+    // Amber while it waits for the customer to connect, as in the site
+    // switcher, Strony and the notice (F10).
+    return { connected: "ok", disconnected: "bad" }[site.connectionStatus] ?? "check";
   }
   if (dot === "profile") {
     if (!site.profile) return "empty";

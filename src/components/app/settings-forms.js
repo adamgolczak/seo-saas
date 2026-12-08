@@ -26,7 +26,7 @@ export function ScheduleForm({ siteId, days, time }) {
     <form {...formProps} className="grid gap-4">
       <input type="hidden" name="siteId" value={siteId} />
       <fieldset className="grid gap-2">
-        <legend className={`${ui.label} mb-1`}>{t("schedule.days")}</legend>
+        <legend className={ui.legend}>{t("schedule.days")}</legend>
         <div className="flex flex-wrap gap-x-4 gap-y-2">
           {[1, 2, 3, 4, 5, 6, 7].map((d) => (
             <label key={d} className="inline-flex items-center gap-2 text-sm">
@@ -54,7 +54,8 @@ export function ScheduleForm({ siteId, days, time }) {
         />
       </label>
       {from && to ? (
-        <p className="text-muted text-sm">{t("schedule.window", { from, to })}</p>
+        // A field hint like the one under it: one size for both (J.9).
+        <p className="text-muted -mt-2 text-xs">{t("schedule.window", { from, to })}</p>
       ) : null}
       <p className="text-muted text-xs">{t("schedule.hint")}</p>
       <SaveStatus state={state} pending={pending} error={(st) => <CalendarResult state={st} />} />
@@ -85,7 +86,7 @@ export function ApprovalForm({
     <form {...formProps} className="grid gap-4">
       <input type="hidden" name="siteId" value={siteId} />
       <fieldset className="grid gap-2.5">
-        <legend className={`${ui.label} mb-1`}>{t("approval.articles")}</legend>
+        <legend className={ui.legend}>{t("approval.articles")}</legend>
         <label className="flex flex-wrap items-center gap-2 text-sm">
           <input
             type="radio"
@@ -136,7 +137,7 @@ export function ApprovalForm({
         ) : null}
       </fieldset>
       <fieldset className="grid gap-2">
-        <legend className={`${ui.label} mb-1`}>{t("approval.topics")}</legend>
+        <legend className={ui.legend}>{t("approval.topics")}</legend>
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"

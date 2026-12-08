@@ -46,7 +46,7 @@ function Entry({ r, time, boxed = false }) {
       >
         {time}
       </time>
-      <div className="grid min-w-0 gap-0.5">
+      <div className="grid min-w-0 gap-0.5 max-sm:col-start-2">
         <p className="group-hover:text-accent-hover text-sm font-medium transition-colors">
           {r.title}
         </p>
@@ -56,7 +56,8 @@ function Entry({ r, time, boxed = false }) {
   );
   // Rows sit on the text column, rules and all (F37): no inset, no hover
   // fill; hover tints the title and the chevron. `boxed`: the pinned entry.
-  const grid = `grid min-h-11 grid-cols-[0.5rem_3.25rem_1fr_auto] gap-x-3 py-3 ${boxed ? "rounded-md px-3" : ""}`;
+  // Phone: the time sits above the title, so the text keeps the width (J.9).
+  const grid = `grid min-h-11 grid-cols-[0.5rem_1fr_auto] gap-x-3 gap-y-0.5 py-3 sm:grid-cols-[0.5rem_3.25rem_1fr_auto] sm:gap-y-0 ${boxed ? "rounded-md px-3" : ""}`;
   if (!r.href) return <div className={grid}>{body}</div>;
   return (
     <Link
@@ -68,7 +69,7 @@ function Entry({ r, time, boxed = false }) {
         size={18}
         strokeWidth={1.7}
         aria-hidden="true"
-        className="text-muted group-hover:text-accent self-center transition-colors"
+        className="text-muted group-hover:text-accent self-center transition-colors max-sm:col-start-3 max-sm:row-span-2 max-sm:row-start-1"
       />
     </Link>
   );

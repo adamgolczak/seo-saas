@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { ChevronLeft } from "lucide-react";
+import { Check, ChevronLeft } from "lucide-react";
 import {
   Dash,
   KdBadge,
@@ -229,9 +229,12 @@ async function Topic({ params }) {
                     key={r.code}
                     className="border-line grid grid-cols-[1.25rem_1fr] gap-2 border-b py-2 text-sm last:border-b-0"
                   >
-                    <span aria-hidden="true" className="text-ok font-bold">
-                      ✓
-                    </span>
+                    <Check
+                      size={15}
+                      strokeWidth={2.25}
+                      aria-hidden="true"
+                      className="text-ok mt-[3px]"
+                    />
                     <span>{reasonText(r)}</span>
                   </li>
                 ))}

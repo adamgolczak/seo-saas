@@ -2,12 +2,11 @@
 // Review links (D108, D124), the account's forms: "Wyślij do autora" (the
 // credited author, or anyone named in "Każdy" mode), copy the new link,
 // stop a link, handle a comment, the site's mode (Ustawienia) and the
-// author's e-mail and "Może akceptować" (Autorzy). Messages under
+// author's e-mail and "Może akceptować" (Autorzy, fields only). Messages under
 // `ReviewLinks`.
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
-  authorReviewAction,
   reviewCommentAction,
   reviewLinkModeAction,
   revokeReviewLinkAction,
@@ -111,7 +110,7 @@ export function SendReviewLinkForm({ siteId, articleId, mode, author }) {
       <Hidden fields={{ siteId, articleId, recipient, authorId: author?.id ?? "" }} />
       {mode === "anyone" && author ? (
         <fieldset className="grid gap-1.5" disabled={pending}>
-          <legend className={`${ui.label} mb-1`}>{t("send.who")}</legend>
+          <legend className={ui.legend}>{t("send.who")}</legend>
           <label className="flex items-center gap-2 text-sm">
             <input
               type="radio"
@@ -205,7 +204,12 @@ export function SendReviewLinkForm({ siteId, articleId, mode, author }) {
         <Button type="submit" loading={pending}>
           {typedEmail.trim() ? t("send.submitEmail") : t("send.submitCopy")}
         </Button>
-        <button type="button" className={ui.link} onClick={() => setOpen(false)} disabled={pending}>
+        <button
+          type="button"
+          className={ui.ghost}
+          onClick={() => setOpen(false)}
+          disabled={pending}
+        >
           {t("send.cancel")}
         </button>
       </div>
@@ -270,7 +274,7 @@ export function ReviewLinkModeForm({ siteId, mode }) {
     <form {...formProps} className="grid gap-4">
       <input type="hidden" name="siteId" value={siteId} />
       <fieldset className="grid gap-2.5">
-        <legend className={`${ui.label} mb-1`}>{t("mode.legend")}</legend>
+        <legend className={ui.legend}>{t("mode.legend")}</legend>
         {["authors", "anyone"].map((m) => (
           <div key={m} className="grid gap-0.5">
             <label className="flex items-center gap-2 text-sm">
@@ -297,17 +301,20 @@ export function ReviewLinkModeForm({ siteId, mode }) {
   );
 }
 
-/** Autorzy: the author's e-mail for links and "Może akceptować". */
-export function AuthorReviewForm({ siteId, author }) {
+/**
+ * Autorzy: the author's e-mail for links, "Może akceptować" and the consent
+ * switch. Fields only: they sit inside the author card's one form, saved by
+ * its one "Zapisz" (`AuthorCard`, J.9). `error` is the review action's code.
+ */
+export function AuthorReviewFields({ author, pending = false, error }) {
   const t = useTranslations("ReviewLinks");
-  const [state, action, pending] = useActionState(authorReviewAction, null);
+  // Controlled, so a failed save (bad e-mail) keeps what was typed.
   const [email, setEmail] = useState(author.reviewEmail ?? "");
   const [canApprove, setCanApprove] = useState(Boolean(author.reviewCanApprove));
   const [consent, setConsent] = useState(Boolean(author.consentRequired));
   return (
-    <form action={action} className="border-line grid gap-3 border-t pt-3">
-      <Hidden fields={{ siteId, authorId: author.id }} />
-      <p className={ui.label}>{t("author.title")}</p>
+    <div className="border-line-soft grid gap-4 border-t pt-4">
+      <p className="text-small font-semibold">{t("author.title")}</p>
       <label className="grid gap-1 text-sm">
         <span className="font-medium">{t("author.email")}</span>
         <input
@@ -318,7 +325,7 @@ export function AuthorReviewForm({ siteId, author }) {
           onChange={(e) => setEmail(e.target.value)}
           className={`${ui.input} max-w-96`}
           disabled={pending}
-          aria-invalid={state?.error === "bad_email" || undefined}
+          aria-invalid={error === "bad_email" || undefined}
         />
         <span className="text-muted text-xs">{t("author.emailHint")}</span>
       </label>
@@ -344,24 +351,19 @@ export function AuthorReviewForm({ siteId, author }) {
           onChange={(e) => setConsent(e.target.checked)}
           className={`${ui.checkbox} mt-0.5`}
           disabled={pending}
-          aria-invalid={state?.error === "consent_needs_email" || undefined}
+          aria-invalid={error === "consent_needs_email" || undefined}
         />
         <span>
           {t("consent")}
           <span className="text-muted block text-xs">{t("consentHint")}</span>
         </span>
       </label>
-      <div className="flex flex-wrap items-center gap-3">
-        <button className={ui.secondary} disabled={pending}>
-          {t("author.save")}
-        </button>
-        <div aria-live="polite">
-          {state?.ok ? <span className="text-ok text-sm">{t("saved")}</span> : null}
-          {state?.error ? (
-            <span className="text-bad text-sm">{t(errorKey(t, state.error))}</span>
-          ) : null}
-        </div>
-      </div>
-    </form>
+    </div>
   );
+}
+
+/** Message for an error code from `authorReviewAction`. */
+export function useReviewErrorText() {
+  const t = useTranslations("ReviewLinks");
+  return (code) => t(errorKey(t, code));
 }
