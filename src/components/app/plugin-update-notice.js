@@ -50,7 +50,7 @@ export async function PluginUpdateNotice({ site, where, detailsHref }) {
                 href={wpHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`${ui.secondary} justify-self-start`}
+                className={`${ui.small} justify-self-start`}
               >
                 {t("openPlugins")}
                 <span className="sr-only"> {t("newTab")}</span>
@@ -64,7 +64,7 @@ export async function PluginUpdateNotice({ site, where, detailsHref }) {
           </div>
         </>
       ) : detailsHref ? (
-        <ButtonLink href={detailsHref} className="mt-1.5 justify-self-start">
+        <ButtonLink href={detailsHref} variant="small" className="mt-1.5 justify-self-start">
           {t("howTo")}
         </ButtonLink>
       ) : null}

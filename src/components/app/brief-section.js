@@ -34,16 +34,19 @@ export async function BriefSection({ section, siteId, busy, children }) {
       id={`s-${section.key}`}
       className="scroll-mt-20"
     >
-      <div className="divide-line divide-y">{main.map((f) => field(f, false))}</div>
+      {/* The first field starts right under the heading (16px, J.3). */}
+      <div className="divide-line divide-y [&>*:first-child]:pt-0">
+        {main.map((f) => field(f, false))}
+      </div>
       {more.length && !main.length ? (
         <div className="divide-line divide-y">{more.map((f) => field(f, false))}</div>
       ) : more.length ? (
-        <div className="border-line bg-surface-subtle rounded-b-lg border-t pl-4">
-          <p className="text-muted px-4 pt-3 text-xs font-semibold">{t("details")}</p>
+        <div className="border-line bg-surface-subtle rounded-b-lg border-t px-4">
+          <p className="text-muted pt-3 text-xs font-semibold">{t("details")}</p>
           <div className="divide-line divide-y">{more.map((f) => field(f, true))}</div>
         </div>
       ) : null}
-      {children ? <div className="border-line border-t px-4 py-3">{children}</div> : null}
+      {children ? <div className="border-line border-t pt-4">{children}</div> : null}
     </Panel>
   );
 }

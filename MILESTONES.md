@@ -2748,8 +2748,38 @@ Rules from the critique (apply on every page):
       6,811 -> 1,567 px, Przegląd 2,670 -> 1,139 px at 1280. Tests:
       `tests/nav.test.js`; 855 pass, `next build` passes. Checked live as
       `ui-audit` (temporary session, deleted).
-- [ ] 3. Buttons and spacing (F4, F5, F6, F7, F16, F17, F18, F19, F22,
+- [x] 3. Buttons and spacing (F4, F5, F6, F7, F16, F17, F18, F19, F22,
       F26, F34, F35, F36, F37) per the rules above.
+      Built 2026-12-08. Shared (`ui.js`): `ui.sections` (48 between
+      sections, 32 on the phone), `Panel` 16 heading to content and
+      between blocks, `ui.link`/`linkDanger` min 24px (44 on the phone),
+      `ui.icon` ghost (no border, the "⋯"), `TextLink` passes props,
+      `KpiStrip` items as a 3-row subgrid (labels wrap without pushing
+      values, F16) with `href` → value + chevron (F17). Autosave (D149):
+      `src/components/app/autosave.js` (`useAutosave`, `SaveStatus`
+      "Zapisywanie… / Zapisano"), used by publishing days and hour (waits
+      1.5 s: each save queues a calendar top-up), approval, review links,
+      "Tylko moje kategorie" and Zespół "Zmień strony"; text forms (public
+      address, site password, Wytyczne, profile fields) keep an outline
+      Zapisz, 24px under the last field. Kalendarz: "Akceptuj wszystkie
+      (N)" the only filled button, row Akceptuj and "+ Dodaj temat"
+      outline, schedule as "Publikujemy: wt., czw. · 09:00 Zmień" (F26),
+      pending topic a StateTag (F22). Przegląd: header has only the
+      waiting button (no Kalendarz, F18), "Połącz WordPress" filled inside
+      the connection notice, current onboarding step a filled button
+      (F19), 48 between sections and gutter (F7). Ustawienia, Profil firmy
+      (+ section pages): 32/48 gaps, rows flush with headings (no 16px
+      inset), per-field Uzupełnij / Uzupełnij ponownie (AI) and "Odczytaj
+      stronę ponownie" small outline buttons (state changes, not links),
+      first field 16 under the heading (F6). Strony: flush list,
+      `ConnectionBadge` a StateTag (pending amber like the notice), plugin
+      download in `ui.link` (F22, F35). Dziennik rows on the text column,
+      hover tints the title (F37). Notice buttons 32px (plugin update).
+      Artykuły row "Otwórz" outline. 855 tests pass. Checked live at 1280
+      and 390 as `ui-audit` (temporary session, deleted); autosave tested on
+      lifehousepoznan.pl (checkbox and hour saved, then set back). Note:
+      the hour test queued a real top-up planning run there (16:32, seed
+      "dary duchowe w Biblii"); it filled the empty 10 Dec date.
 - [ ] 4. Words and numbers (F12, F13, F20, F23, F24, F27, F28, F38, F39):
       (i) on every SEO column, dash for difficulty 0/null, flag head
       phrases, one verb per decision, neutral tone for our own gaps.
@@ -3241,3 +3271,4 @@ All decided 2026-12-01.
 | D146 | Monthly summary e-mail (M7) | One e-mail per site (not per account) to the members who see it (D139), on the 1st from 09:00 site time, or the 2nd or 3rd after a worker outage; once per site and month (`email_log` key `monthly_summary:<site>:<YYYY-MM>`). About the month that ended: articles first published in it (title, date, link to the live page, else the app; 10 listed, then "i jeszcze N"), "Czeka na Ciebie" only when something waits (in review on manual sites or without an approval window, i.e. [TK]; published with an indexing problem; site offline), and the new month's plan (titles and dates, 10 listed) with a note that Kalendarz can change it. Sent when any of the three has something; skipped for sites added in the month summed up. No plan-usage line. No switch to turn it off (D114). `npm run email:monthly [-- YYYY-MM]` sends one now for testing. Search Console numbers join it later. Adam: per site, send when there is a plan or something to do (2026-12-08); content agent's call |
 | D147 | SEO data screens for specialists | Bank słów, Mapa tematów and the keyword chart move into a folded "Dla specjalistów" sidebar group; Przegląd keeps status and what waits for the customer. From the 2026-12-08 critique (section J). Adam's call, 2026-12-08 |
 | D148 | Failed articles and what waits (J.1) | An article that ended for good (D70/D130: failed or duplicate, its topic back in reserve or its date taken) isn't shown to customers in Artykuły, and its skipped `write_failed` original isn't in Pominięte; admins see both. The topic shows once (Rezerwa); the date it left empty shows once, as a "Wolny termin" row in Kalendarz's schedule. Dziennik and the failed article page give the outcome; why our check failed is admin-only (a duplicate is still said). Replaces D130's amber Artykuły row. "Czeka na Ciebie" (Przegląd, sidebar) = articles in review + topics waiting for approval + materials waiting for a pick. Adam's call, 2026-12-08 |
+| D149 | Settings save themselves (J.3, F5) | Checkboxes, radios and selects in Ustawienia (publishing days and hour, approval, review links, "Tylko moje kategorie") and Zespół "Zmień strony" save on change, no Zapisz button; "Zapisywanie…" then "Zapisano" under the group, an error keeps the old value on the server. Publishing days wait 1.5 s after the last change (each save queues a calendar top-up). Typed forms (addresses, site password, Wytyczne, profile fields) keep an explicit outline Zapisz. Adam's call, 2026-12-08 |

@@ -32,7 +32,9 @@ export function StartBriefButton({ siteId, label, confirm, asLink = false, disab
     >
       <input type="hidden" name="siteId" value={siteId} />
       <input type="hidden" name="request" value="full" />
-      <button className={asLink ? linkButton : primary} disabled={pending || disabled}>
+      {/* `asLink`: the quiet variant, a small outline button (it starts work,
+          so not a text link, J.3). */}
+      <button className={asLink ? ui.small : primary} disabled={pending || disabled}>
         {label}
       </button>
       <Result state={state} />
@@ -96,8 +98,8 @@ export function GuidelinesForm({ siteId, value, proposal = null }) {
         maxLength={5000}
         defaultValue={value ?? ""}
       />
-      <div className="flex flex-wrap items-center gap-3">
-        <button className={primary} disabled={pending}>
+      <div className="flex flex-wrap items-center gap-3 pt-2">
+        <button className={ui.secondary} disabled={pending}>
           {tc("save")}
         </button>
         <Result state={state} />

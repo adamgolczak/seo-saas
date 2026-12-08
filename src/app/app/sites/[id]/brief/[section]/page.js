@@ -14,7 +14,7 @@ import { BriefHeader, loadBrief } from "../load.js";
 export default async function BriefSectionPage({ params }) {
   const t = await getTranslations("Common");
   return (
-    <div className="max-w-form grid w-full content-start gap-5">
+    <div className="max-w-form grid w-full content-start gap-8">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <SectionPage params={params} />
       </Suspense>
@@ -38,7 +38,10 @@ async function SectionPage({ params }) {
 
   return (
     <>
-      <nav aria-label={t("crumb")} className="text-muted flex items-center gap-1 text-[0.8125rem]">
+      <nav
+        aria-label={t("crumb")}
+        className="text-muted -mb-5 flex items-center gap-1 text-[0.8125rem]"
+      >
         <Link href={base} className={`${ui.link} text-muted`}>
           {t("title")}
         </Link>
@@ -62,8 +65,8 @@ async function SectionPage({ params }) {
       ) : null}
 
       {/* Field cards on the left, the profile's pages in a right sidebar. */}
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="grid min-w-0 gap-5">
+      <div className="grid items-start gap-12 max-sm:gap-8 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className={ui.sections}>
           {page.sections.length ? (
             page.sections.map((s) => (
               <BriefSection key={s.key} section={s} siteId={data.site.id} busy={data.busy} />
@@ -101,11 +104,17 @@ async function SectionPage({ params }) {
                   <Link
                     href={`${base}/${p.key}`}
                     aria-current={p.key === key ? "page" : undefined}
-                    className={`hover:bg-ground flex items-center gap-3 px-4 py-3 transition-colors last:rounded-b-lg ${p.key === key ? "bg-accent-soft" : ""}`}
+                    // Rows line up with the heading (no inset); the current
+                    // page is teal text, hover tints the name (J.3).
+                    className="group flex items-center gap-3 py-3"
                   >
                     <StatusDot status={p.status} />
                     <span className="grid min-w-0 flex-1 gap-0.5">
-                      <span className="font-medium">{tn(`briefPages.${p.key}`)}</span>
+                      <span
+                        className={`group-hover:text-accent-hover font-medium transition-colors ${p.key === key ? "text-accent-hover" : ""}`}
+                      >
+                        {tn(`briefPages.${p.key}`)}
+                      </span>
                       <span
                         className={`text-xs ${p.check ? "text-warn font-medium" : "text-muted"}`}
                       >

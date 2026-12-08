@@ -1,7 +1,8 @@
 "use client";
 // Ustawienia (ux-plan §2): publishing days and hour, approval of articles
-// and topics. Results reuse the calendar's messages (same actions file).
-import { useActionState, useState } from "react";
+// and topics. Autosave (J.3, D149); errors reuse the calendar's messages
+// (same actions file).
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   approvalSettingsAction,
@@ -9,10 +10,12 @@ import {
 } from "@/app/app/sites/calendar-actions.js";
 import { CalendarResult } from "@/components/app/calendar-forms.js";
 import { ui } from "@/components/ui.js";
+import { SaveStatus, useAutosave } from "@/components/app/autosave.js";
 
 export function ScheduleForm({ siteId, days, time }) {
   const t = useTranslations("Settings");
-  const [state, action, pending] = useActionState(scheduleSettingsAction, null);
+  // Each save re-plans the calendar (top-up): wait for the last tick.
+  const { state, pending, formProps } = useAutosave(scheduleSettingsAction, { delay: 1500 });
   const [hour, setHour] = useState(time);
   // D60: the post goes out at the hour plus a random 0–30 minutes.
   const [h, m] = hour.split(":").map(Number);
@@ -20,9 +23,9 @@ export function ScheduleForm({ siteId, days, time }) {
   const to = late == null ? null : `${Math.floor(late / 60)}:${String(late % 60).padStart(2, "0")}`;
   const from = Number.isFinite(h) ? `${h}:${String(m).padStart(2, "0")}` : null;
   return (
-    <form action={action} className="grid gap-4">
+    <form {...formProps} className="grid gap-4">
       <input type="hidden" name="siteId" value={siteId} />
-      <fieldset className="grid gap-2" disabled={pending}>
+      <fieldset className="grid gap-2">
         <legend className={`${ui.label} mb-1`}>{t("schedule.days")}</legend>
         <div className="flex flex-wrap gap-x-4 gap-y-2">
           {[1, 2, 3, 4, 5, 6, 7].map((d) => (
@@ -48,21 +51,13 @@ export function ScheduleForm({ siteId, days, time }) {
           onChange={(e) => setHour(e.target.value)}
           className={ui.input}
           required
-          disabled={pending}
         />
       </label>
       {from && to ? (
         <p className="text-muted text-sm">{t("schedule.window", { from, to })}</p>
       ) : null}
       <p className="text-muted text-xs">{t("schedule.hint")}</p>
-      <div className="flex flex-wrap items-center gap-3">
-        <button className={ui.primary} disabled={pending}>
-          {t("save")}
-        </button>
-        <div aria-live="polite">
-          <CalendarResult state={state} />
-        </div>
-      </div>
+      <SaveStatus state={state} pending={pending} error={(st) => <CalendarResult state={st} />} />
     </form>
   );
 }
@@ -82,14 +77,14 @@ export function ApprovalForm({
   industry = null,
 }) {
   const t = useTranslations("Settings");
-  const [state, action, pending] = useActionState(approvalSettingsAction, null);
+  const { state, pending, formProps } = useAutosave(approvalSettingsAction);
   const [mode, setMode] = useState(approvalMode);
   const [topics, setTopics] = useState(Boolean(topicApproval));
   const rec = <span className="text-ok text-xs font-semibold"> ({t("approval.recommended")})</span>;
   return (
-    <form action={action} className="grid gap-4">
+    <form {...formProps} className="grid gap-4">
       <input type="hidden" name="siteId" value={siteId} />
-      <fieldset className="grid gap-2.5" disabled={pending}>
+      <fieldset className="grid gap-2.5">
         <legend className={`${ui.label} mb-1`}>{t("approval.articles")}</legend>
         <label className="flex flex-wrap items-center gap-2 text-sm">
           <input
@@ -140,7 +135,7 @@ export function ApprovalForm({
           </p>
         ) : null}
       </fieldset>
-      <fieldset className="grid gap-2" disabled={pending}>
+      <fieldset className="grid gap-2">
         <legend className={`${ui.label} mb-1`}>{t("approval.topics")}</legend>
         <label className="flex items-center gap-2 text-sm">
           <input
@@ -157,14 +152,7 @@ export function ApprovalForm({
         </label>
         <p className="text-muted pl-6 text-xs">{t("approval.topicHint")}</p>
       </fieldset>
-      <div className="flex flex-wrap items-center gap-3">
-        <button className={ui.primary} disabled={pending}>
-          {t("save")}
-        </button>
-        <div aria-live="polite">
-          <CalendarResult state={state} />
-        </div>
-      </div>
+      <SaveStatus state={state} pending={pending} error={(st) => <CalendarResult state={st} />} />
     </form>
   );
 }

@@ -36,7 +36,7 @@ export async function describeEvents(site, events, { isAdmin = false } = {}) {
 }
 
 /** One entry: dot, time, title and detail; a link row when it has a screen. */
-function Entry({ r, time }) {
+function Entry({ r, time, boxed = false }) {
   const body = (
     <>
       <StatusDot status={r.tone} className="mt-[6px]" />
@@ -47,17 +47,21 @@ function Entry({ r, time }) {
         {time}
       </time>
       <div className="grid min-w-0 gap-0.5">
-        <p className="text-sm font-medium">{r.title}</p>
+        <p className="group-hover:text-accent-hover text-sm font-medium transition-colors">
+          {r.title}
+        </p>
         {r.detail ? <p className="text-muted text-[0.8125rem]">{r.detail}</p> : null}
       </div>
     </>
   );
-  const grid = "grid min-h-11 grid-cols-[0.5rem_3.25rem_1fr_auto] gap-x-3 rounded-md px-2 py-3";
+  // Rows sit on the text column, rules and all (F37): no inset, no hover
+  // fill; hover tints the title and the chevron. `boxed`: the pinned entry.
+  const grid = `grid min-h-11 grid-cols-[0.5rem_3.25rem_1fr_auto] gap-x-3 py-3 ${boxed ? "rounded-md px-3" : ""}`;
   if (!r.href) return <div className={grid}>{body}</div>;
   return (
     <Link
       href={r.href}
-      className={`${grid} group hover:bg-ground focus-visible:outline-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2`}
+      className={`${grid} group focus-visible:outline-accent rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2`}
     >
       {body}
       <ChevronRight
@@ -107,19 +111,19 @@ export async function ActivityList({
   const heading = "text-muted text-xs font-medium first-letter:uppercase";
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-8">
       {pinned ? (
         <section aria-label={t("ongoing")} className="grid gap-2">
           <h3 className={heading}>{t("ongoing")}</h3>
-          <div className="bg-warn-soft -mx-2 rounded-md">
-            <Entry r={pinned} time={pinnedTime(pinned)} />
+          <div className="bg-warn-soft rounded-md">
+            <Entry r={pinned} time={pinnedTime(pinned)} boxed />
           </div>
         </section>
       ) : null}
       {days.map((d) => (
         <section key={d.key} aria-label={dayLabel(d)} className="grid gap-2">
           <h3 className={heading}>{dayLabel(d)}</h3>
-          <ol className="-mx-2 grid">
+          <ol className="grid">
             {d.rows.map((r) => (
               <li key={r.id} className="border-line-soft border-t first:border-t-0">
                 <Entry r={r} time={time(r)} />

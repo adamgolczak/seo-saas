@@ -16,7 +16,7 @@ export function SiteAuthForm({ siteId, user }) {
         {user ? (
           <summary className="cursor-pointer text-sm font-medium">{t("change")}</summary>
         ) : null}
-        <div className="mt-1 grid gap-3">
+        <div className="mt-1 grid gap-4">
           <label className="grid gap-1 text-sm">
             <span className="font-medium">{t("user")}</span>
             <input
@@ -40,8 +40,8 @@ export function SiteAuthForm({ siteId, user }) {
             />
             <span className="text-muted text-xs">{t("passwordHint")}</span>
           </label>
-          <div className="flex flex-wrap items-center gap-3">
-            <button name="intent" value="save" className={ui.primary} disabled={pending}>
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <button name="intent" value="save" className={ui.secondary} disabled={pending}>
               {t("save")}
             </button>
           </div>
@@ -51,7 +51,7 @@ export function SiteAuthForm({ siteId, user }) {
         <button
           name="intent"
           value="clear"
-          className={`${ui.link} justify-self-start`}
+          className={`${ui.danger} justify-self-start`}
           disabled={pending}
           onClick={(e) => {
             if (!window.confirm(t("clearConfirm"))) e.preventDefault();

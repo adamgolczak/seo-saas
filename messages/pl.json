@@ -13,6 +13,9 @@
   "Common": {
     "loading": "Ładowanie…",
     "save": "Zapisz",
+    "saving": "Zapisywanie…",
+    "saved": "Zapisano",
+    "saveFailed": "Nie udało się zapisać. Spróbuj ponownie.",
     "logout": "Wyloguj się",
     "panel": "Panel",
     "admin": "Administracja",
@@ -1400,6 +1403,8 @@
       "leadShort": "Przeciągnij temat za uchwyt na inny termin albo użyj „Przesuń wyżej / niżej” w menu „⋯”."
     },
     "settingsLink": "Dni i godzina publikacji",
+    "scheduleShort": "Publikujemy: {when}",
+    "scheduleChange": "Zmień",
     "fromMaterial": {
       "title": "Artykuł z Twoich materiałów",
       "lead": "Masz notatki, dokumenty, prezentację albo zapis wystąpienia? Wklej je, a zaproponujemy tematy, których ludzie szukają, i napiszemy artykuł na ich podstawie.",
@@ -1445,7 +1450,7 @@
       "title": "{count, plural, one {# temat czeka na Twoją akceptację.} few {# tematy czekają na Twoją akceptację.} many {# tematów czeka na Twoją akceptację.} other {# tematu czeka na Twoją akceptację.}}",
       "firstWrite": "Pierwszy zaczynamy pisać {date}.",
       "lead": "Zaakceptuj je, zanim zaczniemy pisać.",
-      "button": "Akceptuj wszystkie"
+      "button": "Akceptuj wszystkie ({count})"
     },
     "menu": {
       "label": "Więcej akcji: {title}",
@@ -2521,7 +2526,6 @@
       }
     },
     "actions": {
-      "calendar": "Kalendarz",
       "connect": "Połącz WordPress",
       "waiting": {
         "articles": "Przejrzyj artykuły ({count})",
@@ -3129,9 +3133,7 @@
       "chosen": "Tylko wybrane strony",
       "summaryAll": "Strony: wszystkie",
       "summary": "Strony: {names}",
-      "change": "Zmień strony",
-      "save": "Zapisz strony",
-      "saved": "Zapisane."
+      "change": "Zmień strony"
     }
   },
   "ReviewLinks": {

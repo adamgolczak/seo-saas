@@ -366,7 +366,7 @@ export function BriefField({
       id={`f-${field.path}`}
       // The "Szczegóły" group is indented 1rem: its label column is 1rem
       // narrower so every value starts on the same line.
-      className={`target:bg-accent-soft/40 grid scroll-mt-20 gap-x-8 gap-y-2.5 px-4 py-4 ${
+      className={`target:bg-accent-soft/40 grid scroll-mt-20 gap-x-8 gap-y-2.5 py-4 ${
         secondary ? "xl:grid-cols-[15rem_minmax(0,1fr)]" : "xl:grid-cols-[16rem_minmax(0,1fr)]"
       }`}
     >
@@ -400,12 +400,12 @@ export function BriefField({
         ))}
 
         {editing ? (
-          <form action={save} className="grid gap-2">
+          <form action={save} className="grid gap-4">
             <input type="hidden" name="siteId" value={siteId} />
             <input type="hidden" name="path" value={field.path} />
             <input type="hidden" name="value" value={JSON.stringify(fromDraft(field, draft))} />
             <Editor field={field} draft={draft} setDraft={setDraft} />
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3 pt-2">
               <Button loading={saving}>{t("save")}</Button>
               <button
                 type="button"
@@ -432,10 +432,11 @@ export function BriefField({
                 {t("evidence", { evidence: obj.evidence })}
               </p>
             ) : null}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            {/* Per-row actions: small outline buttons (J.3 button rule). */}
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                className={linkButton}
+                className={ui.small}
                 onClick={() => {
                   setDraft(toDraft(field, obj?.value));
                   setEditing(true);
@@ -452,7 +453,7 @@ export function BriefField({
               >
                 <input type="hidden" name="siteId" value={siteId} />
                 <input type="hidden" name="request" value={`field:${field.path}`} />
-                <button className={linkButton} disabled={busy || regenerating}>
+                <button className={ui.small} disabled={busy || regenerating}>
                   {t("regenerate")}
                 </button>
               </form>

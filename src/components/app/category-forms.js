@@ -10,6 +10,7 @@ import {
 } from "@/app/app/sites/category-actions.js";
 import { slugify } from "@/lib/articles/slug.js";
 import { ui } from "@/components/ui.js";
+import { SaveStatus, useAutosave } from "@/components/app/autosave.js";
 
 const NAME_MAX = 60;
 const DESCRIPTION_MAX = 1000;
@@ -216,13 +217,12 @@ export function CategoryRowActions({ siteId, category, parents, hasChildren, def
   );
 }
 
-/** Ustawienia: "Tylko moje kategorie" (default off). */
+/** Ustawienia: "Tylko moje kategorie" (default off; autosave, D149). */
 export function OnlyOwnCategoriesForm({ siteId, value }) {
   const t = useTranslations("Categories.onlyOwn");
-  const tc = useTranslations("Categories");
-  const [state, action, pending] = useActionState(onlyOwnCategoriesAction, null);
+  const { state, pending, formProps } = useAutosave(onlyOwnCategoriesAction);
   return (
-    <form action={action} className="grid gap-3">
+    <form {...formProps} className="grid gap-3">
       <input type="hidden" name="siteId" value={siteId} />
       <label className="flex items-start gap-2 text-sm">
         <input
@@ -230,21 +230,13 @@ export function OnlyOwnCategoriesForm({ siteId, value }) {
           name="onlyOwn"
           defaultChecked={value}
           className={`${ui.checkbox} mt-0.5`}
-          disabled={pending}
         />
         <span className="grid gap-1">
           <span className="font-medium">{t("label")}</span>
           <span className="text-muted text-xs">{t("hint")}</span>
         </span>
       </label>
-      <div className="flex flex-wrap items-center gap-3">
-        <button className={ui.primary} disabled={pending}>
-          {tc("save")}
-        </button>
-        <div aria-live="polite">
-          <Result state={state} />
-        </div>
-      </div>
+      <SaveStatus state={state} pending={pending} error={(st) => <Result state={st} />} />
     </form>
   );
 }

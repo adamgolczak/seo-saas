@@ -13,6 +13,7 @@ import {
   resendInvitationAction,
 } from "@/app/app/team-actions.js";
 import { Button, Notice, ui } from "@/components/ui.js";
+import { SaveStatus, useAutosave } from "@/components/app/autosave.js";
 
 const errorKey = (t, code) => (t.has(`errors.${code}`) ? `errors.${code}` : "errors.generic");
 
@@ -66,23 +67,19 @@ export function SitePicker({ sites, selected = null, disabled }) {
   );
 }
 
-/** "Zmień strony" for one member (owner only). */
+/** "Zmień strony" for one member (owner only; autosave, D149). */
 export function MemberSitesForm({ userId, sites, selected }) {
   const t = useTranslations("Team");
-  const [state, action, pending] = useActionState(memberSitesAction, null);
+  const { state, pending, formProps } = useAutosave(memberSitesAction);
   return (
-    <form action={action} className="grid gap-2">
+    <form {...formProps} className="grid gap-2">
       <input type="hidden" name="userId" value={userId} />
-      <SitePicker sites={sites} selected={selected} disabled={pending} />
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" variant="secondary" loading={pending}>
-          {t("sites.save")}
-        </Button>
-        {state?.ok ? <span className="text-ok text-xs">{t("sites.saved")}</span> : null}
-        {state?.error ? (
-          <span className="text-bad text-xs">{t(errorKey(t, state.error))}</span>
-        ) : null}
-      </div>
+      <SitePicker sites={sites} selected={selected} />
+      <SaveStatus
+        state={state}
+        pending={pending}
+        error={(st) => <span className="text-bad">{t(errorKey(t, st.error))}</span>}
+      />
     </form>
   );
 }

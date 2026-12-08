@@ -1,10 +1,12 @@
 import { useTranslations } from "next-intl";
-import { Pill } from "@/components/ui.js";
+import { StateTag } from "@/components/ui.js";
 
-const tones = { connected: "ok", stale: "warn", pending: "neutral", disconnected: "bad" };
+// A dot and a word, like every other state in lists (F22). Pending and
+// stale wait for the customer: amber, as in the connection notice.
+const tones = { connected: "ok", stale: "check", pending: "check", disconnected: "bad" };
 
 export function ConnectionBadge({ status }) {
   const t = useTranslations("Sites.status");
   const key = status in tones ? status : "pending";
-  return <Pill tone={tones[key]}>{t(key)}</Pill>;
+  return <StateTag status={tones[key]}>{t(key)}</StateTag>;
 }

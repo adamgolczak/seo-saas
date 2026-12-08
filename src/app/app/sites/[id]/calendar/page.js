@@ -12,7 +12,6 @@ import {
   PageHeader,
   PageSkeleton,
   Panel,
-  Pill,
   StateTag,
   ProgressSteps,
   TabNav,
@@ -224,7 +223,8 @@ async function Calendar({ params, searchParams }) {
 
   function StateCell({ it }) {
     let tag;
-    if (it.topicApproval === "pending") tag = <Pill tone="warn">{t("state.pending")}</Pill>;
+    if (it.topicApproval === "pending")
+      tag = <StateTag status="check">{t("state.pending")}</StateTag>;
     else if (preparing.has(it.id))
       tag = <StateTag status="progress">{t("state.preparing")}</StateTag>;
     else if (it.status === "scheduled" && !it.editable)
@@ -317,14 +317,17 @@ async function Calendar({ params, searchParams }) {
         sub={t("lead")}
         actions={
           <>
-            <ButtonLink
-              href={`/app/sites/${site.id}/settings`}
-              title={t("settingsLink")}
-              aria-label={`${t("settingsLink")}: ${scheduleLabel(site, format)}`}
-              className="first-letter:uppercase"
-            >
-              <span className="first-letter:uppercase">{scheduleLabel(site, format)}</span>
-            </ButtonLink>
+            {/* A setting, not an action: text plus "Zmień" (F26). */}
+            <p className="text-muted mr-2 text-sm">
+              {t("scheduleShort", { when: scheduleLabel(site, format) })}{" "}
+              <TextLink
+                href={`/app/sites/${site.id}/settings`}
+                aria-label={t("settingsLink")}
+                className="ml-1"
+              >
+                {t("scheduleChange")}
+              </TextLink>
+            </p>
             {hasBrief && access?.hasAccess ? (
               <ButtonLink href={`${base}/material`}>
                 {t("fromMaterial.button")}
@@ -337,6 +340,7 @@ async function Calendar({ params, searchParams }) {
             ) : null}
             {hasBrief ? (
               <SidePanel
+                triggerVariant="secondary"
                 trigger={
                   <>
                     <Plus size={16} strokeWidth={2} aria-hidden="true" />
@@ -382,7 +386,7 @@ async function Calendar({ params, searchParams }) {
       {noFit ? <Notice>{noFitCapped ? t("run.noFitLater") : t("run.noFit")}</Notice> : null}
 
       {hasBrief || cal.reserve.length || skipped.length ? (
-        <div className="grid min-w-0 gap-5">
+        <div className="grid min-w-0 gap-6">
           <TabNav
             label={t("tabs.label")}
             current={tab}
@@ -544,7 +548,6 @@ async function Calendar({ params, searchParams }) {
                                 siteId={site.id}
                                 item={{ id: it.id, title: it.title }}
                                 primary={pending ? "approve" : "schedule"}
-                                primaryTone={pending ? "primary" : "secondary"}
                                 menu={pending ? ["schedule", "reject"] : ["skip"]}
                               />
                             </td>
@@ -587,7 +590,6 @@ async function Calendar({ params, searchParams }) {
                             siteId={site.id}
                             item={{ id: it.id, title: it.title }}
                             primary="restore"
-                            primaryTone="secondary"
                           />
                         </td>
                       </tr>

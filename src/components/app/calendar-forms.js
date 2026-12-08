@@ -257,8 +257,8 @@ const CONFIRM = { skip: "item.skipConfirm", swap: "item.swapConfirm" };
 
 /**
  * Actions of one calendar row (direction A): at most one visible button
- * (`primary`: an intent, shown teal when `primaryTone` is "primary", else
- * as a small secondary button) and the rest in a "⋯" menu. `menu` lists
+ * (`primary`: an intent, always outline; the filled button of the page is
+ * "Akceptuj wszystkie", J.3 F4) and the rest in a "⋯" menu. `menu` lists
  * the intents for the menu; `edit` ({ customer }) adds "Edytuj" (a side
  * panel); `writeNow` ({ locked }) adds "Napisz teraz".
  */
@@ -266,7 +266,6 @@ export function RowActions({
   siteId,
   item,
   primary: main = null,
-  primaryTone = "primary",
   menu = [],
   edit = null,
   writeNow = null,
@@ -296,7 +295,7 @@ export function RowActions({
             value={main}
             disabled={busy}
             onClick={confirm(main)}
-            className={primaryTone === "primary" ? ui.smallPrimary : small}
+            className={small}
           >
             {t(main === "approve" ? "item.approveShort" : (MENU_LABEL[main] ?? `item.${main}`))}
           </button>
@@ -392,6 +391,7 @@ export function RowActions({
 
 /** "Akceptuj wszystkie": approves the topics listed in `itemIds`. */
 export function ApproveAllButton({ siteId, itemIds }) {
+  // The one filled button while topics wait (F4); rows keep outline "Akceptuj".
   const t = useTranslations("Calendar");
   const [state, action, pending] = useActionState(approveAllAction, null);
   return (
@@ -401,8 +401,8 @@ export function ApproveAllButton({ siteId, itemIds }) {
         <input key={id} type="hidden" name="itemId" value={id} />
       ))}
       <CalendarResult state={state} />
-      <button className={small} disabled={pending}>
-        {t("approveAll.button")}
+      <button className={ui.smallPrimary} disabled={pending}>
+        {t("approveAll.button", { count: itemIds.length })}
       </button>
     </form>
   );

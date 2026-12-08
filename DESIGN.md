@@ -79,6 +79,8 @@ spacing:
   "5": "20px"
   "6": "24px"
   "8": "32px"
+  "12": "48px"
+  "16": "64px"
 components:
   button-primary:
     backgroundColor: "{colors.accent}"
@@ -220,8 +222,15 @@ next-intl's number formatter.
   authors, settings, article review and editor); reading pages and short
   forms ~768px. From 1792px (`3xl`) the article review and editor rails
   split into two columns so the article column stays ~800-900px.
-- Spacing on a 4px grid (tokens above). Panels have 14–16px inner padding;
-  more space above a heading than below it.
+- Spacing on a 4px grid (tokens above), J.3 scale: 4–8 inside a
+  component; 12 list rows; 16 field to field and heading to content
+  (`Panel`); 24 last field to its button and notice to the next block;
+  32 page header to the first section; 48 section to section and the
+  two-column gutter (`ui.sections`); 64 a separate zone. Phone: 32
+  between sections, 20 side padding. 20 is never a layout gap. More
+  space above a heading than below it; remove before adding space.
+- Rows and lists line up with their section heading: no 16px inset and
+  no negative-margin hover fills; hover tints the title instead.
 - Below 1024px the sidebar becomes a drawer opened from the top bar; below
   640px pages become single column and tables turn into stacked rows (title,
   then a metrics line). The phone review screen has its own layout
@@ -247,10 +256,23 @@ rounded, small badges 4–5px. No card radius above 12px.
 ### Buttons
 
 Height 36px (40–46px on the phone), 500 text. Primary: teal fill, white
-text. Secondary: white with a `line-strong` border. Only one primary per
-view; in a table row at most one visible action (32px, teal only when it
-is what the customer should do, e.g. "Akceptuj") and the rest in a "⋯"
-menu (`ActionMenu`: fixed to the viewport so scroll boxes don't clip it,
+text. Secondary: white with a `line-strong` border. Rules (J.3):
+
+- Filled primary: the one action that finishes why the user came, at
+  most one per region, never in every row, none when nothing waits
+  ("Akceptuj wszystkie (3)", "Przejrzyj tematy (3)", the current
+  onboarding step, "Połącz WordPress" in its notice).
+- Outline: alternatives and every per-row action; one size per region
+  (36 header, 32 rows and notices, 40+ phone).
+- Text link (`ui.link`, min 24px, 44 on the phone): navigation only,
+  never a state change; "→" when it leaves the page.
+- Ghost: the "⋯" menu (`ui.icon`, no border), drag, close, (i).
+- No state drawn as a button (a setting is text + "Zmień").
+- Settings save themselves (D149, `useAutosave` + `SaveStatus`
+  "Zapisano"); typed forms keep one outline Zapisz.
+
+In a table row at most one visible action (32px outline) and the rest in
+a "⋯" menu (`ActionMenu`: fixed to the viewport so scroll boxes don't clip it,
 destructive items last in red after a rule). Every
 button has hover, focus (2px teal ring, 2px offset), active, disabled
 (50% opacity, no hover) and loading (label stays, small spinner replaces the

@@ -249,7 +249,9 @@ async function Articles({ params, searchParams }) {
                         {t("onSite")}
                       </a>
                     ) : r.status === "in_review" ? (
-                      <Link href={href(`/articles/${r.id}`)} className={ui.smallPrimary}>
+                      // Outline like every row action (J.3); the filled
+                      // button lives in the header ("Przejrzyj artykuły").
+                      <Link href={href(`/articles/${r.id}`)} className={ui.small}>
                         {t("open")}
                       </Link>
                     ) : (

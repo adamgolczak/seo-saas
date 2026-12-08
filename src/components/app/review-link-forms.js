@@ -14,6 +14,7 @@ import {
   sendReviewLinkAction,
 } from "@/app/app/sites/review-link-actions.js";
 import { Button, Notice, ui } from "@/components/ui.js";
+import { SaveStatus, useAutosave } from "@/components/app/autosave.js";
 
 const errorKey = (t, code) => (t.has(`errors.${code}`) ? `errors.${code}` : "errors.generic");
 
@@ -260,15 +261,15 @@ export function CommentActions({ siteId, commentId, versionId, canRevise }) {
   );
 }
 
-/** Ustawienia: who may get a review link. */
+/** Ustawienia: who may get a review link (autosave, D149). */
 export function ReviewLinkModeForm({ siteId, mode }) {
   const t = useTranslations("ReviewLinks");
-  const [state, action, pending] = useActionState(reviewLinkModeAction, null);
+  const { state, pending, formProps } = useAutosave(reviewLinkModeAction);
   const [value, setValue] = useState(mode);
   return (
-    <form action={action} className="grid gap-4">
+    <form {...formProps} className="grid gap-4">
       <input type="hidden" name="siteId" value={siteId} />
-      <fieldset className="grid gap-2.5" disabled={pending}>
+      <fieldset className="grid gap-2.5">
         <legend className={`${ui.label} mb-1`}>{t("mode.legend")}</legend>
         {["authors", "anyone"].map((m) => (
           <div key={m} className="grid gap-0.5">
@@ -287,17 +288,11 @@ export function ReviewLinkModeForm({ siteId, mode }) {
           </div>
         ))}
       </fieldset>
-      <div className="flex flex-wrap items-center gap-3">
-        <button className={ui.primary} disabled={pending}>
-          {t("save")}
-        </button>
-        <div aria-live="polite">
-          {state?.ok ? <span className="text-ok text-sm">{t("saved")}</span> : null}
-          {state?.error ? (
-            <span className="text-bad text-sm">{t(errorKey(t, state.error))}</span>
-          ) : null}
-        </div>
-      </div>
+      <SaveStatus
+        state={state}
+        pending={pending}
+        error={(st) => <span className="text-bad">{t(errorKey(t, st.error))}</span>}
+      />
     </form>
   );
 }

@@ -15,7 +15,7 @@ import { BriefHeader, loadBrief } from "./load.js";
 export default async function BriefPage({ params }) {
   const t = await getTranslations("Common");
   return (
-    <div className="max-w-form grid w-full content-start gap-5">
+    <div className="max-w-form grid w-full content-start gap-8">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Overview params={params} />
       </Suspense>
@@ -70,7 +70,7 @@ async function Overview({ params }) {
   return (
     <>
       {header}
-      <p className="text-muted -mt-2 text-[0.8125rem]">
+      <p className="text-muted -mt-6 text-[0.8125rem]">
         {t("versionInfo", {
           no: version.versionNo,
           when: format.dateTime(version.createdAt, { dateStyle: "medium", timeStyle: "short" }),
@@ -87,21 +87,21 @@ async function Overview({ params }) {
         </section>
       ) : null}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="grid min-w-0 gap-5">
+      <div className="grid items-start gap-12 max-sm:gap-8 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className={ui.sections}>
           {view.questions.length ? (
             <Panel
               title={t("questions.title")}
               context={t("questions.count", { count: view.questions.length })}
               padded={false}
             >
-              <p className="text-muted px-4 pt-3 text-sm">{t("questions.lead")}</p>
+              <p className="text-muted text-sm">{t("questions.lead")}</p>
               <ol className="divide-line grid divide-y">
                 {view.questions.map((q, i) => {
                   const go = answerHref(q);
                   const where = whereLabel(q);
                   return (
-                    <li key={i} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2 px-4 py-3">
+                    <li key={i} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2 py-3">
                       <span className="text-muted pt-px text-sm tabular-nums">{i + 1}.</span>
                       <div className="grid gap-1">
                         <p className="text-sm leading-relaxed">{q.question}</p>
@@ -142,18 +142,17 @@ async function Overview({ params }) {
           ) : null}
         </div>
 
-        <aside className="grid min-w-0 gap-5">
+        <aside className={ui.sections}>
           <Panel title={t("overview.sectionsTitle")} padded={false}>
             <ul className="divide-line grid divide-y">
               {view.pages.map((p) => (
                 <li key={p.key}>
-                  <Link
-                    href={`${base}/${p.key}`}
-                    className="hover:bg-ground group flex items-center gap-3 px-4 py-3 transition-colors last:rounded-b-lg"
-                  >
+                  <Link href={`${base}/${p.key}`} className="group flex items-center gap-3 py-3">
                     <StatusDot status={p.status} />
                     <span className="grid min-w-0 flex-1 gap-0.5">
-                      <span className="font-medium">{tn(p.key)}</span>
+                      <span className="group-hover:text-accent-hover font-medium transition-colors">
+                        {tn(p.key)}
+                      </span>
                       <span
                         className={`text-xs ${p.check ? "text-warn font-medium" : "text-muted"}`}
                       >
@@ -188,7 +187,7 @@ async function Overview({ params }) {
             </Panel>
           ) : null}
 
-          <div className="grid justify-items-start gap-2 px-1">
+          <div className="grid justify-items-start gap-2">
             <TextLink href={`/app/sites/${site.id}/authors`}>{t("authorsLink")}</TextLink>
             {canStart ? (
               <StartBriefButton

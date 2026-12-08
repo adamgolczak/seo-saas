@@ -6,6 +6,7 @@
 // for the customer), disconnected red. Server component.
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { Notice, TextLink, ui } from "@/components/ui.js";
 import { wpAdminHref } from "@/lib/wp-admin.js";
 import { wpHomeUrl } from "@/lib/site-address.js";
@@ -27,8 +28,14 @@ export async function ConnectionNotice({ site, status, where, detailsHref }) {
   // WordPress's own address: on a headless site the public one has no wp-admin.
   const wpHref = where === "connection" ? wpAdminHref(wpHomeUrl(site) || site.url, status) : null;
 
+  const to = await getTranslations("Overview");
   const action =
-    where === "overview" && detailsHref ? (
+    // Przegląd, not connected yet: the page's one filled button (F18).
+    where === "overview" && detailsHref && status === "pending" ? (
+      <Link href={detailsHref} className={ui.smallPrimary}>
+        {to("actions.connect")}
+      </Link>
+    ) : where === "overview" && detailsHref ? (
       <TextLink href={detailsHref}>{t("overview.connectionDetails")} →</TextLink>
     ) : wpHref ? (
       // The customer's own site, outside the app: plain <a>, new tab.

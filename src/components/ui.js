@@ -1,7 +1,7 @@
 // Shared UI pieces and class strings (DESIGN.md). Text always comes from
 // i18n callers. No hooks here, so these work in server and client components.
 import Link from "next/link";
-import { AlertTriangle, Clock, Info } from "lucide-react";
+import { AlertTriangle, ChevronRight, Clock, Info } from "lucide-react";
 
 const cx = (...parts) => parts.filter(Boolean).join(" ");
 
@@ -22,20 +22,26 @@ export const ui = {
   danger: cx(btnBase, "border border-line-strong bg-surface text-bad hover:bg-bad-soft"),
   small:
     "inline-flex h-8 max-sm:h-10 items-center justify-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 text-[0.8125rem] font-medium text-ink whitespace-nowrap hover:bg-ground disabled:pointer-events-none disabled:opacity-50",
-  // The one primary action of a table row ("Akceptuj"), next to a "⋯" menu.
+  // The one filled action of a notice or a small region (J.3: never in
+  // every table row; per-row actions are `small`).
   smallPrimary:
     "inline-flex h-8 max-sm:h-10 items-center justify-center gap-1 rounded-lg bg-accent px-3 text-[0.8125rem] font-medium text-white whitespace-nowrap hover:bg-accent-hover disabled:pointer-events-none disabled:opacity-50",
-  // Square icon-only button (pass an aria-label), e.g. the "⋯" row menu.
-  icon: "inline-flex size-8 max-sm:size-10 flex-none items-center justify-center rounded-lg border border-line-strong bg-surface text-ink hover:bg-ground aria-expanded:bg-ground disabled:pointer-events-none disabled:opacity-50",
-  // Text-style action (quiet), e.g. "Edytuj", "Pokaż więcej".
-  link: "inline-flex items-center gap-1 text-sm font-medium text-accent-hover underline-offset-4 hover:underline disabled:pointer-events-none disabled:opacity-50",
+  // Square icon-only ghost button (pass an aria-label), e.g. the "⋯" row
+  // menu: no border, so it doesn't read as a second button (J.3, F36).
+  icon: "inline-flex size-8 max-sm:size-10 flex-none items-center justify-center rounded-lg text-muted hover:bg-ground hover:text-ink aria-expanded:bg-ground aria-expanded:text-ink disabled:pointer-events-none disabled:opacity-50",
+  // Text link: navigation only, never a state change; "→" when it leaves
+  // the page. At least 24px tall to tap, 44px on the phone (J.3, F34).
+  link: "inline-flex min-h-6 max-sm:min-h-11 items-center gap-1 text-sm font-medium text-accent-hover underline-offset-4 hover:underline disabled:pointer-events-none disabled:opacity-50",
   linkDanger:
-    "inline-flex items-center gap-1 text-sm font-medium text-bad underline-offset-4 hover:underline disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex min-h-6 max-sm:min-h-11 items-center gap-1 text-sm font-medium text-bad underline-offset-4 hover:underline disabled:pointer-events-none disabled:opacity-50",
   // A box, for the few places that still need one (direction A: sections
   // sit on the page; boxes only for floating layers, previews and rails).
   panel: "rounded-xl border border-line bg-surface",
   box: "grid gap-3 rounded-xl border border-line bg-surface p-4",
   label: "text-xs font-medium text-muted",
+  // Sections of a page (J.3 spacing): 48px apart, 32px on the phone. The
+  // page wrapper keeps 32px between the header, notices and this group.
+  sections: "grid min-w-0 content-start gap-12 max-sm:gap-8",
   // Tables sit flush on the page: a 1px rule under the header, soft rules
   // between rows, the first and last column aligned with the text around.
   // Inside a box, wrap the table in `ui.tableBox` to get the side padding.
@@ -158,9 +164,9 @@ export function Notice({ tone = "info", title, action, icon, children, className
   );
 }
 
-export function TextLink({ href, children, className }) {
+export function TextLink({ href, children, className, ...props }) {
   return (
-    <Link href={href} className={cx(ui.link, className)}>
+    <Link href={href} className={cx(ui.link, className)} {...props}>
       {children}
     </Link>
   );
@@ -229,7 +235,7 @@ export function Panel({
 }) {
   return (
     <section
-      className={cx("grid min-w-0 content-start", boxed ? cx(ui.box, "gap-3") : "gap-3", className)}
+      className={cx("grid min-w-0 content-start gap-4", boxed && ui.box, className)}
       {...props}
     >
       {title ? (
@@ -241,7 +247,7 @@ export function Panel({
           ) : null}
         </div>
       ) : null}
-      {padded ? <div className="grid min-w-0 gap-3">{children}</div> : children}
+      {padded ? <div className="grid min-w-0 gap-4">{children}</div> : children}
     </section>
   );
 }
@@ -259,7 +265,10 @@ export function Dash({ label }) {
 /**
  * Key numbers in one row (direction A): no cards, values at 28px split by
  * thin rules, a rule above and below. items: { key, label, value, sub?,
- * suffix?, meter? (0–100), tone? ("warn" when it needs the customer) }.
+ * suffix?, meter? (0–100), tone? ("warn" when it needs the customer),
+ * href? (the value links there, with a chevron so it reads as a link, F17) }.
+ * Each item is a subgrid of 3 rows (label, value, meter and sub), so a label
+ * that wraps doesn't push its value below the others (F16).
  */
 export function KpiStrip({ items, label, className }) {
   return (
@@ -270,42 +279,67 @@ export function KpiStrip({ items, label, className }) {
         className,
       )}
     >
-      {items.map((it, i) => (
-        <div
-          key={it.key}
-          className={cx(
-            "border-line grid content-start gap-1.5 py-4 pr-4",
-            i % 2 === 1 && "max-lg:border-l max-lg:pl-4",
-            i > 1 && "max-lg:border-t",
-            i > 0 && "lg:border-l lg:pl-5",
-          )}
-        >
-          <span className="text-muted text-[0.8125rem]">{it.label}</span>
-          <span
-            className={cx(
-              "text-[1.5rem] leading-tight font-semibold tracking-[-0.01em] tabular-nums sm:text-[1.75rem]",
-              it.tone === "warn" ? "text-warn" : "text-ink",
-            )}
-          >
+      {items.map((it, i) => {
+        const value = (
+          <>
             {it.value}
             {it.suffix ? (
               <span className="text-muted ml-1 text-base font-medium">{it.suffix}</span>
             ) : null}
-          </span>
-          {it.meter != null ? (
+          </>
+        );
+        return (
+          <div
+            key={it.key}
+            className={cx(
+              "border-line row-span-3 grid grid-rows-subgrid content-start gap-y-1.5 py-4 pr-4",
+              i % 2 === 1 && "max-lg:border-l max-lg:pl-4",
+              i > 1 && "max-lg:border-t",
+              i > 0 && "lg:border-l lg:pl-5",
+            )}
+          >
+            <span className="text-muted text-[0.8125rem]">{it.label}</span>
             <span
-              className="bg-line mt-1 block h-1 overflow-hidden rounded-full"
-              aria-hidden="true"
+              className={cx(
+                "text-[1.5rem] leading-tight font-semibold tracking-[-0.01em] tabular-nums sm:text-[1.75rem]",
+                it.tone === "warn" ? "text-warn" : "text-ink",
+              )}
             >
-              <span
-                className="bg-accent block h-full rounded-full"
-                style={{ width: `${Math.max(2, Math.min(100, it.meter))}%` }}
-              />
+              {it.href ? (
+                <Link
+                  href={it.href}
+                  title={it.linkTitle}
+                  className="group inline-flex items-center gap-1 underline-offset-4 hover:underline"
+                >
+                  <span>{value}</span>
+                  <ChevronRight
+                    size={20}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                    className="text-muted group-hover:text-accent flex-none transition-colors"
+                  />
+                </Link>
+              ) : (
+                value
+              )}
             </span>
-          ) : null}
-          {it.sub ? <span className="text-muted text-[0.8125rem]">{it.sub}</span> : null}
-        </div>
-      ))}
+            <span className="grid content-start gap-1.5">
+              {it.meter != null ? (
+                <span
+                  className="bg-line mt-1 block h-1 overflow-hidden rounded-full"
+                  aria-hidden="true"
+                >
+                  <span
+                    className="bg-accent block h-full rounded-full"
+                    style={{ width: `${Math.max(2, Math.min(100, it.meter))}%` }}
+                  />
+                </span>
+              ) : null}
+              {it.sub ? <span className="text-muted text-[0.8125rem]">{it.sub}</span> : null}
+            </span>
+          </div>
+        );
+      })}
     </section>
   );
 }

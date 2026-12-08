@@ -20,7 +20,7 @@ import { hasSiteAuth } from "@/lib/site-auth.js";
 export default async function SettingsPage({ params }) {
   const t = await getTranslations("Common");
   return (
-    <div className="max-w-form grid w-full content-start gap-5">
+    <div className="max-w-form grid w-full content-start gap-8">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Settings params={params} />
       </Suspense>
@@ -40,7 +40,8 @@ async function Settings({ params }) {
     <>
       <PageHeader title={t("title")} sub={t("lead")} />
 
-      <div className="grid items-start gap-5 xl:grid-cols-2">
+      {/* J.3 spacing: 48 between sections and in the gutter (32 on the phone). */}
+      <div className="grid items-start gap-12 max-sm:gap-8 xl:grid-cols-2">
         <Panel title={t("schedule.title")}>
           <ScheduleForm
             siteId={site.id}

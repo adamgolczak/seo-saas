@@ -10,7 +10,7 @@ export function PublicUrlForm({ siteId, url }) {
   const t = useTranslations("Settings.address");
   const [state, action, pending] = useActionState(publicUrlAction, null);
   return (
-    <form action={action} className="grid gap-3">
+    <form action={action} className="grid gap-4">
       <input type="hidden" name="siteId" value={siteId} />
       <label className="grid gap-1 text-sm">
         <span className="font-medium">{t("public")}</span>
@@ -25,8 +25,8 @@ export function PublicUrlForm({ siteId, url }) {
         />
         <span className="text-muted text-xs">{t("publicHint")}</span>
       </label>
-      <div className="flex flex-wrap items-center gap-3">
-        <button className={ui.primary} disabled={pending}>
+      <div className="flex flex-wrap items-center gap-3 pt-2">
+        <button className={ui.secondary} disabled={pending}>
           {t("save")}
         </button>
         <div aria-live="polite">
@@ -60,9 +60,10 @@ export function HeadlessCheckButton({ siteId }) {
     };
   }, [state, router]);
   return (
-    <form action={action} className="grid justify-items-start gap-1">
+    <form action={action} className="grid justify-items-start gap-1.5">
       <input type="hidden" name="siteId" value={siteId} />
-      <button disabled={pending} className={ui.link}>
+      {/* Starts a check: a button, not a text link (J.3). */}
+      <button disabled={pending} className={ui.small}>
         {t("now")}
       </button>
       <p role="status" className="text-muted text-xs">

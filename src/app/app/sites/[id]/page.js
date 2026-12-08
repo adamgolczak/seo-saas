@@ -118,26 +118,17 @@ async function Site({ params }) {
         title={t("overview.title")}
         eyebrow={siteHost(site.url) || site.name}
         actions={
-          setup ? null : (
-            <>
-              {todo ? (
-                // Connecting comes first: nothing is published without it.
-                <ButtonLink
-                  href={`${base}${todo.path}`}
-                  variant={status === "pending" ? undefined : "primary"}
-                >
-                  {to(`actions.waiting.${todo.kind}`, { count: todo.count })}
-                </ButtonLink>
-              ) : (
-                <ButtonLink href={`${base}/calendar`}>{to("actions.calendar")}</ButtonLink>
-              )}
-              {status === "pending" ? (
-                <ButtonLink href={`${base}/connections/wordpress`} variant="primary">
-                  {to("actions.connect")}
-                </ButtonLink>
-              ) : null}
-            </>
-          )
+          // One button, only when something waits (F18): the sidebar already
+          // links to Kalendarz. While the site isn't connected, the notice
+          // below holds the filled "Połącz WordPress", so this one is outline.
+          !setup && todo ? (
+            <ButtonLink
+              href={`${base}${todo.path}`}
+              variant={status === "pending" ? "secondary" : "primary"}
+            >
+              {to(`actions.waiting.${todo.kind}`, { count: todo.count })}
+            </ButtonLink>
+          ) : null
         }
       />
       {status === "stale" || status === "disconnected" || (status === "pending" && !setup) ? (
@@ -171,7 +162,7 @@ async function Site({ params }) {
           tp={tp}
         />
       ) : (
-        <>
+        <div className={ui.sections}>
           <StatusStrip
             site={site}
             base={base}
@@ -185,14 +176,14 @@ async function Site({ params }) {
           />
           <ShortTopicMap map={map} base={base} planSteps={planSteps} to={to} format={format} />
           {phrases.length ? (
-            <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="grid items-start gap-x-12 gap-y-12 max-sm:gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               <RecentActivity site={site} base={base} to={to} isAdmin={isAdmin} />
               <MoneyPhrases phrases={phrases} base={base} to={to} format={format} />
             </div>
           ) : (
             <RecentActivity site={site} base={base} to={to} isAdmin={isAdmin} />
           )}
-        </>
+        </div>
       )}
     </>
   );
@@ -201,7 +192,6 @@ async function Site({ params }) {
 function StatusStrip({ site, base, overview, usage, waiting, todo, groups, to, format }) {
   const num = (v) => format.number(v, { useGrouping: "always" });
   const next = overview.next;
-  const valueLink = "underline-offset-4 hover:underline";
   // "1 artykuł · 3 tematy do akceptacji": what the figure is made of.
   const parts = ["articles", "topics", "materials"]
     .filter((k) => waiting?.[k])
@@ -211,25 +201,20 @@ function StatusStrip({ site, base, overview, usage, waiting, todo, groups, to, f
       key: "waiting",
       label: to("strip.waiting"),
       tone: todo ? "warn" : undefined,
-      value: todo ? (
-        <Link href={`${base}${todo.path}`} className={valueLink}>
-          {num(waiting.total)}
-        </Link>
-      ) : (
-        "0"
-      ),
+      value: todo ? num(waiting.total) : "0",
+      href: todo ? `${base}${todo.path}` : null,
       sub: todo ? parts.join(" · ") : to("strip.nothingWaiting"),
     },
     {
       key: "next",
       label: to("strip.next"),
       value: next ? (
-        <Link href={`${base}/calendar/${next.itemId}`} className={valueLink} title={next.title}>
-          {format.dateTime(next.at, { day: "numeric", month: "short", timeZone: site.timezone })}
-        </Link>
+        format.dateTime(next.at, { day: "numeric", month: "short", timeZone: site.timezone })
       ) : (
         <Dash />
       ),
+      href: next ? `${base}/calendar/${next.itemId}` : null,
+      linkTitle: next?.title,
       sub: next
         ? format.dateTime(next.at, {
             weekday: "long",
@@ -456,11 +441,19 @@ function SetupChecklist({
   const current = steps.findIndex((s) => !s.done);
   const doneCount = steps.filter((s) => s.done).length;
 
+  // The current step's action is the page's one filled button (F19);
+  // done steps keep a quiet text link.
+  const go = (href, label) => (
+    <div>
+      <ButtonLink href={href} variant="primary">
+        {label}
+      </ButtonLink>
+    </div>
+  );
+
   function body(key) {
     if (key === "connect") {
-      return live ? null : (
-        <TextLink href={`${base}/connections/wordpress`}>{to("setup.connect.action")}</TextLink>
-      );
+      return live ? null : go(`${base}/connections/wordpress`, to("setup.connect.action"));
     }
     if (key === "profile") {
       if (briefRun) {
@@ -476,9 +469,11 @@ function SetupChecklist({
       }
       if (briefVersion) {
         return (
-          <div className="grid gap-2">
+          <div className="grid justify-items-start gap-3">
             <p className="text-warn text-sm font-medium">{t("brief.state.draft")}</p>
-            <TextLink href={`${base}/brief`}>{t("brief.open")}</TextLink>
+            <ButtonLink href={`${base}/brief`} variant="primary">
+              {t("brief.open")}
+            </ButtonLink>
           </div>
         );
       }
@@ -532,7 +527,7 @@ function SetupChecklist({
                 {to(`setup.${s.key}.title`)}
               </p>
               <p className="text-muted text-sm">{to(`setup.${s.key}.lead`)}</p>
-              {body(s.key)}
+              {body(s.key) ? <div className="pt-1.5">{body(s.key)}</div> : null}
             </div>
           </li>
         ))}
