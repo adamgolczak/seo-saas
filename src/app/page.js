@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { ButtonLink } from "@/components/ui.js";
 import { LegalLinks } from "@/components/legal/legal-links.js";
 
-const POINTS = ["keywords", "articles", "publish"];
+const POINTS = ["seo", "trust", "auto"];
 
 export default async function Home() {
   const t = await getTranslations("Home");
