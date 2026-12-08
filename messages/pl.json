@@ -1104,7 +1104,7 @@
     "lead": "Artykuły podpisuje prawdziwa osoba z Twojej firmy. Wpisz, na czym zna się każdy autor: do każdego tematu dobierzemy najlepszego.",
     "leadReview": "Autor może też przeczytać artykuł przed publikacją przez link do opinii, a jeśli może akceptować, zatwierdzić go za Ciebie.",
     "leadReviewPro": "W planie Pro autor może też przeczytać artykuł przed publikacją przez link do opinii i go zaakceptować.",
-    "none": "Nie ma jeszcze autorów. Dodaj autora poniżej: utworzymy mu konto w WordPressie.",
+    "none": "Nie ma jeszcze autorów. Dodaj osobę, która ma już konto w Twoim WordPressie, albo utwórz nowe konto.",
     "role": "Rola w firmie",
     "expertise": "Na czym się zna",
     "expertiseHint": "Jeden temat w wierszu.",
@@ -1166,7 +1166,8 @@
       "bad_email": "nieprawidłowy adres e-mail.",
       "bad_name": "nieprawidłowe imię i nazwisko.",
       "other": "WordPress odrzucił zgłoszenie ({code})."
-    }
+    },
+    "noneNew": "Nie ma jeszcze autorów. Utwórz pierwszego: założymy mu konto w Twoim WordPressie."
   },
   "Categories": {
     "title": "Kategorie",

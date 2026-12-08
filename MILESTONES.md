@@ -2892,6 +2892,15 @@ Rules from the critique (apply on every page):
       złoty, Fraza column; logged out the export redirects to login.
       Not done: Mapa tematów export, rank positions, internal-link view
       (F33 extras left for later).
+      Follow-up 2026-12-08 (D152, Adam's screenshot at 2000 px): Autorzy
+      with no authors drops the right column: note, "Inni użytkownicy
+      WordPressa" (one click) and "Dodaj nowego autora" in one ~768px
+      column; "poniżej" text replaced (`Authors.none` / `noneNew`). With
+      authors: list left, other users then the new-author form right,
+      48 gaps. `--container-form` 100rem (1600px) again for form and
+      detail pages; data pages stay full width. Checked at 2000 and 1280
+      as `ui-audit` (temporary session, deleted). Still open for J.9: the
+      filled "Zapisz" in each author card (J.3 button rule).
 - [ ] 8. Type (F43, F44, F45): 13px step in the DESIGN.md ramp, 15 and
       11px mapped, caption max 70ch, `text-wrap: pretty` (overlaps H.8,
       H.9).
@@ -3378,3 +3387,4 @@ All decided 2026-12-01.
 | D149 | Settings save themselves (J.3, F5) | Checkboxes, radios and selects in Ustawienia (publishing days and hour, approval, review links, "Tylko moje kategorie") and Zespół "Zmień strony" save on change, no Zapisz button; "Zapisywanie…" then "Zapisano" under the group, an error keeps the old value on the server. Publishing days wait 1.5 s after the last change (each save queues a calendar top-up). Typed forms (addresses, site password, Wytyczne, profile fields) keep an explicit outline Zapisz. Adam's call, 2026-12-08 |
 | D150 | Very general phrases and unknown difficulty (J.4, F13) | Phrases with 10 000+ searches/month are "bardzo ogólna": grey tag with (i), left out of the Przegląd demand figure (now "Popyt w Twoich tematach"). Keyword difficulty 0 from DataForSEO means no estimate: shown as a dash, off the scatter, sorted with empty values, never an "easy" reason. Adam chose this over flag-only or showing both sums (2026-12-08) |
 | D151 | Pro tools (J.7, F33) | CPC shown in złoty at the NBP table A average USD rate, fetched once a working day by the `fx-rate` job into `fx_rates` (USD shown until the first rate exists). CSV export on Słowa kluczowe (current filters) and Artykuły (all tabs), Polish Excel format. Target phrase as its own "Fraza" column in Artykuły only; Kalendarz keeps its row layout. Overlap note for a phrase that is the main phrase of one live topic and appears in another (grey tag in Słowa kluczowe, muted line in Kalendarz); no API cost. Adam chose all four recommended options (2026-12-08) |
+| D152 | Form pages on wide screens | Form and detail pages (`max-w-form`) stop at 1600px again, so the right column stays near the main one; data pages stay full width (D128). A list page with nothing in it yet (Autorzy with no authors) drops the right column and shows its forms in one ~768px column, existing WordPress users first. Adam chose this over only fixing the empty state or only the cap (2026-12-08) |

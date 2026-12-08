@@ -214,13 +214,14 @@ next-intl's number formatter.
   viewport) + content column on white with a 56px top row (search left,
   avatar menu right), padding 40px at the sides. Below 1024px the top row
   carries the menu button and the product name; the sidebar is a drawer.
-  /admin has no sidebar: the site switcher sits in the top row. Content width (D86, D107, D128): `max-w-page`
+  /admin has no sidebar: the site switcher sits in the top row. Content width (D86, D107, D128, D152): `max-w-page`
   for data pages (overview, articles, calendar, keywords, topic map,
-  admin) and `max-w-form` for forms and detail pages are both full width
-  (no max); forms and detail pages put a right
+  admin) is full width (no max); `max-w-form` for forms and detail pages
+  stops at 1600px. Forms and detail pages put a right
   sidebar next to the main column from 1280px (profile pages, material,
   authors, settings, article review and editor); reading pages and short
-  forms ~768px. From 1792px (`3xl`) the article review and editor rails
+  forms ~768px. A list page with nothing in it yet (Autorzy with no
+  authors) drops the sidebar: its forms become one ~768px column. From 1792px (`3xl`) the article review and editor rails
   split into two columns so the article column stays ~800-900px.
 - Spacing on a 4px grid (tokens above), J.3 scale: 4–8 inside a
   component; 12 list rows; 16 field to field and heading to content

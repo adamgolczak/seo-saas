@@ -52,11 +52,11 @@
   --radius-lg: 8px;
   --radius-xl: 10px;
 
-  /* Page widths (D86, D107, full width since D128): data pages and forms /
-     detail pages both use the whole content area; forms and detail pages
-     put a right sidebar next to the main column. */
+  /* Page widths (D86, D107, D128, D152): data pages use the whole content
+     area; forms and detail pages (right sidebar next to the main column)
+     stop at 1600px so the sidebar stays near what it belongs to. */
   --container-page: none;
-  --container-form: none;
+  --container-form: 100rem;
 
   /* Ultrawide: side rails split into two columns from here. */
   --breakpoint-3xl: 112rem;
