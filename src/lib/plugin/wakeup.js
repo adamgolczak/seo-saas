@@ -19,6 +19,7 @@ import { withApiCall } from "../costs.js";
 import { decryptSecret } from "./secrets.js";
 import { signedHeaders } from "./signing.js";
 import { parseSiteUrl } from "./url-key.js";
+import { authHeaders, siteAuth } from "../site-auth.js";
 
 const TIMEOUT_MS = 10_000;
 
@@ -187,6 +188,7 @@ export async function wakeSite(siteId, { pgbossJobId, db = getDb() } = {}) {
     pgbossJobId,
   };
   const out = { ping: "skipped", cron: "skipped" };
+  const auth = siteAuth(site); // D139: the site's .htaccess login, if any
 
   const ajax = site.wpEndpoints.ajax;
   if (endpointAllowed(site.homeUrlKey, ajax, "admin-ajax.php")) {
@@ -204,7 +206,7 @@ export async function wakeSite(siteId, { pgbossJobId, db = getDb() } = {}) {
     out.ping = await call(meta, "wakeup.ping", () =>
       guardedRequest(url.toString(), {
         method: "POST",
-        headers: { ...headers, "content-type": "application/json" },
+        headers: { ...headers, ...authHeaders(auth, url), "content-type": "application/json" },
         body,
         allowPrivate,
       }),
@@ -214,7 +216,9 @@ export async function wakeSite(siteId, { pgbossJobId, db = getDb() } = {}) {
   if (endpointAllowed(site.homeUrlKey, cron, "wp-cron.php") && !site.wpEndpoints.cron_disabled) {
     // Plain GET without `doing_wp_cron`: wp-cron.php then takes its own lock
     // and runs due events (a mismatched doing_wp_cron value runs nothing).
-    out.cron = await call(meta, "wakeup.cron", () => guardedRequest(cron, { allowPrivate }));
+    out.cron = await call(meta, "wakeup.cron", () =>
+      guardedRequest(cron, { allowPrivate, headers: authHeaders(auth, cron) }),
+    );
   }
   return out;
 }

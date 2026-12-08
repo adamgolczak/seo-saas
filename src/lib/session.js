@@ -46,8 +46,9 @@ async function requireLegalAcceptance(user) {
 }
 
 /**
- * The user, their customer, their role in it (owner / member, D108) and the
- * customer's access (customer_access).
+ * The user, their customer, their role in it (owner / member, D108), the
+ * customer's access (customer_access) and `scope`: { customerId, siteIds }
+ * for site lookups (D139; siteIds null = every site, always for the owner).
  */
 export async function requireCustomer() {
   const user = await requireUser();
@@ -58,8 +59,17 @@ export async function requireCustomer() {
     membership = await getMembership(user.id);
   }
   const { customerId, role } = membership;
+  const siteIds = role === "owner" ? null : (membership.siteIds ?? null);
   const access = await getAccess(customerId);
-  return { user, customerId, role, isOwner: role === "owner", access };
+  return {
+    user,
+    customerId,
+    role,
+    isOwner: role === "owner",
+    siteIds,
+    scope: { customerId, siteIds },
+    access,
+  };
 }
 
 /**

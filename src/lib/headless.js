@@ -22,6 +22,7 @@ import { parse } from "node-html-parser";
 import { getDb } from "../db/index.js";
 import { articles, sites } from "../db/schema/index.js";
 import { fetchSiteUrl } from "./crawl/site.js";
+import { siteAuth } from "./site-auth.js";
 import { onSite } from "./crawl/select.js";
 import { headerNoindex, readPageHead } from "./articles/indexing.js";
 import { logEvent } from "./events.js";
@@ -89,8 +90,10 @@ const sameSet = (a = [], b = []) =>
  * for the sites' own failures: they are the result.
  */
 export async function checkHeadless({ site, wpUrl, publicUrl, isArticle, meta = {}, request }) {
+  const auth = siteAuth(site); // D139: the site's .htaccess login, if any
   const opts = (homeUrl, operation) => ({
     homeUrl,
+    auth,
     meta: { ...meta, purpose: "page_fetch", operation },
     ...(request ? { request } : {}),
   });

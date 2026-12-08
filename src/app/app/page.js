@@ -1,8 +1,14 @@
 import { Suspense } from "react";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Notice, PageHeader, PageSkeleton, Panel, Pill, TextLink } from "@/components/ui.js";
-import { InvitationActions, InviteForm, RemoveMemberForm } from "@/components/app/team-forms.js";
+import { Notice, PageHeader, PageSkeleton, Panel, Pill, TextLink, ui } from "@/components/ui.js";
+import {
+  InvitationActions,
+  InviteForm,
+  MemberSitesForm,
+  RemoveMemberForm,
+} from "@/components/app/team-forms.js";
 import { requireCustomer } from "@/lib/session.js";
+import { listCustomerSites, siteHost } from "@/lib/sites.js";
 import { listTeam } from "@/lib/team.js";
 
 export default async function DashboardPage() {
@@ -49,6 +55,21 @@ async function Team({ customerId, userId, isOwner }) {
   const t = await getTranslations("Team");
   const format = await getFormatter();
   const team = await listTeam(customerId);
+  // D139: sites for the picker and the per-member summary (the owner's view;
+  // a member with chosen sites doesn't see the names of the others).
+  const siteRows = (isOwner ? await listCustomerSites(customerId) : []).map((s) => ({
+    id: s.id,
+    name: s.name || siteHost(s.url),
+  }));
+  const siteSummary = (ids) =>
+    ids == null
+      ? t("sites.summaryAll")
+      : t("sites.summary", {
+          names: siteRows
+            .filter((s) => ids.includes(s.id))
+            .map((s) => s.name)
+            .join(", "),
+        });
   const owner = team.members.find((m) => m.role === "owner");
   const locked = team.maxMembers <= 1;
   const full = !locked && team.seatsUsed >= team.maxMembers;
@@ -74,10 +95,23 @@ async function Team({ customerId, userId, isOwner }) {
                 ) : null}
               </p>
               <p className="text-muted truncate text-xs">{m.email}</p>
+              {isOwner && m.role === "member" ? (
+                <p className="text-muted text-xs">{siteSummary(m.siteIds)}</p>
+              ) : null}
             </div>
             <Pill tone={m.role === "owner" ? "info" : "neutral"}>{t(`roles.${m.role}`)}</Pill>
             {isOwner && m.role === "member" ? (
               <RemoveMemberForm userId={m.userId} name={m.name} />
+            ) : null}
+            {isOwner && m.role === "member" && siteRows.length ? (
+              <details className="basis-full">
+                <summary className={`${ui.link} cursor-pointer text-xs`}>
+                  {t("sites.change")}
+                </summary>
+                <div className="mt-2">
+                  <MemberSitesForm userId={m.userId} sites={siteRows} selected={m.siteIds} />
+                </div>
+              </details>
             ) : null}
           </li>
         ))}
@@ -93,6 +127,7 @@ async function Team({ customerId, userId, isOwner }) {
                   ? t("invitations.expired", { date: day(i.expiresAt) })
                   : t("invitations.waiting", { date: day(i.expiresAt) })}
               </p>
+              {isOwner ? <p className="text-muted text-xs">{siteSummary(i.siteIds)}</p> : null}
             </div>
             <Pill tone={i.expired ? "warn" : "neutral"}>{t("invitations.pill")}</Pill>
             {isOwner ? <InvitationActions invitationId={i.id} email={i.email} /> : null}
@@ -108,7 +143,7 @@ async function Team({ customerId, userId, isOwner }) {
       ) : full ? (
         <Notice tone="info">{t("full", { max: team.maxMembers })}</Notice>
       ) : (
-        <InviteForm />
+        <InviteForm sites={siteRows} />
       )}
     </Panel>
   );

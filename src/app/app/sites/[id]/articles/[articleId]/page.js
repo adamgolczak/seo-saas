@@ -56,8 +56,8 @@ const STATE_PILL = {
 async function Review({ params, searchParams }) {
   const { id, articleId } = await params;
   const { v: view } = await searchParams;
-  const { customerId } = await requireCustomer();
-  const site = await getCustomerSite(customerId, id);
+  const { customerId, scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
   if (!site || !/^[0-9a-f-]{36}$/.test(articleId)) notFound();
   const data = await getReview(site.id, articleId);
   if (!data) notFound();

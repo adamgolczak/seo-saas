@@ -24,8 +24,8 @@ export default async function NewMaterialPage({ params }) {
 
 async function NewMaterial({ params }) {
   const { id } = await params;
-  const { customerId } = await requireCustomer();
-  const site = await getCustomerSite(customerId, id);
+  const { customerId, scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
   if (!site) notFound();
   const t = await getTranslations("Material");
   const tc = await getTranslations("Calendar");

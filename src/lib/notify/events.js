@@ -148,10 +148,10 @@ export async function notifyEvents({
       ) {
         continue; // the slow notice sends "ready, sorry it took longer" instead
       }
-      if (!recipients.has(site.customer_id)) {
-        recipients.set(site.customer_id, await customerRecipients(tx, site.customer_id));
+      if (!recipients.has(e.site_id)) {
+        recipients.set(e.site_id, await customerRecipients(tx, site.customer_id, e.site_id));
       }
-      for (const userId of recipients.get(site.customer_id)) {
+      for (const userId of recipients.get(e.site_id)) {
         const ok = await queueEmail(
           tx,
           {

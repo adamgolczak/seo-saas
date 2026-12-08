@@ -61,8 +61,8 @@ export default async function SitePage({ params }) {
 
 async function Site({ params }) {
   const { id } = await params;
-  const { user, customerId } = await requireCustomer();
-  const site = await getCustomerSite(customerId, id);
+  const { user, customerId, scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
   if (!site) notFound();
   const t = await getTranslations("Sites");
   const to = await getTranslations("Overview");

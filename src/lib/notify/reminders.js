@@ -89,7 +89,7 @@ export async function sendReviewReminders({ db = getDb(), now = new Date(), send
     const candidates = reminderCandidates(row, now);
     if (!candidates.length) continue;
     queued += await db.transaction(async (tx) => {
-      const users = await customerRecipients(tx, row.customer_id);
+      const users = await customerRecipients(tx, row.customer_id, row.site_id);
       for (const c of candidates) {
         let any = 0;
         for (const userId of users) {
@@ -134,7 +134,7 @@ export async function sendPublishStuck({ db = getDb(), send = sendJob } = {}) {
   for (const row of rows) {
     queued += await db.transaction(async (tx) => {
       let n = 0;
-      for (const userId of await customerRecipients(tx, row.customer_id)) {
+      for (const userId of await customerRecipients(tx, row.customer_id, row.site_id)) {
         const ok = await queueEmail(
           tx,
           {

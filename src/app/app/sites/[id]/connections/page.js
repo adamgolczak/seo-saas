@@ -25,8 +25,8 @@ const DOT = { connected: "ok", stale: "check", disconnected: "bad", pending: "em
 
 async function Connections({ params }) {
   const { id } = await params;
-  const { customerId } = await requireCustomer();
-  const site = await getCustomerSite(customerId, id);
+  const { customerId, scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
   if (!site) notFound();
   const t = await getTranslations("Connections");
   const ts = await getTranslations("Sites");

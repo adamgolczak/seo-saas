@@ -690,7 +690,8 @@
       "siteLimit": "Osiągnięto limit stron w Twoim planie.",
       "generic": "Coś poszło nie tak. Spróbuj ponownie.",
       "urlTaken": "Ta strona jest połączona z innym kontem. Skontaktuj się z nami.",
-      "ipHost": "Adres strony w WordPressie jest adresem IP. Ustaw adres z domeną (Ustawienia → Ogólne) i kliknij „Połącz” jeszcze raz."
+      "ipHost": "Adres strony w WordPressie jest adresem IP. Ustaw adres z domeną (Ustawienia → Ogólne) i kliknij „Połącz” jeszcze raz.",
+      "noSiteAccess": "Ta strona jest w Twoim koncie, ale nie masz do niej dostępu. Poproś właściciela konta, żeby dodał ją do Twoich stron w „Zespół”."
     },
     "backToWordPress": "Wróć do WordPressa",
     "join": {
@@ -758,7 +759,9 @@
       "working": "Przygotowujemy profil firmy",
       "field": "Uzupełniamy pole „{field}”",
       "failed": "Nie udało się przygotować profilu. Spróbuj ponownie za chwilę.",
-      "failedDetail": "Szczegóły: {error}"
+      "failedDetail": "Szczegóły: {error}",
+      "password": "Strona jest chroniona hasłem (logowanie przeglądarki), więc nie mogliśmy jej odczytać. Wpisz login i hasło, a profil przygotujemy od nowa.",
+      "passwordLink": "Dodaj hasło do strony"
     },
     "empty": "Profil firmy jeszcze nie powstał.",
     "questions": {
@@ -1939,6 +1942,28 @@
       },
       "note": "Tytuł, opis, adres kanoniczny i dane strukturalne ustawiamy w WordPressie przez Yoast SEO albo Rank Math. Strona headless pokaże je tylko wtedy, gdy front je wyświetla, np. pole yoast_head_json z REST API WordPressa, z adresem publicznym zamiast adresu WordPressa w canonical i og:url.",
       "save": "Zapisz adres"
+    },
+    "siteAuth": {
+      "title": "Hasło do strony",
+      "lead": "Jeśli strona albo WordPress pyta o login i hasło, zanim się otworzy (np. hasło w .htaccess na stronie testowej), wpisz je tutaj. Użyjemy ich tylko przy łączeniu się z tą stroną.",
+      "user": "Login",
+      "password": "Hasło",
+      "passwordHint": "Hasło zapisujemy zaszyfrowane i nie pokazujemy go ponownie. Aby je zmienić, wpisz nowe.",
+      "save": "Zapisz",
+      "set": "Zapisany login: {user}",
+      "none": "Strona nie ma ustawionego hasła. Może je dodać właściciel konta.",
+      "change": "Zmień login lub hasło",
+      "clear": "Usuń hasło",
+      "clearConfirm": "Usunąć login i hasło do strony? Jeśli strona nadal ich wymaga, nie będziemy mogli jej odczytać.",
+      "saved": "Zapisane. Jeśli profil nie powstał z powodu hasła, przygotowujemy go od nowa.",
+      "cleared": "Hasło usunięte.",
+      "seoNote": "Google nie zobaczy strony chronionej hasłem. Na stronie, która ma być w wynikach wyszukiwania, zdejmij hasło po testach.",
+      "errors": {
+        "missing": "Wpisz login i hasło.",
+        "colon": "Login nie może zawierać dwukropka.",
+        "too_long": "Login i hasło mogą mieć najwyżej 200 znaków.",
+        "generic": "Nie udało się zapisać. Spróbuj ponownie."
+      }
     }
   },
   "Activity": {
@@ -2767,7 +2792,7 @@
   },
   "Team": {
     "title": "Zespół",
-    "lead": "Osoby w zespole widzą wszystkie strony konta: mogą akceptować i poprawiać artykuły, planować tematy i zmieniać ustawienia. Płatności, zapraszanie i usuwanie osób należą do właściciela konta.",
+    "lead": "Osoby w zespole mogą akceptować i poprawiać artykuły, planować tematy i zmieniać ustawienia na stronach, do których mają dostęp: wszystkich albo wybranych. Płatności, zapraszanie i usuwanie osób należą do właściciela konta.",
     "seats": "{used} z {max} osób",
     "roles": {
       "owner": "Właściciel",
@@ -2796,7 +2821,8 @@
       "invited": "Wysłaliśmy zaproszenie na {email}.",
       "resent": "Wysłaliśmy zaproszenie ponownie na {email}. Poprzedni link już nie działa.",
       "cancelled": "Zaproszenie anulowane.",
-      "removed": "Osoba usunięta z zespołu."
+      "removed": "Osoba usunięta z zespołu.",
+      "sitesSaved": "Zapisane."
     },
     "locked": "Zapraszanie osób do konta jest w planie Pro.",
     "full": "Zespół jest pełny: w Twoim planie konto może mieć najwyżej {max} osób, razem z zaproszeniami, które czekają. Anuluj zaproszenie albo usuń kogoś, aby zaprosić inną osobę.",
@@ -2813,7 +2839,8 @@
       "expired": "To zaproszenie wygasło. Poproś o nowe.",
       "wrong_email": "To zaproszenie jest dla innego adresu e-mail.",
       "other_customer": "Ten adres ma już własne konto w Artykułach SEO. Poproś o zaproszenie na inny adres.",
-      "generic": "Coś poszło nie tak. Spróbuj ponownie."
+      "generic": "Coś poszło nie tak. Spróbuj ponownie.",
+      "no_sites": "Zaznacz co najmniej jedną stronę albo wybierz „Wszystkie strony”."
     },
     "join": {
       "title": "Zaproszenie do zespołu",
@@ -2831,6 +2858,16 @@
       "alreadyTitle": "Już jesteś w zespole",
       "already": "Należysz już do tego konta.",
       "toApp": "Przejdź do aplikacji"
+    },
+    "sites": {
+      "label": "Dostęp do stron",
+      "all": "Wszystkie strony, także dodane później",
+      "chosen": "Tylko wybrane strony",
+      "summaryAll": "Strony: wszystkie",
+      "summary": "Strony: {names}",
+      "change": "Zmień strony",
+      "save": "Zapisz strony",
+      "saved": "Zapisane."
     }
   },
   "ReviewLinks": {

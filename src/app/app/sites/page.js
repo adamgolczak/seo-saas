@@ -19,10 +19,10 @@ export default async function SitesPage() {
 }
 
 async function Sites() {
-  const { user, customerId, access } = await requireCustomer();
+  const { user, customerId, access, scope } = await requireCustomer();
   const t = await getTranslations("Sites");
   const format = await getFormatter();
-  const rows = await listCustomerSites(customerId);
+  const rows = await listCustomerSites(scope);
   return (
     <>
       <PageHeader title={t("title")} />

@@ -26,8 +26,8 @@ export default async function ActivityPage({ params, searchParams }) {
 async function Activity({ params, searchParams }) {
   const { id } = await params;
   const { before: raw } = await searchParams;
-  const { customerId } = await requireCustomer();
-  const site = await getCustomerSite(customerId, id);
+  const { customerId, scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
   if (!site) notFound();
   const before = typeof raw === "string" && !Number.isNaN(Date.parse(raw)) ? raw : null;
   const events = await listEvents(site.id, { limit: PAGE + 1, before });

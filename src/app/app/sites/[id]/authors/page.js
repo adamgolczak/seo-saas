@@ -28,8 +28,8 @@ const box = ui.box;
 
 async function Authors({ params }) {
   const { id } = await params;
-  const { customerId } = await requireCustomer();
-  const site = await getCustomerSite(customerId, id);
+  const { customerId, scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
   if (!site) notFound();
   const t = await getTranslations("Authors");
   const [authors, candidates, version] = await Promise.all([

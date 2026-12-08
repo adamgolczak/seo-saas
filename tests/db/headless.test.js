@@ -8,6 +8,7 @@ import { articles, auditLog, siteEvents, sites } from "@/db/schema/index.js";
 import { challengeFor, createConnectCode, exchangeConnectCode } from "@/lib/plugin/connect.js";
 import { createSite, findOtherCustomerSiteByKey, setPublicUrl } from "@/lib/sites.js";
 import { isHeadless } from "@/lib/site-address.js";
+import { setSiteAuth } from "@/lib/site-auth.js";
 import { queueDueHeadlessChecks, requestHeadlessCheck, runHeadlessCheck } from "@/lib/headless.js";
 import { startPublish } from "@/lib/articles/publish.js";
 import { runIndexCheck } from "@/lib/articles/indexing.js";
@@ -210,6 +211,21 @@ describe("the daily check of both addresses", () => {
   });
   const events = (siteId) =>
     getDb().select().from(siteEvents).where(eq(siteEvents.siteId, siteId)).orderBy(siteEvents.at);
+
+  it("sends the site's .htaccess login to both addresses (D139)", async () => {
+    const { site, user } = await headlessSite();
+    await setSiteAuth({ site, userId: user.id, user: "lifehouse", password: "password" });
+    const seen = [];
+    const base = fakeSite({ "https://wp.example.pl/": wpOpen, "https://example.pl/": pubGood });
+    const request = (url, opts) => {
+      seen.push([url, opts.headers?.authorization ?? null]);
+      return base.request(url, opts);
+    };
+    await runHeadlessCheck(site.id, { request });
+    const basic = `Basic ${Buffer.from("lifehouse:password").toString("base64")}`;
+    expect(seen.length).toBeGreaterThan(1);
+    expect(seen.every(([, auth]) => auth === basic)).toBe(true);
+  });
 
   it("warns once about an open WordPress and a bare public page, then all clear", async () => {
     const { site } = await headlessSite();

@@ -117,6 +117,11 @@ never stored, so it can't disagree with billing (R16).
 - Roles (D108): `owner` everything; `member` everything but billing,
   inviting, removing people and deleting the account. Removing a member
   deletes the row and their sessions; the login stays.
+- `site_ids uuid[] NULL` (D139, migration 0032): NULL = every site, also
+  ones added later (always NULL for the owner); a list = only those sites.
+  Site lookups in the app go through the session's scope
+  (`getCustomerSite(scope, id)`, `scopeSitesWhere`); per-site e-mails go
+  only to members who see the site.
 
 ### `customer_invitations` (D108, migration 0027)
 - `id`, `customer_id → customers`, `email` (lower-case), `token_hash text
@@ -129,6 +134,8 @@ never stored, so it can't disagree with billing (R16).
   dies) and gives 7 more days.
 - Seats: owner + members + open invitations not yet expired ≤
   `plans.max_members`.
+- `site_ids uuid[] NULL` (D139): the sites chosen at invitation (NULL =
+  every site); copied to `customer_members.site_ids` on joining.
 
 ### `plans`
 Plan limits as data (D16) **[D21]**.
@@ -211,6 +218,10 @@ guard.
   connect (duplicates; their data stays). The plugin's pulls must come from
   the address of `home_url_key`, or the app answers `site_moved` (staging
   copies). IP-address site URLs are refused in production.
+- `http_auth_user`, `http_auth_ciphertext bytea`, `http_auth_key_id` (D139,
+  migration 0032): the site's .htaccess login; the password AES-256-GCM
+  encrypted with `SITE_SECRET_KEYS`. Sent as Basic auth only to the site's
+  own hosts (public and WordPress's), never shown again.
 - `name`, `language` (`pl`)
 - `status`: `onboarding` | `active` | `paused` | `archived` (keep mode is
   computed from `customer_access`, R16)

@@ -52,6 +52,12 @@ export const sites = pgTable(
     // (src/lib/headless.js), shown in Ustawienia; NULL when not headless.
     headlessCheck: jsonb("headless_check"),
     headlessCheckedAt: tstz("headless_checked_at"),
+    // HTTP password protection (.htaccess, D139): sent as Basic auth on
+    // every request the app makes to the site's addresses. The password is
+    // AES-256-GCM encrypted with SITE_SECRET_KEYS (src/lib/plugin/secrets.js).
+    httpAuthUser: text("http_auth_user"),
+    httpAuthCiphertext: bytea("http_auth_ciphertext"),
+    httpAuthKeyId: text("http_auth_key_id"),
     lastSyncedAt: tstz("last_synced_at"),
     activeBriefVersionId: uuid("active_brief_version_id").references(() => briefVersions.id, {
       onDelete: "restrict",

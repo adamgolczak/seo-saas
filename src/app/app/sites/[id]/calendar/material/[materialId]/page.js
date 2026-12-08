@@ -47,8 +47,8 @@ function snippetOf(text, max = 60) {
 
 async function Material({ params }) {
   const { id, materialId } = await params;
-  const { customerId } = await requireCustomer();
-  const site = await getCustomerSite(customerId, id);
+  const { customerId, scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
   if (!site || !/^[0-9a-f-]{36}$/.test(materialId)) notFound();
   const material = await getMaterial(site.id, materialId);
   if (!material || material.status === "discarded") notFound();

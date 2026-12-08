@@ -18,12 +18,13 @@ import { getConfig } from "./config.js";
 import { planLimits } from "./limits.js";
 import { OPEN_DAYS } from "./planning/material.js";
 import { requireCustomer } from "./session.js";
+import { scopeSitesWhere } from "./sites.js";
 
 // Articles that don't count against the month (never reached the customer).
 const NOT_COUNTED = ["failed", "rejected_duplicate"];
 
 export const getShellData = cache(async () => {
-  const { user, customerId, isOwner, access } = await requireCustomer();
+  const { user, customerId, isOwner, access, scope } = await requireCustomer();
   const db = getDb();
   const siteRows = await db
     .select({
@@ -35,7 +36,7 @@ export const getShellData = cache(async () => {
       activeBriefVersionId: sites.activeBriefVersionId,
     })
     .from(sites)
-    .where(and(eq(sites.customerId, customerId), isNull(sites.archivedAt)))
+    .where(scopeSitesWhere(scope)) // D139: a member sees only their sites
     .orderBy(sites.createdAt);
   const ids = siteRows.map((s) => s.id);
 

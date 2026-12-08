@@ -9,6 +9,7 @@ import {
   findOtherCustomerSiteByKey,
   joinChoices,
   listCustomerSites,
+  scopeAllows,
   siteHost,
 } from "@/lib/sites.js";
 import { planLimits } from "@/lib/limits.js";
@@ -37,7 +38,7 @@ async function Connect({ searchParams }) {
       </Card>
     );
   }
-  const { customerId, access } = await requireCustomer();
+  const { customerId, access, scope } = await requireCustomer();
   if (!access?.hasAccess) {
     return (
       <Card title={t("title")}>
@@ -64,6 +65,14 @@ async function Connect({ searchParams }) {
     );
   }
   const existing = await findCustomerSiteByUrl(customerId, req.siteUrl);
+  if (existing && !scopeAllows(scope, existing.id)) {
+    // D139: a member with chosen sites; the owner can give them this one.
+    return (
+      <Card title={t("title")}>
+        <Notice tone="warn">{t("errors.noSiteAccess")}</Notice>
+      </Card>
+    );
+  }
   if (existing) {
     return (
       <Card title={t("title")}>
@@ -76,7 +85,8 @@ async function Connect({ searchParams }) {
   // D137: WordPress on an address none of the customer's sites has. It may
   // be the WordPress of a site that runs elsewhere (headless): let the
   // customer join it to that site instead of adding a duplicate.
-  const others = await listCustomerSites(customerId);
+  const others = await listCustomerSites(scope);
+  const allSites = scope.siteIds == null ? others : await listCustomerSites(customerId);
   const { maxSites } = await planLimits(customerId);
   const choices = joinChoices(others, req.siteUrl);
   return (
@@ -87,7 +97,7 @@ async function Connect({ searchParams }) {
       ) : (
         <p className="text-muted text-sm">{t("newSite")}</p>
       )}
-      <ConnectForm params={req} choices={choices} canAddNew={others.length < maxSites} />
+      <ConnectForm params={req} choices={choices} canAddNew={allSites.length < maxSites} />
     </Card>
   );
 }

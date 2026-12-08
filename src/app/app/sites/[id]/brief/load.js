@@ -3,7 +3,8 @@
 // plus the header every profile page starts with.
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Notice, PageHeader, WorkProgress } from "@/components/ui.js";
+import { Notice, PageHeader, TextLink, WorkProgress } from "@/components/ui.js";
+import { failedOnPassword } from "@/lib/site-auth.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
@@ -14,8 +15,8 @@ import { briefProgress, progressProps } from "@/lib/progress.js";
 
 export async function loadBrief(params) {
   const { id } = await params;
-  const { user, customerId } = await requireCustomer();
-  const site = await getCustomerSite(customerId, id);
+  const { user, customerId, scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
   if (!site) notFound();
   const [version, run] = await Promise.all([getLatestVersion(site.id), getLatestRun(site.id)]);
   const busy = Boolean(run && ACTIVE_STATUSES.includes(run.status));
@@ -37,7 +38,7 @@ export async function loadBrief(params) {
 export async function BriefHeader({ data, title, sub, children }) {
   const t = await getTranslations("Brief");
   const tp = await getTranslations("Progress");
-  const { run, busy, user } = data;
+  const { run, busy, user, site } = data;
   const runPath = run?.request?.startsWith("field:") ? run.request.slice(6) : null;
   return (
     <>
@@ -57,6 +58,11 @@ export async function BriefHeader({ data, title, sub, children }) {
           away={tp("away")}
           {...progressProps(tp, briefProgress(run), run.updatedAt)}
         />
+      ) : failedOnPassword(run) ? (
+        <Notice tone="error">
+          {t("run.password")}{" "}
+          <TextLink href={`/app/sites/${site.id}/settings#haslo`}>{t("run.passwordLink")}</TextLink>
+        </Notice>
       ) : run?.status === "failed" ? (
         <Notice tone="error">
           {t("run.failed")}

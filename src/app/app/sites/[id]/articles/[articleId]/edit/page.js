@@ -30,8 +30,8 @@ const UUID = /^[0-9a-f-]{36}$/;
 async function Edit({ params, searchParams }) {
   const { id, articleId } = await params;
   const { v } = await searchParams;
-  const { user, customerId } = await requireCustomer();
-  const site = await getCustomerSite(customerId, id);
+  const { user, customerId, scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
   if (!site || !UUID.test(articleId)) notFound();
   const data = await getEditor(site.id, articleId, {
     versionId: typeof v === "string" && UUID.test(v) ? v : null,

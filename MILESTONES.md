@@ -1674,6 +1674,11 @@ articles are only tested after step 3.
        (title, description, canonical and og:url with the public domain,
        JSON-LD); check Yoast's current REST docs first
 
+14. [x] Per-site access for team members and the site password
+       (.htaccess) (D139), asked 2026-12-08 for lifehouse.com.pl. Built
+       2026-12-08 (migration 0032, 745 tests pass, `next build` passes);
+       your checks are in "Step 14: you test" below
+
 **Step 13: you test** (restart `npm run dev` and the worker: migration
 0031). Nothing here costs money. Easiest on lifehouse.com.pl, or locally:
 any second host name for the Docker WordPress works as "WordPress address"
@@ -1700,6 +1705,30 @@ any second host name for the Docker WordPress works as "WordPress address"
       to the public address; Dziennik "Opublikowaliśmy" too; the indexing
       check ("W Google") reads the public page and its sitemap, never
       `wp.…`. Internal links in new articles point to the public domain
+
+**Step 14: you test** (per-site access and the site password, D139;
+migration 0032 is in the dev database, the app and worker were restarted
+2026-12-08 after it, so just reload). Nothing here costs money except a
+profile run (about $0.01).
+
+- [ ] Moje konto → Zespół → invite: "Dostęp do stron" with "Wszystkie
+      strony, także dodane później" / "Tylko wybrane strony" + ticks. Invite
+      a second address to one site only; the invitation row says "Strony:
+      …" and the e-mail lists only that site
+- [ ] Join from that link (private window): the site switcher, "Strony"
+      and every page show only that site; opening another site's URL by
+      hand gives "not found"
+- [ ] As the owner: "Zmień strony" on the member → "Wszystkie strony" →
+      "Zapisz strony"; the member (reload) sees every site again
+- [ ] Ustawienia of lifehouse.com.pl → "Hasło do strony": login
+      `lifehouse`, password as you set it → "Zapisz". The panel shows
+      "Zapisany login: lifehouse" and the amber Google note. If the profile
+      run had failed with "Strona jest chroniona hasłem …", it starts again
+      by itself; it now reads the site. A member sees the login only, no
+      form
+- [ ] On a headless site: "Sprawdź teraz" in "Adres strony i WordPressa"
+      reads both addresses with the password (no "nie odpowiada")
+- [ ] "Usuń hasło" (asks to confirm): the panel is empty again
 
 **Step 3: you test** (most of it only shows with `ARTICLE_PIPELINE=1`, so
 together with step 4; restart `npm run dev` and the worker first, they
@@ -2859,3 +2888,4 @@ All decided 2026-12-01.
 | D136 | Write a week ahead, first article by batch (amends D33, D135) | Writing starts 7 days before publishing, or approval window + 1 day when longer (`WRITE_LEAD_DAYS`, `writeStartFor`), always through the batch when that leaves the window, and the article reaches the customer as soon as the batch ends (5-minute poll), so they get about 6 days to read instead of about 3. Topics lock (no edit, move or approval) a week ahead. The first article starts at once when its topic is approved and always takes the batch, unless its date is under 36 h away. Migration 0030 moves existing write starts earlier only where the new start is still ahead. Copy: calendar lead "około tygodnia przed publikacją", approval hint "co najmniej tyle dni…, zwykle około tygodnia". Adam's call 2026-12-07 |
 | D137 | Headless WordPress (planned, step 13) | A site has two addresses: the public one (`sites.url`, typed by the customer; crawling, keyword research, Search Console, internal links, article URLs) and the WordPress one (`home_url_key`, set by the plugin at connect; pull/disconnect identity checks and wake-ups only). Normally the same. Today a plugin on `wp.example.pl` creates a duplicate site (or hits the Starter limit) instead of joining `example.pl`. Connect screen: when the plugin's address matches none of the customer's sites, "Połącz z istniejącą stroną" lists them, a subdomain match first. Settings, advanced "WordPress pod innym adresem (headless)": both addresses; the public one is editable after connecting, the WordPress one changes only by reconnecting. A public address held by another customer's site is refused (`url_taken`). Article URL: WordPress path on the public domain, optional pattern (e.g. `/blog/{slug}`); after publishing, check the page answers on the public address and warn if not. Schema and Yoast tags only show if the frontend renders them: a note in settings. Plugin probably unchanged (it already sends `home_url` and `site_url`). Headless frontends: use Yoast and render its `yoast_head_json` (our FAQ schema goes into Yoast's graph; without Yoast or Rank Math our `wp_head` output never reaches a headless frontend), swap the WordPress domain for the public one in canonical and og:url, keep `wp.…` out of Google (noindex or redirect) but leave `/wp-json`, `admin-ajax.php` and `wp-cron.php` reachable, ideally a system cron on `wp-cron.php`. Adam's call 2026-12-07 |
 | D138 | Headless WordPress, basic version (builds D137) | Public address = `sites.url`, WordPress's = `home_url_key`; headless when they differ. WordPress permalinks stay stored as WordPress sends them and become public URLs where used (same path on the public domain, WordPress's subfolder dropped): internal links for the writer and planner, crawl, calendar clash links, Artykuły and article links, review link page, Dziennik "Opublikowaliśmy", indexing check. A connected site holds both addresses against other customers (`url_taken`); a never-connected one doesn't hold its typed URL. Connect: when no site matches, the customer picks one of their sites (subdomain match first and preselected) or adds a new one. Ustawienia: public address editable once connected (refused: invalid, another customer's, own other site), WordPress's read-only. Daily check per headless site (`site-headless-check` job, queued by maintenance, also after an address change and "Sprawdź teraz", 2-minute gap): WordPress's address must answer noindex, redirect or not answer; the public page (newest live article, else home) needs title, meta description, JSON-LD on an article, and canonical/og:url not on WordPress's address. Warnings only: shown in Ustawienia, Dziennik pracy when the problem set changes and when all clear; no e-mail yet. Not built: URL pattern (`/blog/{slug}`). 2026-12-07 |
+| D139 | Per-site access and site password (step 14) | Team members see every site (`site_ids` NULL, also later ones; the default and what existing members keep) or only chosen sites, set by the owner at invitation and with "Zmień strony" (audited `team.member_sites`); the owner always sees all. Every app page, action and the site switcher go through the session scope; a member with chosen sites doesn't see the others' names in Zespół; per-site e-mails (events, reminders, slow notices) go only to people who see the site; a member with chosen sites who connects a new site gets it, and can't connect a site of the account they don't see. Site password: one .htaccess login per site in Ustawienia → "Hasło do strony", owner only, password AES-256-GCM encrypted with `SITE_SECRET_KEYS`, never shown again; sent as Basic auth on every app request to the site's own hosts (public and WordPress's: crawl, wake-up ping and wp-cron, headless check, indexing check, the customer's own source pages), never to other hosts. A profile run that failed with 401 says so with a link, and saving the login restarts it. Decided by Adam 2026-12-08 ("All or chosen", "One login per site") |

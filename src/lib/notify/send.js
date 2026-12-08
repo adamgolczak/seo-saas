@@ -31,16 +31,18 @@ export async function queueEmail(
 }
 
 /**
- * Who gets a customer's e-mails: every member of the account (one owner in
- * v1, D34), and only while the customer has access. A cancelled customer
- * gets nothing; their pipeline has stopped anyway.
+ * Who gets a customer's e-mails: every member of the account (D108), and
+ * only while the customer has access. A cancelled customer gets nothing;
+ * their pipeline has stopped anyway. With a site, only people who see it
+ * (D139: every site, or that one chosen).
  */
-export async function customerRecipients(tx, customerId) {
+export async function customerRecipients(tx, customerId, siteId = null) {
   const { rows } = await tx.execute(sql`
     SELECT m.user_id
     FROM customer_members m
     JOIN customer_access a ON a.customer_id = m.customer_id AND a.has_access
     WHERE m.customer_id = ${customerId}
+      ${siteId ? sql`AND (m.site_ids IS NULL OR ${siteId}::uuid = ANY (m.site_ids))` : sql``}
     ORDER BY m.user_id
   `);
   return rows.map((r) => r.user_id);

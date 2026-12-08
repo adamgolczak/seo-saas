@@ -71,6 +71,9 @@ export const customerMembers = pgTable(
       .notNull()
       .references(() => authUsers.id, { onDelete: "cascade" }),
     role: text("role").notNull().default("owner"),
+    // Per-site access (D139): NULL = every site, also ones added later; a
+    // list = only those sites. Always NULL for the owner.
+    siteIds: uuid("site_ids").array(),
     createdAt: createdAt(),
   },
   (t) => [
@@ -104,6 +107,9 @@ export const customerInvitations = pgTable(
     acceptedAt: tstz("accepted_at"),
     acceptedBy: text("accepted_by").references(() => authUsers.id, { onDelete: "set null" }),
     cancelledAt: tstz("cancelled_at"),
+    // Sites the member will see (D139): NULL = every site; copied to
+    // customer_members.site_ids on joining.
+    siteIds: uuid("site_ids").array(),
     createdAt: createdAt(),
   },
   (t) => [

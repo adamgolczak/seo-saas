@@ -25,7 +25,7 @@ const log = logger.child({ mod: "review-links" });
 
 async function ownSite(formData) {
   const ctx = await requireCustomer();
-  const site = await getCustomerSite(ctx.customerId, String(formData.get("siteId")));
+  const site = await getCustomerSite(ctx.scope, String(formData.get("siteId")));
   if (!site) redirect("/app/sites");
   return { ...ctx, site };
 }

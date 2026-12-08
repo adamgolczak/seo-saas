@@ -43,8 +43,8 @@ export default async function TopicPage({ params }) {
 
 async function Topic({ params }) {
   const { id, itemId } = await params;
-  const { customerId } = await requireCustomer();
-  const site = await getCustomerSite(customerId, id);
+  const { customerId, scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
   if (!site || !/^[0-9a-f-]{36}$/.test(itemId)) notFound();
   const data = await getTopic(site.id, itemId);
   if (!data) notFound();

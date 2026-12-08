@@ -38,6 +38,7 @@ import { articleTitle, logEvent } from "../events.js";
 import { sendJob } from "../../jobs/producer.js";
 import { QUEUES } from "../../jobs/queues.js";
 import { toPublicUrl } from "../site-address.js";
+import { siteAuth } from "../site-auth.js";
 
 /** First check after the ack, in minutes (page caches, sitemap caches). */
 export const FIRST_CHECK_MIN = 10;
@@ -208,10 +209,11 @@ export function afterCheck(ok, attempts, now = new Date()) {
  * Check one live post. `homeUrl`: the site's address (redirects stay on
  * it). Never throws for the site's own failures: they are the result.
  */
-export async function checkIndexing({ url, homeUrl, meta = {}, request }) {
+export async function checkIndexing({ url, homeUrl, meta = {}, request, auth = null }) {
   const home = new URL(homeUrl).toString();
   const fetchOpts = {
     homeUrl: home,
+    auth,
     meta: { ...meta, purpose: "page_fetch", operation: "indexing.get" },
     ...(request ? { request } : {}),
   };
@@ -365,6 +367,7 @@ export async function runIndexCheck(
     // Headless sites (D137): the page Google sees is on the public address.
     url: toPublicUrl(site, article.wpPermalink),
     homeUrl: site.url,
+    auth: siteAuth(site), // D139
     meta: {
       customerId: article.customerId,
       siteId: article.siteId,

@@ -11,8 +11,8 @@ import { requestWakeup } from "@/lib/plugin/nudge.js";
 import { queueTestPost } from "@/lib/plugin/test-post.js";
 
 async function ownSite(formData) {
-  const { user, customerId } = await requireCustomer();
-  const site = await getCustomerSite(customerId, String(formData.get("siteId")));
+  const { user, customerId, scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, String(formData.get("siteId")));
   if (!site) redirect("/app/sites");
   return { user, site };
 }

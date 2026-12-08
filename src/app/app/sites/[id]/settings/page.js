@@ -1,6 +1,7 @@
 // Ustawienia (ux-plan §2): publishing days and hour (moved from the
 // calendar), article approval mode and window, topic approval, who may get
-// a review link (D122), the public and WordPress addresses (D137).
+// a review link (D122), the public and WordPress addresses (D137), the
+// site's .htaccess login (D139).
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -12,6 +13,8 @@ import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite, siteHost } from "@/lib/sites.js";
 import { isHeadless, wpHomeUrl } from "@/lib/site-address.js";
 import { HeadlessCheckButton, PublicUrlForm } from "@/components/app/address-forms.js";
+import { SiteAuthForm } from "@/components/app/site-auth-forms.js";
+import { hasSiteAuth } from "@/lib/site-auth.js";
 
 export default async function SettingsPage({ params }) {
   const t = await getTranslations("Common");
@@ -26,8 +29,8 @@ export default async function SettingsPage({ params }) {
 
 async function Settings({ params }) {
   const { id } = await params;
-  const { customerId } = await requireCustomer();
-  const site = await getCustomerSite(customerId, id);
+  const { customerId, scope, isOwner } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
   if (!site) notFound();
   const t = await getTranslations("Settings");
   const tr = await getTranslations("ReviewLinks");
@@ -71,8 +74,27 @@ async function Settings({ params }) {
         </Panel>
 
         <AddressPanel site={site} />
+
+        <SiteAuthPanel site={site} isOwner={isOwner} />
       </div>
     </>
+  );
+}
+
+/** D139: HTTP password protection (.htaccess); the owner sets it. */
+async function SiteAuthPanel({ site, isOwner }) {
+  const t = await getTranslations("Settings.siteAuth");
+  const user = hasSiteAuth(site) ? site.httpAuthUser : null;
+  return (
+    <Panel id="haslo" title={t("title")}>
+      <p className="text-muted text-sm">{t("lead")}</p>
+      {isOwner ? (
+        <SiteAuthForm siteId={site.id} user={user} />
+      ) : (
+        <p className="text-sm">{user ? t("set", { user }) : t("none")}</p>
+      )}
+      {user ? <p className="text-warn text-xs">{t("seoNote")}</p> : null}
+    </Panel>
   );
 }
 

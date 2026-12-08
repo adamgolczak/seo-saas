@@ -10,8 +10,8 @@ import { logger } from "@/lib/logger.js";
 const EMPTY = { articles: [], topics: [], keywords: [] };
 
 export async function searchAction(siteId, query) {
-  const { customerId } = await requireCustomer();
-  const site = await getCustomerSite(customerId, String(siteId ?? ""));
+  const { customerId, scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, String(siteId ?? ""));
   const q = normalizeQuery(query);
   if (!site || q.length < MIN_QUERY) return { ok: true, query: q, ...EMPTY };
   try {

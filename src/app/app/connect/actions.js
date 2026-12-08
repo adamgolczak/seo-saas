@@ -8,7 +8,9 @@ import {
   findCustomerSiteByUrl,
   findOtherCustomerSiteByKey,
   getCustomerSite,
+  scopeAllows,
 } from "@/lib/sites.js";
+import { grantMemberSite } from "@/lib/team.js";
 import { logger } from "@/lib/logger.js";
 
 const log = logger.child({ mod: "connect" });
@@ -20,7 +22,7 @@ export async function confirmConnectAction(_prev, formData) {
   if (formData.get("intent") === "cancel") {
     redirect(returnTo(req.returnUrl, { state: req.state, error: "cancelled" }));
   }
-  const { user, customerId, access } = await requireCustomer();
+  const { user, customerId, access, scope } = await requireCustomer();
   if (!access?.hasAccess) return { ok: false, error: "noAccess" };
   // D43: no code (and no new site row) for a URL another customer holds.
   const holder = await findOtherCustomerSiteByKey(homeUrlKey(req.siteUrl), customerId);
@@ -29,16 +31,21 @@ export async function confirmConnectAction(_prev, formData) {
     return { ok: false, error: "urlTaken" };
   }
   let site = await findCustomerSiteByUrl(customerId, req.siteUrl);
+  // D139: a member with chosen sites can't connect a site they don't see.
+  if (site && !scopeAllows(scope, site.id)) return { ok: false, error: "noSiteAccess" };
   // D137: join an existing site whose public address differs (headless).
   const target = String(formData.get("target") ?? "new");
   if (!site && target !== "new") {
-    site = await getCustomerSite(customerId, target);
+    site = await getCustomerSite(scope, target);
     if (!site) return { ok: false, error: "invalid" };
     log.info("connect joins existing site", { customerId, siteId: site.id });
   }
   if (!site) {
     try {
       site = await createSite({ customerId, url: req.siteUrl, userId: user.id });
+      // D139: a member with chosen sites sees the site they added.
+      if (scope.siteIds != null)
+        await grantMemberSite({ customerId, userId: user.id, siteId: site.id });
     } catch (err) {
       if (err.code === "site_limit") return { ok: false, error: "siteLimit" };
       if (err.code === "invalid_url") return { ok: false, error: "invalid" };

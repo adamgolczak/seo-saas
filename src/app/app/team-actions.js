@@ -12,6 +12,7 @@ import {
   inviteMember,
   removeMember,
   resendInvitation,
+  setMemberSites,
 } from "@/lib/team.js";
 
 const log = logger.child({ mod: "team" });
@@ -29,14 +30,34 @@ async function run(fn, okMessage) {
   return { ok: true, message: okMessage };
 }
 
+/** The site picker (D139): null = every site, else the ticked ids. */
+function siteChoice(formData) {
+  if (formData.get("access") !== "chosen") return null;
+  return formData.getAll("sites").map(String);
+}
+
 export async function inviteAction(_prev, formData) {
   const { user, customerId } = await requireOwner();
   const email = String(formData.get("email") ?? "");
+  const siteIds = siteChoice(formData);
   let resent = false;
   const result = await run(async () => {
-    ({ resent } = await inviteMember({ customerId, userId: user.id, email }));
+    ({ resent } = await inviteMember({ customerId, userId: user.id, email, siteIds }));
   }, "invited");
-  return result.ok ? { ...result, message: resent ? "resent" : "invited", email } : result;
+  return result.ok
+    ? { ...result, message: resent ? "resent" : "invited", email, at: Date.now() }
+    : result;
+}
+
+/** "Zmień strony" (D139): which sites a member sees. */
+export async function memberSitesAction(_prev, formData) {
+  const { user, customerId } = await requireOwner();
+  const memberUserId = String(formData.get("userId") ?? "");
+  return run(
+    () =>
+      setMemberSites({ customerId, userId: user.id, memberUserId, siteIds: siteChoice(formData) }),
+    "sitesSaved",
+  );
 }
 
 export async function resendInvitationAction(_prev, formData) {

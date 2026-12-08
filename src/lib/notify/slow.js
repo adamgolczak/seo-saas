@@ -137,7 +137,7 @@ export async function closeSlowNotices({ db = getDb(), now = new Date(), send = 
       `);
       if (!closed.rowCount || !end.kind || n.archived_at) return 0;
       let count = 0;
-      for (const userId of await customerRecipients(tx, n.customer_id)) {
+      for (const userId of await customerRecipients(tx, n.customer_id, n.site_id)) {
         const ok = await queueEmail(
           tx,
           {

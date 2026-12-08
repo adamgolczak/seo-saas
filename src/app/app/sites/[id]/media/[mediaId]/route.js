@@ -8,8 +8,8 @@ const UUID = /^[0-9a-f-]{36}$/;
 export async function GET(_req, { params }) {
   const { id, mediaId } = await params;
   if (!UUID.test(id) || !UUID.test(mediaId)) return new Response(null, { status: 404 });
-  const { customerId } = await requireCustomer();
-  const site = await getCustomerSite(customerId, id);
+  const { customerId, scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
   if (!site) return new Response(null, { status: 404 });
   const file = await readSiteImage(site.id, mediaId);
   if (!file) return new Response(null, { status: 404 });

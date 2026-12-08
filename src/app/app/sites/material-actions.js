@@ -20,7 +20,7 @@ import { logger } from "@/lib/logger.js";
 
 async function ownSite(formData) {
   const ctx = await requireAccess();
-  const site = await getCustomerSite(ctx.customerId, String(formData.get("siteId")));
+  const site = await getCustomerSite(ctx.scope, String(formData.get("siteId")));
   if (!site) redirect("/app/sites");
   return { ...ctx, site };
 }

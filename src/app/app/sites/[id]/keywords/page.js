@@ -39,8 +39,8 @@ export default async function KeywordsPage({ params, searchParams }) {
 async function Keywords({ params, searchParams }) {
   const { id } = await params;
   const query = parseBankQuery(await searchParams);
-  const { customerId } = await requireCustomer();
-  const site = await getCustomerSite(customerId, id);
+  const { customerId, scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
   if (!site) notFound();
   const t = await getTranslations("Keywords");
   const [all, items] = await Promise.all([listKeywordBank(site.id), siteTopics(site.id)]);

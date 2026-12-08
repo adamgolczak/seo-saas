@@ -50,8 +50,8 @@ export default async function CalendarPage({ params }) {
 
 async function Calendar({ params }) {
   const { id } = await params;
-  const { user, customerId } = await requireCustomer();
-  const site = await getCustomerSite(customerId, id);
+  const { user, customerId, scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
   if (!site) notFound();
   const t = await getTranslations("Calendar");
   const tk = await getTranslations("Keywords");

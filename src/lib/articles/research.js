@@ -26,6 +26,7 @@ import { snapshotFor } from "../planning/intent.js";
 import { churchInputs } from "../brief/presets.js";
 import { mergeTops, traditionQuery, withTraditionNote } from "./church-sources.js";
 import { gatherPages } from "./pages.js";
+import { siteAuth } from "../site-auth.js";
 import { materialForItem } from "../planning/material.js";
 import { markFailed } from "./failure.js";
 import { sendJob } from "../../jobs/producer.js";
@@ -206,6 +207,7 @@ async function prepare(db, { article, site, item }, { pgbossJobId, serp, request
     forbidden,
     meta,
     request,
+    auth: siteAuth(site), // D139: the customer's own pages behind .htaccess
   });
   // An article from the customer's material (D78) has its main source in
   // the material itself: "Tylko mój materiał" may come with no pages at all.

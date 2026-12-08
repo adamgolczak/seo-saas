@@ -4,8 +4,10 @@
 // per login stays (D34): an address that already belongs to another customer
 // can't join. Seats (`plans.max_members`) count the owner, the members and
 // the invitations still waiting. Every change is in `audit_log`.
+// Per-site access (D139): `site_ids` NULL = every site (also later ones),
+// a list = only those sites; set at invitation and changeable by the owner.
 import { createHash, randomBytes } from "node:crypto";
-import { and, asc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { getDb } from "../db/index.js";
 import {
   auditLog,
@@ -43,10 +45,14 @@ export function normalizeEmail(value) {
   return email;
 }
 
-/** { customerId, role } of a login, or null. */
+/** { customerId, role, siteIds } of a login, or null (siteIds null = every site, D139). */
 export async function getMembership(userId, db = getDb()) {
   const [m] = await db
-    .select({ customerId: customerMembers.customerId, role: customerMembers.role })
+    .select({
+      customerId: customerMembers.customerId,
+      role: customerMembers.role,
+      siteIds: customerMembers.siteIds,
+    })
     .from(customerMembers)
     .where(eq(customerMembers.userId, userId));
   return m ?? null;
@@ -78,6 +84,7 @@ export async function listTeam(customerId, { now = new Date(), db = getDb() } = 
     .select({
       userId: customerMembers.userId,
       role: customerMembers.role,
+      siteIds: customerMembers.siteIds,
       joinedAt: customerMembers.createdAt,
       name: authUsers.name,
       email: authUsers.email,
@@ -90,6 +97,7 @@ export async function listTeam(customerId, { now = new Date(), db = getDb() } = 
     .select({
       id: customerInvitations.id,
       email: customerInvitations.email,
+      siteIds: customerInvitations.siteIds,
       expiresAt: customerInvitations.expiresAt,
       lastSentAt: customerInvitations.lastSentAt,
       acceptedAt: customerInvitations.acceptedAt,
@@ -132,6 +140,26 @@ async function requireOwnerIn(tx, customerId, userId) {
   if (m?.role !== "owner") throw new TeamError("not_owner");
 }
 
+/**
+ * The owner's choice of sites, checked (D139): null = every site; a list is
+ * kept to the customer's own non-archived sites, in their order, and must
+ * not be empty (TeamError "no_sites").
+ */
+export async function cleanSiteIds(tx, customerId, siteIds) {
+  if (siteIds == null) return null;
+  const wanted = [...new Set(siteIds.map(String))].filter((id) => /^[0-9a-f-]{36}$/.test(id));
+  if (!wanted.length) throw new TeamError("no_sites");
+  const rows = await tx
+    .select({ id: sites.id })
+    .from(sites)
+    .where(
+      and(eq(sites.customerId, customerId), isNull(sites.archivedAt), inArray(sites.id, wanted)),
+    )
+    .orderBy(asc(sites.createdAt));
+  if (!rows.length) throw new TeamError("no_sites");
+  return rows.map((r) => r.id);
+}
+
 const audit = (tx, { customerId, userId, action, data }) =>
   tx.insert(auditLog).values({
     actorKind: "user",
@@ -165,7 +193,13 @@ async function queueInvite(tx, inv, token, inviterId, send) {
   const siteRows = await tx
     .select({ name: sites.name, url: sites.url })
     .from(sites)
-    .where(and(eq(sites.customerId, inv.customerId), isNull(sites.archivedAt)))
+    .where(
+      and(
+        eq(sites.customerId, inv.customerId),
+        isNull(sites.archivedAt),
+        inv.siteIds?.length ? inArray(sites.id, inv.siteIds) : undefined,
+      ),
+    )
     .orderBy(asc(sites.createdAt));
   const siteList = siteRows.map(siteLabel).filter(Boolean).join(", ");
   await queueEmail(
@@ -190,11 +224,12 @@ async function queueInvite(tx, inv, token, inviterId, send) {
 }
 
 /**
- * Owner only: invite an address. An address with an invitation still open
- * gets it again (new link, new 7 days). Returns { invitationId, resent }.
+ * Owner only: invite an address, to every site (siteIds null) or to chosen
+ * ones (D139). An address with an invitation still open gets it again (new
+ * link, new 7 days, the new choice of sites). Returns { invitationId, resent }.
  */
 export async function inviteMember(
-  { customerId, userId, email },
+  { customerId, userId, email, siteIds = null },
   { now = new Date(), db = getDb(), send } = {},
 ) {
   const address = normalizeEmail(email);
@@ -213,6 +248,7 @@ export async function inviteMember(
         ),
       );
     if (member) throw new TeamError("already_member");
+    const chosen = await cleanSiteIds(tx, customerId, siteIds);
 
     const [open] = await tx
       .select()
@@ -226,7 +262,20 @@ export async function inviteMember(
         ),
       );
     if (open) {
-      const inv = await refresh(tx, open, { userId, now, send, action: "team.invite_resent" });
+      await tx
+        .update(customerInvitations)
+        .set({ siteIds: chosen })
+        .where(eq(customerInvitations.id, open.id));
+      const inv = await refresh(
+        tx,
+        { ...open, siteIds: chosen },
+        {
+          userId,
+          now,
+          send,
+          action: "team.invite_resent",
+        },
+      );
       return { invitationId: inv.id, resent: true };
     }
 
@@ -246,13 +295,14 @@ export async function inviteMember(
         invitedBy: userId,
         expiresAt: new Date(now.getTime() + INVITE_DAYS * DAY_MS),
         lastSentAt: now,
+        siteIds: chosen,
       })
       .returning();
     await audit(tx, {
       customerId,
       userId,
       action: "team.invited",
-      data: { invitation: inv.id, email: address },
+      data: { invitation: inv.id, email: address, sites: chosen },
     });
     await queueInvite(tx, inv, token, userId, send);
     return { invitationId: inv.id, resent: false };
@@ -461,9 +511,12 @@ export async function acceptInvitation({ token, user }, { now = new Date(), db =
         .from(customerMembers)
         .where(eq(customerMembers.customerId, inv.customerId));
       if (n >= maxMembers) throw new TeamError("limit");
-      await tx
-        .insert(customerMembers)
-        .values({ customerId: inv.customerId, userId: user.id, role: "member" });
+      await tx.insert(customerMembers).values({
+        customerId: inv.customerId,
+        userId: user.id,
+        role: "member",
+        siteIds: inv.siteIds ?? null,
+      });
     }
     await tx
       .update(customerInvitations)
@@ -482,4 +535,56 @@ export async function acceptInvitation({ token, user }, { now = new Date(), db =
     });
     return { customerId: inv.customerId, already: Boolean(current) };
   });
+}
+
+/**
+ * Owner only (D139): which sites a member sees. siteIds null = every site,
+ * also ones added later; a list = only those.
+ */
+export async function setMemberSites(
+  { customerId, userId, memberUserId, siteIds },
+  { db = getDb() } = {},
+) {
+  return db.transaction(async (tx) => {
+    await lockCustomer(tx, customerId);
+    await requireOwnerIn(tx, customerId, userId);
+    const chosen = await cleanSiteIds(tx, customerId, siteIds);
+    const [m] = await tx
+      .update(customerMembers)
+      .set({ siteIds: chosen })
+      .where(
+        and(
+          eq(customerMembers.customerId, customerId),
+          eq(customerMembers.userId, String(memberUserId)),
+          eq(customerMembers.role, "member"),
+        ),
+      )
+      .returning({ userId: customerMembers.userId });
+    if (!m) throw new TeamError("not_found");
+    await audit(tx, {
+      customerId,
+      userId,
+      action: "team.member_sites",
+      data: { user: memberUserId, sites: chosen },
+    });
+    return { ok: true };
+  });
+}
+
+/**
+ * A member with chosen sites who adds a site (connect) sees it (D139). A
+ * member with every site, or the owner, is left as is.
+ */
+export async function grantMemberSite({ customerId, userId, siteId }, { db = getDb() } = {}) {
+  await db
+    .update(customerMembers)
+    .set({ siteIds: sql`array_append(${customerMembers.siteIds}, ${siteId}::uuid)` })
+    .where(
+      and(
+        eq(customerMembers.customerId, customerId),
+        eq(customerMembers.userId, userId),
+        sql`${customerMembers.siteIds} IS NOT NULL`,
+        sql`NOT (${siteId}::uuid = ANY (${customerMembers.siteIds}))`,
+      ),
+    );
 }

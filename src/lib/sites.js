@@ -1,6 +1,6 @@
 // Sites (SCHEMA.md §3): creation with the plan's site limit, lookups scoped
 // to a customer, disconnecting from the app side and archiving.
-import { and, asc, desc, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { getDb } from "../db/index.js";
 import {
   auditLog,
@@ -120,21 +120,42 @@ function hostOf(url) {
   }
 }
 
-export async function listCustomerSites(customerId, db = getDb()) {
-  return db
-    .select()
-    .from(sites)
-    .where(and(eq(sites.customerId, customerId), isNull(sites.archivedAt)))
-    .orderBy(asc(sites.createdAt));
+/**
+ * Who is asking (D139): a customer id (every site; workers, admin) or the
+ * session's `scope` { customerId, siteIds } where siteIds null = every site
+ * and a list = only those (a member with chosen sites).
+ */
+export function toScope(scope) {
+  return typeof scope === "string" ? { customerId: scope, siteIds: null } : scope;
 }
 
-/** A site of this customer (not archived), or null. */
-export async function getCustomerSite(customerId, siteId, db = getDb()) {
+/** May this scope see the site? */
+export function scopeAllows(scope, siteId) {
+  const { siteIds } = toScope(scope);
+  return siteIds == null || siteIds.includes(siteId);
+}
+
+/** SQL condition: the customer's sites this scope may see (not archived). */
+export function scopeSitesWhere(scope) {
+  const { customerId, siteIds } = toScope(scope);
+  return and(
+    eq(sites.customerId, customerId),
+    isNull(sites.archivedAt),
+    siteIds == null ? undefined : siteIds.length ? inArray(sites.id, siteIds) : sql`false`,
+  );
+}
+
+export async function listCustomerSites(scope, db = getDb()) {
+  return db.select().from(sites).where(scopeSitesWhere(scope)).orderBy(asc(sites.createdAt));
+}
+
+/** A site of this customer (not archived) the scope may see, or null. */
+export async function getCustomerSite(scope, siteId, db = getDb()) {
   if (!/^[0-9a-f-]{36}$/.test(String(siteId))) return null;
   const [site] = await db
     .select()
     .from(sites)
-    .where(and(eq(sites.id, siteId), eq(sites.customerId, customerId), isNull(sites.archivedAt)));
+    .where(and(eq(sites.id, siteId), scopeSitesWhere(scope)));
   return site ?? null;
 }
 

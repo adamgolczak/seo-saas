@@ -173,7 +173,11 @@ describe("joining", () => {
     await signUp({ email: "nowa@firma.pl", inviteToken: token });
     const [u] = await db().select().from(authUsers).where(eq(authUsers.email, "nowa@firma.pl"));
     expect(u.emailVerified).toBe(true);
-    expect(await getMembership(u.id)).toEqual({ customerId: o.customerId, role: "member" });
+    expect(await getMembership(u.id)).toEqual({
+      customerId: o.customerId,
+      role: "member",
+      siteIds: null,
+    });
     expect((await findInvitation(token)).state).toBe("accepted");
     expect(await db().select().from(customers)).toHaveLength(1);
   });
@@ -263,7 +267,7 @@ describe("removing", () => {
     expect(await db().select().from(authSessions).where(eq(authSessions.userId, m.id))).toEqual([]);
     const own = await ensureCustomerForUser(m);
     expect(own).not.toBe(o.customerId);
-    expect(await getMembership(m.id)).toEqual({ customerId: own, role: "owner" });
+    expect(await getMembership(m.id)).toEqual({ customerId: own, role: "owner", siteIds: null });
   });
 });
 

@@ -32,8 +32,8 @@ export default async function ArticlesPage({ params, searchParams }) {
 async function Articles({ params, searchParams }) {
   const { id } = await params;
   const { tab: tabParam } = await searchParams;
-  const { customerId } = await requireCustomer();
-  const site = await getCustomerSite(customerId, id);
+  const { customerId, scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
   if (!site) notFound();
   const t = await getTranslations("Articles");
   const tk = await getTranslations("Keywords");

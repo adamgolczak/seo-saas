@@ -36,7 +36,7 @@ import { editorVerses, lookupRefs, translationOf } from "@/lib/bible/verses.js";
 
 async function ownSite(formData) {
   const ctx = await requireCustomer();
-  const site = await getCustomerSite(ctx.customerId, String(formData.get("siteId")));
+  const site = await getCustomerSite(ctx.scope, String(formData.get("siteId")));
   if (!site) redirect("/app/sites");
   return { ...ctx, site };
 }
@@ -132,7 +132,7 @@ export async function revisionAction(_prev, formData) {
  */
 export async function editorAction({ siteId, articleId, baseVersionId, fields }) {
   const ctx = await requireCustomer();
-  const site = await getCustomerSite(ctx.customerId, String(siteId));
+  const site = await getCustomerSite(ctx.scope, String(siteId));
   if (!site) return { ok: false, error: "not_found" };
   try {
     const out = await saveEditor({
@@ -174,7 +174,7 @@ export async function editorAction({ siteId, articleId, baseVersionId, fields })
  */
 export async function verseAction({ siteId, input }) {
   const ctx = await requireCustomer();
-  const site = await getCustomerSite(ctx.customerId, String(siteId));
+  const site = await getCustomerSite(ctx.scope, String(siteId));
   if (!site) return { ok: false, error: "not_found" };
   const ref = osisFromPl(input);
   if (!ref) return { ok: false, error: "format" };
@@ -213,7 +213,7 @@ export async function restoreAction(_prev, formData) {
 
 async function customerSite(siteId) {
   const ctx = await requireCustomer();
-  const site = await getCustomerSite(ctx.customerId, String(siteId));
+  const site = await getCustomerSite(ctx.scope, String(siteId));
   return site ? { ...ctx, site } : null;
 }
 

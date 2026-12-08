@@ -45,8 +45,8 @@ export default async function TopicsPage({ params, searchParams }) {
 async function Topics({ params, searchParams }) {
   const { id } = await params;
   const { filter: raw } = await searchParams;
-  const { customerId } = await requireCustomer();
-  const site = await getCustomerSite(customerId, id);
+  const { customerId, scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
   if (!site) notFound();
   const filter = FILTERS.includes(raw) ? raw : "all";
   const [map, phrases] = await Promise.all([getTopicMap(site.id), listMoneyPagePhrases(site.id)]);

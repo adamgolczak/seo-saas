@@ -12,6 +12,7 @@ import { guardedRequest } from "../plugin/wakeup.js";
 import { capText, extractPage } from "./extract.js";
 import { choosePages, onSite, pageKey } from "./select.js";
 import { toPublicUrl } from "../site-address.js";
+import { authHeaders, siteAuth } from "../site-auth.js";
 
 // Characters per page type, and for the whole crawl. Polish runs at roughly
 // 3 to 4 characters per token, so 110K characters ≈ 30 to 40K tokens.
@@ -46,13 +47,14 @@ function decode(bytes, contentType) {
 }
 
 /**
- * GET one URL of the site, following same-site redirects. Resolves
+ * GET one URL of the site, following same-site redirects. `auth`: the
+ * site's Basic auth (src/lib/site-auth.js), sent only to its own hosts. Resolves
  * { url (final), status, contentType, headers, body } or { url, status: "offsite" }.
  * `meta.operation` names the call in `api_calls` (default "crawl.get").
  */
 export async function fetchSiteUrl(
   url,
-  { homeUrl, meta, maxBytes = HTML_MAX_BYTES, request = guardedRequest },
+  { homeUrl, meta, maxBytes = HTML_MAX_BYTES, request = guardedRequest, auth = null },
 ) {
   const allowPrivate = getConfig().allowPrivateSiteUrls;
   let current = url;
@@ -64,6 +66,7 @@ export async function fetchSiteUrl(
           headers: {
             accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.5",
             "user-agent": `seo-articles-app/1 (+${getConfig().appUrl})`,
+            ...authHeaders(auth, current), // D139: only on the site's own hosts
           },
           allowPrivate,
           maxBytes,
@@ -169,13 +172,20 @@ export async function crawlSite({
   request,
 }) {
   const homeUrl = new URL(rawHome).toString(); // "https://firma.pl" → "https://firma.pl/"
-  const fetchOpts = { homeUrl, meta: { ...meta, purpose: "page_fetch" }, request };
+  const fetchOpts = {
+    homeUrl,
+    meta: { ...meta, purpose: "page_fetch" },
+    request,
+    auth: siteAuth(site),
+  };
   const findings = [];
 
   const home = await fetchSiteUrl(homeUrl, fetchOpts);
   if (home.status !== 200 || !isHtml(home.contentType, home.body ?? "")) {
     throw Object.assign(new Error(`homepage returned ${home.status}`), {
       code: "home_unreachable",
+      // D139: a password-protected site won't open on a retry; say so now.
+      permanent: home.status === 401,
     });
   }
   const homePage = extractPage(home.body, { baseUrl: home.url, isHome: true });

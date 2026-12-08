@@ -10,6 +10,7 @@ import { getConfig } from "../config.js";
 import { withApiCall } from "../costs.js";
 import { capText, extractPage } from "../crawl/extract.js";
 import { guardedRequest } from "../plugin/wakeup.js";
+import { authHeaders } from "../site-auth.js";
 import { hostOf, normalizeUrl } from "../planning/intent.js";
 
 export const SERP_PAGES = 8; // top results read per article
@@ -181,7 +182,7 @@ export function publishedDate(html) {
  * { url (final), status, html } or { url, status, error } (never throws for
  * HTTP or network trouble: one unreadable page only means one source fewer).
  */
-export async function fetchPublicPage(url, { meta, request = guardedRequest } = {}) {
+export async function fetchPublicPage(url, { meta, request = guardedRequest, auth = null } = {}) {
   let current = url;
   try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
@@ -193,6 +194,7 @@ export async function fetchPublicPage(url, { meta, request = guardedRequest } = 
               accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5",
               "accept-language": "pl,en;q=0.7",
               "user-agent": `seo-articles-app/1 (+${getConfig().appUrl})`,
+              ...authHeaders(auth, current), // D139: only on the customer's own hosts
             },
             allowPrivate: false,
             maxBytes: HTML_MAX_BYTES,
@@ -220,8 +222,8 @@ export async function fetchPublicPage(url, { meta, request = guardedRequest } = 
 }
 
 /** Read one page into `{ url, title, published, text, links }`, or `{ url, status }`. */
-export async function readPage(url, { meta, maxChars = PAGE_CHARS, request } = {}) {
-  const res = await fetchPublicPage(url, { meta, request });
+export async function readPage(url, { meta, maxChars = PAGE_CHARS, request, auth = null } = {}) {
+  const res = await fetchPublicPage(url, { meta, request, auth });
   if (res.status !== 200) return { url: res.url, status: res.status };
   const page = extractPage(res.html, { baseUrl: res.url });
   if (page.text.length < 200) return { url: res.url, status: "thin" };
@@ -264,6 +266,7 @@ export async function gatherPages({
   forbidden = [],
   meta,
   request,
+  auth = null,
 }) {
   const pages = [];
   const skipped = [];
@@ -284,7 +287,7 @@ export async function gatherPages({
   const customerRead = await mapLimit(sorted, CONCURRENCY, (s) =>
     s.kind === "text"
       ? { status: 200, url: null, title: s.title, text: capText(s.text ?? "", CUSTOMER_CHARS) }
-      : readPage(s.url, { meta, maxChars: CUSTOMER_CHARS, request }),
+      : readPage(s.url, { meta, maxChars: CUSTOMER_CHARS, request, auth }),
   );
   customerRead.forEach((p, i) => {
     const origin = sorted[i].kind === "text" ? "customer_text" : "customer_url";
