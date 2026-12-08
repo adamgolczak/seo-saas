@@ -1,7 +1,7 @@
 {
   "Metadata": {
-    "title": "PodbijSEO: artykuły SEO dla Twojej firmy",
-    "description": "Badamy słowa kluczowe, piszemy artykuły po polsku i publikujemy je na Twojej stronie WordPress."
+    "title": "PodbijSEO: więcej klientów z Google",
+    "description": "Sprawdzamy, czego szukają Twoi klienci, piszemy dwa artykuły tygodniowo po polsku i publikujemy je na Twojej stronie WordPress."
   },
   "Errors": {
     "notFound": {
@@ -18,8 +18,16 @@
     }
   },
   "Home": {
-    "heading": "Artykuły SEO dla Twojej firmy",
-    "lead": "Badamy słowa kluczowe, piszemy dwa artykuły tygodniowo i publikujemy je na Twojej stronie WordPress.",
+    "brand": "PodbijSEO",
+    "heading": "Więcej klientów z Google, bez pisania tekstów samemu",
+    "lead": "Sprawdzamy, czego szukają Twoi klienci, piszemy dwa artykuły tygodniowo po polsku i publikujemy je na Twojej stronie WordPress. Ty tylko je czytasz i zatwierdzasz.",
+    "pointsLabel": "Co dostajesz",
+    "points": {
+      "keywords": "Słowa kluczowe dobrane do Twojej branży i okolicy",
+      "articles": "Dwa artykuły tygodniowo, sprawdzone przed publikacją",
+      "publish": "Publikacja na WordPressie razem ze zdjęciem i polami SEO"
+    },
+    "price": "100 zł miesięcznie",
     "status": "Wersja robocza: aplikacja jest w budowie.",
     "signup": "Załóż konto",
     "login": "Zaloguj się"
