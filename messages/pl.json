@@ -1900,7 +1900,13 @@
       "topics": "Tematy",
       "topicApproval": "Chcę akceptować tematy przed napisaniem artykułu",
       "topicHint": "Temat, którego nie zaakceptujesz do rozpoczęcia pisania, nie zostanie napisany. Na jego termin wejdzie inny zaakceptowany temat.",
-      "forced": "W Twojej branży zawsze akceptujesz tematy i artykuły przed publikacją."
+      "recommended": "Zalecane",
+      "autoWarning": {
+        "church": "Zalecamy akceptację w Twojej branży: artykuł o wierze może zawierać sformułowanie, którego Twój kościół by nie użył, a cytaty z Biblii warto sprawdzić. Jeśli wybierzesz publikację automatyczną, artykuły ukażą się bez Twojego przejrzenia.",
+        "health": "Zalecamy akceptację w Twojej branży: tekst o zdrowiu powinien przejrzeć ktoś z Twojego zespołu przed publikacją. Jeśli wybierzesz publikację automatyczną, artykuły ukażą się bez Twojego przejrzenia.",
+        "legal_finance": "Zalecamy akceptację w Twojej branży: tekst o prawie lub finansach powinien przejrzeć ktoś z Twojego zespołu przed publikacją. Jeśli wybierzesz publikację automatyczną, artykuły ukażą się bez Twojego przejrzenia.",
+        "other": "Zalecamy akceptację w Twojej branży. Jeśli wybierzesz publikację automatyczną, artykuły ukażą się bez Twojego przejrzenia."
+      }
     },
     "address": {
       "title": "Adres strony i WordPressa",

@@ -103,6 +103,12 @@ export async function applyDetectedPresets(tx, site, brief, { briefRunId } = {})
     const col = FLAG_COLUMNS[name];
     if (!site[col]) changes[col] = true;
   }
+  // D140: an approval preset switching on sets the recommended defaults
+  // (wait for approval of articles and topics); the customer may change them.
+  if (changes.presetForceManualApproval) {
+    changes.approvalMode = "always_manual";
+    changes.topicApprovalRequired = true;
+  }
   const code = brief?.industry?.code?.value;
   if (!site.industryCode && typeof code === "string" && code in INDUSTRY_FLAGS) {
     changes.industryCode = code;

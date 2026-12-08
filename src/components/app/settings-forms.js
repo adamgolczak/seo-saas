@@ -67,10 +67,25 @@ export function ScheduleForm({ siteId, days, time }) {
   );
 }
 
-export function ApprovalForm({ siteId, approvalMode, autoAfterDays, topicApproval }) {
+/**
+ * `recommendManual`: the site's industry has the approval preset (church,
+ * health, legal_finance, D140): "Zalecane" goes on manual approval and topic
+ * approval, and choosing otherwise shows a warning. Otherwise "Zalecane"
+ * goes on automatic publishing.
+ */
+export function ApprovalForm({
+  siteId,
+  approvalMode,
+  autoAfterDays,
+  topicApproval,
+  recommendManual = false,
+  industry = null,
+}) {
   const t = useTranslations("Settings");
   const [state, action, pending] = useActionState(approvalSettingsAction, null);
   const [mode, setMode] = useState(approvalMode);
+  const [topics, setTopics] = useState(Boolean(topicApproval));
+  const rec = <span className="text-ok text-xs font-semibold"> ({t("approval.recommended")})</span>;
   return (
     <form action={action} className="grid gap-4">
       <input type="hidden" name="siteId" value={siteId} />
@@ -85,7 +100,10 @@ export function ApprovalForm({ siteId, approvalMode, autoAfterDays, topicApprova
             onChange={() => setMode("auto_after_days")}
             className={ui.checkbox}
           />
-          <span>{t("approval.auto")}</span>
+          <span>
+            {t("approval.auto")}
+            {!recommendManual ? rec : null}
+          </span>
           <select
             name="autoAfterDays"
             defaultValue={String(autoAfterDays)}
@@ -110,9 +128,17 @@ export function ApprovalForm({ siteId, approvalMode, autoAfterDays, topicApprova
             onChange={() => setMode("always_manual")}
             className={ui.checkbox}
           />
-          {t("approval.manual")}
+          <span>
+            {t("approval.manual")}
+            {recommendManual ? rec : null}
+          </span>
         </label>
         <p className="text-muted -mt-1 pl-6 text-xs">{t("approval.manualHint")}</p>
+        {recommendManual && mode !== "always_manual" ? (
+          <p role="note" className="text-warn text-xs">
+            {t(`approval.autoWarning.${industry ?? "other"}`)}
+          </p>
+        ) : null}
       </fieldset>
       <fieldset className="grid gap-2" disabled={pending}>
         <legend className={`${ui.label} mb-1`}>{t("approval.topics")}</legend>
@@ -120,10 +146,14 @@ export function ApprovalForm({ siteId, approvalMode, autoAfterDays, topicApprova
           <input
             type="checkbox"
             name="topicApproval"
-            defaultChecked={topicApproval}
+            checked={topics}
+            onChange={(e) => setTopics(e.target.checked)}
             className={ui.checkbox}
           />
-          {t("approval.topicApproval")}
+          <span>
+            {t("approval.topicApproval")}
+            {recommendManual ? rec : null}
+          </span>
         </label>
         <p className="text-muted pl-6 text-xs">{t("approval.topicHint")}</p>
       </fieldset>

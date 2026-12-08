@@ -1679,6 +1679,11 @@ articles are only tested after step 3.
        2026-12-08 (migration 0032, 745 tests pass, `next build` passes);
        your checks are in "Step 14: you test" below
 
+15. [x] Approval presets as defaults (D140): Akceptacja shown for every
+       industry, "(Zalecane)" by industry, churches default to manual but
+       may go automatic. Built 2026-12-08 (migration 0033); your checks
+       are in "Step 15: you test" below
+
 **Step 13: you test** (restart `npm run dev` and the worker: migration
 0031). Nothing here costs money. Easiest on lifehouse.com.pl, or locally:
 any second host name for the Docker WordPress works as "WordPress address"
@@ -1729,6 +1734,19 @@ profile run (about $0.01).
 - [ ] On a headless site: "Sprawdź teraz" in "Adres strony i WordPressa"
       reads both addresses with the password (no "nie odpowiada")
 - [ ] "Usuń hasło" (asks to confirm): the panel is empty again
+
+**Step 15: you test** (approval presets as defaults, D140; migration 0033
+applied, just reload).
+
+- [ ] lifehousepoznan.pl (church) → Ustawienia → Akceptacja: the full form,
+      "Zawsze czekaj na moją akceptację (Zalecane)" selected, topic approval
+      ticked with "(Zalecane)"
+- [ ] Pick "Publikuj automatycznie … po": the amber church warning shows;
+      "Zapisz" works. A non-church site shows "(Zalecane)" on automatic
+      publishing and no warning
+- [ ] Optional with `ARTICLE_PIPELINE=1`: on the church site set to
+      automatic, a new article lands in "Do akceptacji" with a publish
+      countdown instead of waiting for you. Switch back to manual after
 
 **Step 3: you test** (most of it only shows with `ARTICLE_PIPELINE=1`, so
 together with step 4; restart `npm run dev` and the worker first, they
@@ -2889,3 +2907,4 @@ All decided 2026-12-01.
 | D137 | Headless WordPress (planned, step 13) | A site has two addresses: the public one (`sites.url`, typed by the customer; crawling, keyword research, Search Console, internal links, article URLs) and the WordPress one (`home_url_key`, set by the plugin at connect; pull/disconnect identity checks and wake-ups only). Normally the same. Today a plugin on `wp.example.pl` creates a duplicate site (or hits the Starter limit) instead of joining `example.pl`. Connect screen: when the plugin's address matches none of the customer's sites, "Połącz z istniejącą stroną" lists them, a subdomain match first. Settings, advanced "WordPress pod innym adresem (headless)": both addresses; the public one is editable after connecting, the WordPress one changes only by reconnecting. A public address held by another customer's site is refused (`url_taken`). Article URL: WordPress path on the public domain, optional pattern (e.g. `/blog/{slug}`); after publishing, check the page answers on the public address and warn if not. Schema and Yoast tags only show if the frontend renders them: a note in settings. Plugin probably unchanged (it already sends `home_url` and `site_url`). Headless frontends: use Yoast and render its `yoast_head_json` (our FAQ schema goes into Yoast's graph; without Yoast or Rank Math our `wp_head` output never reaches a headless frontend), swap the WordPress domain for the public one in canonical and og:url, keep `wp.…` out of Google (noindex or redirect) but leave `/wp-json`, `admin-ajax.php` and `wp-cron.php` reachable, ideally a system cron on `wp-cron.php`. Adam's call 2026-12-07 |
 | D138 | Headless WordPress, basic version (builds D137) | Public address = `sites.url`, WordPress's = `home_url_key`; headless when they differ. WordPress permalinks stay stored as WordPress sends them and become public URLs where used (same path on the public domain, WordPress's subfolder dropped): internal links for the writer and planner, crawl, calendar clash links, Artykuły and article links, review link page, Dziennik "Opublikowaliśmy", indexing check. A connected site holds both addresses against other customers (`url_taken`); a never-connected one doesn't hold its typed URL. Connect: when no site matches, the customer picks one of their sites (subdomain match first and preselected) or adds a new one. Ustawienia: public address editable once connected (refused: invalid, another customer's, own other site), WordPress's read-only. Daily check per headless site (`site-headless-check` job, queued by maintenance, also after an address change and "Sprawdź teraz", 2-minute gap): WordPress's address must answer noindex, redirect or not answer; the public page (newest live article, else home) needs title, meta description, JSON-LD on an article, and canonical/og:url not on WordPress's address. Warnings only: shown in Ustawienia, Dziennik pracy when the problem set changes and when all clear; no e-mail yet. Not built: URL pattern (`/blog/{slug}`). 2026-12-07 |
 | D139 | Per-site access and site password (step 14) | Team members see every site (`site_ids` NULL, also later ones; the default and what existing members keep) or only chosen sites, set by the owner at invitation and with "Zmień strony" (audited `team.member_sites`); the owner always sees all. Every app page, action and the site switcher go through the session scope; a member with chosen sites doesn't see the others' names in Zespół; per-site e-mails (events, reminders, slow notices) go only to people who see the site; a member with chosen sites who connects a new site gets it, and can't connect a site of the account they don't see. Site password: one .htaccess login per site in Ustawienia → "Hasło do strony", owner only, password AES-256-GCM encrypted with `SITE_SECRET_KEYS`, never shown again; sent as Basic auth on every app request to the site's own hosts (public and WordPress's: crawl, wake-up ping and wp-cron, headless check, indexing check, the customer's own source pages), never to other hosts. A profile run that failed with 401 says so with a link, and saving the login restarts it. Decided by Adam 2026-12-08 ("All or chosen", "One login per site") |
+| D140 | Approval presets are defaults, not locks | Church, health and legal_finance sites (`preset_force_manual_approval`) see the full Akceptacja form in Ustawienia. Detecting the preset sets manual article approval and topic approval on, both marked "(Zalecane)"; other sites get "(Zalecane)" on automatic publishing. Choosing automatic on a preset site shows a warning but is allowed. Effective approval = the customer's setting only; the writer's `requires_manual_approval` (still required by `lintArticle` for these presets) no longer holds an article. Migration 0033 stored the forced values as settings for existing preset sites. Verse placeholders still block publishing when broken (D22). Decided by Adam 2026-12-08 |

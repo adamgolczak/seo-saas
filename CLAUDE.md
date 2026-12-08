@@ -64,8 +64,10 @@ the vehicle.
 - UI text in Polish via an i18n layer (English later), never hard-coded.
 - Write tests for: lint and plan gate integration, brief merging (customer values
   always win), scheduling, plugin request signing, verse placeholder filling.
-- Never let AI output reach a customer site without passing `lintArticle`
-  and, for church-preset sites, manual approval. Text the customer typed
+- Never let AI output reach a customer site without passing `lintArticle`.
+  Church (and health, legal) sites default to manual approval of articles
+  and topics, marked "Zalecane"; the customer may switch to automatic
+  publishing in Ustawienia (D140). Text the customer typed
   themselves in the article editor is checked too, but only as warnings;
   just broken verse placeholders block it (D22 in `MILESTONES.md`).
 - When something in the plan is undecided (see "Open decisions"), propose

@@ -133,9 +133,10 @@ everyone else. All optional, all in Starter (decided 2026-12-01; Starter is 99 z
 - Guidelines: an optional free-text "what we want / don't want" field for the
   whole site, filled only by the customer, which every plan and article
   follows. Plus optional notes on each article.
-- Topic approval: on sites that require article approval (church, health,
-  legal), AI-suggested topics also wait for approval before they are written.
-  Other customers can turn this on in settings.
+- Topic approval: on church, health and legal sites, AI-suggested topics
+  wait for approval before they are written by default (recommended, the
+  customer may turn it off, D140). Other customers can turn this on in
+  settings.
 - Article editor: a full edit form in the app (title, body, SEO fields,
   slug, category, tags, author, featured image, FAQ), before and after
   publishing, so customers never need to log in to WordPress. Their own edits
@@ -188,7 +189,8 @@ Hidden industry presets: plans stay universal, with no church-specific plans. Wh
 
 - An industry meta prompt (e.g. stay in line with the church's statement of faith).
 - Verse checking against an in-house, lightweight Bible verse API: public-domain texts stored in Postgres. Every quoted reference is looked up and compared word for word, never quoted from the AI's memory.
-- Approval always required before publishing.
+- Approval before publishing on by default and marked as recommended; the
+  customer may switch to automatic publishing (D140).
 - Candidate texts: Uwspółcześniona Biblia Gdańska (UBG, © 2018 Fundacja Wrota Nadziei, CC BY-ND 4.0, free download from eBible.org), Biblia Gdańska (1632, public domain), World English Bible (public domain), King James Version (public domain except in the UK). Biblia Warszawska is copyrighted (Towarzystwo Biblijne w Polsce), so it's excluded unless licensed. Verify all terms before launch.
 - Optional later: niche landing pages (e.g. churches) with the same universal plans.
 

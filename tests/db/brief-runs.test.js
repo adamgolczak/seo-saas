@@ -270,6 +270,27 @@ describe("full run", () => {
     expect(s2.presetLocalSeo).toBe(true);
   });
 
+  it("an approval preset sets manual approval as the default, once (D140)", async () => {
+    const { site } = await setup();
+    const church = { ...BRIEF, industry: { code: F("church"), preset_flags: {} } };
+    await fullRun(site.id, fakeModel(church));
+    const [s] = await getDb().select().from(sites).where(eq(sites.id, site.id));
+    expect(s).toMatchObject({
+      presetForceManualApproval: true,
+      approvalMode: "always_manual",
+      topicApprovalRequired: true,
+    });
+
+    // The customer goes automatic; a later run doesn't switch it back.
+    await getDb()
+      .update(sites)
+      .set({ approvalMode: "auto_after_days", topicApprovalRequired: false })
+      .where(eq(sites.id, site.id));
+    await fullRun(site.id, fakeModel(church));
+    const [s2] = await getDb().select().from(sites).where(eq(sites.id, site.id));
+    expect(s2).toMatchObject({ approvalMode: "auto_after_days", topicApprovalRequired: false });
+  });
+
   it("joins a running run instead of starting a second one, and onboarding starts only once", async () => {
     const { site } = await setup();
     const a = await maybeStartOnboarding(site.id);

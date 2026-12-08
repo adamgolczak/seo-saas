@@ -159,8 +159,6 @@ export async function scheduleSettingsAction(_prev, formData) {
 /** Ustawienia: article approval mode and window, topic approval (D20, D33). */
 export async function approvalSettingsAction(_prev, formData) {
   const { user, site } = await ownSite(formData);
-  // Sites with an approval preset can't switch either off (D20, R8).
-  if (site.presetForceManualApproval) return { ok: false, error: "bad_request" };
   try {
     await saveApprovalSettings({
       siteId: site.id,

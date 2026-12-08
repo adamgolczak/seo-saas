@@ -52,16 +52,18 @@ async function Settings({ params }) {
         </Panel>
 
         <Panel title={t("approval.title")}>
-          {site.presetForceManualApproval ? (
-            <p className="text-sm">{t("approval.forced")}</p>
-          ) : (
-            <ApprovalForm
-              siteId={site.id}
-              approvalMode={site.approvalMode}
-              autoAfterDays={site.autoAfterDays}
-              topicApproval={site.topicApprovalRequired}
-            />
-          )}
+          <ApprovalForm
+            siteId={site.id}
+            approvalMode={site.approvalMode}
+            autoAfterDays={site.autoAfterDays}
+            topicApproval={site.topicApprovalRequired}
+            recommendManual={site.presetForceManualApproval}
+            industry={
+              ["church", "health", "legal_finance"].includes(site.industryCode)
+                ? site.industryCode
+                : null
+            }
+          />
         </Panel>
 
         <Panel title={tr("mode.title")}>

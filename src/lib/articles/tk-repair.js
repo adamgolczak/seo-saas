@@ -179,7 +179,8 @@ async function approveRepaired(tx, row, version, now, how) {
 /**
  * The repair's version passed lint and the fact check (from revision.js).
  * No markers left → approved; markers left → the sentence fallback. The
- * writer can only raise the manual flag (R8): then it waits for approval.
+ * article waits for approval when it or its site is manual (D140: the
+ * writer's own flag only mirrors the preset and no longer counts).
  */
 export async function finishTkRepair(tx, row, req, version, { now = new Date() } = {}) {
   const { article } = row;
@@ -193,7 +194,7 @@ export async function finishTkRepair(tx, row, req, version, { now = new Date() }
     .where(eq(revisionRequests.id, req.id));
   if (article.currentVersionId !== req.baseVersionId) return customerEdited(tx, article, now);
   if (findTk(textOf(version)).length) return tkFallback(tx, row, req, version, { now });
-  if (version.writerOutput?.requires_manual_approval === true) {
+  if (article.requiresManualApproval || manualApproval(row.site)) {
     await tx
       .update(articles)
       .set({

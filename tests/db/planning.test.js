@@ -591,9 +591,14 @@ describe("top-up, seeds and plan runs", () => {
     expect(await runTopUp(site.id)).toEqual({ skipped: "no_brief" });
   });
 
-  it("makes AI topics wait for approval on sites with an approval preset (D20)", async () => {
+  it("makes AI topics wait for approval on sites with manual approval (D20, D140)", async () => {
     const { site } = await plannedSite({
-      site: { presetForceManualApproval: true, industryCode: "church" },
+      site: {
+        presetForceManualApproval: true,
+        industryCode: "church",
+        approvalMode: "always_manual",
+        topicApprovalRequired: true,
+      },
     });
     await planOnce(site, ["przegląd pieca gazowego"]);
     const [it] = await items(site.id);

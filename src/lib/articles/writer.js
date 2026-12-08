@@ -1100,8 +1100,10 @@ export async function passToCustomer(tx, { article }, version, now) {
     .update(articleVersions)
     .set({ gateStatus: "passed", gateUpdatedAt: now })
     .where(eq(articleVersions.id, version.id));
-  const manual =
-    article.requiresManualApproval || version.writerOutput?.requires_manual_approval === true;
+  // D140: the site's setting decides (set at handoff, raised when the
+  // customer switches to manual); the writer's own flag only mirrors the
+  // preset, which the customer may override.
+  const manual = article.requiresManualApproval;
   const moved = await tx
     .update(articles)
     .set({

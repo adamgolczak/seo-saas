@@ -89,14 +89,18 @@ export function scheduleOf(site) {
   };
 }
 
-/** Effective manual approval (SCHEMA.md `sites`). */
+/**
+ * Effective manual approval (SCHEMA.md `sites`). The approval preset
+ * (church, health, legal_finance) only sets the default and the
+ * "Zalecane" label; the customer's setting decides (D140).
+ */
 export function manualApproval(site) {
-  return site.approvalMode === "always_manual" || Boolean(site.presetForceManualApproval);
+  return site.approvalMode === "always_manual";
 }
 
-/** Effective topic approval (D20): the setting or any approval preset. */
+/** Effective topic approval (D20, D140): the customer's setting. */
 export function topicApprovalRequired(site) {
-  return Boolean(site.topicApprovalRequired) || Boolean(site.presetForceManualApproval);
+  return Boolean(site.topicApprovalRequired);
 }
 
 /**

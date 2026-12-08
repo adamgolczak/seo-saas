@@ -63,7 +63,8 @@ describe("slots", () => {
     const preset = scheduleOf({ ...site, autoAfterDays: 7, presetForceManualApproval: true });
     expect(one.windowDays).toBe(1);
     expect(manual.windowDays).toBe(3);
-    expect(preset.windowDays).toBe(3);
+    // D140: the approval preset is only a default; the setting decides.
+    expect(preset.windowDays).toBe(7);
   });
 
   it("free slots leave out taken ones and stop at the horizon", () => {

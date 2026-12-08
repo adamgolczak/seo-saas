@@ -242,8 +242,10 @@ guard.
 - **Approval:** `approval_mode` (`auto_after_days` | `always_manual`),
   `auto_after_days smallint DEFAULT 3 CHECK (auto_after_days BETWEEN 1 AND 7)`,
   `topic_approval_required boolean` (D20). Effective manual approval =
-  `always_manual` OR `preset_force_manual_approval`; effective topic approval
-  = the setting OR any approval preset.
+  `always_manual`; effective topic approval = the setting (D140). The
+  approval preset (`preset_force_manual_approval`) only sets both on when
+  it is detected and marks them "Zalecane" in Ustawienia; the customer may
+  change them (migration 0033 stored the old forced values as settings).
 - **Review links (D122, migration 0028):** `review_link_mode` (`authors`
   default: only the article's credited author gets a link | `anyone`: also
   any person the customer names).
@@ -518,10 +520,10 @@ suggested from it.
 - `status`: `researching` | `writing` | `needs_review` | `in_review` |
   `revising` | `approved` | `publishing` | `published` | `unpublished` |
   `rejected_duplicate` | `failed`
-- `requires_manual_approval boolean` (writer output or site settings at
-  review time, never lowered). At publish time the worker also checks the
-  site's **current** effective manual flag, so a preset switched on later
-  still stops auto-publishing (R8).
+- `requires_manual_approval boolean` (the site's setting at review time,
+  raised when the customer switches to manual, never lowered; the writer's
+  own flag only mirrors the preset and no longer counts, D140). At publish
+  time the worker also checks the site's **current** manual setting (R8).
 - `approved_by NULL`: `customer` | `reviewer` (a review link recipient with
   "Może akceptować", D108, migration 0028; counts as a person's approval on
   manual sites too) | `system` (the end of the approval window,

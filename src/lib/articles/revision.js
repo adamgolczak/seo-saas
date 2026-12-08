@@ -630,8 +630,7 @@ async function finishRevision(tx, row, req, version, { now = new Date() } = {}) 
     .where(and(eq(articles.id, article.id), eq(articles.currentVersionId, req.baseVersionId)))
     .returning({ id: articles.id });
   const pending = moved.length === 0;
-  const manual =
-    article.requiresManualApproval || version.writerOutput?.requires_manual_approval === true;
+  const manual = article.requiresManualApproval; // D140: the site's setting decides
   await tx
     .update(articles)
     .set({

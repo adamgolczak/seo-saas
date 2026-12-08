@@ -848,6 +848,25 @@ describe("church preset (M6)", () => {
     expect(JSON.stringify(params.system)).toContain("presets/church-evangelical.md");
   });
 
+  it("the customer's setting decides approval, not the writer's preset flag (D140)", async () => {
+    for (const approvalMode of ["auto_after_days", "always_manual"]) {
+      const site = await churchSite();
+      await db().update(sites).set({ approvalMode }).where(eq(sites.id, site.id));
+      const { article } = await writingArticle(await reload(sites, site.id), { publishIn: 1 });
+      const writer = fakeAnthropic(() => withVerse("John.3.16"));
+      const { send } = fakeSend();
+      await writeArticle(article.id, { sdk: writer.sdk, send });
+      const [v] = await versionsOf(article.id);
+      expect(v.writerOutput.requires_manual_approval).toBe(true);
+      await factCheckArticle(article.id, v.id, { sdk: passingCheck().sdk, send });
+      const pixabay = await fakePixabay();
+      await imageArticle(article.id, v.id, { fetchImpl: pixabay.fetchImpl });
+      const a = await reload(articles, article.id);
+      expect(a.status).toBe("in_review");
+      expect(a.requiresManualApproval).toBe(approvalMode === "always_manual");
+    }
+  });
+
   it("a doctrine red flag blocks and goes to the targeted repair (D104)", async () => {
     const site = await churchSite();
     const { article } = await writingArticle(site, { publishIn: 1 });
