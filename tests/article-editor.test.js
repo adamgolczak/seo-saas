@@ -114,6 +114,15 @@ describe("editorChanges", () => {
     });
   });
 
+  it("keeps a typed new category, and maps a typed existing name to its term", () => {
+    expect(editorChanges(base, { newCategoryName: " Kominy " }, options)).toEqual({
+      newCategoryName: "Kominy",
+    });
+    expect(
+      editorChanges(base, { categoryWpTermId: null, newCategoryName: "serwis" }, options),
+    ).toEqual({ categoryWpTermId: 5, newCategoryName: null });
+  });
+
   it("refuses another site's terms, unknown authors, half FAQ items and an empty body", () => {
     expect(() => editorChanges(base, { categoryWpTermId: 99 }, options)).toThrow("bad_term");
     expect(() => editorChanges(base, { tagWpTermIds: [99] }, options)).toThrow("bad_term");

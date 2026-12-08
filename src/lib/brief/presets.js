@@ -39,7 +39,7 @@ export const PROMPT_PRESETS = {
 export const TRADITIONS = ["evangelical", "catholic", "orthodox", "lutheran_reformed", "unknown"];
 const EVANGELICAL_PROFILE = new Set(["evangelical", "unknown"]);
 
-const valueOf = (x) =>
+export const valueOf = (x) =>
   x && typeof x === "object" && !Array.isArray(x) && "value" in x ? x.value : x;
 
 /**

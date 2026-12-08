@@ -12,12 +12,14 @@ import {
   auditLog,
   calendarItems,
   imageSearches,
+  keywordClusters,
   media,
   priceBook,
   providerBatches,
   researchPacks,
   siteEvents,
   sites,
+  wpTerms,
 } from "@/db/schema/index.js";
 import { handOffItem } from "@/lib/articles/handoff.js";
 import {
@@ -193,6 +195,7 @@ describe("writing through the Batch API", () => {
     expect(input.job.primary_keyword).toBe("przegląd pieca");
     expect(input.research.sources.map((s) => s.url)).toEqual([GOV]);
     expect(input.internal_link_targets).toEqual([]);
+    expect(input.site_terms).toEqual({ categories: [], tags: [] });
     expect(input.revision).toBeNull();
     expect((await reload(articles, article.id)).internalLinkTargets).toEqual([]);
 
@@ -344,6 +347,59 @@ describe("batch submit crash window (M5 review #14)", () => {
     const [call] = await db().select().from(apiCalls).where(eq(apiCalls.id, linked.apiCallId));
     expect(call).toMatchObject({ outcome: "pending", batchCustomId: `ar-${run.id}` });
     expect(call.providerBatchId).not.toBeNull();
+  });
+});
+
+describe("category guard (D141)", () => {
+  it("sends the site's terms and keeps a small cluster out of a new category", async () => {
+    const { site } = await activeSite();
+    const [cluster] = await db()
+      .insert(keywordClusters)
+      .values({ siteId: site.id, name: "piece gazowe" })
+      .returning();
+    await db()
+      .insert(wpTerms)
+      .values([
+        {
+          siteId: site.id,
+          taxonomy: "category",
+          wpTermId: 1,
+          name: "Bez kategorii",
+          slug: "bez-kategorii",
+          postCount: 9,
+        },
+        {
+          siteId: site.id,
+          taxonomy: "category",
+          wpTermId: 7,
+          name: "Instalacje gazowe",
+          slug: "instalacje-gazowe",
+          postCount: 4,
+        },
+        {
+          siteId: site.id,
+          taxonomy: "post_tag",
+          wpTermId: 20,
+          name: "piec",
+          slug: "piec",
+          postCount: 2,
+        },
+      ]);
+    const { article } = await writingArticle(site, { publishIn: 2, clusterId: cluster.id });
+    const writer = fakeAnthropic(() => goodArticle());
+    await writeArticle(article.id, { sdk: writer.sdk, send: fakeSend().send });
+
+    const input = JSON.parse(writer.sent[0].params.messages[0].content);
+    expect(input.site_terms).toEqual({
+      categories: [{ name: "Instalacje gazowe", posts: 4 }],
+      tags: [{ name: "piec", posts: 2 }],
+    });
+    const [v] = await versionsOf(article.id);
+    // "Porady" is new and the cluster has one article; the brief has no
+    // default category, so the most used real category.
+    expect(input.brief.publishing.default_category.value).toBeNull();
+    expect(v).toMatchObject({ categoryWpTermId: 7, newCategoryName: null });
+    expect(v).toMatchObject({ tagWpTermIds: [20], newTagNames: ["przegląd"] });
   });
 });
 

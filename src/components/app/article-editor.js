@@ -297,6 +297,75 @@ function Toolbar({ editor, verses }) {
   );
 }
 
+/**
+ * Category: an existing one, the AI's proposed new one, or a new name the
+ * customer types (created in WordPress on publish). A typed name matching an
+ * existing category picks that one.
+ */
+function CategoryField({ form, setForm, options, proposed }) {
+  const t = useTranslations("Editor.publish");
+  const typedName =
+    form.categoryWpTermId == null && form.newCategoryName && form.newCategoryName !== proposed;
+  const [typing, setTyping] = useState(Boolean(typedName));
+  const value =
+    form.categoryWpTermId != null
+      ? String(form.categoryWpTermId)
+      : typing
+        ? "custom"
+        : form.newCategoryName
+          ? "new"
+          : "";
+  const settle = () => {
+    const name = (form.newCategoryName ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+    const existing = options.categories.find((c) => c.name.toLowerCase() === name.toLowerCase());
+    if (existing) {
+      setTyping(false);
+      setForm((f) => ({ ...f, categoryWpTermId: existing.id, newCategoryName: null }));
+    } else setForm((f) => ({ ...f, newCategoryName: name || null }));
+  };
+  return (
+    <div className="grid gap-1.5">
+      <label className="grid gap-1.5">
+        <span className="text-[0.8125rem] font-semibold">{t("category")}</span>
+        <select
+          className={ui.select}
+          value={value}
+          onChange={(e) => {
+            const v = e.target.value;
+            setTyping(v === "custom");
+            setForm((f) => ({
+              ...f,
+              categoryWpTermId: v && v !== "new" && v !== "custom" ? Number(v) : null,
+              newCategoryName: v === "new" ? proposed : null,
+            }));
+          }}
+        >
+          <option value="">{t("noCategory")}</option>
+          {proposed ? <option value="new">{t("newCategory", { name: proposed })}</option> : null}
+          {options.categories.map((c) => (
+            <option key={c.id} value={String(c.id)}>
+              {c.name}
+            </option>
+          ))}
+          <option value="custom">{t("customCategory")}</option>
+        </select>
+      </label>
+      {typing ? (
+        <input
+          className={ui.input}
+          aria-label={t("customCategoryLabel")}
+          placeholder={t("customCategoryPlaceholder")}
+          maxLength={60}
+          value={form.newCategoryName ?? ""}
+          onChange={(e) => setForm((f) => ({ ...f, newCategoryName: e.target.value }))}
+          onBlur={settle}
+          autoFocus
+        />
+      ) : null}
+    </div>
+  );
+}
+
 function TagsField({ form, setForm, options, disabled }) {
   const t = useTranslations("Editor.publish");
   const [text, setText] = useState("");
@@ -668,12 +737,6 @@ export function ArticleEditor({
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const snippetUrl = `${siteUrl.replace(/\/+$/, "")}/${form.slug}`;
   const conflict = result && !result.ok && result.error === "conflict" ? result : null;
-  const categoryValue =
-    form.categoryWpTermId != null
-      ? String(form.categoryWpTermId)
-      : form.newCategoryName
-        ? "new"
-        : "";
   const proposedCategory = initial.newCategoryName ?? version.newCategoryName;
 
   let message = null;
@@ -907,33 +970,12 @@ export function ArticleEditor({
             </Panel>
 
             <Panel title={t("publish.title")}>
-              <label className="grid gap-1.5">
-                <span className="text-[0.8125rem] font-semibold">{t("publish.category")}</span>
-                <select
-                  className={ui.select}
-                  value={categoryValue}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    setForm((f) => ({
-                      ...f,
-                      categoryWpTermId: v && v !== "new" ? Number(v) : null,
-                      newCategoryName: v === "new" ? proposedCategory : null,
-                    }));
-                  }}
-                >
-                  <option value="">{t("publish.noCategory")}</option>
-                  {proposedCategory ? (
-                    <option value="new">
-                      {t("publish.newCategory", { name: proposedCategory })}
-                    </option>
-                  ) : null}
-                  {options.categories.map((c) => (
-                    <option key={c.id} value={String(c.id)}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <CategoryField
+                form={form}
+                setForm={setForm}
+                options={options}
+                proposed={proposedCategory}
+              />
               <TagsField form={form} setForm={setForm} options={options} disabled={!editable} />
               <label className="grid gap-1.5">
                 <span className="text-[0.8125rem] font-semibold">{t("publish.author")}</span>

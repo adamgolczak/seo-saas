@@ -272,9 +272,13 @@ export function editorChanges(base, fields, options) {
     ) {
       throw new ReviewError("bad_term");
     }
-    next.categoryWpTermId = id;
-    next.newCategoryName =
+    const name =
       id == null ? (has("newCategoryName") ? fields.newCategoryName : base.newCategoryName) : null;
+    // A typed name of an existing category picks it (no duplicate on publish).
+    const match =
+      name && options.categories.find((c) => c.name.toLowerCase() === name.trim().toLowerCase());
+    next.categoryWpTermId = match ? match.id : id;
+    next.newCategoryName = match ? null : (name?.trim() ?? null) || null;
   }
   if (has("tagWpTermIds") || has("newTagNames")) {
     const known = new Set([...options.tags.map((t) => t.id), ...(base.tagWpTermIds ?? [])]);

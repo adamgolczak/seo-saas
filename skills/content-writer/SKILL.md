@@ -27,6 +27,8 @@ The app sends one JSON object:
 - `job`: the queue item from `keyword-planner`: `{id, primary_keyword, intent, secondary_keywords[], fan_out_cluster[], paa_questions[], target_word_count, suggested_title, suggested_slug, cluster, notes}`
 - `research`: `{serp_notes, sources[]}` where each source is `{id, url, title, summary, key_facts[]}`, already fetched and summarised by the app from the top-ranking pages and other reputable pages
 - `internal_link_targets`: `[{url, title, topic}]` existing posts and pages on the site, most related first
+- `site_terms`: `{categories[], tags[]}` the site's WordPress categories and
+  its most used tags, each `{name, posts}`, most used first
 - `revision`: null, or `{previous_article, customer_request}`
 - `material`: null, or `{text, links[], only_material}` when the article is
   built from the customer's own material (see "Material mode"). `links`:
@@ -60,6 +62,14 @@ Note `industry.preset_flags`. They change the rules (see "Presets").
 - Choose 3 to 5 internal links from `internal_link_targets`, only where they
   genuinely help the reader, and at least one link to a page in
   `brief.business.money_pages` that fits the topic. Never invent URLs.
+- Pick the category and tags from `site_terms`, copying names exactly. The
+  category is the existing one that best fits the topic cluster (`job.cluster`);
+  if none fits, use `brief.publishing.default_category`. Propose a new category
+  only when no existing one fits and the cluster is a lasting theme of the
+  site, as a short plural noun phrase ("Porady", "Instalacje gazowe"), never
+  the keyword itself. Tags: 2 to 4, existing ones first; at most 2 new tags,
+  each a topic other articles will share, never a long phrase. The app may replace a new category or drop
+  new tags to keep the site's archives from thinning out.
 - Map every `secondary_keywords` item and the best `paa_questions` to H2s.
   Order H2s the way a reader's questions arrive, not by search volume.
 

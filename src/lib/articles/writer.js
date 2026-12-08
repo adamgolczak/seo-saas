@@ -17,7 +17,7 @@
 //
 // Every step stores its exact input first (`article_runs`), so a retry or an
 // expired Batch request is resubmitted from it and nothing is bought twice.
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, notInArray } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
 import {
   apiCalls,
@@ -36,7 +36,7 @@ import {
 import { MODELS, runSkill, skillRequest } from "../ai/claude.js";
 import { submitBatch } from "../ai/batch.js";
 import { renderBrief } from "../brief/runs.js";
-import { churchInputs, promptPresetsFor } from "../brief/presets.js";
+import { churchInputs, promptPresetsFor, valueOf } from "../brief/presets.js";
 import { verseTextPlain } from "../bible/refs.js";
 import { lintArticle } from "../gates.js";
 import { lookupVersion, verseFailures } from "../bible/verses.js";
@@ -52,6 +52,7 @@ import { sendJob } from "../../jobs/producer.js";
 import { QUEUES } from "../../jobs/queues.js";
 import { fold, keywordStems } from "../../../skills/content-writer/scripts/lint-article.mjs";
 import { fixMechanical } from "./fixes.js";
+import { chooseTerms, siteTermsInput } from "./terms.js";
 import { applyEdits, EDIT_INSTRUCTION, isArticleJson, isEditReply } from "./edits.js";
 import { pendingTopicCount, swapPartner } from "./handoff.js";
 import { itemTitle, logEvent } from "../events.js";
@@ -171,6 +172,7 @@ async function writerInput(db, { article, site }) {
     job: article.job,
     research: { serp_notes: pack.serpNotes ?? "", sources: pack.sources },
     internal_link_targets: targets,
+    site_terms: siteTermsInput(await siteTermRows(db, site.id)),
     revision: null,
     material: writerMaterial(material),
   };
@@ -564,27 +566,68 @@ const writerShapeVersion = (a) => ({
   faq: a?.faq,
 });
 
-/** Category and tags by WordPress term ID when they exist, else as new names. */
-async function terms(tx, siteId, reply) {
-  const rows = await tx
-    .select({ taxonomy: wpTerms.taxonomy, id: wpTerms.wpTermId, name: wpTerms.name })
+/** The site's live categories and tags (wp_terms). */
+const siteTermRows = (db, siteId) =>
+  db
+    .select({
+      taxonomy: wpTerms.taxonomy,
+      id: wpTerms.wpTermId,
+      name: wpTerms.name,
+      slug: wpTerms.slug,
+      postCount: wpTerms.postCount,
+    })
     .from(wpTerms)
     .where(and(eq(wpTerms.siteId, siteId), isNull(wpTerms.removedAt)));
-  const find = (taxonomy, name) =>
-    rows.find((r) => r.taxonomy === taxonomy && fold(r.name).trim() === fold(name).trim());
-  const out = { categoryWpTermId: null, newCategoryName: null, tagWpTermIds: [], newTagNames: [] };
-  if (typeof reply.category === "string" && reply.category.trim()) {
-    const hit = find("category", reply.category);
-    if (hit) out.categoryWpTermId = hit.id;
-    else out.newCategoryName = reply.category.trim();
+
+/**
+ * Category and tags by WordPress term ID when they exist, else as new names,
+ * through the taxonomy guard (terms.js, D141).
+ */
+async function terms(tx, row, run, reply) {
+  const { article, site, item } = row;
+  const latest = await tx
+    .select({
+      articleId: articleVersions.articleId,
+      clusterId: calendarItems.clusterId,
+      categoryWpTermId: articleVersions.categoryWpTermId,
+      newCategoryName: articleVersions.newCategoryName,
+      newTagNames: articleVersions.newTagNames,
+    })
+    .from(articleVersions)
+    .innerJoin(articles, eq(articles.id, articleVersions.articleId))
+    .innerJoin(calendarItems, eq(calendarItems.id, articles.calendarItemId))
+    .where(
+      and(
+        eq(articles.siteId, site.id),
+        ne(articles.id, article.id),
+        notInArray(articles.status, ["failed", "rejected_duplicate"]),
+      ),
+    )
+    .orderBy(desc(articles.createdAt), desc(articleVersions.versionNo));
+  const seen = new Set();
+  const others = latest.filter((v) => !seen.has(v.articleId) && seen.add(v.articleId));
+  let clusterSize = 0;
+  if (item?.clusterId) {
+    [{ n: clusterSize }] = await tx
+      .select({ n: count() })
+      .from(calendarItems)
+      .where(and(eq(calendarItems.clusterId, item.clusterId), ne(calendarItems.status, "skipped")));
   }
-  for (const tag of Array.isArray(reply.tags) ? reply.tags : []) {
-    if (typeof tag !== "string" || !tag.trim()) continue;
-    const hit = find("post_tag", tag);
-    if (hit) out.tagWpTermIds.push(hit.id);
-    else out.newTagNames.push(tag.trim());
-  }
-  return out;
+  const [base] = run.baseVersionId
+    ? await tx
+        .select({ category: articleVersions.newCategoryName, tags: articleVersions.newTagNames })
+        .from(articleVersions)
+        .where(eq(articleVersions.id, run.baseVersionId))
+    : [];
+  return chooseTerms({
+    reply,
+    siteTerms: await siteTermRows(tx, site.id),
+    others,
+    clusterId: item?.clusterId ?? null,
+    clusterSize: Number(clusterSize),
+    defaultCategory: valueOf(writerInputOf(run)?.brief?.publishing?.default_category) ?? null,
+    keep: base ?? {},
+  });
 }
 
 /** The writer's author when it is a linked author of the site, else the default. */
@@ -631,7 +674,7 @@ export async function insertVersion(tx, row, run, reply, lint, extra = {}) {
       excerpt: reply.excerpt ?? null,
       authorWpUserId: await authorFor(tx, row.site.id, reply.author_wp_user_id),
       faq: Array.isArray(reply.faq) ? reply.faq : [],
-      ...(await terms(tx, row.site.id, reply)),
+      ...(await terms(tx, row, run, reply)),
       bodyFormat: "markdown",
       bodyMarkdown: String(reply.body_markdown ?? ""),
       // The article as stored (after the mechanical fixes); the raw reply is
