@@ -3,11 +3,13 @@
 // request, shared by the top bar and the sidebar.
 import "server-only";
 import { cache } from "react";
+import { cookies } from "next/headers";
 import { and, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { getDb } from "../db/index.js";
 import { articles, briefVersions, plans, revisionQuota, sites } from "../db/schema/index.js";
 import { briefView } from "./brief/status.js";
 import { getConfig } from "./config.js";
+import { LAST_SITE_COOKIE } from "./last-site.js";
 import { planLimits } from "./limits.js";
 import { requireCustomer } from "./session.js";
 import { scopeSitesWhere } from "./sites.js";
@@ -89,6 +91,8 @@ export const getShellData = cache(async () => {
       : [],
   ]);
 
+  // The site opened last (F11), for pages outside a site.
+  const lastSiteId = (await cookies()).get(LAST_SITE_COOKIE)?.value ?? null;
   const byId = (rows, key = "n") => Object.fromEntries(rows.map((r) => [r.siteId, r[key]]));
   const written = byId(articleCounts);
   const revised = byId(revisionRows, "used");
@@ -129,6 +133,7 @@ export const getShellData = cache(async () => {
       },
       waiting: waiting[s.id],
       profile: profileOf(s),
+      last: s.id === lastSiteId,
     })),
   };
 });

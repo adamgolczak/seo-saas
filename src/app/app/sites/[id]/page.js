@@ -1,6 +1,7 @@
 // Przegląd (dashboard, ux-plan §3.1, M5 step 6c, D68): status strip, short
-// topic map, keyword scatter, last 5 log entries, phrases for the
-// customer's pages and an honest "Wkrótce" box. Until the site is set up
+// topic map, last 5 log entries and phrases for the customer's pages. The
+// keyword scatter lives on Słowa kluczowe only (D147, F14); the "Wkrótce"
+// box for Search Console is gone until the data exists (F15). Until the site is set up
 // (connected, profile approved, first plan) a three-step checklist takes
 // the panels' place. Connection details live on ./connections/wordpress.
 import { Suspense } from "react";
@@ -28,7 +29,6 @@ import { StartBriefButton } from "@/components/app/brief-forms.js";
 import { ActivityList } from "@/components/app/activity-list.js";
 import { ConnectionNotice } from "@/components/app/connection-notice.js";
 import { PluginUpdateNotice } from "@/components/app/plugin-update-notice.js";
-import { KeywordChart } from "@/components/app/keyword-chart.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import {
   ACTIVE_STATUSES as BRIEF_ACTIVE,
@@ -36,7 +36,7 @@ import {
   getLatestVersion,
 } from "@/lib/brief/runs.js";
 import { ACTIVE_STATUSES as PLAN_ACTIVE, latestRuns } from "@/lib/planning/runs.js";
-import { getTopicMap, listMoneyPagePhrases } from "@/lib/planning/topic-map.js";
+import { clusterAnchor, getTopicMap, listMoneyPagePhrases } from "@/lib/planning/topic-map.js";
 import { getOverview } from "@/lib/overview.js";
 import { listEvents } from "@/lib/events.js";
 import { firstWaiting } from "@/lib/waiting.js";
@@ -83,13 +83,14 @@ async function Site({ params }) {
   const live = site.connectionStatus === "connected" || site.connectionStatus === "stale";
   const hasBrief = Boolean(site.activeBriefVersionId);
 
-  const [briefVersion, briefRun, runs, map, overview, shell] = await Promise.all([
+  const [briefVersion, briefRun, runs, map, overview, shell, phrases] = await Promise.all([
     getLatestVersion(site.id),
     getLatestRun(site.id),
     latestRuns(site.id, 5),
     getTopicMap(site.id),
     getOverview(site.id),
     getShellData(),
+    listMoneyPagePhrases(site.id),
   ]);
   // What waits for the customer (J.1, F1): one figure, one primary action.
   const shellSite = shell.sites.find((s) => s.id === site.id);
@@ -183,22 +184,14 @@ async function Site({ params }) {
             format={format}
           />
           <ShortTopicMap map={map} base={base} planSteps={planSteps} to={to} format={format} />
-          <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          {phrases.length ? (
+            <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+              <RecentActivity site={site} base={base} to={to} isAdmin={isAdmin} />
+              <MoneyPhrases phrases={phrases} base={base} to={to} format={format} />
+            </div>
+          ) : (
             <RecentActivity site={site} base={base} to={to} isAdmin={isAdmin} />
-            <Panel title={to("soon.title")}>
-              <EmptyState title={to("soon.empty")}>{to("soon.text")}</EmptyState>
-            </Panel>
-          </div>
-          <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <Panel
-              title={to("chart.title")}
-              context={to("chart.context", { count: overview.chart.length })}
-              actions={<TextLink href={`${base}/keywords`}>{to("chart.table")}</TextLink>}
-            >
-              <KeywordChart rows={overview.chart} />
-            </Panel>
-            <MoneyPhrases site={site} base={base} to={to} format={format} />
-          </div>
+          )}
         </>
       )}
     </>
@@ -338,7 +331,12 @@ async function ShortTopicMap({ map, base, planSteps, to, format }) {
                 return (
                   <tr key={c.id}>
                     <td className={`${ui.td} font-medium`} data-cell="main">
-                      {c.name}
+                      <Link
+                        href={`${base}/topics#${clusterAnchor(c.id)}`}
+                        className="hover:text-accent-hover underline-offset-2 hover:underline"
+                      >
+                        {c.name}
+                      </Link>
                     </td>
                     <td className={`${ui.td} text-muted max-sm:basis-full`}>
                       {c.pillarKeyword ?? <Dash />}
@@ -391,9 +389,7 @@ async function RecentActivity({ site, base, to, isAdmin }) {
   );
 }
 
-async function MoneyPhrases({ site, base, to, format }) {
-  const phrases = await listMoneyPagePhrases(site.id);
-  if (!phrases.length) return null;
+async function MoneyPhrases({ phrases, base, to, format }) {
   const tm = await getTranslations("TopicMap");
   const tk = await getTranslations("Keywords");
   const num = (v) =>

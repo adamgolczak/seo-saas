@@ -28,6 +28,7 @@ import { listKeywordBank } from "@/lib/planning/calendar.js";
 import {
   BANK_INTENTS,
   BANK_ROLES,
+  chartRows,
   filterBank,
   ourKeysOf,
   parseBankQuery,
@@ -73,15 +74,7 @@ async function Keywords({ params, searchParams }) {
   };
   const filters = { q: query.q, role: query.role, intent: query.intent, plan: query.plan };
   const active = Object.values(filters).some(Boolean);
-  const chartRows = filtered
-    .filter((k) => !k.skipReason && !k.coveredByUrl && k.role !== "skip")
-    .map((k) => ({
-      id: k.id,
-      keyword: k.keyword,
-      searchVolume: k.searchVolume,
-      keywordDifficulty: k.keywordDifficulty,
-      ours: ours.has(k.queryKey),
-    }));
+  const chart = chartRows(filtered, ours);
 
   const sortProps = {
     query,
@@ -150,7 +143,7 @@ async function Keywords({ params, searchParams }) {
       <div className="3xl:grid-cols-[minmax(0,1fr)_28rem] grid items-start gap-8">
         <aside className="3xl:sticky 3xl:top-[76px] order-last">
           <Panel title={t("chartTitle")}>
-            <KeywordChart rows={chartRows} height={340} />
+            <KeywordChart rows={chart} height={340} />
           </Panel>
         </aside>
 

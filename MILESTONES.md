@@ -2726,9 +2726,28 @@ Rules from the critique (apply on every page):
       `article-writer` (D130 case); 849 pass, `next build` passes. Checked
       live on lifehouse as a non-admin (role switched back) and approve +
       Cofnij on the E2E M3 site (article back in review)
-- [ ] 2. Navigation (D147; F11, F14, F15, F25). "Dla specjalistów" group;
+- [x] 2. Navigation (D147; F11, F14, F15, F25). "Dla specjalistów" group;
       chart and "Wkrótce" box off Przegląd; Mapa tematów as collapsed
       cluster rows; account pages keep the last site.
+      Built 2026-12-08: sidebar groups Treści (+ Dziennik pracy), Twoja
+      strona, then folded "Dla specjalistów" (Słowa kluczowe, Mapa
+      tematów; `folded: true` in `shell/nav.js`, open state in
+      localStorage `nav.fold.specialists`, forced open on its pages).
+      Last site: cookie `last_site` (`src/lib/last-site.js`), written by
+      `useCurrentSite` (`shell/use-current-site.js`, shared by sidebar,
+      switcher and search), read in `getShellData` as `sites[].last`;
+      `currentSite(sites, paramId, lastId)`. Przegląd: no chart, no
+      "Wkrótce"; Dziennik full width, beside "Frazy dla Twoich stron" when
+      there are any; cluster names link to `/topics#grupa-<id>`
+      (`clusterAnchor`), opened by `OpenFromHash`. `getOverview` no longer
+      returns `chart`; Słowa kluczowe uses `chartRows`. Mapa tematów:
+      each cluster a `<details>` row (name, pillar, volume, gaps, topic
+      count); skipped/covered phrases fold inside ("Pominięte frazy (N)");
+      clusters with no topics and only skipped phrases go into one
+      "Poza zakresem" fold at the end. lifehousepoznan.pl: Mapa tematów
+      6,811 -> 1,567 px, Przegląd 2,670 -> 1,139 px at 1280. Tests:
+      `tests/nav.test.js`; 855 pass, `next build` passes. Checked live as
+      `ui-audit` (temporary session, deleted).
 - [ ] 3. Buttons and spacing (F4, F5, F6, F7, F16, F17, F18, F19, F22,
       F26, F34, F35, F36, F37) per the rules above.
 - [ ] 4. Words and numbers (F12, F13, F20, F23, F24, F27, F28, F38, F39):

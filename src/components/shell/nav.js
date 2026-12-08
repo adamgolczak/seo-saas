@@ -4,6 +4,8 @@
 // route exists. `children`: a sub-menu shown while the item is open
 // (profile pages D80, connections D81); `dot` names the status it shows.
 // `badge`: an amber count of what waits for the customer there (J.1, F1).
+// `folded`: a group that opens on a click and stays shut otherwise, unless
+// its page is open (D147: SEO data screens for specialists).
 import {
   Building2,
   CalendarDays,
@@ -33,13 +35,6 @@ export const NAV_GROUPS = [
       { key: "articles", icon: FileText, path: "/articles", badge: "articles" },
       { key: "calendar", icon: CalendarDays, path: "/calendar", badge: "calendar" },
       { key: "categories", icon: FolderTree, path: "/categories" },
-    ],
-  },
-  {
-    key: "seo",
-    items: [
-      { key: "keywords", icon: Search, path: "/keywords" },
-      { key: "topics", icon: Network, path: "/topics" },
       { key: "activity", icon: ListChecks, path: "/activity" },
     ],
   },
@@ -72,6 +67,14 @@ export const NAV_GROUPS = [
         ],
       },
       { key: "settings", icon: SlidersHorizontal, path: "/settings" },
+    ],
+  },
+  {
+    key: "specialists",
+    folded: true,
+    items: [
+      { key: "keywords", icon: Search, path: "/keywords" },
+      { key: "topics", icon: Network, path: "/topics" },
     ],
   },
 ];
@@ -129,9 +132,13 @@ export function switchSitePath(pathname, fromId, toId) {
   return `/app/sites/${toId}`;
 }
 
-/** The site the shell shows: the one in the URL, else the first one. */
-export function currentSite(sites, paramId) {
-  return sites.find((s) => s.id === paramId) ?? sites[0] ?? null;
+/**
+ * The site the shell shows: the one in the URL, else the last one opened
+ * (account pages, F11), else the first one.
+ */
+export function currentSite(sites, paramId, lastId = null) {
+  const byId = (id) => (id ? sites.find((s) => s.id === id) : null);
+  return byId(paramId) ?? byId(lastId) ?? sites[0] ?? null;
 }
 
 // Amber while it waits for the customer (to connect or to fix it).

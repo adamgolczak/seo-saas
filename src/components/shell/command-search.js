@@ -4,12 +4,13 @@
 // one server action (ILIKE on the site's own rows, top 8 per group).
 // Keyboard first: arrows move, Enter opens, Esc closes (native <dialog>).
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { CalendarDays, FileText, Search } from "lucide-react";
 import { searchAction } from "@/app/app/sites/search-actions.js";
 import { MIN_QUERY, matchPages, matchRange, normalizeQuery } from "@/lib/search-query.js";
-import { currentSite, navPages, siteHref } from "./nav.js";
+import { navPages, siteHref } from "./nav.js";
+import { useCurrentSite } from "./use-current-site.js";
 
 const DEBOUNCE_MS = 180;
 const noop = () => () => {};
@@ -17,8 +18,7 @@ const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userA
 
 /** The search for the site the shell shows; none before the first site. */
 export function SiteSearch({ sites }) {
-  const params = useParams();
-  const site = currentSite(sites, params?.id);
+  const site = useCurrentSite(sites);
   return site ? <CommandSearch key={site.id} siteId={site.id} /> : null;
 }
 

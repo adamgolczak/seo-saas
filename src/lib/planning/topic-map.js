@@ -165,6 +165,9 @@ export function buildTopicMap({
 const value = (f) => (f && typeof f === "object" && "value" in f ? f.value : f);
 const strings = (a) => (Array.isArray(a) ? a.filter((s) => typeof s === "string" && s.trim()) : []);
 
+/** The id of a cluster's row on Mapa tematów, for links from Przegląd. */
+export const clusterAnchor = (clusterId) => `grupa-${clusterId ?? "inne"}`;
+
 export async function getTopicMap(siteId, db = getDb()) {
   const [site] = await db.select().from(sites).where(eq(sites.id, siteId));
   if (!site) return [];

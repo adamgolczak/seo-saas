@@ -6,7 +6,8 @@ import { useParams, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Check, ChevronsUpDown, Globe } from "lucide-react";
 import { ui } from "@/components/ui.js";
-import { CONNECTION_DOT, currentSite, switchSitePath } from "./nav.js";
+import { CONNECTION_DOT, switchSitePath } from "./nav.js";
+import { useCurrentSite } from "./use-current-site.js";
 import { useMenu } from "./use-menu.js";
 
 function ConnectionDot({ status, label }) {
@@ -27,7 +28,7 @@ export function SiteSwitcher({ sites, onNavigate, className = "" }) {
   const params = useParams();
   const pathname = usePathname();
   const menu = useMenu();
-  const site = currentSite(sites, params?.id);
+  const site = useCurrentSite(sites);
   if (!site) return null;
   const hostOf = (s) => s.url?.replace(/^https?:\/\//, "").replace(/\/$/, "") || s.name;
   const host = hostOf(site);

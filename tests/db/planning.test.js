@@ -918,7 +918,8 @@ describe("Mapa tematów and money-page phrases (step 6b)", () => {
     expect(o.publishedThisMonth).toBe(0);
     expect(o.coveredVolume).toBeGreaterThanOrEqual(590);
     expect(o.next?.itemId).toBe(c.topics[0].id);
-    expect(o.chart.find((k) => k.keyword === "przegląd pieca gazowego")?.ours).toBe(true);
-    expect(o.chart.find((k) => k.keyword === "jak często serwis pieca")?.ours).toBe(false);
+    const key = (kw) => o.bank.find((k) => k.keyword === kw)?.queryKey;
+    expect(o.ourKeys.has(key("przegląd pieca gazowego"))).toBe(true);
+    expect(o.ourKeys.has(key("jak często serwis pieca"))).toBe(false);
   });
 });

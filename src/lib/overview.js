@@ -150,7 +150,6 @@ export async function getOverview(siteId, db = getDb()) {
     coveredVolume: covered.volume,
     ourKeys: covered.keys,
     bank,
-    chart: chartRows(bank, covered.keys),
   };
 }
 

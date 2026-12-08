@@ -49,7 +49,7 @@
       "soon": "wkrótce",
       "groups": {
         "content": "Treści",
-        "seo": "SEO",
+        "specialists": "Dla specjalistów",
         "site": "Twoja strona"
       },
       "profileDot": {
@@ -2420,13 +2420,17 @@
     "empty": "Mapa pojawi się po pierwszym planowaniu tematów.",
     "noGaps": "Każda grupa ma już tematy na wszystkie frazy główne.",
     "other": "Pozostałe frazy",
+    "outOfScope": "Poza zakresem: {count, plural, one {# grupa} few {# grupy} many {# grup} other {# grupy}} bez tematów do napisania",
     "pillar": "fraza główna: {keyword} ({volume} / mies.)",
     "total": "{volume} wyszukiwań / mies. we wszystkich frazach",
     "gaps": "{count, plural, one {# fraza bez tematu} few {# frazy bez tematu} many {# fraz bez tematu} other {# frazy bez tematu}}",
     "moneyPage": "Artykuły z tej grupy wspierają stronę:",
     "topicsHeading": "Tematy ({count})",
+    "topicsCount": "{count, plural, =0 {bez tematów} one {# temat} few {# tematy} many {# tematów} other {# tematu}}",
     "noTopics": "Planujemy tematy dla tej grupy.",
     "keywordsCaption": "Frazy w grupie {cluster}",
+    "skippedPhrases": "Pominięte frazy ({count})",
+    "skippedCaption": "Pominięte frazy w grupie {cluster}",
     "pillarTag": "główna",
     "plannedTag": "w planie",
     "gapTag": "bez tematu",
@@ -2487,11 +2491,6 @@
         "planning": "Szukamy tematów"
       }
     },
-    "chart": {
-      "title": "Szanse w słowach kluczowych",
-      "context": "{count, plural, one {# fraza} few {# frazy} many {# fraz} other {# frazy}} na wykresie",
-      "table": "Wszystkie frazy w tabeli"
-    },
     "activity": {
       "context": "co zrobiliśmy i dlaczego",
       "all": "Cały dziennik"
@@ -2500,11 +2499,6 @@
       "context": "lepsze dla Twojej strony niż dla artykułu",
       "volume": "/mies.",
       "more": "{count, plural, one {Jeszcze # fraza} few {Jeszcze # frazy} many {Jeszcze # fraz} other {Jeszcze # frazy}} w mapie tematów"
-    },
-    "soon": {
-      "title": "Pozycje w Google i ruch",
-      "text": "Pokażemy tu pozycje i ruch Twoich artykułów z Google Search Console. Nowe teksty zwykle potrzebują kilku tygodni, zanim pojawią się w wynikach.",
-      "empty": "Jeszcze nie ma danych"
     },
     "setup": {
       "title": "Pierwsze kroki",
