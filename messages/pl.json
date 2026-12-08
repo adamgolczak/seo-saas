@@ -52,7 +52,6 @@
         "seo": "SEO",
         "site": "Twoja strona"
       },
-      "waiting": "{count, plural, one {artykuł czeka na Ciebie} few {artykuły czekają na Ciebie} other {artykułów czeka na Ciebie}}",
       "profileDot": {
         "ok": "gotowe",
         "check": "do sprawdzenia",
@@ -65,7 +64,10 @@
         "empty": "czeka na połączenie",
         "bad": "rozłączona"
       },
-      "materials": "{count, plural, one {materiał czeka na wybór tematu} few {materiały czekają na wybór tematu} other {materiałów czeka na wybór tematu}}"
+      "badge": {
+        "articles": "{count, plural, one {artykuł czeka na Ciebie} few {artykuły czekają na Ciebie} other {artykułów czeka na Ciebie}}",
+        "calendar": "{count, plural, one {temat lub materiał czeka na Ciebie} other {tematów lub materiałów czeka na Ciebie}}"
+      }
     },
     "site": {
       "switch": "Zmień stronę",
@@ -470,7 +472,7 @@
     },
     "SlotNeedsTopic": {
       "subject": "Zatwierdź temat na {date}",
-      "body": "Artykuł „{title}” nie przeszedł naszej kontroli jakości mimo poprawek, więc go nie pokażemy ani nie opublikujemy.",
+      "body": "Artykuł „{title}” odłożyliśmy, więc go nie opublikujemy.",
       "detail": "Na {date} nie mamy teraz żadnego artykułu, bo wszystkie pozostałe tematy czekają na Twoją zgodę. Zatwierdź jeden z nich, a od razu napiszemy go na ten dzień.",
       "button": "Wybierz temat"
     },
@@ -1453,6 +1455,13 @@
       "swap": "Poproś o inny temat",
       "skip": "Pomiń",
       "reject": "Odrzuć temat"
+    },
+    "vacant": {
+      "title": "Wolny termin",
+      "lead": "W tym dniu nie ukaże się artykuł.",
+      "leadPending": "Zaakceptuj jeden z czekających tematów, a napiszemy go na ten dzień.",
+      "state": "Bez artykułu",
+      "statePending": "Czeka na temat"
     }
   },
   "Keywords": {
@@ -1558,7 +1567,9 @@
       "review": "Nic nie czeka na Ciebie. Napiszemy e-mail, gdy kolejny artykuł będzie gotowy.",
       "preparing": "Nic teraz nie piszemy. Kolejne tematy znajdziesz w kalendarzu.",
       "scheduled": "Brak zaakceptowanych artykułów czekających na publikację.",
-      "published": "Jeszcze nic nie opublikowaliśmy."
+      "published": "Jeszcze nic nie opublikowaliśmy.",
+      "topicsFirst": "{count, plural, one {# temat czeka na Twoją akceptację. Napiszemy go dopiero po niej.} few {# tematy czekają na Twoją akceptację. Napiszemy je dopiero po niej.} many {# tematów czeka na Twoją akceptację. Napiszemy je dopiero po niej.} other {# tematu czeka na Twoją akceptację. Napiszemy je dopiero po niej.}}",
+      "topicsAction": "Przejrzyj tematy ({count})"
     },
     "col": {
       "article": "Artykuł",
@@ -1591,7 +1602,8 @@
       "approved": "Zaakceptowany",
       "publishing": "Publikujemy…",
       "published": "Opublikowany",
-      "unpublished": "Zdjęty ze strony"
+      "unpublished": "Zdjęty ze strony",
+      "adminOnly": "Klient tego nie widzi"
     },
     "steps": {
       "research": "Szukamy źródeł",
@@ -1613,7 +1625,7 @@
     "notFound": "Nie znaleźliśmy tego artykułu.",
     "preparingTitle": "Ten artykuł jeszcze powstaje",
     "preparingAway": "Możesz zamknąć tę stronę. Gdy będzie gotowy do akceptacji, znajdziesz go w zakładce „Do akceptacji”.",
-    "failedTitle": "Ten temat nie wyszedł",
+    "failedTitle": "Tego artykułu nie opublikujemy",
     "failedWhy": "Artykuł nie przeszedł naszych kontroli mimo poprawek, więc go nie pokazujemy.",
     "failedWhyTechnical": "Przez problem techniczny nie zdążyliśmy przygotować tego artykułu.",
     "failedWhyDuplicate": "Taki artykuł już jest na Twojej stronie, więc go nie piszemy.",
@@ -1757,7 +1769,9 @@
       "refusedTitle": "{name} nie zgadza się na publikację",
       "refusedBody": "Artykuł nie zostanie opublikowany. W panelu Opinie możesz z tego uzasadnienia jednym kliknięciem poprosić o poprawkę, możesz też poprawić tekst sam albo zmienić autora. Po zmianie tekstu wyślemy autorowi nowy link.",
       "changeAuthor": "Zmień autora w edytorze"
-    }
+    },
+    "goesLive": "Ukaże się na {host}: {day}, godz. {time}.",
+    "goesLiveSoon": "Ukaże się na {host} w ciągu kilku minut."
   },
   "Editor": {
     "back": "Wróć do podglądu",
@@ -2328,7 +2342,7 @@
         "technicalFailed": "Przez problem techniczny nie zdążyliśmy go przygotować.",
         "movedLate": "Nie mogliśmy zacząć go pisać na czas, więc dostał najbliższy wolny termin: {date}.",
         "writtenInstead": "W jego terminie ukaże się „{title}”.",
-        "backToReserve": "Temat wraca do rezerwy; spróbujemy napisać go ponownie.",
+        "backToReserve": "Temat wrócił do rezerwy, napiszemy go w innym terminie.",
         "slotOpen": "Na {date} nie ma teraz artykułu. Zatwierdź jeden z czekających tematów, a napiszemy go na ten dzień.",
         "revisionReady": "Nowa wersja przeszła kontrolę jakości i czeka na Twoją akceptację.",
         "revisionPending": "Tekst zmienił się w międzyczasie, więc nowa wersja czeka obok Twojej. Wybierz, którą zostawić.",
@@ -2355,7 +2369,8 @@
         "headless_public_no_description": "Strona publiczna nie ma opisu meta.",
         "headless_public_no_schema": "Strona artykułu nie ma danych strukturalnych.",
         "headless_public_wp_address": "Adres kanoniczny strony publicznej wskazuje WordPress.",
-        "headlessWhatToDo": "Co poprawić, piszemy w Ustawieniach. Publikujemy dalej."
+        "headlessWhatToDo": "Co poprawić, piszemy w Ustawieniach. Publikujemy dalej.",
+        "restAsPlanned": "Pozostałe artykuły z kalendarza piszemy bez zmian."
       },
       "review_sent": {
         "title": "Wysłano link do opinii „{title}”",
@@ -2422,7 +2437,8 @@
       "writing": "w przygotowaniu",
       "planned": "zaplanowany",
       "reserve": "w rezerwie",
-      "unpublished": "wycofany"
+      "unpublished": "wycofany",
+      "pending": "do akceptacji"
     },
     "money": {
       "title": "Frazy dla Twoich stron",
@@ -2440,9 +2456,14 @@
       "covered": "Wyszukiwania w Twoich tematach",
       "coveredHelp": "Co to znaczy?",
       "coveredHint": "Suma miesięcznych wyszukiwań w Google fraz głównych i pobocznych z tematów zaplanowanych, napisanych i opublikowanych. To popyt, nie ruch na Twojej stronie.",
-      "waitingSub": "{count, plural, one {artykuł do akceptacji} few {artykuły do akceptacji} many {artykułów do akceptacji} other {artykułu do akceptacji}}",
       "publishedLabel": "Opublikowane w tym miesiącu",
-      "coveredSub": "{count, plural, one {miesięcznie, w # grupie} other {miesięcznie, w # grupach}}"
+      "coveredSub": "{count, plural, one {miesięcznie, w # grupie} other {miesięcznie, w # grupach}}",
+      "waitingParts": {
+        "articles": "{count, plural, one {# artykuł do akceptacji} few {# artykuły do akceptacji} many {# artykułów do akceptacji} other {# artykułu do akceptacji}}",
+        "topics": "{count, plural, one {# temat do akceptacji} few {# tematy do akceptacji} many {# tematów do akceptacji} other {# tematu do akceptacji}}",
+        "materials": "{count, plural, one {# materiał: wybierz temat} few {# materiały: wybierz tematy} many {# materiałów: wybierz tematy} other {# materiału: wybierz tematy}}"
+      },
+      "nextAfterApproval": "Napiszemy po akceptacji tematów"
     },
     "map": {
       "title": "Mapa tematów",
@@ -2507,7 +2528,12 @@
     },
     "actions": {
       "calendar": "Kalendarz",
-      "connect": "Połącz WordPress"
+      "connect": "Połącz WordPress",
+      "waiting": {
+        "articles": "Przejrzyj artykuły ({count})",
+        "topics": "Przejrzyj tematy ({count})",
+        "materials": "Wybierz tematy z materiałów ({count})"
+      }
     }
   },
   "Search": {

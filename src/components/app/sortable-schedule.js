@@ -5,7 +5,7 @@
 // and shifts the topics in between by one slot. "Wyżej" / "Niżej" stay on
 // every item (in its "⋯" menu) as the keyboard, screen-reader and touch
 // way. Direction A: the topics are table rows; the first cell is the handle.
-import { useMemo, useRef, useState, useTransition } from "react";
+import { Fragment, useMemo, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
@@ -48,12 +48,24 @@ function Row({ item, index, children }) {
   );
 }
 
+/** A row that isn't a topic: no handle, never dragged. */
+function FixedRow({ children }) {
+  return (
+    <tr className="bg-surface">
+      <td className={`${ui.td} w-8 pr-0`} data-cell="hide-sm" />
+      {children}
+    </tr>
+  );
+}
+
 /**
  * `items`: [{ id, title, date, editable }] in calendar order; `rows`: the
  * server-rendered cells (<td>s) of each item, same order; `head`: the
- * header cells after the handle column.
+ * header cells after the handle column. `fixed`: rows that aren't topics
+ * and can't be dragged (an empty date, J.1): [{ key, beforeId, cells }],
+ * drawn before the item `beforeId`, or at the end when it is null.
  */
-export function SortableSchedule({ siteId, items, rows, head }) {
+export function SortableSchedule({ siteId, items, rows, head, fixed = [] }) {
   const t = useTranslations("Calendar");
   const ids = items.map((i) => i.id);
   const [order, setOrder] = useState(ids);
@@ -148,11 +160,23 @@ export function SortableSchedule({ siteId, items, rows, head }) {
               {order.map((id, i) => {
                 const entry = byId.get(id);
                 return entry ? (
-                  <Row key={id} item={entry.it} index={i}>
-                    {entry.body}
-                  </Row>
+                  <Fragment key={id}>
+                    {fixed
+                      .filter((f) => f.beforeId === id)
+                      .map((f) => (
+                        <FixedRow key={f.key}>{f.cells}</FixedRow>
+                      ))}
+                    <Row item={entry.it} index={i}>
+                      {entry.body}
+                    </Row>
+                  </Fragment>
                 ) : null;
               })}
+              {fixed
+                .filter((f) => !f.beforeId || !byId.has(f.beforeId))
+                .map((f) => (
+                  <FixedRow key={f.key}>{f.cells}</FixedRow>
+                ))}
             </tbody>
           </table>
         </div>

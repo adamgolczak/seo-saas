@@ -3,6 +3,7 @@
 // muted, non-clickable item so the layout is complete. Flip it when the
 // route exists. `children`: a sub-menu shown while the item is open
 // (profile pages D80, connections D81); `dot` names the status it shows.
+// `badge`: an amber count of what waits for the customer there (J.1, F1).
 import {
   Building2,
   CalendarDays,
@@ -29,8 +30,8 @@ export const NAV_GROUPS = [
   {
     key: "content",
     items: [
-      { key: "articles", icon: FileText, path: "/articles", badge: "waiting" },
-      { key: "calendar", icon: CalendarDays, path: "/calendar", badge: "materials" },
+      { key: "articles", icon: FileText, path: "/articles", badge: "articles" },
+      { key: "calendar", icon: CalendarDays, path: "/calendar", badge: "calendar" },
       { key: "categories", icon: FolderTree, path: "/categories" },
     ],
   },
@@ -89,6 +90,18 @@ export function navDot(dot, site) {
   }
   if (dot.startsWith("profile.")) return site.profile?.pages?.[dot.slice(8)] ?? "empty";
   return null;
+}
+
+/**
+ * Sidebar badge of a nav item from a site's waiting counts (src/lib/waiting.js):
+ * Artykuły counts articles to approve, Kalendarz topics to approve plus
+ * materials whose topics wait for a pick.
+ */
+export function badgeCount(badge, waiting) {
+  if (!badge || !waiting) return 0;
+  if (badge === "articles") return waiting.articles ?? 0;
+  if (badge === "calendar") return (waiting.topics ?? 0) + (waiting.materials ?? 0);
+  return 0;
 }
 
 /** Every page of the nav (items and sub-items, once each), for the search. */

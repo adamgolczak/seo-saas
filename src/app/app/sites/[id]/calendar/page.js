@@ -128,6 +128,18 @@ async function Calendar({ params, searchParams }) {
   const tab = tabs.includes(sp.tab) ? sp.tab : "scheduled";
   const base = `/app/sites/${site.id}/calendar`;
   const pendingIn = (list) => list.filter((it) => it.topicApproval === "pending");
+  const pendingTopics = pendingIn(cal.scheduled).length + pendingIn(cal.reserve).length;
+  // A topic whose article failed is back in reserve (or gone); its skipped
+  // original is the app's own business (J.1, F2). Admins still see it.
+  const skipped = isAdmin
+    ? cal.skipped
+    : cal.skipped.filter((it) => it.skipReason !== "write_failed");
+  // An empty date (D130), once, among the topics: the next topic after it.
+  const vacantRows = cal.vacant.map((at) => ({
+    key: `vacant-${at.getTime()}`,
+    beforeId: cal.scheduled.find((it) => new Date(it.scheduledPublishAt) > at)?.id ?? null,
+    cells: <VacantCells at={at} />,
+  }));
   const readyMaterials = materials.filter((m) => m.status === "ready").length;
 
   const warningText = (w) =>
@@ -221,6 +233,33 @@ async function Calendar({ params, searchParams }) {
       tag = <StateTag status="empty">{t("state.reserve")}</StateTag>;
     else tag = <StateTag status="progress">{t("state.planned")}</StateTag>;
     return <td className={ui.td}>{tag}</td>;
+  }
+
+  /** An empty date: no topic, no actions; approving a topic fills it (D130). */
+  function VacantCells({ at }) {
+    return (
+      <>
+        <td className={`${ui.td} whitespace-nowrap`}>
+          <p className="font-medium first-letter:uppercase">{rowDate(at)}</p>
+        </td>
+        <td className={`${ui.td} min-w-[18rem]`} data-cell="main">
+          <div className="grid gap-1">
+            <p className="font-medium">{t("vacant.title")}</p>
+            <p className="text-muted text-[0.8125rem]">
+              {t(pendingTopics ? "vacant.leadPending" : "vacant.lead")}
+            </p>
+          </div>
+        </td>
+        <td className={ui.td} data-cell="hide-sm" />
+        <td className={ui.td} data-cell="hide-sm" />
+        <td className={ui.td}>
+          <StateTag status={pendingTopics ? "check" : "empty"}>
+            {t(pendingTopics ? "vacant.statePending" : "vacant.state")}
+          </StateTag>
+        </td>
+        <td className={ui.td} data-cell="hide-sm" />
+      </>
+    );
   }
 
   const scheduledMenu = (it, i, list) => {
@@ -342,7 +381,7 @@ async function Calendar({ params, searchParams }) {
       ) : null}
       {noFit ? <Notice>{noFitCapped ? t("run.noFitLater") : t("run.noFit")}</Notice> : null}
 
-      {hasBrief || cal.reserve.length || cal.skipped.length ? (
+      {hasBrief || cal.reserve.length || skipped.length ? (
         <div className="grid min-w-0 gap-5">
           <TabNav
             label={t("tabs.label")}
@@ -357,7 +396,7 @@ async function Calendar({ params, searchParams }) {
                   : k === "reserve"
                     ? cal.reserve.length
                     : k === "skipped"
-                      ? cal.skipped.length
+                      ? skipped.length
                       : null,
               attention: k === "reserve" && pendingIn(cal.reserve).length > 0,
             }))}
@@ -366,9 +405,10 @@ async function Calendar({ params, searchParams }) {
           {tab === "scheduled" ? (
             <>
               <ApprovalBar list={cal.scheduled} />
-              {cal.scheduled.length ? (
+              {cal.scheduled.length || vacantRows.length ? (
                 <SortableSchedule
                   siteId={site.id}
+                  fixed={vacantRows}
                   items={cal.scheduled.map((it) => ({
                     id: it.id,
                     title: it.title,
@@ -521,7 +561,7 @@ async function Calendar({ params, searchParams }) {
           ) : null}
 
           {tab === "skipped" ? (
-            cal.skipped.length ? (
+            skipped.length ? (
               <div className="overflow-x-auto">
                 <table className={`${ui.table} table-stack min-w-[36rem]`}>
                   <thead>
@@ -532,7 +572,7 @@ async function Calendar({ params, searchParams }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {cal.skipped.map((it) => (
+                    {skipped.map((it) => (
                       <tr key={it.id}>
                         <td className={ui.td} data-cell="main">
                           {it.title}

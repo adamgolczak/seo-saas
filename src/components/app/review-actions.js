@@ -1,6 +1,7 @@
 "use client";
 // Review actions (docs/ux-plan.md 3.3): approve with no modal, then
-// "Zaakceptowany ✓ · Cofnij" for 10 seconds (D69), then the next article in
+// "Zaakceptowany ✓ · Cofnij" for 10 seconds (D69) with where and when it
+// goes live (J.1, F31), then the next article in
 // the queue or "To wszystko na dziś". Later: "Wycofaj akceptację" until
 // publishing starts. [TK] markers (D74): fill in or remove the sentence.
 // "Poproś o zmiany" (D8): an inline panel with the request and the units
@@ -30,6 +31,7 @@ export function ApproveControls({
   nextHref,
   listHref,
   nextPublish,
+  goesLive,
 }) {
   const t = useTranslations("Review");
   const router = useRouter();
@@ -60,15 +62,20 @@ export function ApproveControls({
 
   if (justApproved && status === "approved") {
     return (
-      <form action={act} className="flex items-center gap-2" aria-live="polite">
+      <form action={act} className="grid justify-items-end gap-1" aria-live="polite">
         <Hidden fields={{ ...fields, intent: "withdraw" }} />
-        <span className="text-ok text-sm font-semibold">{t("approved")}</span>
-        <span className="text-muted" aria-hidden="true">
-          ·
+        <span className="flex items-center gap-2">
+          <span className="text-ok text-sm font-semibold">{t("approved")}</span>
+          <span className="text-muted" aria-hidden="true">
+            ·
+          </span>
+          <button type="submit" className={ui.link} disabled={pending}>
+            {t("undo")}
+          </button>
         </span>
-        <button type="submit" className={ui.link} disabled={pending}>
-          {t("undo")}
-        </button>
+        {goesLive ? (
+          <span className="text-muted max-w-96 text-right text-xs text-pretty">{goesLive}</span>
+        ) : null}
       </form>
     );
   }
@@ -91,6 +98,9 @@ export function ApproveControls({
             </Button>
           </form>
         </div>
+        {goesLive && !done ? (
+          <p className="text-muted max-w-96 text-right text-xs text-pretty">{goesLive}</p>
+        ) : null}
         {error ? <p className="text-bad text-xs">{error}</p> : null}
       </div>
     );

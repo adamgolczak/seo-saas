@@ -1,6 +1,7 @@
 // Przegląd (ux-plan §3.1, M5 step 6c): the numbers behind the status strip
 // and the keyword scatter. Stored data only, no API call. Plan usage
-// (articles allowed, AI revisions) comes from the shell's cached data.
+// (articles allowed, AI revisions) and what waits for the customer
+// (src/lib/waiting.js) come from the shell's cached data.
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "../db/index.js";
 import { articles, calendarItems, keywords, sites } from "../db/schema/index.js";
@@ -80,6 +81,7 @@ export async function siteTopics(siteId, db = getDb()) {
       customerTitle: calendarItems.customerTitle,
       job: calendarItems.job,
       scheduledPublishAt: calendarItems.scheduledPublishAt,
+      topicApproval: calendarItems.topicApproval,
       articleStatus: articles.status,
       articlePublishAt: articles.publishAt,
     })
@@ -105,11 +107,16 @@ export async function bankRows(siteId, db = getDb()) {
     .limit(2000);
 }
 
-/** The next article to go out: earliest future date of a live topic not yet published. */
+/**
+ * The next article to go out: earliest future date of a live topic not yet
+ * published. A topic still waiting for approval (D20) isn't counted: it is
+ * written only once approved (J.1, F1).
+ */
 export function nextPublication(items, now = new Date()) {
   let best = null;
   for (const i of liveItems(items)) {
     if (DONE.includes(i.articleStatus ?? "")) continue;
+    if (i.topicApproval === "pending" && !i.articleStatus) continue;
     const at = i.articlePublishAt ?? i.scheduledPublishAt;
     if (!at || new Date(at) <= now) continue;
     if (!best || new Date(at) < new Date(best.at)) {
@@ -120,13 +127,9 @@ export function nextPublication(items, now = new Date()) {
 }
 
 export async function getOverview(siteId, db = getDb()) {
-  const [items, bank, [waiting], [published]] = await Promise.all([
+  const [items, bank, [published]] = await Promise.all([
     siteTopics(siteId, db),
     bankRows(siteId, db),
-    db
-      .select({ n: sql`count(*)::int` })
-      .from(articles)
-      .where(and(eq(articles.siteId, siteId), eq(articles.status, "in_review"))),
     db
       .select({ n: sql`count(*)::int` })
       .from(articles)
@@ -142,7 +145,6 @@ export async function getOverview(siteId, db = getDb()) {
   ]);
   const covered = coveredVolume(items, bank);
   return {
-    waiting: waiting?.n ?? 0,
     publishedThisMonth: published?.n ?? 0,
     next: nextPublication(items),
     coveredVolume: covered.volume,

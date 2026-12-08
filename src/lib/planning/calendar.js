@@ -287,8 +287,12 @@ export async function clashWarnings(tx, siteId, { keyword, exceptItemId = null }
 // ---------------------------------------------------------------------------
 // Reads
 
-/** Calendar for the UI: dated items, reserve, recently skipped. */
-export async function listCalendar(siteId, db = getDb()) {
+/**
+ * Calendar for the UI: dated items, reserve, recently skipped, and
+ * `vacant`: future dates a failed article left empty (D130), each once,
+ * shown as one row in the schedule (J.1, F2).
+ */
+export async function listCalendar(siteId, db = getDb(), { now = new Date() } = {}) {
   const rows = await db
     .select({
       item: calendarItems,
@@ -332,7 +336,28 @@ export async function listCalendar(siteId, db = getDb()) {
     else if (row.status === "handed_off") out.handedOff.push(row);
     else out.skipped.push(row);
   }
+  out.vacant = vacantDates(
+    rows.map((r) => r.item),
+    now,
+  );
   return out;
+}
+
+/** Same rule as `vacantDate` (handoff.js), every date: what the schedule shows as empty. */
+export function vacantDates(items, now = new Date()) {
+  const held = new Set(
+    items
+      .filter((i) => i.status !== "skipped" && i.scheduledPublishAt)
+      .map((i) => new Date(i.scheduledPublishAt).getTime()),
+  );
+  const out = new Set();
+  for (const i of items) {
+    if (i.status !== "skipped" || i.skipReason !== "write_failed" || !i.scheduledPublishAt)
+      continue;
+    const at = new Date(i.scheduledPublishAt).getTime();
+    if (at > now.getTime() && !held.has(at)) out.add(at);
+  }
+  return [...out].sort((a, b) => a - b).map((at) => new Date(at));
 }
 
 /** Keyword bank for the UI, best first. */

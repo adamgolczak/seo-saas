@@ -24,6 +24,7 @@ export const TOPIC_STATES = [
   "approved",
   "review",
   "writing",
+  "pending",
   "planned",
   "reserve",
   "unpublished",
@@ -37,9 +38,13 @@ const ARTICLE_STATE = {
   in_review: "review",
 };
 
-/** What a topic is to the customer: its article's stage, else the calendar's. */
-export function topicState(itemStatus, articleStatus) {
+/**
+ * What a topic is to the customer: its article's stage, else the calendar's.
+ * A topic waiting for approval (D20) is "pending", as in Kalendarz (J.1, F2).
+ */
+export function topicState(itemStatus, articleStatus, topicApproval = null) {
   if (articleStatus) return ARTICLE_STATE[articleStatus] ?? "writing";
+  if (topicApproval === "pending") return "pending";
   if (itemStatus === "reserve") return "reserve";
   if (itemStatus === "handed_off") return "writing";
   return "planned";
@@ -123,7 +128,7 @@ export function buildTopicMap({
         id: i.id,
         title: itemTitle(i),
         keyword: i.primaryKeyword,
-        state: topicState(i.status, i.articleStatus),
+        state: topicState(i.status, i.articleStatus, i.topicApproval),
         at: i.articlePublishAt ?? i.scheduledPublishAt ?? null,
       }))
       .sort(
@@ -194,6 +199,7 @@ export async function getTopicMap(siteId, db = getDb()) {
         customerTitle: calendarItems.customerTitle,
         job: calendarItems.job,
         scheduledPublishAt: calendarItems.scheduledPublishAt,
+        topicApproval: calendarItems.topicApproval,
         articleStatus: articles.status,
         articlePublishAt: articles.publishAt,
       })

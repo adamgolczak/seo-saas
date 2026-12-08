@@ -6,6 +6,9 @@ describe("topicState", () => {
   it("prefers the article's stage, else the calendar's", () => {
     expect(topicState("scheduled", null)).toBe("planned");
     expect(topicState("reserve", null)).toBe("reserve");
+    expect(topicState("scheduled", null, "pending")).toBe("pending");
+    expect(topicState("reserve", null, "pending")).toBe("pending");
+    expect(topicState("handed_off", "writing", "approved")).toBe("writing");
     expect(topicState("handed_off", "writing")).toBe("writing");
     expect(topicState("handed_off", "in_review")).toBe("review");
     expect(topicState("handed_off", "publishing")).toBe("approved");

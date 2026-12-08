@@ -33,7 +33,8 @@ import { imageArticle, passWithoutImage } from "@/lib/articles/image.js";
 import { failedArticles, qualityStats } from "@/lib/articles/stats.js";
 import { listSiteArticles } from "@/lib/articles/review.js";
 import { EDIT_INSTRUCTION } from "@/lib/articles/edits.js";
-import { approveTopic } from "@/lib/planning/calendar.js";
+import { approveTopic, listCalendar } from "@/lib/planning/calendar.js";
+import { waitingBySite } from "@/lib/waiting.js";
 import { emailForEvent } from "@/lib/notify/events.js";
 import { markStaleApiCalls } from "@/lib/costs.js";
 import { QUEUES } from "@/jobs/queues.js";
@@ -612,11 +613,27 @@ describe("lint gate and D70 recovery", () => {
       kind: "slot_needs_topic",
       path: `/app/sites/${site.id}/calendar`,
     });
-    const lists = await listSiteArticles(site.id);
+    // Customers don't see an ended article (J.1); admins do.
+    expect(
+      Object.values(await listSiteArticles(site.id))
+        .flat()
+        .some((r) => r.id === article.id),
+    ).toBe(false);
+    const lists = await listSiteArticles(site.id, { withEnded: true });
     const row = Object.values(lists)
       .flat()
       .find((r) => r.id === article.id);
     expect(row.ended).toBe("needsTopic");
+
+    // Kalendarz shows the empty date once; Przegląd and the sidebar count the topic (J.1).
+    expect((await listCalendar(site.id)).vacant).toEqual([it.scheduledPublishAt]);
+    expect((await waitingBySite(db(), [site.id]))[site.id]).toEqual({
+      articles: 0,
+      topics: 1,
+      reserveTopics: 0,
+      materials: 0,
+      total: 1,
+    });
 
     const { filled } = await approveTopic({ siteId: site.id, itemId: waiting.id, userId: user.id });
     expect(filled.getTime()).toBe(it.scheduledPublishAt.getTime());
@@ -624,8 +641,10 @@ describe("lint gate and D70 recovery", () => {
     expect(moved).toMatchObject({ status: "scheduled", topicApproval: "approved" });
     expect(moved.scheduledPublishAt.getTime()).toBe(it.scheduledPublishAt.getTime());
     expect(await handOffItem(waiting.id, { send })).toMatchObject({ outcome: "handed_off" });
+    expect((await listCalendar(site.id)).vacant).toEqual([]);
+    expect((await waitingBySite(db(), [site.id]))[site.id].total).toBe(0);
 
-    const after = Object.values(await listSiteArticles(site.id))
+    const after = Object.values(await listSiteArticles(site.id, { withEnded: true }))
       .flat()
       .find((r) => r.id === article.id);
     expect(after.ended).toBe("replaced");

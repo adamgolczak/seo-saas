@@ -29,6 +29,7 @@ const STATE_TONE = {
   approved: "ok",
   review: "check",
   writing: "progress",
+  pending: "check",
   planned: "progress",
   reserve: "empty",
   unpublished: "bad",

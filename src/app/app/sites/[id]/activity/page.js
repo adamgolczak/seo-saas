@@ -26,7 +26,7 @@ export default async function ActivityPage({ params, searchParams }) {
 async function Activity({ params, searchParams }) {
   const { id } = await params;
   const { before: raw } = await searchParams;
-  const { customerId, scope } = await requireCustomer();
+  const { user, customerId, scope } = await requireCustomer();
   const site = await getCustomerSite(scope, id);
   if (!site) notFound();
   const before = typeof raw === "string" && !Number.isNaN(Date.parse(raw)) ? raw : null;
@@ -38,7 +38,7 @@ async function Activity({ params, searchParams }) {
       <PageHeader title={t("title")} sub={t("lead")} />
       <Panel>
         {shown.length ? (
-          <ActivityList site={site} events={shown} pin={!before} />
+          <ActivityList site={site} events={shown} pin={!before} isAdmin={user.role === "admin"} />
         ) : (
           <p className="text-muted text-sm">{before ? t("noOlder") : t("empty")}</p>
         )}

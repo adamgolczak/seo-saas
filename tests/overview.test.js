@@ -182,6 +182,24 @@ describe("overview numbers", () => {
     expect(nextPublication(items, now)).toMatchObject({ itemId: "art", title: "Mój tytuł" });
     expect(nextPublication([], now)).toBeNull();
   });
+
+  it("next publication skips topics that still wait for approval (J.1)", () => {
+    const now = new Date("2030-01-01T00:00:00Z");
+    const items = [
+      item({
+        id: "pending",
+        topicApproval: "pending",
+        scheduledPublishAt: new Date("2030-01-03T09:00:00Z"),
+      }),
+      item({
+        id: "ok",
+        topicApproval: "approved",
+        scheduledPublishAt: new Date("2030-01-08T09:00:00Z"),
+      }),
+    ];
+    expect(nextPublication(items, now)).toMatchObject({ itemId: "ok" });
+    expect(nextPublication(items.slice(0, 1), now)).toBeNull();
+  });
 });
 
 describe("keyword bank filters and sorting", () => {

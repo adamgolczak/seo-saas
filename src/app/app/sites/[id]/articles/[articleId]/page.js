@@ -23,7 +23,8 @@ import {
   TkItem,
 } from "@/components/app/review-actions.js";
 import { requireCustomer } from "@/lib/session.js";
-import { getCustomerSite } from "@/lib/sites.js";
+import { getCustomerSite, siteHost } from "@/lib/sites.js";
+import { nextPublication, siteTopics } from "@/lib/overview.js";
 import { getShellData } from "@/lib/shell.js";
 import { EDITABLE, endedStateOf, getReview } from "@/lib/articles/review.js";
 import { periodOf, REVISABLE, REVISION_STEPS, revisionState } from "@/lib/articles/revision.js";
@@ -56,7 +57,8 @@ const STATE_PILL = {
 async function Review({ params, searchParams }) {
   const { id, articleId } = await params;
   const { v: view } = await searchParams;
-  const { customerId, scope } = await requireCustomer();
+  const { user, customerId, scope } = await requireCustomer();
+  const isAdmin = user.role === "admin";
   const site = await getCustomerSite(scope, id);
   if (!site || !/^[0-9a-f-]{36}$/.test(articleId)) notFound();
   const data = await getReview(site.id, articleId);
@@ -105,13 +107,19 @@ async function Review({ params, searchParams }) {
         ) : failed ? (
           <Panel title={t("failedTitle")}>
             <p className="text-muted text-sm">
-              {t(
-                article.failureKind && article.failureKind !== "content"
-                  ? "failedWhyTechnical"
-                  : article.status === "rejected_duplicate"
-                    ? "failedWhyDuplicate"
-                    : "failedWhy",
-              )}{" "}
+              {/* The customer hears the outcome; why our checks failed is
+                  the admin's (J.1, F3). A duplicate is a fact about their site. */}
+              {isAdmin || article.status === "rejected_duplicate" ? (
+                <>
+                  {t(
+                    article.failureKind && article.failureKind !== "content"
+                      ? "failedWhyTechnical"
+                      : article.status === "rejected_duplicate"
+                        ? "failedWhyDuplicate"
+                        : "failedWhy",
+                  )}{" "}
+                </>
+              ) : null}
               {t(`failedNext.${ended ?? "quality"}`)}
             </p>
             {ended === "needsTopic" ? (
@@ -169,6 +177,36 @@ async function Review({ params, searchParams }) {
       ? "quota"
       : null;
   const reviewHref = `${listHref}/${article.id}`;
+  // Where and when an approved article goes live (J.1, F31).
+  const host = siteHost(site.url);
+  const goesLive =
+    article.publishAt && new Date(article.publishAt) > new Date()
+      ? t("goesLive", {
+          host,
+          day: format.dateTime(article.publishAt, {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            timeZone: site.timezone,
+          }),
+          time: format.dateTime(article.publishAt, {
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZone: site.timezone,
+          }),
+        })
+      : t("goesLiveSoon", { host });
+  const next = ["in_review", "approved"].includes(article.status)
+    ? nextPublication(await siteTopics(site.id))
+    : null;
+  const nextPublish = next
+    ? format.dateTime(next.at, {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        timeZone: site.timezone,
+      })
+    : null;
   // D145: the credited author approves this text, not the customer.
   const consentWaiting =
     data.consent.needed &&
@@ -222,7 +260,8 @@ async function Review({ params, searchParams }) {
                 block={consentWaiting ? "author_consent" : data.approvalBlock}
                 nextHref={nextHref}
                 listHref={listHref}
-                nextPublish={null}
+                nextPublish={nextPublish}
+                goesLive={goesLive}
               />
             )}
           </div>

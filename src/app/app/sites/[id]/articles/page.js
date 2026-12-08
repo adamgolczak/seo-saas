@@ -20,6 +20,7 @@ import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { getShellData } from "@/lib/shell.js";
 import { listSiteArticles } from "@/lib/articles/review.js";
+import { firstWaiting } from "@/lib/waiting.js";
 import { PREP_STEPS, prepStep, TABS, WORKING } from "@/lib/articles/status.js";
 
 export default async function ArticlesPage({ params, searchParams }) {
@@ -36,14 +37,24 @@ export default async function ArticlesPage({ params, searchParams }) {
 async function Articles({ params, searchParams }) {
   const { id } = await params;
   const { tab: tabParam } = await searchParams;
-  const { customerId, scope } = await requireCustomer();
+  const { user, scope } = await requireCustomer();
+  const isAdmin = user.role === "admin";
   const site = await getCustomerSite(scope, id);
   if (!site) notFound();
   const t = await getTranslations("Articles");
   const tk = await getTranslations("Keywords");
   const format = await getFormatter();
-  const [lists, shell] = await Promise.all([listSiteArticles(site.id), getShellData()]);
-  const usage = shell.sites.find((s) => s.id === site.id)?.usage;
+  const [lists, shell] = await Promise.all([
+    listSiteArticles(site.id, { withEnded: isAdmin }),
+    getShellData(),
+  ]);
+  const shellSite = shell.sites.find((s) => s.id === site.id);
+  const usage = shellSite?.usage;
+  // No article yet because topics wait for approval (J.1): say so, not "nothing waits".
+  const topicsFirst =
+    shellSite?.waiting?.topics && !shellSite.waiting.articles
+      ? firstWaiting(shellSite.waiting)
+      : null;
   // Default tab: what waits for the customer, else what we are working on.
   const tab = TABS.includes(tabParam)
     ? tabParam
@@ -97,10 +108,19 @@ async function Articles({ params, searchParams }) {
           >
             {t("state.needsTopicLink")}
           </Link>
+          <span className="text-muted pl-3.5 text-xs">{t("state.adminOnly")}</span>
         </div>
       );
     }
-    if (r.ended) return <StateTag status="empty">{t(`state.ended.${r.ended}`)}</StateTag>;
+    if (r.ended) {
+      // Only admins get here (J.1): the customer sees the topic in Kalendarz.
+      return (
+        <div className="grid justify-items-start gap-1">
+          <StateTag status="empty">{t(`state.ended.${r.ended}`)}</StateTag>
+          <span className="text-muted pl-3.5 text-xs">{t("state.adminOnly")}</span>
+        </div>
+      );
+    }
     const map = {
       revising: ["progress", "revising"],
       needs_review: ["progress", "needsReview"],
@@ -147,7 +167,19 @@ async function Articles({ params, searchParams }) {
         }))}
       />
       {rows.length === 0 ? (
-        <EmptyState>{t(`empty.${tab}`)}</EmptyState>
+        topicsFirst && (tab === "review" || tab === "preparing") ? (
+          <EmptyState
+            action={
+              <ButtonLink href={href(topicsFirst.path)} variant="primary">
+                {t("empty.topicsAction", { count: topicsFirst.count })}
+              </ButtonLink>
+            }
+          >
+            {t("empty.topicsFirst", { count: topicsFirst.count })}
+          </EmptyState>
+        ) : (
+          <EmptyState>{t(`empty.${tab}`)}</EmptyState>
+        )
       ) : (
         <div className="overflow-x-auto">
           <table className={`${ui.table} table-stack min-w-[56rem]`}>

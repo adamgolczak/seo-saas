@@ -1,8 +1,11 @@
 // Text of a Dziennik pracy entry (D67) from its code and params. Pure: `t`
 // is the translator for `Activity.events`, `format` next-intl's formatter.
 
-/** The muted line: one sentence per fact the event carries. */
-export function detailOf(t, ev, format) {
+/**
+ * The muted line: one sentence per fact the event carries. `isAdmin`: also
+ * why our own checks failed; the customer reads the outcome only (J.1, F3).
+ */
+export function detailOf(t, ev, format, { isAdmin = false } = {}) {
   const p = ev.params ?? {};
   const out = [];
   switch (ev.code) {
@@ -66,15 +69,9 @@ export function detailOf(t, ev, format) {
       );
       break;
     case "article_swapped":
-      out.push(
-        t(
-          p.duplicate
-            ? "parts.duplicate"
-            : p.technical
-              ? "parts.technicalFailed"
-              : "parts.qualityFailed",
-        ),
-      );
+      // A duplicate is a fact about the customer's site; a failed check is ours.
+      if (p.duplicate) out.push(t("parts.duplicate"));
+      else if (isAdmin) out.push(t(p.technical ? "parts.technicalFailed" : "parts.qualityFailed"));
       if (p.written) out.push(t("parts.writtenInstead", { title: p.written }));
       if (p.toReserve) out.push(t("parts.backToReserve"));
       if (p.slot)
@@ -87,6 +84,7 @@ export function detailOf(t, ev, format) {
             }),
           }),
         );
+      if (!p.written && !p.toReserve && !p.slot && !p.duplicate) out.push(t("parts.restAsPlanned"));
       break;
     case "topic_moved_late":
       out.push(
@@ -157,6 +155,11 @@ export function titleOf(t, ev) {
 }
 
 export function hrefOf(siteId, ev) {
+  // The ended article isn't in the customer's lists (J.1): its topic is.
+  if (ev.code === "article_swapped") {
+    const p = ev.params ?? {};
+    return `/app/sites/${siteId}/calendar${p.toReserve && !p.slot ? "?tab=reserve" : ""}`;
+  }
   if (ev.articleId) return `/app/sites/${siteId}/articles/${ev.articleId}`;
   if (ev.calendarItemId) return `/app/sites/${siteId}/calendar/${ev.calendarItemId}`;
   if (ev.code === "brief_ready") return `/app/sites/${siteId}/brief`;

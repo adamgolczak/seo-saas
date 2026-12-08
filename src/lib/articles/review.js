@@ -64,8 +64,14 @@ const textOf = (v) =>
       }
     : null;
 
-/** Every article of a site for the list, with what each row shows. */
-export async function listSiteArticles(siteId, db = getDb()) {
+/**
+ * Every article of a site for the list, with what each row shows. An
+ * article that ended for good (`endedState`: failed or a duplicate, its
+ * topic back in reserve or its date taken) is the app's own business: the
+ * customer sees its topic once, in Kalendarz (J.1, F2). `withEnded` keeps
+ * those rows (admins).
+ */
+export async function listSiteArticles(siteId, { withEnded = false } = {}, db = getDb()) {
   const rows = await db
     .select({
       id: articles.id,
@@ -112,6 +118,8 @@ export async function listSiteArticles(siteId, db = getDb()) {
   const now = Date.now();
   const out = { review: [], preparing: [], scheduled: [], published: [] };
   for (const r of rows) {
+    const ended = endedState(r, { pendingTopics, now });
+    if (ended && !withEnded) continue;
     const tab = tabOf(r.status);
     const v = r.version;
     out[tab].push({
@@ -120,7 +128,7 @@ export async function listSiteArticles(siteId, db = getDb()) {
       // Failed for a technical reason, automatic recovery still to come (D92).
       delayed: r.status === "failed" && Boolean(r.recoveryDueAt),
       // Gone for good (D70, D130): what the row says instead of "failed".
-      ended: endedState(r, { pendingTopics, now }),
+      ended,
       title: v?.title ?? r.job?.suggested_title ?? r.itemTitle,
       authorName: r.authorName ?? null,
       wordCount: v?.wordCount ?? null,

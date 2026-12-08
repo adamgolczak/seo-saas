@@ -915,7 +915,6 @@ describe("Mapa tematów and money-page phrases (step 6b)", () => {
 
     // Przegląd (step 6c): the planned topic covers its phrase; nothing waits yet.
     const o = await getOverview(site.id);
-    expect(o.waiting).toBe(0);
     expect(o.publishedThisMonth).toBe(0);
     expect(o.coveredVolume).toBeGreaterThanOrEqual(590);
     expect(o.next?.itemId).toBe(c.topics[0].id);

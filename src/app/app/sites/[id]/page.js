@@ -39,6 +39,7 @@ import { ACTIVE_STATUSES as PLAN_ACTIVE, latestRuns } from "@/lib/planning/runs.
 import { getTopicMap, listMoneyPagePhrases } from "@/lib/planning/topic-map.js";
 import { getOverview } from "@/lib/overview.js";
 import { listEvents } from "@/lib/events.js";
+import { firstWaiting } from "@/lib/waiting.js";
 import { briefProgress, planProgress, progressProps } from "@/lib/progress.js";
 import { queuedTopUpSince } from "@/jobs/live.js";
 
@@ -48,6 +49,7 @@ const GROUP_OF = {
   review: "review",
   approved: "upcoming",
   writing: "upcoming",
+  pending: "review",
   planned: "upcoming",
   reserve: "reserve",
 };
@@ -81,13 +83,18 @@ async function Site({ params }) {
   const live = site.connectionStatus === "connected" || site.connectionStatus === "stale";
   const hasBrief = Boolean(site.activeBriefVersionId);
 
-  const [briefVersion, briefRun, runs, map, overview] = await Promise.all([
+  const [briefVersion, briefRun, runs, map, overview, shell] = await Promise.all([
     getLatestVersion(site.id),
     getLatestRun(site.id),
     latestRuns(site.id, 5),
     getTopicMap(site.id),
     getOverview(site.id),
+    getShellData(),
   ]);
+  // What waits for the customer (J.1, F1): one figure, one primary action.
+  const shellSite = shell.sites.find((s) => s.id === site.id);
+  const waiting = shellSite?.waiting ?? null;
+  const todo = firstWaiting(waiting);
   const briefBusy = Boolean(briefRun && BRIEF_ACTIVE.includes(briefRun.status));
   const planRun = runs.find((r) => r.mode !== "manual" && PLAN_ACTIVE.includes(r.status));
   const topUpSince = hasBrief && !planRun ? await queuedTopUpSince(site.id) : null;
@@ -112,7 +119,17 @@ async function Site({ params }) {
         actions={
           setup ? null : (
             <>
-              <ButtonLink href={`${base}/calendar`}>{to("actions.calendar")}</ButtonLink>
+              {todo ? (
+                // Connecting comes first: nothing is published without it.
+                <ButtonLink
+                  href={`${base}${todo.path}`}
+                  variant={status === "pending" ? undefined : "primary"}
+                >
+                  {to(`actions.waiting.${todo.kind}`, { count: todo.count })}
+                </ButtonLink>
+              ) : (
+                <ButtonLink href={`${base}/calendar`}>{to("actions.calendar")}</ButtonLink>
+              )}
               {status === "pending" ? (
                 <ButtonLink href={`${base}/connections/wordpress`} variant="primary">
                   {to("actions.connect")}
@@ -158,13 +175,16 @@ async function Site({ params }) {
             site={site}
             base={base}
             overview={overview}
+            usage={shellSite?.usage}
+            waiting={waiting}
+            todo={todo}
             groups={map.filter((c) => c.id).length}
             to={to}
             format={format}
           />
           <ShortTopicMap map={map} base={base} planSteps={planSteps} to={to} format={format} />
           <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <RecentActivity site={site} base={base} to={to} />
+            <RecentActivity site={site} base={base} to={to} isAdmin={isAdmin} />
             <Panel title={to("soon.title")}>
               <EmptyState title={to("soon.empty")}>{to("soon.text")}</EmptyState>
             </Panel>
@@ -185,29 +205,27 @@ async function Site({ params }) {
   );
 }
 
-async function StatusStrip({ site, base, overview, groups, to, format }) {
-  const shell = await getShellData();
-  const usage = shell.sites.find((s) => s.id === site.id)?.usage;
+function StatusStrip({ site, base, overview, usage, waiting, todo, groups, to, format }) {
   const num = (v) => format.number(v, { useGrouping: "always" });
   const next = overview.next;
   const valueLink = "underline-offset-4 hover:underline";
+  // "1 artykuł · 3 tematy do akceptacji": what the figure is made of.
+  const parts = ["articles", "topics", "materials"]
+    .filter((k) => waiting?.[k])
+    .map((k) => to(`strip.waitingParts.${k}`, { count: waiting[k] }));
   const items = [
     {
       key: "waiting",
       label: to("strip.waiting"),
-      tone: overview.waiting > 0 ? "warn" : undefined,
-      value:
-        overview.waiting > 0 ? (
-          <Link href={`${base}/articles?tab=review`} className={valueLink}>
-            {num(overview.waiting)}
-          </Link>
-        ) : (
-          "0"
-        ),
-      sub:
-        overview.waiting > 0
-          ? to("strip.waitingSub", { count: overview.waiting })
-          : to("strip.nothingWaiting"),
+      tone: todo ? "warn" : undefined,
+      value: todo ? (
+        <Link href={`${base}${todo.path}`} className={valueLink}>
+          {num(waiting.total)}
+        </Link>
+      ) : (
+        "0"
+      ),
+      sub: todo ? parts.join(" · ") : to("strip.nothingWaiting"),
     },
     {
       key: "next",
@@ -226,7 +244,9 @@ async function StatusStrip({ site, base, overview, groups, to, format }) {
             minute: "2-digit",
             timeZone: site.timezone,
           })
-        : to("strip.noNext"),
+        : waiting?.topics
+          ? to("strip.nextAfterApproval")
+          : to("strip.noNext"),
     },
     {
       key: "published",
@@ -353,7 +373,7 @@ async function ShortTopicMap({ map, base, planSteps, to, format }) {
   );
 }
 
-async function RecentActivity({ site, base, to }) {
+async function RecentActivity({ site, base, to, isAdmin }) {
   const ta = await getTranslations("Activity");
   const events = await listEvents(site.id, { limit: 5 });
   return (
@@ -363,7 +383,7 @@ async function RecentActivity({ site, base, to }) {
       actions={<TextLink href={`${base}/activity`}>{to("activity.all")}</TextLink>}
     >
       {events.length ? (
-        <ActivityList site={site} events={events} />
+        <ActivityList site={site} events={events} isAdmin={isAdmin} />
       ) : (
         <p className="text-muted text-sm">{ta("empty")}</p>
       )}

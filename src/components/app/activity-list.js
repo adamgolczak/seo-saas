@@ -22,14 +22,14 @@ function dayKey(date, timeZone) {
 }
 
 /** Plain data for one entry (also what the tests check). */
-export async function describeEvents(site, events) {
+export async function describeEvents(site, events, { isAdmin = false } = {}) {
   const t = await getTranslations("Activity.events");
   const format = await getFormatter();
   return events.map((ev) => ({
     id: ev.id,
     at: ev.at,
     title: titleOf(t, ev),
-    detail: detailOf(t, ev, format),
+    detail: detailOf(t, ev, format, { isAdmin }),
     href: hrefOf(site.id, ev),
     tone: toneOf(ev),
   }));
@@ -70,14 +70,20 @@ function Entry({ r, time }) {
   );
 }
 
-export async function ActivityList({ site, events, now = new Date(), pin = true }) {
+export async function ActivityList({
+  site,
+  events,
+  now = new Date(),
+  pin = true,
+  isAdmin = false,
+}) {
   const t = await getTranslations("Activity");
   const format = await getFormatter();
   const tz = site.timezone;
   const open =
     pin && site.connectionStatus === "stale" ? await latestEvent(site.id, "site_offline") : null;
-  const [pinned] = open ? await describeEvents(site, [open]) : [];
-  const rows = (await describeEvents(site, events)).filter((r) => r.id !== pinned?.id);
+  const [pinned] = open ? await describeEvents(site, [open], { isAdmin }) : [];
+  const rows = (await describeEvents(site, events, { isAdmin })).filter((r) => r.id !== pinned?.id);
   const today = dayKey(now, tz);
   const yesterday = dayKey(new Date(now.getTime() - 86_400_000), tz);
   const days = [];

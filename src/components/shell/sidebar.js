@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Plug } from "lucide-react";
-import { NAV_GROUPS, currentSite, navDot, siteHref } from "./nav.js";
+import { NAV_GROUPS, badgeCount, currentSite, navDot, siteHref } from "./nav.js";
 import { StatusDot } from "@/components/ui.js";
 import { SiteSwitcher } from "./site-switcher.js";
 
@@ -32,7 +32,7 @@ export function SidebarNav({ sites, planName, monthLabel, onNavigate }) {
               const href = siteHref(site.id, item.path);
               const active = item.exact ? pathname === href : pathname.startsWith(href);
               const Icon = item.icon;
-              const count = item.badge ? (site[item.badge] ?? 0) : 0;
+              const count = badgeCount(item.badge, site.waiting);
               if (item.soon) {
                 return (
                   <span
@@ -71,7 +71,7 @@ export function SidebarNav({ sites, planName, monthLabel, onNavigate }) {
                     {count ? (
                       <span className="bg-warn-soft text-warn ml-auto rounded-full px-1.5 text-xs font-semibold">
                         {count}
-                        <span className="sr-only"> {t(`nav.${item.badge}`, { count })}</span>
+                        <span className="sr-only"> {t(`nav.badge.${item.badge}`, { count })}</span>
                       </span>
                     ) : dot && dot !== "ok" && !open ? (
                       <StatusDot

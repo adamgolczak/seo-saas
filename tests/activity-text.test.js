@@ -207,6 +207,38 @@ describe("Dziennik pracy texts", () => {
   });
 });
 
+describe("failed article in Dziennik (J.1, F2, F3)", () => {
+  const ev = (params) => ({
+    code: "article_swapped",
+    articleId: "a",
+    params: { title: "A", ...params },
+  });
+
+  it("the customer reads the outcome, not why our check failed", () => {
+    const quality = ev({ toReserve: true, slot: "2026-12-10T08:00:00.000Z" });
+    const customer = detailOf(t, quality, format);
+    expect(customer).not.toContain("kontroli");
+    expect(customer).toContain("Temat wrócił do rezerwy");
+    expect(customer).toContain("Zatwierdź jeden z czekających tematów");
+    expect(detailOf(t, quality, format, { isAdmin: true })).toContain("kontroli jakości");
+    const technical = ev({ technical: true, written: "B" });
+    expect(detailOf(t, technical, format)).toBe("W jego terminie ukaże się „B”.");
+    expect(detailOf(t, technical, format, { isAdmin: true })).toContain("problem techniczny");
+  });
+
+  it("a duplicate is said to everyone; nothing else to say means the rest stays", () => {
+    expect(detailOf(t, ev({ duplicate: true }), format)).toContain("jest już artykuł");
+    expect(detailOf(t, ev({}), format)).toBe("Pozostałe artykuły z kalendarza piszemy bez zmian.");
+  });
+
+  it("links to the topic in Kalendarz, not the hidden article", () => {
+    expect(hrefOf("s", ev({ toReserve: true }))).toBe("/app/sites/s/calendar?tab=reserve");
+    expect(hrefOf("s", ev({ toReserve: true, slot: "2026-12-10T08:00:00.000Z" }))).toBe(
+      "/app/sites/s/calendar",
+    );
+  });
+});
+
 describe("toneOf (F44)", () => {
   const tones = ["ok", "check", "bad", "empty"];
 
