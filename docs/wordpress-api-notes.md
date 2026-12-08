@@ -52,6 +52,20 @@ version changes. "Source only" = not in the vendor's docs, read from code.
   editor. Skip revisions and autosaves; require `get_current_user_id() > 0`
   and flag our own writes.
 
+- Terms (checked 2026-12-08, developer.wordpress.org, D142):
+  `wp_insert_term( $term, $taxonomy, $args )` takes `description`, `parent`,
+  `slug`, `alias_of`; returns `['term_id', 'term_taxonomy_id']`. Same name
+  under the same parent → `term_exists` (data: the existing ID); a taken slug
+  with a different name is made unique silently (`slug-2`).
+  `wp_update_term( $id, $taxonomy, $args )` also takes `name`; a taken slug
+  passed explicitly (parent unchanged) → `duplicate_term_slug`. Both unslash
+  name and description (source only), so pass `wp_slash()`ed values.
+  `wp_delete_term()`: `true`, `false` (no such term), `0` (the default
+  category), WP_Error (bad taxonomy). Posts left without a category get
+  `default_category`; children move to the deleted term's parent; its term
+  meta is removed. `get_terms()` accepts `meta_key` / `meta_value`
+  (WP_Term_Query) for finding a term by its meta.
+
 ## Yoast SEO
 
 - Meta keys (source only): `_yoast_wpseo_title`, `_yoast_wpseo_metadesc`,

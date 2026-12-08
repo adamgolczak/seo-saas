@@ -403,6 +403,78 @@ describe("category guard (D141)", () => {
   });
 });
 
+describe("customer categories (D142)", () => {
+  /** A cluster big enough for a new category (3 items), the site's categories with a description. */
+  async function bigCluster({ strict }) {
+    const { site } = await activeSite();
+    await db().update(sites).set({ onlyOwnCategories: strict }).where(eq(sites.id, site.id));
+    const [cluster] = await db()
+      .insert(keywordClusters)
+      .values({ siteId: site.id, name: "piece gazowe" })
+      .returning();
+    await db()
+      .insert(wpTerms)
+      .values([
+        {
+          siteId: site.id,
+          taxonomy: "category",
+          wpTermId: 7,
+          name: "Instalacje gazowe",
+          slug: "instalacje-gazowe",
+          postCount: 4,
+          description: "Piece, kotły i przeglądy.",
+        },
+        {
+          siteId: site.id,
+          taxonomy: "category",
+          wpTermId: 8,
+          name: "Kominki",
+          slug: "kominki",
+          postCount: 1,
+          removedAt: new Date(),
+        },
+      ]);
+    await item(site, "wymiana pieca", { clusterId: cluster.id, writeIn: 3, publishIn: 7 });
+    await item(site, "piec kondensacyjny", { clusterId: cluster.id, writeIn: 5, publishIn: 9 });
+    const { article } = await writingArticle(site, { publishIn: 2, clusterId: cluster.id });
+    return { site, article };
+  }
+
+  it("strict: the writer is told, gets the descriptions, and no new AI category is kept", async () => {
+    const { article } = await bigCluster({ strict: true });
+    const writer = fakeAnthropic(() => goodArticle()); // proposes "Porady" (new)
+    await writeArticle(article.id, { sdk: writer.sdk, send: fakeSend().send });
+    const input = JSON.parse(writer.sent[0].params.messages[0].content);
+    expect(input.site_terms).toEqual({
+      categories: [
+        { name: "Instalacje gazowe", posts: 4, description: "Piece, kotły i przeglądy." },
+      ],
+      tags: [],
+      only_existing_categories: true,
+    });
+    const [v] = await versionsOf(article.id);
+    expect(v).toMatchObject({ categoryWpTermId: 7, newCategoryName: null });
+  });
+
+  it("off: the same cluster keeps the new category (D141 unchanged)", async () => {
+    const { article } = await bigCluster({ strict: false });
+    const writer = fakeAnthropic(() => goodArticle());
+    await writeArticle(article.id, { sdk: writer.sdk, send: fakeSend().send });
+    const input = JSON.parse(writer.sent[0].params.messages[0].content);
+    expect(input.site_terms.only_existing_categories).toBeUndefined();
+    const [v] = await versionsOf(article.id);
+    expect(v).toMatchObject({ categoryWpTermId: null, newCategoryName: "Porady" });
+  });
+
+  it("a category the customer deleted isn't re-created by the AI", async () => {
+    const { article } = await bigCluster({ strict: false });
+    const writer = fakeAnthropic(() => goodArticle({ category: "Kominki" }));
+    await writeArticle(article.id, { sdk: writer.sdk, send: fakeSend().send });
+    const [v] = await versionsOf(article.id);
+    expect(v).toMatchObject({ categoryWpTermId: 7, newCategoryName: null });
+  });
+});
+
 describe("lint gate and D70 recovery", () => {
   it("fixes em dashes in code (no retry); a real failure gets one retry with the failures", async () => {
     const { site } = await activeSite();

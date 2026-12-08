@@ -61,6 +61,8 @@ export const outboxCommands = pgTable(
       "upload_media",
       "sync_request",
       "upsert_author",
+      "upsert_category",
+      "delete_category",
     ]),
     inCheck("outbox_commands_status_check", t.status, [
       "pending",

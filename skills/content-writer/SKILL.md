@@ -27,8 +27,11 @@ The app sends one JSON object:
 - `job`: the queue item from `keyword-planner`: `{id, primary_keyword, intent, secondary_keywords[], fan_out_cluster[], paa_questions[], target_word_count, suggested_title, suggested_slug, cluster, notes}`
 - `research`: `{serp_notes, sources[]}` where each source is `{id, url, title, summary, key_facts[]}`, already fetched and summarised by the app from the top-ranking pages and other reputable pages
 - `internal_link_targets`: `[{url, title, topic}]` existing posts and pages on the site, most related first
-- `site_terms`: `{categories[], tags[]}` the site's WordPress categories and
-  its most used tags, each `{name, posts}`, most used first
+- `site_terms`: `{categories[], tags[], only_existing_categories?}` the
+  site's WordPress categories and its most used tags, each `{name, posts}`,
+  most used first. A category may have a `description`, written by the
+  customer: what belongs in it. `only_existing_categories: true` means the
+  customer allows no new categories
 - `revision`: null, or `{previous_article, customer_request}`
 - `material`: null, or `{text, links[], only_material}` when the article is
   built from the customer's own material (see "Material mode"). `links`:
@@ -64,7 +67,9 @@ Note `industry.preset_flags`. They change the rules (see "Presets").
   `brief.business.money_pages` that fits the topic. Never invent URLs.
 - Pick the category and tags from `site_terms`, copying names exactly. The
   category is the existing one that best fits the topic cluster (`job.cluster`);
-  if none fits, use `brief.publishing.default_category`. Propose a new category
+  the customer's description, when present, decides what fits, so follow it
+  over the name. If none fits, use `brief.publishing.default_category`. Never
+  propose a new category when `only_existing_categories` is true; otherwise
   only when no existing one fits and the cluster is a lasting theme of the
   site, as a short plural noun phrase ("Porady", "Instalacje gazowe"), never
   the keyword itself. Tags: 2 to 4, existing ones first; at most 2 new tags,

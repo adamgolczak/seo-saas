@@ -41,6 +41,7 @@
         "topics": "Tematy"
       },
       "authors": "Autorzy",
+      "categories": "Kategorie",
       "connections": "Połączenia",
       "connectionsOverview": "Przegląd połączeń",
       "connectionsWordpress": "WordPress",
@@ -1077,6 +1078,89 @@
       "other": "WordPress odrzucił zgłoszenie ({code})."
     }
   },
+  "Categories": {
+    "title": "Kategorie",
+    "lead": "Kategorie porządkują wpisy na Twojej stronie. Zmiany zapisujemy od razu w WordPressie, bez logowania do panelu.",
+    "listLabel": "Kategorie strony",
+    "none": "Strona nie ma jeszcze kategorii. Dodaj pierwszą obok.",
+    "connectFirst": "Kategoriami można zarządzać, gdy strona jest podłączona wtyczką.",
+    "pluginOld": "Do zarządzania kategoriami potrzebna jest wtyczka w wersji {version} lub nowszej. Zaktualizuj wtyczkę w WordPressie (Wtyczki → Artykuły SEO → Aktualizuj).",
+    "pluginOldLink": "Sprawdź połączenie",
+    "posts": "{count, plural, =0 {brak wpisów} one {# wpis} few {# wpisy} other {# wpisów}}",
+    "isDefault": "Domyślna",
+    "saving": "Zapisujemy w WordPressie…",
+    "deleting": "Usuwamy w WordPressie…",
+    "creating": "Tworzymy w WordPressie…",
+    "new": "Dodaj kategorię",
+    "name": "Nazwa",
+    "slug": "Adres (slug)",
+    "slugHint": "Część adresu strony kategorii, np. /kategoria/porady. Tylko małe litery bez polskich znaków, cyfry i myślniki.",
+    "slugWarning": "Zmienisz adres strony tej kategorii ({count, plural, one {# wpis} few {# wpisy} other {# wpisów}}). Linki do starego adresu przestaną działać, jeśli nie ustawisz przekierowania.",
+    "slugConfirm": "Zmienić adres kategorii? Ma {count, plural, one {# opublikowany wpis} few {# opublikowane wpisy} other {# opublikowanych wpisów}}, a linki do starego adresu strony kategorii przestaną działać.",
+    "description": "Opis (opcjonalnie)",
+    "descriptionHint": "Co trafia do tej kategorii. Wiele motywów pokazuje opis na stronie kategorii, a my dobieramy według niego kategorię do nowych artykułów.",
+    "parent": "Kategoria nadrzędna",
+    "parentNone": "Brak (kategoria główna)",
+    "parentHasChildren": "Ta kategoria ma podkategorie, więc zostaje kategorią główną.",
+    "add": "Dodaj kategorię",
+    "save": "Zapisz",
+    "cancel": "Anuluj",
+    "edit": "Edytuj",
+    "delete": "Usuń",
+    "defaultNoDelete": "Domyślnej kategorii nie można usunąć.",
+    "deleteConfirm": "Usunąć kategorię „{name}”?",
+    "deleteConfirmPosts": "{count, plural, one {# wpis bez innej kategorii trafi} few {# wpisy bez innej kategorii trafią} other {# wpisów bez innej kategorii trafi}} do kategorii „{target}”.",
+    "deleteConfirmPostsDefault": "{count, plural, one {# wpis bez innej kategorii trafi} few {# wpisy bez innej kategorii trafią} other {# wpisów bez innej kategorii trafi}} do kategorii domyślnej.",
+    "deleteConfirmChildren": "Jej podkategorie staną się kategoriami głównymi.",
+    "queued": "Zlecone. Zmiana pojawi się za chwilę.",
+    "unchanged": "Nic się nie zmieniło.",
+    "deleteQueued": "Zlecone. Kategoria zniknie za chwilę.",
+    "saved": "Zapisano.",
+    "failedSave": "Nie udało się zapisać kategorii „{name}” w WordPressie: {reason}",
+    "failedDelete": "Nie udało się usunąć kategorii „{name}” w WordPressie: {reason}",
+    "aiTitle": "Kategorie nowych artykułów",
+    "aiDefault": "Do każdego artykułu dobieramy jedną z tych kategorii. Nową zaproponujemy tylko dla tematu, o którym planujemy kilka artykułów; zobaczysz ją przy sprawdzaniu artykułu.",
+    "aiStrict": "Włączone „Tylko moje kategorie”: artykuły trafiają wyłącznie do kategorii z tej listy.",
+    "aiSettingsLink": "Zmień w Ustawieniach",
+    "onlyOwn": {
+      "label": "Tylko moje kategorie",
+      "hint": "Nowe artykuły trafiają wyłącznie do istniejących kategorii; nie dodamy żadnej nowej. Gdy żadna nie pasuje, użyjemy kategorii wcześniejszych artykułów z tego tematu, domyślnej kategorii z profilu albo najczęściej używanej."
+    },
+    "warnings": {
+      "emDashName": "Nazwa zawiera długą pauzę (—). Lepiej użyć zwykłego myślnika lub przecinka.",
+      "emDashDescription": "Opis zawiera długą pauzę (—). Lepiej użyć zwykłego myślnika lub przecinka.",
+      "banned": "Zawiera zwrot z listy „nie używamy”: „{phrase}”.",
+      "competitor": "Wymienia konkurenta, którego nie chcesz pokazywać: „{name}”.",
+      "other": "Uwaga: {text}"
+    },
+    "errors": {
+      "generic": "Coś poszło nie tak. Spróbuj ponownie.",
+      "bad_name": "Wpisz nazwę (1–60 znaków).",
+      "bad_slug": "Adres może zawierać tylko litery, cyfry i myślniki.",
+      "invalid_value": "Sprawdź wpisane dane.",
+      "name_taken": "Kategoria o tej nazwie już istnieje na tym poziomie.",
+      "slug_taken": "Inna kategoria ma już ten adres.",
+      "bad_parent": "Kategorię można umieścić tylko pod kategorią główną.",
+      "has_children": "Ta kategoria ma podkategorie, więc musi zostać kategorią główną.",
+      "no_category": "Nie znaleziono kategorii. Odśwież stronę.",
+      "default_category": "Domyślnej kategorii nie można usunąć.",
+      "connectFirst": "Najpierw podłącz stronę wtyczką.",
+      "plugin_old": "Zaktualizuj wtyczkę w WordPressie, aby zarządzać kategoriami.",
+      "no_site": "Nie znaleziono strony."
+    },
+    "wpErrors": {
+      "term_exists": "taka kategoria już jest w WordPressie.",
+      "duplicate_term_slug": "ten adres ma już inna kategoria w WordPressie.",
+      "default_category": "to domyślna kategoria WordPressa.",
+      "not_found": "tej kategorii nie ma już w WordPressie.",
+      "bad_parent": "nieprawidłowa kategoria nadrzędna.",
+      "has_children": "kategoria ma podkategorie.",
+      "missing_parent": "nie ma takiej kategorii nadrzędnej.",
+      "too_many_attempts": "strona nie odpowiedziała mimo kilku prób.",
+      "bad_result": "nieczytelna odpowiedź wtyczki.",
+      "other": "błąd WordPressa ({code})."
+    }
+  },
   "Calendar": {
     "title": "Kalendarz artykułów",
     "lead": "Tu widzisz, o czym i kiedy napiszemy. Możesz zmienić kolejność, pominąć temat, poprosić o inny albo dodać własny. Zmiany są możliwe, dopóki nie zaczniemy pisać artykułu (około tygodnia przed publikacją).",
@@ -1973,6 +2057,10 @@
         "too_long": "Login i hasło mogą mieć najwyżej 200 znaków.",
         "generic": "Nie udało się zapisać. Spróbuj ponownie."
       }
+    },
+    "categories": {
+      "title": "Kategorie artykułów",
+      "link": "Zarządzaj kategoriami"
     }
   },
   "Activity": {

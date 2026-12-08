@@ -75,10 +75,11 @@ final class SEOA_Sync {
 		if ( is_wp_error( $terms ) ) {
 			return $terms;
 		}
-		$items = array();
+		$items   = array();
+		$default = (int) get_option( 'default_category' );
 		foreach ( $terms as $t ) {
 			$all[ $t->taxonomy ][] = (int) $t->term_id;
-			$items[]               = array(
+			$item                  = array(
 				'taxonomy' => $t->taxonomy,
 				'id'       => (int) $t->term_id,
 				'name'     => html_entity_decode( $t->name, ENT_QUOTES, 'UTF-8' ),
@@ -86,6 +87,12 @@ final class SEOA_Sync {
 				'parent'   => (int) $t->parent,
 				'count'    => (int) $t->count,
 			);
+			if ( 'category' === $t->taxonomy ) {
+				// Since 0.1.4: the "Kategorie" screen in the app (D142).
+				$item['description'] = html_entity_decode( (string) $t->description, ENT_QUOTES, 'UTF-8' );
+				$item['default']     = $default === (int) $t->term_id;
+			}
+			$items[] = $item;
 		}
 		$chunks = $items ? array_chunk( $items, 500 ) : array( array() );
 		$n      = count( $chunks );

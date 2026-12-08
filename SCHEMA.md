@@ -246,6 +246,8 @@ guard.
   approval preset (`preset_force_manual_approval`) only sets both on when
   it is detected and marks them "Zalecane" in Ustawienia; the customer may
   change them (migration 0033 stored the old forced values as settings).
+- **Categories:** `only_own_categories boolean DEFAULT false`
+  ("Tylko moje kategorie", D142): the AI never adds a category.
 - **Review links (D122, migration 0028):** `review_link_mode` (`authors`
   default: only the article's credited author gets a link | `anyone`: also
   any person the customer names).
@@ -290,7 +292,9 @@ Only fields we use; no email addresses **[C17]**.
   `bio`, `profile_url`, `removed_at`; `UNIQUE(site_id, wp_user_id)`
 - `wp_terms`: `site_id`, `taxonomy` (`category` | `post_tag`), `wp_term_id`,
   `name`, `slug`, `parent_wp_term_id`, `post_count`, `removed_at`;
-  `UNIQUE(site_id, taxonomy, wp_term_id)`
+  `UNIQUE(site_id, taxonomy, wp_term_id)`. Categories also `description`
+  (plugin 0.1.4+, NULL before) and `is_default boolean` (WordPress's
+  `default_category`) (D142, migration 0034)
 - `wp_posts` (posts and pages) **[D21]**: `site_id`, `wp_post_id`,
   `post_type` (`post` | `page`), `wp_status`, `title`, `permalink`, `slug`,
   `author_wp_user_id NULL` (plugin 0.1.2+), `modified_gmt`, `content_hash`,
@@ -700,7 +704,7 @@ The exact input and output of every AI call in the pipeline.
   pushed. On ack, `published_version_id` = this value; never "the current
   version".
 - `kind`: `upsert_post` | `unpublish_post` | `upload_media` |
-  `sync_request` | ...; `payload jsonb` (includes `rendered_hash`)
+  `sync_request` | `upsert_author` | `upsert_category` | `delete_category`; `payload jsonb` (includes `rendered_hash`)
 - `status`: `pending` | `leased` | `acked` | `failed` | `superseded`
 - Collapsing (R12): partial unique `(article_id) WHERE status = 'pending'
   AND article_id IS NOT NULL`. A new post command for an article marks any

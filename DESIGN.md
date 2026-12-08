@@ -288,7 +288,7 @@ the field (no placeholder-only labels).
 
 ### Navigation
 
-- Sidebar groups: Przegląd; **Treści** (Artykuły, Kalendarz); **SEO**
+- Sidebar groups: Przegląd; **Treści** (Artykuły, Kalendarz, Kategorie); **SEO**
   (Słowa kluczowe, Mapa tematów, Dziennik pracy); **Twoja strona** (Profil
   firmy, Autorzy, Połączenia, Ustawienia). Group headers 12px /
   600 muted; items 36px with an 18px outline icon (one icon library, 1.7px

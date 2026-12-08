@@ -172,7 +172,9 @@ async function writerInput(db, { article, site }) {
     job: article.job,
     research: { serp_notes: pack.serpNotes ?? "", sources: pack.sources },
     internal_link_targets: targets,
-    site_terms: siteTermsInput(await siteTermRows(db, site.id)),
+    site_terms: siteTermsInput(await siteTermRows(db, site.id), {
+      onlyExisting: site.onlyOwnCategories,
+    }),
     revision: null,
     material: writerMaterial(material),
   };
@@ -575,9 +577,25 @@ const siteTermRows = (db, siteId) =>
       name: wpTerms.name,
       slug: wpTerms.slug,
       postCount: wpTerms.postCount,
+      description: wpTerms.description,
     })
     .from(wpTerms)
     .where(and(eq(wpTerms.siteId, siteId), isNull(wpTerms.removedAt)));
+
+/** Names of categories deleted from the site (D142: never re-created by the AI). */
+const removedCategoryNames = async (db, siteId) =>
+  (
+    await db
+      .select({ name: wpTerms.name })
+      .from(wpTerms)
+      .where(
+        and(
+          eq(wpTerms.siteId, siteId),
+          eq(wpTerms.taxonomy, "category"),
+          isNotNull(wpTerms.removedAt),
+        ),
+      )
+  ).map((r) => r.name);
 
 /**
  * Category and tags by WordPress term ID when they exist, else as new names,
@@ -627,6 +645,8 @@ async function terms(tx, row, run, reply) {
     clusterSize: Number(clusterSize),
     defaultCategory: valueOf(writerInputOf(run)?.brief?.publishing?.default_category) ?? null,
     keep: base ?? {},
+    strict: Boolean(site.onlyOwnCategories),
+    removedCategories: await removedCategoryNames(tx, site.id),
   });
 }
 

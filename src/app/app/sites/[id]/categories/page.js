@@ -1,0 +1,160 @@
+// Kategorie (D142): the site's WordPress categories, managed here so the
+// customer never needs wp-admin. Changes go to WordPress through the plugin
+// (upsert_category / delete_category) and show once it answers.
+import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { PageHeader, PageSkeleton, Panel, TextLink, ui } from "@/components/ui.js";
+import { LiveRefresh } from "@/components/app/live-refresh.js";
+import { CategoryForm, CategoryRowActions } from "@/components/app/category-forms.js";
+import { requireCustomer } from "@/lib/session.js";
+import { getCustomerSite } from "@/lib/sites.js";
+import {
+  CATEGORY_PLUGIN_VERSION,
+  categoriesScreen,
+  categoriesSupported,
+} from "@/lib/categories.js";
+
+export async function generateMetadata() {
+  const t = await getTranslations("Categories");
+  return { title: t("title") };
+}
+
+export default async function CategoriesPage({ params }) {
+  const t = await getTranslations("Common");
+  return (
+    <div className="max-w-form grid w-full content-start gap-5">
+      <Suspense fallback={<PageSkeleton label={t("loading")} />}>
+        <Categories params={params} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Categories({ params }) {
+  const { id } = await params;
+  const { scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
+  if (!site) notFound();
+  const t = await getTranslations("Categories");
+  const { categories, pending, failed } = await categoriesScreen(site.id);
+  const connected = site.connectionStatus === "connected" || site.connectionStatus === "stale";
+  const supported = categoriesSupported(site);
+  const editable = connected && supported;
+  const parents = categories.filter((c) => c.depth === 0);
+  const defaultName = categories.find((c) => c.isDefault)?.name ?? null;
+  const hasChildren = (c) => categories.some((x) => x.parentWpTermId === c.wpTermId);
+  const pendingFor = (c) => pending.filter((p) => p.wpTermId === c.wpTermId);
+  const creating = pending.filter((p) => p.kind === "upsert_category" && !p.wpTermId);
+  const errorText = (code) =>
+    t.has(`wpErrors.${code}`) ? t(`wpErrors.${code}`) : t("wpErrors.other", { code });
+
+  return (
+    <>
+      <LiveRefresh active={pending.length > 0} />
+      <PageHeader title={t("title")} sub={t("lead")} />
+
+      {!connected ? (
+        <p className="text-muted text-sm">{t("connectFirst")}</p>
+      ) : !supported ? (
+        <p className="text-warn text-sm" role="status">
+          {t("pluginOld", { version: CATEGORY_PLUGIN_VERSION })}{" "}
+          <TextLink href={`/app/sites/${site.id}/connections/wordpress`}>
+            {t("pluginOldLink")}
+          </TextLink>
+        </p>
+      ) : null}
+
+      {failed.length ? (
+        <ul className="grid gap-1" role="status">
+          {failed.map((f) => (
+            <li key={f.id} className="text-bad text-sm">
+              {t(f.kind === "delete_category" ? "failedDelete" : "failedSave", {
+                name: f.name ?? "",
+                reason: errorText(f.error),
+              })}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <section className={`${ui.panel} min-w-0`} aria-label={t("listLabel")}>
+          {categories.length === 0 && creating.length === 0 ? (
+            <p className="text-muted p-4 text-sm">{t("none")}</p>
+          ) : (
+            <ul className="divide-line divide-y">
+              {categories.map((c) => {
+                const waiting = pendingFor(c);
+                return (
+                  <li key={c.wpTermId} className={`grid gap-1.5 p-4 ${c.depth ? "pl-10" : ""}`}>
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <h2 className="font-semibold">
+                        {c.depth ? (
+                          <span className="text-muted" aria-hidden="true">
+                            └{" "}
+                          </span>
+                        ) : null}
+                        {c.name}
+                      </h2>
+                      <span className="text-muted text-sm tabular-nums">
+                        {t("posts", { count: c.postCount ?? 0 })}
+                      </span>
+                      {c.isDefault ? (
+                        <span className="border-line rounded-full border px-2 py-0.5 text-xs">
+                          {t("isDefault")}
+                        </span>
+                      ) : null}
+                      {waiting.length ? (
+                        <span className="text-muted text-xs">
+                          {waiting.some((w) => w.kind === "delete_category")
+                            ? t("deleting")
+                            : t("saving")}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-muted text-xs break-all">/{c.slug}</p>
+                    {c.description ? <p className="text-sm">{c.description}</p> : null}
+                    {editable && !waiting.length ? (
+                      <CategoryRowActions
+                        siteId={site.id}
+                        category={c}
+                        parents={parents}
+                        hasChildren={hasChildren(c)}
+                        defaultName={defaultName}
+                      />
+                    ) : null}
+                  </li>
+                );
+              })}
+              {creating.map((p) => (
+                <li key={p.id} className="grid gap-1 p-4">
+                  <div className="flex flex-wrap items-baseline gap-3">
+                    <h2 className="font-semibold">{p.name}</h2>
+                    <span className="text-muted text-xs">{t("creating")}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <div className="grid min-w-0 gap-5">
+          {editable ? (
+            <Panel title={t("new")}>
+              <CategoryForm siteId={site.id} parents={parents} />
+            </Panel>
+          ) : null}
+          <Panel title={t("aiTitle")}>
+            <p className="text-muted text-sm">
+              {site.onlyOwnCategories ? t("aiStrict") : t("aiDefault")}
+            </p>
+            <TextLink href={`/app/sites/${site.id}/settings`} className="justify-self-start">
+              {t("aiSettingsLink")}
+            </TextLink>
+          </Panel>
+        </div>
+      </div>
+    </>
+  );
+}

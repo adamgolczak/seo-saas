@@ -76,6 +76,8 @@ export const sites = pgTable(
     approvalMode: text("approval_mode").notNull().default("auto_after_days"),
     autoAfterDays: smallint("auto_after_days").notNull().default(3),
     topicApprovalRequired: boolean("topic_approval_required").notNull().default(false),
+    // "Tylko moje kategorie" (D142): the AI never adds a category.
+    onlyOwnCategories: boolean("only_own_categories").notNull().default(false),
     // Review links (D122): `authors` = only the article's credited author
     // gets one; `anyone` = also any person the customer names.
     reviewLinkMode: text("review_link_mode").notNull().default("authors"),
@@ -233,6 +235,12 @@ export const wpTerms = pgTable(
     slug: text("slug").notNull(),
     parentWpTermId: bigint("parent_wp_term_id", { mode: "number" }),
     postCount: integer("post_count"),
+    // Category description (plugin 0.1.4+; NULL from older plugins), shown in
+    // "Kategorie" and given to the writer (D142).
+    description: text("description"),
+    // WordPress's default category (option default_category): can't be
+    // deleted; posts of a deleted category move there (D142).
+    isDefault: boolean("is_default").notNull().default(false),
     removedAt: tstz("removed_at"),
     syncedAt: tstz("synced_at").notNull().defaultNow(),
   },

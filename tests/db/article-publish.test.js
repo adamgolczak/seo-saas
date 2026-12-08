@@ -13,6 +13,7 @@ import {
   revisionRequests,
   siteEvents,
   sites,
+  wpTerms,
 } from "@/db/schema/index.js";
 import { publishDue, publishDueAt, publishJitterMs, startPublish } from "@/lib/articles/publish.js";
 import { ackCommand, leaseCommands } from "@/lib/plugin/outbox.js";
@@ -136,6 +137,50 @@ describe("auto-publish and approval", () => {
     // A second sweep doesn't queue it again.
     expect(await publishDue({ wakeup })).toBe(0);
     expect(await commandsOf(article.id)).toHaveLength(1);
+  });
+
+  it("a category deleted since the version was written goes to the default one (D142)", async () => {
+    const { article, version, site } = await dueArticle();
+    const db = getDb();
+    const now = new Date();
+    await db.insert(wpTerms).values([
+      {
+        siteId: site.id,
+        taxonomy: "category",
+        wpTermId: 1,
+        name: "Bez kategorii",
+        slug: "bez-kategorii",
+        isDefault: true,
+      },
+      {
+        siteId: site.id,
+        taxonomy: "category",
+        wpTermId: 5,
+        name: "Porady",
+        slug: "porady",
+        removedAt: now,
+      },
+      { siteId: site.id, taxonomy: "post_tag", wpTermId: 20, name: "piec", slug: "piec" },
+      {
+        siteId: site.id,
+        taxonomy: "post_tag",
+        wpTermId: 21,
+        name: "stary",
+        slug: "stary",
+        removedAt: now,
+      },
+    ]);
+    await db
+      .update(articleVersions)
+      .set({ categoryWpTermId: 5, newCategoryName: null, tagWpTermIds: [20, 21], newTagNames: [] })
+      .where(eq(articleVersions.id, version.id));
+    expect(await publishDue({ wakeup })).toBe(1);
+    const [cmd] = await commandsOf(article.id);
+    // Never by name: the plugin would create "Porady" again.
+    expect(cmd.payload.terms).toEqual({
+      category: { id: 1, name: "Bez kategorii", slug: "bez-kategorii" },
+      tags: [{ id: 20, name: "piec", slug: "piec" }],
+    });
   });
 
   it("never auto-publishes on manual sites, but publishes an approval given late at once (D31)", async () => {

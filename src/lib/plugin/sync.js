@@ -25,6 +25,9 @@ const termItem = z.object({
   slug: text(500),
   parent: z.number().int().nonnegative().nullish(),
   count: z.number().int().nonnegative().nullish(),
+  // Categories only, plugin 0.1.4+ (D142).
+  description: text(10000).nullish(),
+  default: z.boolean().nullish(),
 });
 const postItem = z.object({
   id,
@@ -138,6 +141,8 @@ export async function applySyncPage(siteId, raw, db = getDb()) {
         });
     }
     if (page.part === "terms" && page.items.length) {
+      // Plugins before 0.1.4 send no description or default flag: keep ours.
+      const full = page.items.some((t) => t.taxonomy === "category" && t.default != null);
       await tx
         .insert(wpTerms)
         .values(
@@ -149,6 +154,8 @@ export async function applySyncPage(siteId, raw, db = getDb()) {
             slug: t.slug,
             parentWpTermId: t.parent || null,
             postCount: t.count ?? null,
+            description: t.description ?? null,
+            isDefault: Boolean(t.default),
             syncedAt: now,
           })),
         )
@@ -159,6 +166,9 @@ export async function applySyncPage(siteId, raw, db = getDb()) {
             slug: sql`excluded.slug`,
             parentWpTermId: sql`excluded.parent_wp_term_id`,
             postCount: sql`excluded.post_count`,
+            ...(full
+              ? { description: sql`excluded.description`, isDefault: sql`excluded.is_default` }
+              : {}),
             syncedAt: now,
             removedAt: null,
           },

@@ -23,6 +23,8 @@ import { onPublishAcked, onPublishFailed } from "../articles/publish.js";
 import { importWpChanges } from "../articles/wp-import.js";
 import { logger } from "../logger.js";
 import { reportSweepError } from "../incidents.js";
+import { CATEGORY_KINDS, applyCategoryAck } from "./category-ack.js";
+import { requestSync } from "./checkin.js";
 
 export const LEASE_SECONDS = 10 * 60;
 export const MAX_LEASES = 5;
@@ -216,6 +218,9 @@ async function failCommand(tx, cmd, error, { incident = true } = {}) {
     .set({ status: "failed", error: String(error).slice(0, 2000) })
     .where(eq(outboxCommands.id, cmd.id));
   if (cmd.kind === "upsert_author") await authorCommandFailed(tx, cmd, error);
+  // WordPress refused a category change (D142): its categories differ from
+  // our copy (e.g. one added in wp-admin), so fetch them again.
+  if (CATEGORY_KINDS.includes(cmd.kind)) await requestSync(tx, cmd.siteId, "category_failed");
   if (cmd.articleId) await onPublishFailed(tx, cmd, error);
   if (incident && POST_KINDS.includes(cmd.kind)) {
     const [site] = await tx
@@ -451,6 +456,10 @@ export async function ackCommand(siteId, rawAck, db = getDb()) {
     }
     if (POST_KINDS.includes(cmd.kind)) await applyPostAck(tx, siteId, cmd, result);
     if (cmd.kind === "upsert_author") await applyAuthorAck(tx, siteId, cmd, result);
+    if (CATEGORY_KINDS.includes(cmd.kind) && !(await applyCategoryAck(tx, siteId, cmd, result))) {
+      await failCommand(tx, cmd, "bad_result");
+      return { status: "failed" };
+    }
     return { status: "acked" };
   });
 }

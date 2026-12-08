@@ -2455,37 +2455,82 @@ Not issues: "overused font" (Geist is the DESIGN.md choice), repeated
 "Brak danych" / "Do sprawdzenia" (real state labels), `#1a0dab` in the
 Google preview (intentional).
 
-### I. Category management (D142, planned 2026-12-08)
+### I. Category management (D142, built 2026-12-08)
 
 Customers manage categories in the app instead of wp-admin. Replaces the
 "no category screen" part of D141; the term guard stays. Tags stay
 automatic (no screen; edited per article in the editor).
 
-- [ ] 1. Plugin: `upsert_category` (create or update name, slug,
-      description, parent; one level of nesting) and `delete_category`
-      (posts move to the default category; refuse the default category).
-      Signed like the other actions; bump `Version:` / `SEOA_VERSION`,
-      `npm run plugin:build`, `npm run wp:sync`
-- [ ] 2. App: pg-boss jobs for both actions with retries, cost/audit log;
-      `wp_terms` updated from the plugin's answer. Old plugin version →
-      "zaktualizuj wtyczkę" message instead of the form
-- [ ] 3. Screen "Kategorie" next to "Autorzy": list with post counts,
-      parent shown as one level, add / edit (name, slug, description,
-      parent) / delete. Slug change on a category with published posts:
-      warning that the archive URL changes. Delete: confirmation with the
-      post count and where the posts go. Names and descriptions checked by
-      lint as warnings only (customer text). All text via i18n
-- [ ] 4. Writer: customer categories (with descriptions) in `site_terms`,
-      SKILL.md rule to prefer them. Guard `terms.js` unchanged by default
-      (new category only for a cluster with 3+ items, seen in review)
-- [ ] 5. Ustawienia: switch "Tylko moje kategorie" (default off). On: the
-      guard never keeps a new AI category; it falls back to the cluster's
-      earlier category, then `publishing.default_category`, then the most
-      used category
-- [ ] 6. Tests: guard with the strict switch; customer category edits
-      win over AI choices; signing of the two new plugin actions
-- [ ] 7. Check live on the test WordPress: create, rename, re-parent,
-      delete; the change shows in wp-admin at once
+- [x] 1. Plugin 0.1.4: `upsert_category` (create or update name, slug,
+      description, parent; one level; `_seoa_ref` term meta answers a
+      repeated create) and `delete_category` (posts move to the default
+      category; the default is refused). Both answer with every category.
+      Sync sends category `description` and `default`. Built
+      (`npm run plugin:build`, release 0.1.4 is current) and copied into the
+      test WordPress (`npm run wp:sync`)
+- [x] 2. App: outbox commands like authors (D47: the plugin pulls them,
+      5 leases, then failed), audit log `category.*_requested`; `wp_terms`
+      replaced from the plugin's answer (`src/lib/plugin/category-ack.js`);
+      a refused command queues a sync. A check-in from a new plugin version
+      queues a full sync (`plugin_updated`), so descriptions arrive at once.
+      Plugin < 0.1.4 → "zaktualizuj wtyczkę" message instead of the forms.
+      No API cost (no external call besides the plugin)
+- [x] 3. Screen "Kategorie" in the "Treści" group after "Kalendarz" (`/categories`,
+      `src/lib/categories.js`, `category-forms.js`): list with post counts,
+      children indented one level, "Domyślna" badge, pending ("Zapisujemy w
+      WordPressie…") and failed changes (72 h, until a later change); add /
+      edit (name, slug, description, parent) / delete with `confirm`. Slug
+      change on a category with posts: inline warning plus confirmation.
+      Delete confirmation names the post count and the default category.
+      Name and description linted as warnings only (em dash, banned phrases,
+      competitors; `lintArticle` unchanged). Polish text in `Categories.*`
+- [x] 4. Writer: `site_terms.categories[].description` and
+      `only_existing_categories` (when strict); SKILL.md: the description
+      decides what fits, never a new category when strict. Guard default
+      unchanged
+- [x] 5. Ustawienia: panel "Kategorie artykułów" with "Tylko moje
+      kategorie" (`sites.only_own_categories`, migration 0034, default off).
+      On: no new AI category; the cluster's earlier existing category, then
+      `publishing.default_category` if it exists, then the most used one
+- [x] 6. Tests: `tests/article-terms.test.js` (strict, deleted and renamed
+      categories), `tests/db/categories.test.js` (commands, acks, sync,
+      validation, lint, failures, switch), `tests/db/article-writer.test.js`
+      (strict end to end), `tests/db/article-publish.test.js` (deleted
+      category), `tests/plugin-signing.test.js` (both commands through
+      signed pull and ack). 807 tests pass; `next build` passes
+- [x] 7. Live on the test WordPress (192.168.1.237:8080): create (with
+      Polish letters), rename + new slug + re-parent, WordPress refusal
+      (`term_exists` for a category added in wp-admin), delete with a
+      subcategory (lifted to top level) and with posts (moved to
+      Uncategorized, count 2 → 4); a UI submit created a subcategory. Each
+      showed in WordPress after one pull and in the app from the answer
+
+Decisions taken while building (tell me if you disagree):
+
+- Customer edits win: a category deleted from the site (in the app or in
+  wp-admin) is never proposed again as a new AI category, and an article
+  whose category was deleted publishes into the default category (before,
+  the plugin would have re-created it by name). Removed tags are dropped
+  from the push the same way
+- One level of nesting is enforced by the app and the plugin; a category
+  that has subcategories can't be put under another
+- `wp_terms` isn't changed before WordPress answers (the list shows
+  "Zapisujemy…"), so the screen never shows a state WordPress refused
+- The live test left categories "Gaz i kotły", "Kominki", "Porady dla
+  klientów" and "Serwis" on the test WordPress; "Porady" and "Test
+  wtyczki" were deleted there
+
+**You test** (worker restarted, dev server restarted after the schema
+change):
+
+- [ ] Kategorie on the test site: add, edit (change a slug of a category
+      with posts to see the warning), delete; check wp-admin → Wpisy →
+      Kategorie after the next pull (up to 5 minutes, or "Synchronizuj")
+- [ ] Ustawienia → "Tylko moje kategorie": the Kategorie screen's side
+      panel text changes
+- [ ] Lifehouse is on plugin 0.1.3: WordPress offers 0.1.4 in Wtyczki
+      (update check every 12 h). Until updated, Kategorie shows the update
+      message; after updating, the categories with descriptions appear
 
 ---
 
@@ -2941,4 +2986,4 @@ All decided 2026-12-01.
 | D139 | Per-site access and site password (step 14) | Team members see every site (`site_ids` NULL, also later ones; the default and what existing members keep) or only chosen sites, set by the owner at invitation and with "Zmień strony" (audited `team.member_sites`); the owner always sees all. Every app page, action and the site switcher go through the session scope; a member with chosen sites doesn't see the others' names in Zespół; per-site e-mails (events, reminders, slow notices) go only to people who see the site; a member with chosen sites who connects a new site gets it, and can't connect a site of the account they don't see. Site password: one .htaccess login per site in Ustawienia → "Hasło do strony", owner only, password AES-256-GCM encrypted with `SITE_SECRET_KEYS`, never shown again; sent as Basic auth on every app request to the site's own hosts (public and WordPress's: crawl, wake-up ping and wp-cron, headless check, indexing check, the customer's own source pages), never to other hosts. A profile run that failed with 401 says so with a link, and saving the login restarts it. Decided by Adam 2026-12-08 ("All or chosen", "One login per site") |
 | D140 | Approval presets are defaults, not locks | Church, health and legal_finance sites (`preset_force_manual_approval`) see the full Akceptacja form in Ustawienia. Detecting the preset sets manual article approval and topic approval on, both marked "(Zalecane)"; other sites get "(Zalecane)" on automatic publishing. Choosing automatic on a preset site shows a warning but is allowed. Effective approval = the customer's setting only; the writer's `requires_manual_approval` (still required by `lintArticle` for these presets) no longer holds an article. Migration 0033 stored the forced values as settings for existing preset sites. Verse placeholders still block publishing when broken (D22). Decided by Adam 2026-12-08 |
 | D141 | Categories and tags of AI articles (PLAN.md "Categories and tags") | No category screen in the app: terms come from the WordPress sync; new ones are created by the plugin when an article that uses them is published. The writer gets `site_terms` (categories without "uncategorized", top 100 tags, with post counts) and a SKILL.md rule to pick existing names. Guard `src/lib/articles/terms.js` on every AI version: an existing name maps to its term ID; a new category is kept only if the cluster has 3+ non-skipped calendar items, otherwise the cluster's earlier category, then `publishing.default_category`, then the most used real category; at most 2 new tags per article (new names another article already proposed are reused, not counted); new names of the base version (customer edits) are kept. The customer's own picks in the editor are not guarded. Editor: "Nowa kategoria…" lets the customer type a new category (a name matching an existing one picks that one, in the browser and in `editorChanges`) (decided 2026-12-08) |
-| D142 | Category management in the app | Customers add, edit and delete categories in a "Kategorie" screen so they never need wp-admin. Changes go to WordPress at once through new plugin actions `upsert_category` / `delete_category` (pg-boss jobs, like authors in D47). Fields: name, slug (warning when an existing category with posts changes its archive URL), description, parent (one level), delete (confirmation; posts move to the default category; the default category cannot be deleted). AI prefers the customer's categories and may still propose a new one under the D141 guard, visible in review; Ustawienia switch "Tylko moje kategorie" makes the list strict. Tags stay automatic with no screen. Replaces D141's "no category screen" (decided 2026-12-08) |
+| D142 | Category management in the app | Customers add, edit and delete categories in a "Kategorie" screen so they never need wp-admin. Changes go to WordPress at once through new plugin actions `upsert_category` / `delete_category` (pg-boss jobs, like authors in D47). Fields: name, slug (warning when an existing category with posts changes its archive URL), description, parent (one level), delete (confirmation; posts move to the default category; the default category cannot be deleted). AI prefers the customer's categories and may still propose a new one under the D141 guard, visible in review; Ustawienia switch "Tylko moje kategorie" makes the list strict. Tags stay automatic with no screen. Replaces D141's "no category screen" (decided 2026-12-08). Built 2026-12-08 as plugin outbox commands (plugin 0.1.4); a deleted category is never re-created by the AI or by publishing. Sidebar: under "Treści" after Kalendarz, since customers edit categories and the AI adds them with articles (Adam's call, 2026-12-08) |

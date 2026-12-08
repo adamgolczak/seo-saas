@@ -23,6 +23,10 @@ final class SEOA_Commands {
 					return self::unpublish_post( $payload, $expect, $cmd_id );
 				case 'upsert_author':
 					return self::upsert_author( $payload );
+				case 'upsert_category':
+					return self::upsert_category( $payload );
+				case 'delete_category':
+					return self::delete_category( $payload );
 				case 'sync_request':
 					$r = SEOA_Sync::run();
 					return is_wp_error( $r ) ? self::fail( $r->get_error_code(), $r->get_error_message(), true ) : self::ok( array( 'synced' => $r ) );
@@ -346,6 +350,171 @@ final class SEOA_Commands {
 			'parent'   => 0,
 		);
 		return (int) $r['term_id'];
+	}
+
+	const CATEGORY_REF_META = '_seoa_ref';
+
+	/**
+	 * Create or change a category from the app's "Kategorie" screen (D142):
+	 * name, slug, description and parent, one level of nesting only. A
+	 * repeated create (lost ack) finds the term it made by its ref and
+	 * answers again. Every answer lists all categories, so the app's copy
+	 * (post counts, children moved by WordPress) is current at once.
+	 */
+	private static function upsert_category( $p ) {
+		$ref = isset( $p['ref'] ) ? $p['ref'] : '';
+		if ( ! is_string( $ref ) || 1 !== preg_match( '/^[0-9a-f-]{36}$/', $ref ) ) {
+			return self::fail( 'bad_ref', 'invalid ref', false );
+		}
+		$name = isset( $p['name'] ) && is_string( $p['name'] ) ? trim( sanitize_text_field( $p['name'] ) ) : '';
+		if ( '' === $name || strlen( $name ) > 200 ) {
+			return self::fail( 'bad_name', 'invalid name', false );
+		}
+		$slug   = isset( $p['slug'] ) && is_string( $p['slug'] ) ? sanitize_title( $p['slug'] ) : '';
+		$desc   = isset( $p['description'] ) && is_string( $p['description'] ) ? sanitize_textarea_field( $p['description'] ) : '';
+		$parent = isset( $p['parent'] ) ? (int) $p['parent'] : 0;
+
+		$term_id = isset( $p['wp_term_id'] ) ? (int) $p['wp_term_id'] : 0;
+		if ( ! $term_id ) {
+			$term_id = self::category_by_ref( $ref );
+		}
+		if ( $term_id ) {
+			$term = get_term( $term_id, 'category' );
+			if ( ! $term || is_wp_error( $term ) ) {
+				return self::fail( 'not_found', 'category not found', false );
+			}
+		}
+
+		if ( $parent ) {
+			$up = get_term( $parent, 'category' );
+			if ( ! $up || is_wp_error( $up ) ) {
+				return self::fail( 'bad_parent', 'parent not found', false );
+			}
+			if ( $parent === $term_id || 0 !== (int) $up->parent ) {
+				return self::fail( 'bad_parent', 'only one level of nesting', false );
+			}
+			if ( $term_id && self::has_children( $term_id ) ) {
+				return self::fail( 'has_children', 'a category with subcategories stays top level', false );
+			}
+		}
+
+		$args = array(
+			'description' => $desc,
+			'parent'      => $parent,
+		);
+		if ( '' !== $slug ) {
+			$args['slug'] = $slug;
+		}
+		if ( $term_id ) {
+			$args['name'] = $name;
+			// wp_update_term() and wp_insert_term() unslash their input.
+			$r = wp_update_term( $term_id, 'category', wp_slash( $args ) );
+		} else {
+			$r = wp_insert_term( wp_slash( $name ), 'category', wp_slash( $args ) );
+		}
+		if ( is_wp_error( $r ) ) {
+			return self::fail( $r->get_error_code(), $r->get_error_message(), false );
+		}
+		$term_id = (int) $r['term_id'];
+		if ( empty( $p['wp_term_id'] ) ) {
+			update_term_meta( $term_id, self::CATEGORY_REF_META, $ref );
+		}
+		return self::ok(
+			array(
+				'term'       => self::category_item( get_term( $term_id, 'category' ) ),
+				'categories' => self::all_categories(),
+			)
+		);
+	}
+
+	/**
+	 * Delete a category (D142). WordPress moves posts left without a category
+	 * to the default one and lifts subcategories to the deleted one's parent.
+	 * The default category is refused. Already gone counts as done.
+	 */
+	private static function delete_category( $p ) {
+		$term_id = isset( $p['wp_term_id'] ) ? (int) $p['wp_term_id'] : 0;
+		if ( $term_id <= 0 ) {
+			return self::fail( 'bad_payload', 'wp_term_id missing', false );
+		}
+		if ( (int) get_option( 'default_category' ) === $term_id ) {
+			return self::fail( 'default_category', 'the default category cannot be deleted', false );
+		}
+		$term = get_term( $term_id, 'category' );
+		if ( $term && ! is_wp_error( $term ) ) {
+			$r = wp_delete_term( $term_id, 'category' );
+			if ( is_wp_error( $r ) ) {
+				return self::fail( $r->get_error_code(), $r->get_error_message(), false );
+			}
+			if ( 0 === $r ) {
+				return self::fail( 'default_category', 'the default category cannot be deleted', false );
+			}
+		}
+		return self::ok(
+			array(
+				'deleted'    => $term_id,
+				'categories' => self::all_categories(),
+			)
+		);
+	}
+
+	private static function category_by_ref( $ref ) {
+		$found = get_terms(
+			array(
+				'taxonomy'   => 'category',
+				'hide_empty' => false,
+				'number'     => 1,
+				'fields'     => 'ids',
+				'meta_key'   => self::CATEGORY_REF_META,
+				'meta_value' => $ref,
+			)
+		);
+		return is_array( $found ) && $found ? (int) $found[0] : 0;
+	}
+
+	private static function has_children( $term_id ) {
+		$kids = get_terms(
+			array(
+				'taxonomy'   => 'category',
+				'hide_empty' => false,
+				'parent'     => (int) $term_id,
+				'number'     => 1,
+				'fields'     => 'ids',
+			)
+		);
+		return is_array( $kids ) && ! empty( $kids );
+	}
+
+	/** A category as the app stores it (same shape as the sync's terms). */
+	public static function category_item( $t ) {
+		if ( ! $t || is_wp_error( $t ) ) {
+			return null;
+		}
+		return array(
+			'taxonomy'    => 'category',
+			'id'          => (int) $t->term_id,
+			'name'        => html_entity_decode( $t->name, ENT_QUOTES, 'UTF-8' ),
+			'slug'        => $t->slug,
+			'parent'      => (int) $t->parent,
+			'count'       => (int) $t->count,
+			'description' => html_entity_decode( (string) $t->description, ENT_QUOTES, 'UTF-8' ),
+			'default'     => (int) get_option( 'default_category' ) === (int) $t->term_id,
+		);
+	}
+
+	private static function all_categories() {
+		$terms = get_terms(
+			array(
+				'taxonomy'   => 'category',
+				'hide_empty' => false,
+				'number'     => 2000,
+				'orderby'    => 'term_id',
+			)
+		);
+		if ( is_wp_error( $terms ) ) {
+			return array();
+		}
+		return array_values( array_filter( array_map( array( __CLASS__, 'category_item' ), $terms ) ) );
 	}
 
 	/**

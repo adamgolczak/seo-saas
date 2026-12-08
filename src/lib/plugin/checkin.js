@@ -2,7 +2,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../../db/index.js";
-import { incidents, siteEvents, sites } from "../../db/schema/index.js";
+import { incidents, outboxCommands, siteEvents, sites } from "../../db/schema/index.js";
 
 const url = z.url({ protocol: /^https?$/ }).max(2000);
 const version = z.string().max(40);
@@ -35,7 +35,9 @@ export const NUDGE_AFTER_MINUTES = 30;
 
 /**
  * Record a check-in: versions, endpoints, last_checkin_at; a stale site is
- * connected again and its site_offline incident resolved.
+ * connected again and its site_offline incident resolved. A new plugin
+ * version gets a full sync, so data it adds (e.g. category descriptions
+ * since 0.1.4, D142) arrives at once.
  */
 export async function applyCheckin(tx, siteId, rawEnv) {
   const env = parsePluginEnv(rawEnv);
@@ -59,16 +61,36 @@ export async function applyCheckin(tx, siteId, rawEnv) {
     });
   }
   const [before] = await tx
-    .select({ status: sites.connectionStatus })
+    .select({ status: sites.connectionStatus, pluginVersion: sites.pluginVersion })
     .from(sites)
     .where(eq(sites.id, siteId));
   if (before?.status === "stale") set.connectionStatus = "connected";
   await tx.update(sites).set(set).where(eq(sites.id, siteId));
+  if (env && before?.pluginVersion && before.pluginVersion !== env.plugin_version) {
+    await requestSync(tx, siteId, "plugin_updated");
+  }
   if (before?.status === "stale") {
     await resolveSiteOffline(tx, siteId);
     await tx.insert(siteEvents).values({ siteId, code: "site_online" });
   }
   return env;
+}
+
+/** Queue a full sync unless one is already waiting. */
+export async function requestSync(tx, siteId, reason) {
+  const [waiting] = await tx
+    .select({ id: outboxCommands.id })
+    .from(outboxCommands)
+    .where(
+      and(
+        eq(outboxCommands.siteId, siteId),
+        eq(outboxCommands.kind, "sync_request"),
+        eq(outboxCommands.status, "pending"),
+      ),
+    )
+    .limit(1);
+  if (waiting) return;
+  await tx.insert(outboxCommands).values({ siteId, kind: "sync_request", payload: { reason } });
 }
 
 /**

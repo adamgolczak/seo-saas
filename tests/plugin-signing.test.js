@@ -7,7 +7,7 @@ import { sha256Hex, sign, signedHeaders, stringToSign } from "@/lib/plugin/signi
 import { signedResponse, verifyPluginRequest } from "@/lib/plugin/verify.js";
 import { disconnectSite } from "@/lib/sites.js";
 import { closeDb, resetDb } from "./helpers/db.js";
-import { connectedSite, pluginRequest } from "./helpers/plugin.js";
+import { connectedSite, pluginEnv, pluginRequest } from "./helpers/plugin.js";
 
 // Fixed vector shared with the PHP test below.
 const VECTOR = {
@@ -159,5 +159,92 @@ describe("verifyPluginRequest", () => {
         bodyHash: sha256Hex("{}"),
       }),
     );
+  });
+});
+
+// D142: the category commands travel only inside signed pulls and come back
+// as signed acks, like every other command.
+describe("category commands (upsert_category, delete_category)", () => {
+  beforeEach(resetDb);
+
+  async function signedCall(handler, route, body, ctx, opts) {
+    const req = pluginRequest(route, body, ctx, opts);
+    const res = await handler(req);
+    const text = await res.text();
+    return {
+      status: res.status,
+      json: JSON.parse(text),
+      valid:
+        res.headers.get("x-seoa-signature") ===
+        sign(ctx.secret, {
+          direction: "a2p-res",
+          route,
+          siteId: ctx.siteId,
+          keyVersion: ctx.keyVersion,
+          time: Number(res.headers.get("x-seoa-time")),
+          nonce: req.headers.get("x-seoa-nonce"),
+          bodyHash: sha256Hex(text),
+        }),
+    };
+  }
+
+  it("are handed out in a signed pull and acked through a signed request", async () => {
+    const { POST: pull } = await import("@/app/api/plugin/v1/pull/route.js");
+    const { POST: ack } = await import("@/app/api/plugin/v1/ack/route.js");
+    const { saveCategory, deleteCategory } = await import("@/lib/categories.js");
+    const { applySyncPage } = await import("@/lib/plugin/sync.js");
+    const ctx = await connectedSite();
+    const env = { ...pluginEnv("https://firma.pl"), plugin_version: "0.1.4" };
+    // Check in on 0.1.4 (a sync is queued for the new version) and sync categories.
+    await signedCall(pull, "pull", { env, changes: [] }, ctx);
+    const porady = {
+      taxonomy: "category",
+      id: 5,
+      name: "Porady",
+      slug: "porady",
+      parent: 0,
+      count: 0,
+      description: "",
+      default: false,
+    };
+    await applySyncPage(ctx.siteId, {
+      part: "terms",
+      items: [porady],
+      last: true,
+      all_ids: { category: [5], post_tag: [] },
+    });
+    await saveCategory({ siteId: ctx.siteId, name: "Nowa" });
+    await deleteCategory({ siteId: ctx.siteId, wpTermId: 5 });
+
+    const r = await signedCall(pull, "pull", { env, changes: [] }, ctx);
+    expect(r.valid).toBe(true);
+    const cmds = r.json.commands.filter((c) => c.kind.endsWith("_category"));
+    expect(cmds.map((c) => c.kind)).toEqual(["upsert_category", "delete_category"]);
+
+    const nowa = { ...porady, id: 9, name: "Nowa", slug: "nowa" };
+    // A tampered ack is refused and changes nothing.
+    const bad = await signedCall(
+      ack,
+      "ack",
+      { command_id: cmds[0].id, ok: true, result: { term: nowa, categories: [porady, nowa] } },
+      ctx,
+      { bodyOverride: JSON.stringify({ command_id: cmds[0].id, ok: false }) },
+    );
+    expect(bad).toMatchObject({ status: 401, valid: false });
+
+    const a1 = await signedCall(
+      ack,
+      "ack",
+      { command_id: cmds[0].id, ok: true, result: { term: nowa, categories: [porady, nowa] } },
+      ctx,
+    );
+    expect(a1).toMatchObject({ status: 200, valid: true, json: { status: "acked" } });
+    const a2 = await signedCall(
+      ack,
+      "ack",
+      { command_id: cmds[1].id, ok: true, result: { deleted: 5, categories: [nowa] } },
+      ctx,
+    );
+    expect(a2).toMatchObject({ status: 200, valid: true, json: { status: "acked" } });
   });
 });

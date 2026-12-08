@@ -1,7 +1,7 @@
 // Ustawienia (ux-plan §2): publishing days and hour (moved from the
 // calendar), article approval mode and window, topic approval, who may get
 // a review link (D122), the public and WordPress addresses (D137), the
-// site's .htaccess login (D139).
+// site's .htaccess login (D139), "Tylko moje kategorie" (D142).
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -14,6 +14,7 @@ import { getCustomerSite, siteHost } from "@/lib/sites.js";
 import { isHeadless, wpHomeUrl } from "@/lib/site-address.js";
 import { HeadlessCheckButton, PublicUrlForm } from "@/components/app/address-forms.js";
 import { SiteAuthForm } from "@/components/app/site-auth-forms.js";
+import { OnlyOwnCategoriesForm } from "@/components/app/category-forms.js";
 import { hasSiteAuth } from "@/lib/site-auth.js";
 
 export default async function SettingsPage({ params }) {
@@ -73,6 +74,13 @@ async function Settings({ params }) {
           ) : (
             <p className="text-muted text-sm">{tr("locked")}</p>
           )}
+        </Panel>
+
+        <Panel id="kategorie" title={t("categories.title")}>
+          <OnlyOwnCategoriesForm siteId={site.id} value={site.onlyOwnCategories} />
+          <TextLink href={`/app/sites/${site.id}/categories`} className="justify-self-start">
+            {t("categories.link")}
+          </TextLink>
         </Panel>
 
         <AddressPanel site={site} />

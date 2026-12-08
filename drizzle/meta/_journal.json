@@ -239,6 +239,13 @@
       "when": 1796693382256,
       "tag": "0033_approval_presets_default",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796697955807,
+      "tag": "0034_categories",
+      "breakpoints": true
     }
   ]
 }

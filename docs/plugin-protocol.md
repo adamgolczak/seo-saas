@@ -115,9 +115,28 @@ produce the same signature.
   profile_url }`. The app removes `email` from the stored command after the
   ack or failure. Errors: `bad_ref`, `bad_name`, `bad_email`, `email_exists`,
   `no_user`, `not_an_author`, or WordPress's own `wp_insert_user` codes.
+- `upsert_category` (D142, plugin 0.1.4+) → `{ ref, wp_term_id?, name,
+  slug, description, parent }`. Without `wp_term_id` it creates the
+  category and stores `_seoa_ref` term meta, so a repeated command answers
+  with the same term. `parent` 0 = top level; only one level of nesting (the
+  parent must be top level, a category with children can't get a parent).
+  Name and description are slashed for `wp_insert_term` / `wp_update_term`.
+  Errors: `bad_ref`, `bad_name`, `not_found`, `bad_parent`, `has_children`,
+  or WordPress's own (`term_exists`, `duplicate_term_slug`, `missing_parent`).
+- `delete_category` (D142) → `{ ref, wp_term_id }`. WordPress moves posts
+  left without a category to the default one and lifts subcategories to the
+  deleted one's parent. The default category is refused
+  (`default_category`); a missing term counts as deleted.
+- Both answer `{ term?, deleted?, categories }`: every category (id, name,
+  slug, parent, count, description, default), so the app replaces its copy
+  and marks missing ones removed. A refused category command makes the app
+  queue a `sync_request` (its copy is out of date). With a plugin older
+  than 0.1.4 the app shows "zaktualizuj wtyczkę" instead of the forms.
 - `sync_request` → users (can edit posts, no e-mails), categories and tags,
-  posts and pages (with `author` = `post_author` since 0.1.2), sent with `POST sync` in pages; the last page lists all
-  IDs so the app marks removed rows.
+  posts and pages (with `author` = `post_author` since 0.1.2; categories
+  with `description` and `default` since 0.1.4), sent with `POST sync` in
+  pages; the last page lists all IDs so the app marks removed rows. A
+  check-in from a new plugin version queues one (`plugin_updated`).
 - Acks are idempotent. Retryable errors go back to `pending`; after 5
   leases a post command fails with a `publish_failed` incident.
 - Lost acks: after a successful write the plugin stores `_seoa_cmd_id`,

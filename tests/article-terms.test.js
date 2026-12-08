@@ -138,3 +138,131 @@ describe("tags", () => {
     expect(out.newTagNames).toEqual(["moja", "Kocioł", "awaria", "serwis"]);
   });
 });
+
+// D142: the customer's categories ("Kategorie" screen) and the
+// "Tylko moje kategorie" switch.
+describe("customer categories (D142)", () => {
+  const withDesc = [
+    { ...cat(5, "Porady", "porady", 12), description: "Praktyczne porady." },
+    cat(7, "Instalacje gazowe", "instalacje-gazowe", 4),
+  ];
+
+  it("site_terms carries descriptions and the strict flag", () => {
+    expect(siteTermsInput(withDesc, { onlyExisting: true })).toEqual({
+      categories: [
+        { name: "Porady", posts: 12, description: "Praktyczne porady." },
+        { name: "Instalacje gazowe", posts: 4 },
+      ],
+      tags: [],
+      only_existing_categories: true,
+    });
+  });
+
+  it("strict: a new category for a big cluster is not kept; the default category is used", () => {
+    const base = {
+      reply: { category: "Pompy ciepła" },
+      siteTerms: SITE,
+      clusterId: "c1",
+      clusterSize: 5,
+    };
+    expect(chooseTerms(base)).toMatchObject({ newCategoryName: "Pompy ciepła" });
+    expect(chooseTerms({ ...base, strict: true, defaultCategory: "Instalacje gazowe" })).toEqual(
+      expect.objectContaining({ categoryWpTermId: 7, newCategoryName: null }),
+    );
+  });
+
+  it("strict: falls back to the cluster's earlier existing category first", () => {
+    const out = chooseTerms({
+      reply: { category: "Pompy ciepła" },
+      siteTerms: SITE,
+      clusterId: "c1",
+      clusterSize: 5,
+      strict: true,
+      defaultCategory: "Porady",
+      others: [{ clusterId: "c1", categoryWpTermId: 7, newCategoryName: null, newTagNames: [] }],
+    });
+    expect(out).toMatchObject({ categoryWpTermId: 7, newCategoryName: null });
+  });
+
+  it("strict: a cluster mate's or another article's new name is not reused", () => {
+    const out = chooseTerms({
+      reply: { category: "Pompy ciepła" },
+      siteTerms: SITE,
+      clusterId: "c1",
+      clusterSize: 5,
+      strict: true,
+      others: [
+        {
+          clusterId: "c1",
+          categoryWpTermId: null,
+          newCategoryName: "Pompy ciepła",
+          newTagNames: [],
+        },
+      ],
+    });
+    // No default in the profile: the most used real category.
+    expect(out).toMatchObject({ categoryWpTermId: 5, newCategoryName: null });
+  });
+
+  it("strict: a default category from the profile that doesn't exist isn't created", () => {
+    const out = chooseTerms({
+      reply: { category: "Pompy ciepła" },
+      siteTerms: SITE,
+      strict: true,
+      defaultCategory: "Blog",
+    });
+    expect(out).toMatchObject({ categoryWpTermId: 5, newCategoryName: null });
+  });
+
+  it("strict: no categories at all → none, never a new one", () => {
+    const out = chooseTerms({
+      reply: { category: "Pompy ciepła" },
+      siteTerms: [cat(1, "Bez kategorii", "bez-kategorii", 3)],
+      strict: true,
+    });
+    expect(out).toMatchObject({ categoryWpTermId: null, newCategoryName: null });
+  });
+
+  it("strict still lets an existing category through and keeps the customer's own new name", () => {
+    expect(
+      chooseTerms({ reply: { category: "porady" }, siteTerms: SITE, strict: true }),
+    ).toMatchObject({ categoryWpTermId: 5 });
+    expect(
+      chooseTerms({
+        reply: { category: "Moja kategoria" },
+        siteTerms: SITE,
+        strict: true,
+        keep: { category: "Moja kategoria" },
+      }),
+    ).toMatchObject({ categoryWpTermId: null, newCategoryName: "Moja kategoria" });
+  });
+
+  it("a category the customer deleted is never proposed again", () => {
+    const out = chooseTerms({
+      reply: { category: "Pompy ciepła" },
+      siteTerms: SITE,
+      clusterId: "c1",
+      clusterSize: 5,
+      removedCategories: ["Pompy Ciepła"],
+    });
+    expect(out).toMatchObject({ categoryWpTermId: 5, newCategoryName: null });
+  });
+
+  it("a category the customer renamed is matched by its new name", () => {
+    const renamed = SITE.map((t) => (t.id === 7 ? { ...t, name: "Gaz ziemny" } : t));
+    expect(chooseTerms({ reply: { category: "Gaz ziemny" }, siteTerms: renamed })).toMatchObject({
+      categoryWpTermId: 7,
+      newCategoryName: null,
+    });
+    // A cluster mate keeps pointing at the term ID, whatever its name now.
+    expect(
+      chooseTerms({
+        reply: { category: "Instalacje gazowe" },
+        siteTerms: renamed,
+        clusterId: "c1",
+        clusterSize: 1,
+        others: [{ clusterId: "c1", categoryWpTermId: 7, newCategoryName: null, newTagNames: [] }],
+      }),
+    ).toMatchObject({ categoryWpTermId: 7, newCategoryName: null });
+  });
+});

@@ -235,15 +235,35 @@ export async function buildPostPayload(db, { article, version: stored, site, loo
     : [];
   const term = (taxonomy, wpTermId) => {
     const t = known.find((k) => k.taxonomy === taxonomy && k.wpTermId === wpTermId);
+    if (t?.removedAt) return null;
     return t ? { id: t.wpTermId, name: t.name, slug: t.slug } : { id: wpTermId };
   };
-  const category = version.categoryWpTermId
+  // A category deleted since the version was written (D142): the plugin
+  // would re-create it by name, so the post goes to the default category,
+  // as WordPress did with the posts it already had.
+  let category = version.categoryWpTermId
     ? term("category", version.categoryWpTermId)
     : version.newCategoryName
       ? { name: version.newCategoryName }
       : null;
+  if (version.categoryWpTermId && !category) {
+    const [fallback] = await db
+      .select()
+      .from(wpTerms)
+      .where(
+        and(
+          eq(wpTerms.siteId, site.id),
+          eq(wpTerms.taxonomy, "category"),
+          eq(wpTerms.isDefault, true),
+          isNull(wpTerms.removedAt),
+        ),
+      );
+    category = fallback
+      ? { id: fallback.wpTermId, name: fallback.name, slug: fallback.slug }
+      : null;
+  }
   const tags = [
-    ...(version.tagWpTermIds ?? []).map((id) => term("post_tag", id)),
+    ...(version.tagWpTermIds ?? []).map((id) => term("post_tag", id)).filter(Boolean),
     ...(version.newTagNames ?? []).map((name) => ({ name })),
   ];
 

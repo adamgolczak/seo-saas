@@ -39,6 +39,7 @@ steps 1–6d).
   | Przegląd | `/app/sites/[id]` | yes (site page, rebuilt as dashboard) |
   | Artykuły | `/app/sites/[id]/articles` | new |
   | Kalendarz | `/app/sites/[id]/calendar` | yes |
+  | Kategorie | `/app/sites/[id]/categories` | yes (D142; under Treści: customers edit them and the AI adds them with articles) |
   | Słowa kluczowe | `/app/sites/[id]/keywords` | yes (upgraded) |
   | Mapa tematów | `/app/sites/[id]/topics` | new |
   | Dziennik pracy | `/app/sites/[id]/activity` | new |

@@ -7,6 +7,7 @@ import {
   Building2,
   CalendarDays,
   FileText,
+  FolderTree,
   House,
   ListChecks,
   Network,
@@ -30,6 +31,7 @@ export const NAV_GROUPS = [
     items: [
       { key: "articles", icon: FileText, path: "/articles", badge: "waiting" },
       { key: "calendar", icon: CalendarDays, path: "/calendar", badge: "materials" },
+      { key: "categories", icon: FolderTree, path: "/categories" },
     ],
   },
   {
