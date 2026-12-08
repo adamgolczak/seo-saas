@@ -2809,8 +2809,29 @@ Rules from the critique (apply on every page):
       `tests/keyword-metrics.test.js`, overview, topic, activity-text;
       861 pass, `next build` passes. Checked live at 1280 as `ui-audit`
       (temporary session, deleted) on lifehousepoznan.pl.
-- [ ] 5. Phone and tables (F8, F9, F29, F30): Bank słów and Artykuły fit
+- [x] 5. Phone and tables (F8, F9, F29, F30): Bank słów and Artykuły fit
       at 1280, sticky decision bar in review, phone drag hint.
+      Built 2026-12-08. Słowa kluczowe: Grupa is a muted line under the
+      phrase, header "Fraza · grupa" with the cluster (i) (F8); table
+      min 48rem; at 1280 it is 960 wide in a 960 column (was 1331).
+      Artykuły: min 48rem, title cell min 14rem, fits 960 (was 992, F9);
+      no sticky action column needed. Review page on the phone (F30):
+      while `in_review` (not when viewing the pending AI version) the
+      header actions become a fixed bottom bar (`decisionBar`, shadow
+      from DESIGN.md, safe-area padding), Zatwierdź full width 44px on
+      top, Edytuj and Poproś o zmiany side by side under it; "Poproś o
+      zmiany" opens upward above the whole bar (`bar` prop on
+      `ApproveControls`/`RevisionRequest`); a spacer keeps the page end
+      clear. Desktop unchanged. Kalendarz on the phone (F29): rows read
+      topic, date line (date · "zaczynamy pisać"), state · Wyszukiwania ·
+      Trudność (labelled, so a dash reads), then actions (order classes);
+      drag hint `drag.leadPhone` points at the "⋯" menu (no handles on
+      phones); TabNav gap 16 on phones. Customers' 3 Kalendarz tabs fit
+      at 390; the admin-only 4th still scrolls. 861 tests pass, `next
+      build` passes. Checked live at 1280 and 390 as `ui-audit`
+      (lifehousepoznan.pl) and `e2e-m3` (review page, E2E M3 site; request
+      panel opened and cancelled, nothing approved); temporary sessions
+      deleted.
 - [ ] 6. Empty and first-run states (F19, F32, F41, F40, F21, F42).
 - [ ] 7. Pro tools (F33): CSV export, "Fraza" column, CPC in PLN,
       cannibalisation note.

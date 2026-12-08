@@ -209,7 +209,7 @@ async function Calendar({ params, searchParams }) {
   function MetricCells({ it }) {
     return (
       <>
-        <td className={`${ui.td} ${ui.num}`} data-label={t("col.volume")}>
+        <td className={`${ui.td} ${ui.num} max-sm:order-1`} data-label={t("col.volume")}>
           {it.searchVolume == null ? <Dash label={t("item.noData")} /> : num(it.searchVolume)}
           {isHeadPhrase(it.searchVolume) ? (
             <span className="mt-1 flex justify-end">
@@ -219,7 +219,7 @@ async function Calendar({ params, searchParams }) {
             </span>
           ) : null}
         </td>
-        <td className={ui.td}>
+        <td className={`${ui.td} max-sm:order-1`} data-label={t("col.kd")}>
           <KdBadge
             value={it.keywordDifficulty}
             label={
@@ -249,7 +249,7 @@ async function Calendar({ params, searchParams }) {
   function VacantCells({ at }) {
     return (
       <>
-        <td className={`${ui.td} whitespace-nowrap`}>
+        <td className={`${ui.td} whitespace-nowrap max-sm:basis-full`}>
           <p className="font-medium first-letter:uppercase">{rowDate(at)}</p>
         </td>
         <td className={`${ui.td} min-w-[18rem]`} data-cell="main">
@@ -453,20 +453,25 @@ async function Calendar({ params, searchParams }) {
                   ]}
                   rows={cal.scheduled.map((it, i, list) => (
                     <Fragment key={it.id}>
-                      <td className={`${ui.td} whitespace-nowrap`}>
-                        <p className="font-medium first-letter:uppercase">
-                          {rowDate(it.scheduledPublishAt)}
-                        </p>
-                        {it.status === "scheduled" && it.writeStartAt ? (
-                          <p className="text-muted text-xs">
-                            {t("item.writeStartShort", { date: shortDate(it.writeStartAt) })}
+                      {/* Phone (F29): every row reads the same way: topic,
+                          date line, then state · searches · difficulty, then
+                          actions. */}
+                      <td className={`${ui.td} whitespace-nowrap max-sm:basis-full`}>
+                        <div className="max-sm:flex max-sm:items-baseline max-sm:gap-2">
+                          <p className="font-medium first-letter:uppercase">
+                            {rowDate(it.scheduledPublishAt)}
                           </p>
-                        ) : null}
+                          {it.status === "scheduled" && it.writeStartAt ? (
+                            <p className="text-muted text-xs">
+                              {t("item.writeStartShort", { date: shortDate(it.writeStartAt) })}
+                            </p>
+                          ) : null}
+                        </div>
                       </td>
                       <TopicCell it={it} />
                       <MetricCells it={it} />
                       <StateCell it={it} />
-                      <td className={`${ui.td} text-right`} data-cell="actions">
+                      <td className={`${ui.td} text-right max-sm:order-2`} data-cell="actions">
                         <RowActions
                           siteId={site.id}
                           item={{
@@ -498,7 +503,11 @@ async function Calendar({ params, searchParams }) {
               {hasBrief ? (
                 <div className="text-muted flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.8125rem]">
                   {cal.scheduled.some((it) => it.editable) ? (
-                    <span className="flex-[1_1_20rem]">{t("drag.leadShort")}</span>
+                    <>
+                      {/* Phones have no drag handles (F29). */}
+                      <span className="flex-[1_1_20rem] max-sm:hidden">{t("drag.leadShort")}</span>
+                      <span className="flex-[1_1_20rem] sm:hidden">{t("drag.leadPhone")}</span>
+                    </>
                   ) : null}
                   <TextLink href={`/app/sites/${site.id}/keywords`}>{t("keywordsLink")}</TextLink>
                   {!planWorking && access?.hasAccess ? <PlanNowButton siteId={site.id} /> : null}

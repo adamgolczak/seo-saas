@@ -177,6 +177,8 @@ async function Review({ params, searchParams }) {
       ? "quota"
       : null;
   const reviewHref = `${listHref}/${article.id}`;
+  // The phone's sticky decision bar (F30) while the article waits for the customer.
+  const decisionBar = article.status === "in_review" && !showPending;
   // Where and when an approved article goes live (J.1, F31).
   const host = siteHost(site.url);
   const goesLive =
@@ -234,9 +236,21 @@ async function Review({ params, searchParams }) {
             <Pill tone={tone}>{ta(pillKey)}</Pill>
             <span className="text-muted text-xs">{date(article.publishAt)}</span>
           </div>
-          <div className="flex flex-wrap items-start gap-2">
+          {/* Phone (F30, docs/ux-plan.md 3.3): while a decision waits the
+              actions are a sticky bottom bar, Zatwierdź full width on top,
+              Edytuj and Poproś o zmiany below it. */}
+          <div
+            className={
+              decisionBar
+                ? "max-sm:bg-surface flex flex-wrap items-start gap-2 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:grid max-sm:grid-cols-2 max-sm:items-stretch max-sm:px-5 max-sm:pt-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:shadow-[0_-4px_12px_rgba(15,23,41,.06)]"
+                : "flex flex-wrap items-start gap-2"
+            }
+          >
             {EDITABLE.includes(article.status) ? (
-              <Link href={`${reviewHref}/edit`} className={ui.secondary}>
+              <Link
+                href={`${reviewHref}/edit`}
+                className={`${ui.secondary} ${decisionBar ? "max-sm:w-full" : ""}`}
+              >
                 {t("edit")}
               </Link>
             ) : null}
@@ -249,6 +263,7 @@ async function Review({ params, searchParams }) {
                 allowed={usage?.revisionsAllowed ?? 0}
                 reason={reviseReason}
                 renewsOn={renewsOn}
+                bar={decisionBar}
               />
             ) : null}
             {showPending ? null : (
@@ -262,6 +277,7 @@ async function Review({ params, searchParams }) {
                 listHref={listHref}
                 nextPublish={nextPublish}
                 goesLive={goesLive}
+                bar={decisionBar}
               />
             )}
           </div>
@@ -584,6 +600,8 @@ async function Review({ params, searchParams }) {
           </Panel>
         </aside>
       </div>
+      {/* Room under the article for the phone's decision bar. */}
+      {decisionBar ? <div aria-hidden="true" className="h-28 sm:hidden" /> : null}
     </>
   );
 }

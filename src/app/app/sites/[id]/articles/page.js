@@ -183,7 +183,7 @@ async function Articles({ params, searchParams }) {
         )
       ) : (
         <div className="overflow-x-auto">
-          <table className={`${ui.table} table-stack min-w-[56rem]`}>
+          <table className={`${ui.table} table-stack min-w-[48rem]`}>
             <thead>
               <tr>
                 <th className={ui.th}>{t("col.article")}</th>
@@ -210,7 +210,7 @@ async function Articles({ params, searchParams }) {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td className={`${ui.td} min-w-[18rem]`} data-cell="main">
+                  <td className={`${ui.td} min-w-[14rem]`} data-cell="main">
                     <div className="grid gap-1">
                       <Link
                         href={href(`/articles/${r.id}`)}

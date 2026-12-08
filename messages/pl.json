@@ -1400,7 +1400,8 @@
       "end": "Temat „{title}” przeniesiony na termin: {date}.",
       "canceled": "Przenoszenie anulowane.",
       "column": "Przenieś",
-      "leadShort": "Przeciągnij temat za uchwyt na inny termin albo użyj „Przesuń wyżej / niżej” w menu „⋯”."
+      "leadShort": "Przeciągnij temat za uchwyt na inny termin albo użyj „Przesuń wyżej / niżej” w menu „⋯”.",
+      "leadPhone": "Aby zmienić termin tematu, użyj „Przesuń wyżej / niżej” w menu „⋯”."
     },
     "settingsLink": "Dni i godzina publikacji",
     "scheduleShort": "Publikujemy: {when}",
@@ -1481,6 +1482,7 @@
     "noData": "brak danych",
     "col": {
       "keyword": "Fraza",
+      "keywordCluster": "Fraza · grupa",
       "volume": "Wyszukiwania/mies.",
       "kd": "Trudność",
       "intent": "Intencja",

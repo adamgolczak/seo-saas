@@ -375,7 +375,7 @@ export function EmptyState({ title, children, action, compact = false, className
 export function TabNav({ items, current, label, className }) {
   return (
     <nav
-      className={cx("border-line flex gap-6 overflow-x-auto border-b", className)}
+      className={cx("border-line flex gap-6 overflow-x-auto border-b max-sm:gap-4", className)}
       aria-label={label}
     >
       {items.map((it) => {

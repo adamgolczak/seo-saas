@@ -198,11 +198,18 @@ async function Keywords({ params, searchParams }) {
     const th = `${ui.th} lg:sticky lg:top-14 lg:z-10`;
     return (
       <div className="overflow-x-auto lg:overflow-visible">
-        <table className={`${ui.table} table-stack min-w-[56rem]`}>
+        <table className={`${ui.table} table-stack min-w-[48rem]`}>
           {caption ? <caption className="sr-only">{caption}</caption> : null}
           <thead>
             <tr>
-              <th className={th}>{t("col.keyword")}</th>
+              <th className={th}>
+                <WithInfo
+                  text={t("col.keywordCluster")}
+                  label={t("info.what", { column: t("col.cluster") })}
+                >
+                  {t("info.cluster")}
+                </WithInfo>
+              </th>
               <SortHeader
                 col="volume"
                 label={t("col.volume")}
@@ -232,7 +239,6 @@ async function Keywords({ params, searchParams }) {
               />
               <th className={th}>{what("intent")}</th>
               <th className={th}>{what("role")}</th>
-              <th className={th}>{what("cluster")}</th>
             </tr>
           </thead>
           <tbody>
@@ -251,6 +257,11 @@ async function Keywords({ params, searchParams }) {
                         </HeadTag>
                       ) : null}
                     </span>
+                    {/* Grupa under the phrase (F8, DESIGN.md "fraza · grupa"):
+                        the table fits 1280 without a scroll. */}
+                    {k.cluster ? (
+                      <span className="text-muted block text-xs">{k.cluster}</span>
+                    ) : null}
                     {k.coveredByUrl ? (
                       <span className="text-muted block text-xs">{t("covered")}</span>
                     ) : null}
@@ -280,7 +291,6 @@ async function Keywords({ params, searchParams }) {
                   <td className={`${td} whitespace-nowrap`}>
                     {k.role ? t(`role.${k.role}`) : <Dash />}
                   </td>
-                  <td className={`${td} text-muted min-w-40`}>{k.cluster ?? <Dash />}</td>
                 </tr>
               );
             })}

@@ -32,6 +32,7 @@ export function ApproveControls({
   listHref,
   nextPublish,
   goesLive,
+  bar = false,
 }) {
   const t = useTranslations("Review");
   const router = useRouter();
@@ -62,7 +63,11 @@ export function ApproveControls({
 
   if (justApproved && status === "approved") {
     return (
-      <form action={act} className="grid justify-items-end gap-1" aria-live="polite">
+      <form
+        action={act}
+        className={`grid justify-items-end gap-1 ${bar ? "max-sm:order-first max-sm:col-span-2 max-sm:justify-items-center" : ""}`}
+        aria-live="polite"
+      >
         <Hidden fields={{ ...fields, intent: "withdraw" }} />
         <span className="flex items-center gap-2">
           <span className="text-ok text-sm font-semibold">{t("approved")}</span>
@@ -106,16 +111,27 @@ export function ApproveControls({
     );
   }
   if (status !== "in_review") return null;
+  // In the phone's decision bar (F30) Zatwierdź is first and full width.
   return (
-    <div className="grid justify-items-end gap-1">
-      <form action={act}>
+    <div
+      className={`grid justify-items-end gap-1 ${bar ? "max-sm:order-first max-sm:col-span-2 max-sm:justify-items-stretch" : ""}`}
+    >
+      <form action={act} className={bar ? "max-sm:grid" : undefined}>
         <Hidden fields={{ ...fields, intent: "approve" }} />
-        <Button loading={pending} disabled={Boolean(block)} aria-describedby="approve-block">
+        <Button
+          loading={pending}
+          disabled={Boolean(block)}
+          aria-describedby="approve-block"
+          className={bar ? "max-sm:h-11 max-sm:w-full" : undefined}
+        >
           {t("approve")}
         </Button>
       </form>
       {block || error ? (
-        <p id="approve-block" className={`${error ? "text-bad" : "text-muted"} max-w-72 text-xs`}>
+        <p
+          id="approve-block"
+          className={`${error ? "text-bad" : "text-muted"} max-w-72 text-xs ${bar ? "max-sm:max-w-none" : ""}`}
+        >
           {error ?? t(`blocked.${block}`)}
         </p>
       ) : null}
@@ -189,7 +205,16 @@ export function TkItem({ siteId, articleId, versionId, raw, note, hint, disabled
  * "Poproś o zmiany · N/M": opens a panel under the button with the request
  * field. `reason`: why it can't be used now (`quota`, `status`), or null.
  */
-export function RevisionRequest({ siteId, articleId, versionId, left, allowed, reason, renewsOn }) {
+export function RevisionRequest({
+  siteId,
+  articleId,
+  versionId,
+  left,
+  allowed,
+  reason,
+  renewsOn,
+  bar = false,
+}) {
   const t = useTranslations("Review");
   const [open, setOpen] = useState(false);
   const [state, act, pending] = useActionState(revisionAction, null);
@@ -202,10 +227,12 @@ export function RevisionRequest({ siteId, articleId, versionId, left, allowed, r
   const label = t("revise", { left, allowed });
   const why = reason === "quota" ? t("revision.noneLeft", { date: renewsOn }) : null;
   return (
-    <div className="relative grid justify-items-end gap-1">
+    <div
+      className={`relative grid justify-items-end gap-1 ${bar ? "max-sm:static max-sm:justify-items-stretch" : ""}`}
+    >
       <button
         type="button"
-        className={ui.secondary}
+        className={`${ui.secondary} ${bar ? "max-sm:w-full" : ""}`}
         disabled={Boolean(reason)}
         title={why ?? undefined}
         aria-expanded={open}
@@ -219,7 +246,9 @@ export function RevisionRequest({ siteId, articleId, versionId, left, allowed, r
         <form
           id="revision-panel"
           action={act}
-          className={`${ui.panel} absolute top-full right-0 z-20 mt-2 grid w-[min(28rem,calc(100vw-2rem))] gap-3 p-4 shadow-lg`}
+          // In the phone's bottom bar the panel sits on the bar (the
+          // wrapper is static there), as a sheet above all its buttons.
+          className={`${ui.panel} absolute right-0 z-20 grid w-[min(28rem,calc(100vw-2rem))] gap-3 p-4 shadow-lg ${bar ? "max-sm:right-4 max-sm:bottom-full max-sm:mb-2 sm:top-full sm:mt-2" : "top-full mt-2"}`}
         >
           <Hidden fields={{ siteId, articleId, versionId, intent: "request" }} />
           <label className="grid gap-1.5">
