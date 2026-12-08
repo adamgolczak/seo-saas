@@ -133,14 +133,14 @@ async function Topic({ params }) {
           <InfoTip label={tk("info.label", { column: label })}>{tk(`info.${info}`)}</InfoTip>
         ) : null}
       </dt>
-      <dd className="flex items-center gap-1.5 text-[0.9375rem] font-semibold">{children}</dd>
+      <dd className="flex items-center gap-1.5 text-base font-semibold">{children}</dd>
     </div>
   );
   const noData = <Dash label={t("metrics.noData")} />;
 
   return (
     <>
-      <nav aria-label={t("crumb")} className="text-muted flex items-center gap-1 text-[0.8125rem]">
+      <nav aria-label={t("crumb")} className="text-muted text-small flex items-center gap-1">
         <Link href={calendarHref} className={`${ui.link} text-muted`}>
           <ChevronLeft className="size-4" aria-hidden="true" />
           {t("crumb")}

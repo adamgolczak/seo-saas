@@ -42,7 +42,7 @@ async function NewAuthor({ params }) {
 
   return (
     <>
-      <nav aria-label={t("title")} className="text-[0.8125rem]">
+      <nav aria-label={t("title")} className="text-small">
         <Link href={listHref} className={`${ui.link} text-muted`}>
           <ChevronLeft className="size-4" aria-hidden="true" />
           {t("title")}

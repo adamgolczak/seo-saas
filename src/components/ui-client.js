@@ -144,7 +144,7 @@ export function SidePanel({
             <div className="grid min-w-0 flex-1 gap-1">
               <h2 className="panel-title">{title}</h2>
               {description ? (
-                <p className="text-muted text-[0.8125rem] leading-normal">{description}</p>
+                <p className="text-muted text-small leading-normal">{description}</p>
               ) : null}
             </div>
             <button

@@ -49,6 +49,10 @@ typography:
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.5
+  small:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 400
   label:
     fontFamily: "Geist, system-ui, sans-serif"
     fontSize: "0.75rem"
@@ -203,6 +207,15 @@ next-intl's number formatter.
 - Page title 28px / 600, -0.02em (24px on phones). Section title 17px /
   600. Body and tables 14px. Labels and table headers 12px / 500 muted. No
   uppercase, no letter-spaced labels.
+- Ramp (J.8, the only sizes in the panel chrome): 12 `text-xs` (labels,
+  table headers, badges, chart text), 13 `text-small` (secondary lines,
+  breadcrumbs, field labels, row and notice buttons; inherits line
+  height), 14 `text-sm` (body), 16 `text-base` (brand, search field,
+  metric values, verse text), 17 panel title, 24/28 page title. No 11 or
+  15px. Article preview has its own ramp (16 body, 17 h3, 20 h2).
+- Wrapping: `text-wrap: pretty` on paragraphs, list items, labels and
+  definitions, `balance` on headings (`globals.css` base layer). Muted
+  captions under charts stop at 70ch.
 - Article preview and editor: 16px / 1.7, measure ~70 characters, title
   30px / 700 (phone 19–26px). Headings inside the article follow the
   customer's site only in the plain preview, never in the panel chrome.

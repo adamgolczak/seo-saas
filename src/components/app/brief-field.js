@@ -373,9 +373,7 @@ export function BriefField({
       <div className="grid content-start gap-0.5">
         <p className="flex items-center gap-2">
           <StatusDot status={status} />
-          <span className={secondary ? "text-[0.8125rem] font-medium" : "font-semibold"}>
-            {label}
-          </span>
+          <span className={secondary ? "text-small font-medium" : "font-semibold"}>{label}</span>
         </p>
         <p className="pl-4 text-xs">
           <span className={`font-medium ${STATE_TONE[status] ?? "text-muted"}`}>

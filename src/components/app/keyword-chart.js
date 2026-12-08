@@ -60,7 +60,7 @@ export async function KeywordChart({ rows, height = 260 }) {
           summary: t("summary", { count: points.length, ours }),
         }}
       />
-      <p className="text-muted text-xs">
+      <p className="text-muted max-w-[70ch] text-xs">
         {model.threshold != null
           ? t("note", { volume: full(Math.round(model.threshold)) })
           : t("noteShort")}

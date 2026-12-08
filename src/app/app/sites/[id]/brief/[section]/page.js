@@ -38,10 +38,7 @@ async function SectionPage({ params }) {
 
   return (
     <>
-      <nav
-        aria-label={t("crumb")}
-        className="text-muted -mb-5 flex items-center gap-1 text-[0.8125rem]"
-      >
+      <nav aria-label={t("crumb")} className="text-muted text-small -mb-5 flex items-center gap-1">
         <Link href={base} className={`${ui.link} text-muted`}>
           {t("title")}
         </Link>
@@ -49,7 +46,7 @@ async function SectionPage({ params }) {
         <span aria-current="page">{tn(`briefPages.${key}`)}</span>
       </nav>
       <BriefHeader data={data} title={tn(`briefPages.${key}`)} sub={t(`pages.${key}`)}>
-        <span className="text-muted inline-flex items-center gap-1.5 text-[0.8125rem]">
+        <span className="text-muted text-small inline-flex items-center gap-1.5">
           <StatusDot status={page.status} />
           {page.check ? t("overview.check", { count: page.check }) : t(`state.${page.status}`)}
         </span>
@@ -79,17 +76,11 @@ async function SectionPage({ params }) {
           aria-label={t("pagesNav")}
           className="flex flex-wrap items-center justify-between gap-3 pt-1"
         >
-          <Link
-            href={prev ? `${base}/${prev.key}` : base}
-            className={`${ui.link} text-[0.8125rem]`}
-          >
+          <Link href={prev ? `${base}/${prev.key}` : base} className={`${ui.link} text-small`}>
             <ChevronLeft size={16} strokeWidth={1.7} aria-hidden="true" />
             {prev ? tn(`briefPages.${prev.key}`) : tn("briefOverview")}
           </Link>
-          <Link
-            href={next ? `${base}/${next.key}` : base}
-            className={`${ui.link} text-[0.8125rem]`}
-          >
+          <Link href={next ? `${base}/${next.key}` : base} className={`${ui.link} text-small`}>
             {next ? t("next", { page: tn(`briefPages.${next.key}`) }) : t("toOverview")}
             <ChevronRight size={16} strokeWidth={1.7} aria-hidden="true" />
           </Link>

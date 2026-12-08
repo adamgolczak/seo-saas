@@ -60,12 +60,12 @@ export function Brand({ label, compact = false }) {
     <Link
       href="/app"
       className={`flex flex-none items-center gap-2.5 font-semibold tracking-[-0.01em] ${
-        compact ? "" : "px-[1.375rem] pt-5 pb-4 text-[0.9375rem]"
+        compact ? "" : "px-[1.375rem] pt-5 pb-4 text-base"
       }`}
     >
       <span
         aria-hidden="true"
-        className="bg-accent inline-grid size-6 place-items-center rounded-md text-[0.8125rem] font-semibold text-white"
+        className="bg-accent text-small inline-grid size-6 place-items-center rounded-md font-semibold text-white"
       >
         {label.slice(0, 1)}
       </span>

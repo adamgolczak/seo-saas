@@ -51,9 +51,7 @@ async function Connections({ params }) {
               </span>
               <div className="grid min-w-0 flex-1 gap-0.5">
                 <p className="panel-title">{t("wordpress.name")}</p>
-                <p className="text-muted truncate text-[0.8125rem]">
-                  {siteHost(site.url) || site.name}
-                </p>
+                <p className="text-muted text-small truncate">{siteHost(site.url) || site.name}</p>
               </div>
               <ChevronRight
                 size={18}
@@ -66,7 +64,7 @@ async function Connections({ params }) {
               <StatusDot status={DOT[status]} />
               <span className="font-medium">{ts(`status.${status}`)}</span>
             </p>
-            <p className="text-muted text-[0.8125rem]">
+            <p className="text-muted text-small">
               {status === "pending"
                 ? t("wordpress.pending")
                 : t("wordpress.lastCheckin", { when: lastCheckin })}
@@ -74,7 +72,7 @@ async function Connections({ params }) {
           </Link>
         </li>
       </ul>
-      <p className="text-muted text-[0.8125rem]">{t("more")}</p>
+      <p className="text-muted text-small">{t("more")}</p>
     </>
   );
 }

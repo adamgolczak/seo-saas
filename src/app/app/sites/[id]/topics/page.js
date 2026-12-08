@@ -198,12 +198,10 @@ function ClusterRow({ c, base, t, tk, num, numText, none, date, pageLabel }) {
           />
           <span className="grid min-w-0 flex-1 gap-0.5">
             <span className="font-medium break-words">{name}</span>
-            {c.id ? (
-              <span className="text-muted text-[0.8125rem]">{context.join(" · ")}</span>
-            ) : null}
+            {c.id ? <span className="text-muted text-small">{context.join(" · ")}</span> : null}
           </span>
           {c.gaps ? <Pill>{t("gaps", { count: c.gaps })}</Pill> : null}
-          <span className="text-muted text-[0.8125rem] whitespace-nowrap tabular-nums max-sm:hidden">
+          <span className="text-muted text-small whitespace-nowrap tabular-nums max-sm:hidden">
             {t("topicsCount", { count: c.topics.length })}
           </span>
         </summary>

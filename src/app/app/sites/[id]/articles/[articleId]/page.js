@@ -593,7 +593,7 @@ async function Review({ params, searchParams }) {
               <p className="text-muted truncate text-xs">{snippetUrl}</p>
               <p className="line-clamp-2 text-base leading-snug text-[#1a0dab]">{snippetTitle}</p>
               {shown.metaDescription ? (
-                <p className="text-muted line-clamp-3 text-[0.8125rem]">{shown.metaDescription}</p>
+                <p className="text-muted text-small line-clamp-3">{shown.metaDescription}</p>
               ) : null}
             </div>
             <p className="text-muted text-xs">{t("rail.googleNote")}</p>

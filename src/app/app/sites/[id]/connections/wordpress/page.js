@@ -45,7 +45,7 @@ async function Connection({ params }) {
 
   return (
     <div className="max-w-form grid w-full content-start gap-5">
-      <nav aria-label={tb("crumb")} className="text-muted flex items-center gap-1 text-[0.8125rem]">
+      <nav aria-label={tb("crumb")} className="text-muted text-small flex items-center gap-1">
         <Link href={`/app/sites/${site.id}/connections`} className={`${ui.link} text-muted`}>
           {tc("title")}
         </Link>

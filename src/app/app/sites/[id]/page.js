@@ -331,9 +331,7 @@ async function ShortTopicMap({ map, base, planSteps, to, format }) {
                       {g ? (
                         <StateTag status={GROUP_DOT[g]}>{to(`map.state.${g}`)}</StateTag>
                       ) : (
-                        <span className="text-muted text-[0.8125rem]">
-                          {to("map.state.planning")}
-                        </span>
+                        <span className="text-muted text-small">{to("map.state.planning")}</span>
                       )}
                     </td>
                   </tr>

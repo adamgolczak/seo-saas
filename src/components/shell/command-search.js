@@ -203,13 +203,13 @@ function CommandSearch({ siteId }) {
         onClick={open}
         aria-label={t("open")}
         aria-keyshortcuts="Meta+K Control+K"
-        className="border-line bg-surface hover:bg-ground text-muted flex h-9 items-center gap-2 rounded-lg border px-3 text-[0.8125rem] max-sm:size-9 max-sm:justify-center max-sm:border-0 max-sm:px-0 sm:w-64 lg:w-80"
+        className="border-line bg-surface hover:bg-ground text-muted text-small flex h-9 items-center gap-2 rounded-lg border px-3 max-sm:size-9 max-sm:justify-center max-sm:border-0 max-sm:px-0 sm:w-64 lg:w-80"
       >
         <Search size={16} className="flex-none" />
         <span className="max-sm:hidden">{t("open")}</span>
         {mac != null ? (
           <kbd
-            className="border-line bg-surface-subtle ml-auto rounded border px-1.5 font-sans text-[0.6875rem] max-sm:hidden"
+            className="border-line bg-surface-subtle ml-auto rounded border px-1.5 font-sans text-xs max-sm:hidden"
             aria-hidden="true"
           >
             {mac ? "⌘K" : "Ctrl K"}
@@ -248,7 +248,7 @@ function CommandSearch({ siteId }) {
             maxLength={100}
             // The row's border shows focus; the global ring would be clipped
             // here (rule in globals.css; an inline style broke hydration).
-            className="search-input h-12 min-w-0 flex-1 bg-transparent text-[0.9375rem]"
+            className="search-input h-12 min-w-0 flex-1 bg-transparent text-base"
           />
         </div>
         <div
@@ -322,9 +322,7 @@ function CommandSearch({ siteId }) {
 
 function Key({ children }) {
   return (
-    <kbd className="border-line bg-ground rounded border px-1 font-sans text-[0.6875rem]">
-      {children}
-    </kbd>
+    <kbd className="border-line bg-ground rounded border px-1 font-sans text-xs">{children}</kbd>
   );
 }
 

@@ -76,7 +76,7 @@ function UserMenu({ user, planName, supportEmail }) {
       <button
         {...menu.buttonProps}
         aria-label={t("menu")}
-        className="hover:bg-ground aria-expanded:bg-ground flex h-9 items-center gap-2 rounded-full pr-2 pl-1 text-[0.8125rem] font-medium"
+        className="hover:bg-ground aria-expanded:bg-ground text-small flex h-9 items-center gap-2 rounded-full pr-2 pl-1 font-medium"
       >
         <span className="bg-accent-soft text-accent-hover inline-grid size-7 place-items-center rounded-full text-xs font-semibold">
           {short}
@@ -87,7 +87,7 @@ function UserMenu({ user, planName, supportEmail }) {
       {menu.open ? (
         <div {...menu.menuProps} className={menuPanel}>
           <div className="border-line-soft mb-1 flex items-center gap-2.5 border-b p-2.5">
-            <span className="bg-accent inline-grid size-9 flex-none place-items-center rounded-full text-[0.8125rem] font-semibold text-white">
+            <span className="bg-accent text-small inline-grid size-9 flex-none place-items-center rounded-full font-semibold text-white">
               {short}
             </span>
             <div className="min-w-0">
@@ -109,7 +109,7 @@ function UserMenu({ user, planName, supportEmail }) {
               <CreditCard size={18} strokeWidth={1.7} className="text-muted" />
               {t("billing")}
               {planName ? (
-                <span className="bg-accent-soft text-accent-hover ml-auto rounded px-1.5 text-[0.6875rem] font-semibold">
+                <span className="bg-accent-soft text-accent-hover ml-auto rounded px-1.5 text-xs font-semibold">
                   {planName}
                 </span>
               ) : null}

@@ -156,7 +156,7 @@ export function ImageField({ siteId, articleId, image, wpImage, query, form, set
       {form.featuredMediaId ? (
         <div className="grid gap-1.5">
           <div className="flex items-baseline justify-between gap-3">
-            <label htmlFor="editor-image-alt" className="text-[0.8125rem] font-semibold">
+            <label htmlFor="editor-image-alt" className="text-small font-semibold">
               {t("image.altLabel")}
             </label>
             <span
@@ -197,7 +197,7 @@ export function ImageField({ siteId, articleId, image, wpImage, query, form, set
       {editable && open ? (
         <div className="border-line grid gap-3 border-t pt-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[0.8125rem] font-semibold">{t("image.change")}</span>
+            <span className="text-small font-semibold">{t("image.change")}</span>
             <button
               type="button"
               className="text-muted hover:text-ink inline-flex size-7 items-center justify-center rounded-md"

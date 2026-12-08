@@ -179,7 +179,7 @@ async function Keywords({ params, searchParams }) {
             reset: t("filters.reset"),
           }}
         />
-        <p className="text-muted pb-2 text-[0.8125rem]">{t("count", { count: rows.length })}</p>
+        <p className="text-muted text-small pb-2">{t("count", { count: rows.length })}</p>
       </div>
 
       {/* From 3xl (1792px) the chart sits in a sticky right sidebar next to the

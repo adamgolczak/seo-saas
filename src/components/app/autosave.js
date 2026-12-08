@@ -83,7 +83,7 @@ export function SaveStatus({ state, pending, error, className = "" }) {
   // The live region stays in the page (screen readers need it there before
   // it speaks) but takes no space until there is something to say.
   return (
-    <div aria-live="polite" className={`text-[0.8125rem] empty:absolute ${className}`}>
+    <div aria-live="polite" className={`text-small empty:absolute ${className}`}>
       {body}
     </div>
   );

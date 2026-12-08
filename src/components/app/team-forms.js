@@ -27,7 +27,7 @@ export function SitePicker({ sites, selected = null, disabled }) {
   if (!sites.length) return <input type="hidden" name="access" value="all" />;
   return (
     <fieldset className="grid gap-1.5" disabled={disabled}>
-      <legend className="mb-1 text-[0.8125rem] font-semibold">{t("label")}</legend>
+      <legend className="text-small mb-1 font-semibold">{t("label")}</legend>
       <label className="flex items-center gap-2 text-sm">
         <input
           type="radio"
@@ -91,7 +91,7 @@ export function InviteForm({ sites = [] }) {
   return (
     <form action={action} className="grid gap-3">
       <label className="grid gap-1.5">
-        <span className="text-[0.8125rem] font-semibold">{t("invite.label")}</span>
+        <span className="text-small font-semibold">{t("invite.label")}</span>
         <div className="flex flex-wrap gap-2">
           <input
             name="email"

@@ -50,7 +50,7 @@ function Entry({ r, time, boxed = false }) {
         <p className="group-hover:text-accent-hover text-sm font-medium transition-colors">
           {r.title}
         </p>
-        {r.detail ? <p className="text-muted text-[0.8125rem]">{r.detail}</p> : null}
+        {r.detail ? <p className="text-muted text-small">{r.detail}</p> : null}
       </div>
     </>
   );

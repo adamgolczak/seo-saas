@@ -215,7 +215,7 @@ function EditDialog({ open, onClose, siteId, item, customer }) {
         <div className="border-line flex flex-none items-start gap-3 border-b px-5 py-4">
           <div className="grid min-w-0 flex-1 gap-1">
             <h2 className="panel-title">{t("edit.heading")}</h2>
-            <p className="text-muted truncate text-[0.8125rem]">{item.title}</p>
+            <p className="text-muted text-small truncate">{item.title}</p>
           </div>
           <button
             type="button"

@@ -163,7 +163,7 @@ async function Calendar({ params, searchParams }) {
           >
             {it.title}
           </Link>
-          <p className="text-muted text-[0.8125rem]">
+          <p className="text-muted text-small">
             {[it.primaryKeyword, it.cluster ? t("item.groupShort", { cluster: it.cluster }) : null]
               .filter(Boolean)
               .join(" · ")}
@@ -191,12 +191,12 @@ async function Calendar({ params, searchParams }) {
             />
           ) : null}
           {it.notes ? (
-            <p className="text-muted line-clamp-2 text-[0.8125rem]">
+            <p className="text-muted text-small line-clamp-2">
               {t("item.notes", { notes: it.notes })}
             </p>
           ) : null}
           {(overlaps.get(it.id) ?? []).map((o) => (
-            <p key={o.keyword} className="text-muted text-[0.8125rem]">
+            <p key={o.keyword} className="text-muted text-small">
               {o.others.length === 1
                 ? t("item.shared", { keyword: o.keyword, title: o.others[0].title })
                 : t("item.sharedMore", {
@@ -209,7 +209,7 @@ async function Calendar({ params, searchParams }) {
           {(it.warnings ?? []).map((w, i) => {
             const text = warningText(w);
             return text ? (
-              <p key={i} className="text-warn text-[0.8125rem]">
+              <p key={i} className="text-warn text-small">
                 {text}
               </p>
             ) : null;
@@ -268,7 +268,7 @@ async function Calendar({ params, searchParams }) {
         <td className={`${ui.td} min-w-[18rem]`} data-cell="main">
           <div className="grid gap-1">
             <p className="font-medium">{t("vacant.title")}</p>
-            <p className="text-muted text-[0.8125rem]">
+            <p className="text-muted text-small">
               {t(pendingTopics ? "vacant.leadPending" : "vacant.lead")}
             </p>
           </div>
@@ -375,9 +375,7 @@ async function Calendar({ params, searchParams }) {
                 <InfoTip label={t("fromMaterial.hintLabel")}>{t("fromMaterial.hint")}</InfoTip>
               </span>
             ) : null}
-            {hasBrief ? (
-              <AddTopicPanel siteId={site.id} minDate={minCustomerDate(site)} />
-            ) : null}
+            {hasBrief ? <AddTopicPanel siteId={site.id} minDate={minCustomerDate(site)} /> : null}
           </>
         }
       />
@@ -501,7 +499,7 @@ async function Calendar({ params, searchParams }) {
                 <EmptyState>{t("empty")}</EmptyState>
               ) : null}
               {hasBrief ? (
-                <div className="text-muted flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.8125rem]">
+                <div className="text-muted text-small flex flex-wrap items-center gap-x-4 gap-y-2">
                   {cal.scheduled.some((it) => it.editable) ? (
                     <>
                       {/* Phones have no drag handles (F29). */}

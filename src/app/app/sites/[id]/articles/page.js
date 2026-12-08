@@ -244,7 +244,7 @@ async function Articles({ params, searchParams }) {
                         {r.title}
                       </Link>
                       {r.authorName || r.wordCount ? (
-                        <p className="text-muted text-[0.8125rem]">
+                        <p className="text-muted text-small">
                           {[r.authorName, r.wordCount ? t("words", { count: r.wordCount }) : null]
                             .filter(Boolean)
                             .join(" · ")}

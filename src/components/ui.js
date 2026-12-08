@@ -22,17 +22,17 @@ export const ui = {
   secondary: cx(btnBase, "border border-line-strong bg-surface text-ink hover:bg-ground"),
   danger: cx(btnBase, "border border-line-strong bg-surface text-bad hover:bg-bad-soft"),
   small:
-    "inline-flex h-8 max-sm:h-10 items-center justify-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 text-[0.8125rem] font-medium text-ink whitespace-nowrap hover:bg-ground disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex h-8 max-sm:h-10 items-center justify-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 text-small font-medium text-ink whitespace-nowrap hover:bg-ground disabled:pointer-events-none disabled:opacity-50",
   // The one filled action of a notice or a small region (J.3: never in
   // every table row; per-row actions are `small`).
   smallPrimary:
-    "inline-flex h-8 max-sm:h-10 items-center justify-center gap-1 rounded-lg bg-accent px-3 text-[0.8125rem] font-medium text-white whitespace-nowrap hover:bg-accent-hover disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex h-8 max-sm:h-10 items-center justify-center gap-1 rounded-lg bg-accent px-3 text-small font-medium text-white whitespace-nowrap hover:bg-accent-hover disabled:pointer-events-none disabled:opacity-50",
   // Small destructive button: the "yes" of an inline confirm (F42).
   smallDanger:
-    "inline-flex h-8 max-sm:h-10 items-center justify-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 text-[0.8125rem] font-medium text-bad whitespace-nowrap hover:bg-bad-soft disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex h-8 max-sm:h-10 items-center justify-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 text-small font-medium text-bad whitespace-nowrap hover:bg-bad-soft disabled:pointer-events-none disabled:opacity-50",
   // Small text button with no border: "Anuluj" next to a small button.
   ghost:
-    "inline-flex h-8 max-sm:h-10 items-center justify-center rounded-lg px-2.5 text-[0.8125rem] font-medium text-muted whitespace-nowrap hover:bg-ground hover:text-ink disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex h-8 max-sm:h-10 items-center justify-center rounded-lg px-2.5 text-small font-medium text-muted whitespace-nowrap hover:bg-ground hover:text-ink disabled:pointer-events-none disabled:opacity-50",
   // Square icon-only ghost button (pass an aria-label), e.g. the "⋯" row
   // menu: no border, so it doesn't read as a second button (J.3, F36).
   icon: "inline-flex size-8 max-sm:size-10 flex-none items-center justify-center rounded-lg text-muted hover:bg-ground hover:text-ink aria-expanded:bg-ground aria-expanded:text-ink disabled:pointer-events-none disabled:opacity-50",
@@ -105,7 +105,7 @@ export function ButtonLink({ variant = "secondary", className, children, ...prop
 export function Field({ label, hint, error, ...input }) {
   return (
     <label className="grid gap-1.5">
-      <span className="text-[0.8125rem] font-semibold">{label}</span>
+      <span className="text-small font-semibold">{label}</span>
       <input className={ui.input} aria-invalid={error ? true : undefined} {...input} />
       {error ? <span className="text-bad text-xs">{error}</span> : null}
       {hint ? <span className="text-muted text-xs">{hint}</span> : null}
@@ -210,7 +210,7 @@ export function PageHeader({ title, eyebrow, sub, actions, children }) {
   return (
     <header className="flex flex-wrap items-end gap-x-4 gap-y-3">
       <div className="grid min-w-0 flex-[1_1_20rem] gap-1.5">
-        {eyebrow ? <p className="text-muted text-[0.8125rem]">{eyebrow}</p> : null}
+        {eyebrow ? <p className="text-muted text-small">{eyebrow}</p> : null}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="page-title">{title}</h1>
           {children}
@@ -248,7 +248,7 @@ export function Panel({
       {title ? (
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 className="panel-title">{title}</h2>
-          {context ? <span className="text-muted text-[0.8125rem]">{context}</span> : null}
+          {context ? <span className="text-muted text-small">{context}</span> : null}
           {actions ? (
             <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>
           ) : null}
@@ -305,7 +305,7 @@ export function KpiStrip({ items, label, className }) {
               i > 0 && "lg:border-l lg:pl-5",
             )}
           >
-            <span className="text-muted text-[0.8125rem]">{it.label}</span>
+            <span className="text-muted text-small">{it.label}</span>
             <span
               className={cx(
                 "text-[1.5rem] leading-tight font-semibold tracking-[-0.01em] tabular-nums sm:text-[1.75rem]",
@@ -342,7 +342,7 @@ export function KpiStrip({ items, label, className }) {
                   />
                 </span>
               ) : null}
-              {it.sub ? <span className="text-muted text-[0.8125rem]">{it.sub}</span> : null}
+              {it.sub ? <span className="text-muted text-small">{it.sub}</span> : null}
             </span>
           </div>
         );
@@ -366,7 +366,7 @@ export function EmptyState({ title, children, action, compact = false, className
     >
       {title ? <p className="font-medium">{title}</p> : null}
       {children ? (
-        <div className="text-muted max-w-[40rem] text-[0.8125rem] leading-relaxed">{children}</div>
+        <div className="text-muted text-small max-w-[40rem] leading-relaxed">{children}</div>
       ) : null}
       {action ? <div className="mt-1 flex flex-wrap gap-2">{action}</div> : null}
     </div>
@@ -470,7 +470,7 @@ export function StateTag({ status, children, className }) {
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1.5 text-[0.8125rem] font-medium whitespace-nowrap",
+        "text-small inline-flex items-center gap-1.5 font-medium whitespace-nowrap",
         stateText[status] ?? "text-ink",
         className,
       )}
@@ -514,7 +514,7 @@ export function KdBadge({ value, label }) {
           />
         ))}
       </span>
-      <span className="text-ink min-w-[3ch] text-[0.8125rem] font-semibold tabular-nums">
+      <span className="text-ink text-small min-w-[3ch] font-semibold tabular-nums">
         {Math.round(Number(value))}
       </span>
       {label ? <span className="text-muted text-xs">{label}</span> : null}
@@ -551,7 +551,7 @@ export function ProgressSteps({ steps, current, note, stuck = false, className }
           />
         ))}
       </div>
-      <p className="text-ink text-[0.8125rem]">
+      <p className="text-ink text-small">
         <span className="font-medium">{label}</span>
         {note ? (
           <span className="text-muted">
@@ -582,7 +582,7 @@ export function WorkProgress({ title, away, className, ...steps }) {
     <section className={cx("border-line bg-surface grid gap-3 rounded-xl border p-4", className)}>
       <div className="grid gap-0.5">
         <p className="font-semibold">{title}</p>
-        {away && !steps.stuck ? <p className="text-muted text-[0.8125rem]">{away}</p> : null}
+        {away && !steps.stuck ? <p className="text-muted text-small">{away}</p> : null}
       </div>
       <ProgressSteps {...steps} />
     </section>

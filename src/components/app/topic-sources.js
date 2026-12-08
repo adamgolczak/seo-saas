@@ -146,7 +146,7 @@ export function TopicSources({ siteId, itemId, sources, sourceMode, editable, ma
   return (
     <div className="border-line grid gap-3 border-t pt-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-[0.8125rem] font-semibold">{t("sources.title")}</h3>
+        <h3 className="text-small font-semibold">{t("sources.title")}</h3>
         <span className="text-muted text-xs tabular-nums">
           {t("sources.count", { count: sources.length, max })}
         </span>

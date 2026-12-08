@@ -474,7 +474,7 @@ export function PickTopicForm({ siteId, materialId, suggestions, minDate, wanted
                 onChange={() => setChoice(String(i))}
               />
               <span className="grid gap-1">
-                <span className="text-[0.9375rem] font-semibold">{s.title}</span>
+                <span className="text-sm font-semibold">{s.title}</span>
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                   <span>{s.primary_keyword}</span>
                   <span className="text-muted" aria-hidden="true">
@@ -522,7 +522,7 @@ export function PickTopicForm({ siteId, materialId, suggestions, minDate, wanted
               checked={choice === "own"}
               onChange={() => setChoice("own")}
             />
-            <span className="text-[0.9375rem] font-semibold">{t("pick.own")}</span>
+            <span className="text-sm font-semibold">{t("pick.own")}</span>
           </label>
           {choice === "own" ? (
             <div className="grid items-start gap-3 sm:grid-cols-2">

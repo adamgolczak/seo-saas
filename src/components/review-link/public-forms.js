@@ -23,7 +23,7 @@ export function CommentForm({ token, versionId }) {
       <input type="hidden" name="token" value={token} />
       <input type="hidden" name="versionId" value={versionId} />
       <label className="grid gap-1.5">
-        <span className="text-[0.8125rem] font-semibold">{t("comment.label")}</span>
+        <span className="text-small font-semibold">{t("comment.label")}</span>
         <textarea
           key={state?.at ?? `${state?.error ?? "new"}:${state?.body?.length ?? 0}`}
           name="body"
@@ -90,7 +90,7 @@ export function RefuseForm({ token, versionId }) {
       <input type="hidden" name="token" value={token} />
       <input type="hidden" name="versionId" value={versionId} />
       <label className="grid gap-1.5">
-        <span className="text-[0.8125rem] font-semibold">{t("refuse.label")}</span>
+        <span className="text-small font-semibold">{t("refuse.label")}</span>
         <textarea
           key={state?.at ?? `${state?.error ?? "new"}:${state?.reason?.length ?? 0}`}
           name="reason"

@@ -236,7 +236,7 @@ function Toolbar({ editor, verses }) {
               aria-expanded={verseOpen}
               onMouseDown={(e) => e.preventDefault()}
               onClick={openVerse}
-              className={`text-ink hover:bg-ground inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[0.8125rem] font-medium max-sm:h-10 ${verseOpen ? "bg-accent-soft text-accent-hover" : ""}`}
+              className={`text-ink hover:bg-ground text-small inline-flex h-8 items-center gap-1.5 rounded-md px-2 font-medium max-sm:h-10 ${verseOpen ? "bg-accent-soft text-accent-hover" : ""}`}
             >
               <BookOpen className="size-4" aria-hidden="true" />
               {t("toolbar.verse")}
@@ -326,7 +326,7 @@ function CategoryField({ form, setForm, options, proposed }) {
   return (
     <div className="grid gap-1.5">
       <label className="grid gap-1.5">
-        <span className="text-[0.8125rem] font-semibold">{t("category")}</span>
+        <span className="text-small font-semibold">{t("category")}</span>
         <select
           className={ui.select}
           value={value}
@@ -405,7 +405,7 @@ function TagsField({ form, setForm, options, disabled }) {
   );
   return (
     <div className="grid gap-1.5">
-      <label htmlFor="editor-tags" className="text-[0.8125rem] font-semibold">
+      <label htmlFor="editor-tags" className="text-small font-semibold">
         {t("tags")}
       </label>
       {total ? (
@@ -887,7 +887,7 @@ export function ArticleEditor({
             <Panel title={t("seo.title")}>
               <div className="grid gap-1.5">
                 <div className="flex items-baseline justify-between gap-3">
-                  <label htmlFor="editor-meta-title" className="text-[0.8125rem] font-semibold">
+                  <label htmlFor="editor-meta-title" className="text-small font-semibold">
                     {t("seo.metaTitle")}
                   </label>
                   <Counter count={form.metaTitle.length} max={60} />
@@ -903,7 +903,7 @@ export function ArticleEditor({
               </div>
               <div className="grid gap-1.5">
                 <div className="flex items-baseline justify-between gap-3">
-                  <label htmlFor="editor-meta-desc" className="text-[0.8125rem] font-semibold">
+                  <label htmlFor="editor-meta-desc" className="text-small font-semibold">
                     {t("seo.metaDescription")}
                   </label>
                   <Counter count={form.metaDescription.length} max={160} min={120} />
@@ -920,7 +920,7 @@ export function ArticleEditor({
               </div>
               <div className="grid gap-1.5">
                 <div className="flex items-baseline justify-between gap-3">
-                  <label htmlFor="editor-slug" className="text-[0.8125rem] font-semibold">
+                  <label htmlFor="editor-slug" className="text-small font-semibold">
                     {t("seo.slug")}
                   </label>
                   <button
@@ -942,7 +942,7 @@ export function ArticleEditor({
                 <p className="text-muted text-xs">{t("seo.slugHint")}</p>
               </div>
               <div className="grid gap-1.5">
-                <label htmlFor="editor-excerpt" className="text-[0.8125rem] font-semibold">
+                <label htmlFor="editor-excerpt" className="text-small font-semibold">
                   {t("seo.excerpt")}
                 </label>
                 <textarea
@@ -962,7 +962,7 @@ export function ArticleEditor({
                   {form.metaTitle || form.title}
                 </p>
                 {form.metaDescription || form.excerpt ? (
-                  <p className="text-muted line-clamp-3 text-[0.8125rem]">
+                  <p className="text-muted text-small line-clamp-3">
                     {form.metaDescription || form.excerpt}
                   </p>
                 ) : null}
@@ -978,7 +978,7 @@ export function ArticleEditor({
               />
               <TagsField form={form} setForm={setForm} options={options} disabled={!editable} />
               <label className="grid gap-1.5">
-                <span className="text-[0.8125rem] font-semibold">{t("publish.author")}</span>
+                <span className="text-small font-semibold">{t("publish.author")}</span>
                 <select
                   className={ui.select}
                   value={form.authorWpUserId != null ? String(form.authorWpUserId) : ""}

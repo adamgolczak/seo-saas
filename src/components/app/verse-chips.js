@@ -167,7 +167,7 @@ export function VerseForm({
       className="grid gap-2.5"
     >
       <div className="grid gap-1">
-        <label htmlFor={`${id}-ref`} className="text-[0.8125rem] font-semibold">
+        <label htmlFor={`${id}-ref`} className="text-small font-semibold">
           {t("field")}
         </label>
         <input
@@ -196,7 +196,7 @@ export function VerseForm({
         )}
       </div>
       <fieldset className="grid gap-1">
-        <legend className="mb-1 text-[0.8125rem] font-semibold">{t("kindLegend")}</legend>
+        <legend className="text-small mb-1 font-semibold">{t("kindLegend")}</legend>
         {["verse", "ref"].map((k) => (
           <label key={k} className="flex min-h-8 items-center gap-2 text-sm">
             <input
@@ -297,9 +297,9 @@ function VerseCard({ editor, pos, kind, refText, editable, editing, setEditing }
       }}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="text-ink text-[0.9375rem] font-semibold">
+        <p className="text-ink text-sm font-semibold">
           {label}
-          <span className="text-muted ml-1.5 text-[0.8125rem] font-normal">
+          <span className="text-muted text-small ml-1.5 font-normal">
             {t(kind === "ref" ? "kindRef" : "kindQuote")}
           </span>
         </p>
@@ -309,7 +309,7 @@ function VerseCard({ editor, pos, kind, refText, editable, editing, setEditing }
       {entry ? (
         <>
           <blockquote
-            className="text-ink max-h-48 overflow-y-auto text-[0.9375rem] leading-relaxed"
+            className="text-ink max-h-48 overflow-y-auto text-base leading-relaxed"
             // Escaped server-side (verseTextHtml): text plus <em> for added words.
             dangerouslySetInnerHTML={{ __html: `„${entry.html}”` }}
           />

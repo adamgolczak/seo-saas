@@ -120,7 +120,7 @@ export function KeywordScatter({ points, scale, threshold, tickLabels, text, hei
               <text
                 x={x(0) + 6}
                 y={cornerTop + 13}
-                className="fill-accent-hover text-[11px] font-semibold"
+                className="fill-accent-hover text-xs font-semibold"
               >
                 {text.corner}
               </text>
@@ -136,7 +136,7 @@ export function KeywordScatter({ points, scale, threshold, tickLabels, text, hei
             ))}
           </g>
 
-          <g className="fill-muted text-[11px] tabular-nums">
+          <g className="fill-muted text-xs tabular-nums">
             {scale.ticks.map((t) => (
               <text key={`yl${t}`} x={M.l - 6} y={y(t) + 4} textAnchor="end">
                 {tickLabels[t] ?? t}
@@ -175,7 +175,7 @@ export function KeywordScatter({ points, scale, threshold, tickLabels, text, hei
             ))}
           </g>
 
-          <g className="fill-ink text-[11px] font-medium">
+          <g className="fill-ink text-xs font-medium">
             {labels.map((l) => (
               <text key={l.id} x={l.x} y={l.y + 4} textAnchor={l.anchor}>
                 {l.text}

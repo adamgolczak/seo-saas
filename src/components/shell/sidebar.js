@@ -132,7 +132,7 @@ function NavItem({ item, site, pathname, onNavigate }) {
       <span className={`${itemBase} text-muted/80 cursor-default`} aria-disabled="true">
         <Icon size={16} strokeWidth={1.8} className="text-muted/60 flex-none" />
         <span className="truncate">{t(`nav.${item.key}`)}</span>
-        <span className="bg-neutral-soft text-muted ml-auto rounded px-1.5 text-[0.6875rem] font-semibold">
+        <span className="bg-neutral-soft text-muted ml-auto rounded px-1.5 text-xs font-semibold">
           {t("nav.soon")}
         </span>
       </span>
@@ -183,7 +183,7 @@ function NavItem({ item, site, pathname, onNavigate }) {
                   href={cHref}
                   onClick={onNavigate}
                   aria-current={cActive ? "page" : undefined}
-                  className={`flex h-7 items-center gap-2 rounded-md pr-2.5 pl-[2.125rem] text-[0.8125rem] transition-colors ${
+                  className={`text-small flex h-7 items-center gap-2 rounded-md pr-2.5 pl-[2.125rem] transition-colors ${
                     cActive
                       ? "text-accent-hover font-medium"
                       : "text-muted hover:bg-ground hover:text-ink"

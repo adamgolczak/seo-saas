@@ -73,7 +73,7 @@ async function Overview({ params }) {
   return (
     <>
       {header}
-      <p className="text-muted -mt-6 text-[0.8125rem]">
+      <p className="text-muted text-small -mt-6">
         {t("versionInfo", {
           no: version.versionNo,
           when: format.dateTime(version.createdAt, { dateStyle: "medium", timeStyle: "short" }),
@@ -112,7 +112,7 @@ async function Overview({ params }) {
                       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                         {where ? <span className="text-muted">{where}</span> : null}
                         {go ? (
-                          <Link href={go.href} className={`${ui.link} text-[0.8125rem]`}>
+                          <Link href={go.href} className={`${ui.link} text-small`}>
                             {go.label}
                           </Link>
                         ) : null}

@@ -2544,9 +2544,9 @@ does not exist yet.)
       expiry text one word per line (`src/app/app/page.js:90`): actions
       on their own line on phone
 - [ ] 7. (P2) Work log h1 → h3 (`activity-list.js:107,115`)
-- [ ] 8. (P3) `text-wrap: pretty` on body, `balance` on headings
+- [x] 8. (P3, done in J.8) `text-wrap: pretty` on body, `balance` on headings
       (`globals.css`); single-word last lines on 12 pages
-- [ ] 9. (P3) `text-[0.8125rem]` used everywhere but missing from the
+- [x] 9. (P3, done in J.8) `text-[0.8125rem]` used everywhere but missing from the
       DESIGN.md type ramp: add the step or replace it
 - [ ] 10. (P3) Literal `#2a3a5c` (`top-bar.js:147`) and `#0f1729`
       (dialog backdrops) instead of shell tokens
@@ -2913,9 +2913,24 @@ Rules from the critique (apply on every page):
 Next (Adam, 2026-12-08): J.8 first, then J.9, each in a fresh session at
 high effort. Not pushed yet: commits after 76e342d (ask before pushing).
 
-- [ ] 8. Type (F43, F44, F45): 13px step in the DESIGN.md ramp, 15 and
+- [x] 8. Type (F43, F44, F45): 13px step in the DESIGN.md ramp, 15 and
       11px mapped, caption max 70ch, `text-wrap: pretty` (overlaps H.8,
       H.9).
+      Built 2026-12-08. `--text-small` (13px, no line height of its own)
+      in `globals.css` @theme replaces all 68 `text-[0.8125rem]`; 11px
+      (sidebar and top-bar badges, ⌘K kbd, scatter labels) -> `text-xs`;
+      15px -> `text-sm` (material pick titles, verse label), `text-base`
+      (brand, ⌘K field: 16px also stops iOS zoom, topic page metric
+      values, verse text). `.article-body` 15.5 -> 16px (DESIGN.md
+      article-body). Base layer: `text-wrap: pretty` on p, li, dd, dt,
+      figcaption, blockquote, label, legend; `balance` on h1-h4. Keyword
+      chart note `max-w-[70ch]` (the Przegląd chart is gone since J.2).
+      DESIGN.md: `small` token and the ramp. Closes H.8 and H.9. Left:
+      e-mail inline 13px (e-mail, not panel), article titles 24/28
+      semibold vs DESIGN.md 30/700 (not in F43). 874 tests pass, `next
+      build` passes. Not checked live: auto mode refused reading the
+      basic-auth secret for the browser; please look at Słowa kluczowe
+      (chart labels 12px), the sidebar badges and ⌘K.
 - [ ] 9. `impeccable polish`, then re-run the critique.
 
 ## 6. Presets
