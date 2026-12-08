@@ -91,7 +91,7 @@ let nextKey = 1;
 // button (right sidebar from 1280px). Every field is controlled: React 19
 // resets a form after its action runs, and a reply with an error must not
 // wipe what the customer typed (F1).
-export function MaterialForm({ siteId, siteUrl, minDate, min, max, maxLinks, verses, church }) {
+export function MaterialForm({ siteId, siteUrl, minDate, min, max, maxLinks, verses }) {
   const t = useTranslations("Material");
   const [state, action, pending] = useActionState(createMaterialAction, null);
   const linkPrefix = originOf(siteUrl);
@@ -311,11 +311,7 @@ export function MaterialForm({ siteId, siteUrl, minDate, min, max, maxLinks, ver
                     className={ui.input}
                     maxLength={150}
                     value={l.description}
-                    placeholder={t(
-                      church
-                        ? "form.linkDescriptionPlaceholderChurch"
-                        : "form.linkDescriptionPlaceholder",
-                    )}
+                    placeholder={t("form.linkDescriptionPlaceholder")}
                     aria-invalid={descError ? true : undefined}
                     aria-describedby={describedBy(descError && `${descId}-error`)}
                     onChange={(e) => setLink(l.key, { description: e.target.value })}

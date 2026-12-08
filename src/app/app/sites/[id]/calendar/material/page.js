@@ -35,7 +35,7 @@ async function NewMaterial({ params }) {
     <>
       <PageHeader
         title={t("title")}
-        sub={t(site.industryCode === "church" ? "leadChurch" : "lead")}
+        sub={t("lead")}
         actions={<TextLink href={`/app/sites/${site.id}/calendar`}>{t("back")}</TextLink>}
       />
       {!hasBrief ? (
@@ -54,7 +54,6 @@ async function NewMaterial({ params }) {
           max={MATERIAL_MAX}
           maxLinks={MAX_LINKS}
           verses={Boolean(site.presetVersePlaceholders)}
-          church={site.industryCode === "church"}
         />
       )}
     </>

@@ -1388,8 +1388,7 @@
     "settingsLink": "Dni i godzina publikacji",
     "fromMaterial": {
       "title": "Artykuł z Twoich materiałów",
-      "lead": "Masz notatki, konspekt, prezentację albo zapis wystąpienia lub nagrania? Wklej je, a zaproponujemy tematy, których ludzie szukają, i napiszemy artykuł na ich podstawie.",
-      "leadChurch": "Masz notatki, konspekt albo zapis kazania lub konferencji? Wklej je, a zaproponujemy tematy, których ludzie szukają, i napiszemy artykuł na ich podstawie.",
+      "lead": "Masz notatki, dokumenty, prezentację albo zapis wystąpienia? Wklej je, a zaproponujemy tematy, których ludzie szukają, i napiszemy artykuł na ich podstawie.",
       "open": "Dodaj artykuł z materiałów",
       "waiting": "Materiały czekające na wybór tematu",
       "state": {
@@ -2509,8 +2508,7 @@
   },
   "Material": {
     "title": "Artykuł z Twoich materiałów",
-    "lead": "Wklej swoje notatki, konspekt, prezentację albo zapis wystąpienia lub nagrania. Zaproponujemy trzy tematy z frazami, których ludzie szukają w Google. Artykuł będzie trzymał się Twoich myśli, przykładów i tonu.",
-    "leadChurch": "Wklej swoje notatki, konspekt albo zapis kazania lub konferencji. Zaproponujemy trzy tematy z frazami, których ludzie szukają w Google. Artykuł będzie trzymał się Twoich myśli, przykładów i tonu.",
+    "lead": "Wklej swoje notatki, dokumenty, prezentację albo zapis wystąpienia. Zaproponujemy trzy tematy z frazami, których ludzie szukają w Google. Artykuł będzie trzymał się Twoich myśli, przykładów i tonu.",
     "back": "Wróć do kalendarza",
     "form": {
       "text": "Twoje materiały",
@@ -2527,8 +2525,7 @@
       "linksHint": "Strony z Twojej witryny, np. strona z nagraniem albo cyklem. Najwyżej {max}.",
       "linkUrl": "Adres strony",
       "linkDescription": "Co jest na tej stronie",
-      "linkDescriptionPlaceholder": "np. nagranie wystąpienia",
-      "linkDescriptionPlaceholderChurch": "np. nagranie kazania",
+      "linkDescriptionPlaceholder": "np. nagranie lub dokument",
       "addLink": "Dodaj link",
       "removeLink": "Usuń",
       "date": "Data publikacji (opcjonalnie)",

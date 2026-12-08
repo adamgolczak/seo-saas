@@ -330,9 +330,7 @@ async function Calendar({ params }) {
             ) : null
           }
         >
-          <p className="text-muted text-sm">
-            {t(site.industryCode === "church" ? "fromMaterial.leadChurch" : "fromMaterial.lead")}
-          </p>
+          <p className="text-muted text-sm">{t("fromMaterial.lead")}</p>
           {materials.length ? (
             <div className="grid gap-2">
               <p className="text-sm font-medium">{t("fromMaterial.waiting")}</p>

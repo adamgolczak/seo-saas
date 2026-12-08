@@ -2414,7 +2414,54 @@ from the env file with a script, never print them.
 - [ ] 1. Critique, desktop 1440 and phone 390: Przegląd, Artykuły,
       article review (phone matters most), Kalendarz, Bank słów
       kluczowych + Mapa tematów
-- [ ] 2. Adam picks which findings to fix
+      - 2026-12-08 first pass (screenshots of lifehousepoznan.pl, no
+        `impeccable` scoring yet). Adam's reference: **Stripe Dashboard**.
+        Findings: (a) every section is the same bordered white panel with
+        header + divider, so no hierarchy; (b) calendar rows show 5 to 6
+        equal secondary buttons, no primary (Stripe: one primary + "⋯"
+        menu); (c) metadata as grey sentences ("Fraza: … · … · trudność")
+        instead of aligned columns or label/value; (d) Kalendarz stacks 6
+        sections on one page (planned, reserve, add form, materials,
+        skipped, admin log): form behind a button, skipped/log collapsed or
+        tabbed; (e) Bank słów: 67 tall rows, "brak danych" repeated in
+        every cell (use a muted dash), excluded phrases mixed in, no
+        sticky header; (f) Przegląd: topic-map bars all full teal (meaning
+        unclear), KPI values barely bigger than labels and
+        "49 870 wyszukiwań / mies." wraps, grey "czeka na połączenie"
+        banner reads as disabled; (g) dark navy top bar vs light app.
+      - Bugs seen: raw i18n key `Calendar.skipped.reason.write_failed` in
+        Kalendarz "Pominięte"; sidebar background stops at viewport
+        height (~900px) on long pages; a console error on every app page
+        (Next dev "1 Issue" badge), not looked into yet.
+      - Cleanup: a local login `ui-audit@example.test` (admin, member of
+        PXLBORN) was created for screenshots before the `REVIEW_EMAIL`
+        login above was noticed; delete it.
+- [x] 2. Adam picks which findings to fix: all of (a) to (g) and the
+      bugs. 2026-12-08 he chose **direction A "Rejestr"** from two mock-ups
+      on the design canvas https://claude.ai/artifact/WiKhXMCg7nhzhA7CqLmT5s
+      (artboards "A · Rejestr — Przegląd" and "A · Rejestr — Kalendarz";
+      B "Kolejka" was rejected). A in short: light sidebar (`#fbfbfc`,
+      border-right) instead of the dark navy top bar, site switcher and
+      plan usage in the sidebar; white page, few boxes: headings sit on the
+      page, tables flush with a 1px rule under the header; teal a bit
+      darker (`#0a6670`); page title 28px/600, section titles 17px/600;
+      Przegląd: amber inline notice for "czeka na połączenie", KPI row of
+      4 numbers at 28px split by thin rules (no cards), topic map as a
+      table (grupa, główna fraza, wyszukiwania, artykuły, stan), Dziennik +
+      Search Console side by side; Kalendarz: header actions (publishing
+      day, "Z Twoich materiałów", primary "+ Dodaj temat" opening a side
+      panel), tabs Zaplanowane / W rezerwie / Pominięte / Log planowania
+      (admin), one table row per topic (data + "pisanie od", tytuł + fraza
+      · grupa, wyszukiwania, trudność, stan pill, primary "Akceptuj" +
+      "⋯" menu: edytuj, wyżej/niżej, inny temat, pomiń, odrzuć), amber
+      bar "N tematów czeka na akceptację" with "Akceptuj wszystkie".
+      Missing values as "—", never "brak danych".
+      Copy rule (Adam, 2026-12-08): no church words in the panel (kazanie,
+      pastor, konferencja…): users may be staff, materials may be
+      documents. Done: the `*Church` variants of the material texts were
+      removed (`Calendar.fromMaterial.lead`, `Material.lead`,
+      `Material.form.linkDescriptionPlaceholder` now name "dokumenty";
+      `MaterialForm` lost its `church` prop). Verse features stay.
 - [ ] 3. Shared component fixes
 - [ ] 4. Per-page fixes for the 5 pages
 - [ ] 5. Polish the rest: profil, połączenia, media, autorzy,
