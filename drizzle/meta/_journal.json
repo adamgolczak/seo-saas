@@ -260,6 +260,13 @@
       "when": 1796771695781,
       "tag": "0036_posts_path",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796772065637,
+      "tag": "0037_adopt_posts",
+      "breakpoints": true
     }
   ]
 }

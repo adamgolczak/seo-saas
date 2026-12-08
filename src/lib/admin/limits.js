@@ -51,7 +51,8 @@ export async function limitsReport({ now = new Date() } = {}, db = getDb()) {
     `),
     db.execute(sql`
       SELECT a.site_id, count(*)::int AS n FROM articles a JOIN sites s ON s.id = a.site_id
-      WHERE a.site_id IN (${idList}) AND a.status NOT IN ('failed', 'rejected_duplicate')
+      WHERE a.site_id IN (${idList}) AND a.origin = 'app'
+        AND a.status NOT IN ('failed', 'rejected_duplicate')
         AND date_trunc('month', a.publish_at AT TIME ZONE s.timezone)
           = date_trunc('month', now() AT TIME ZONE s.timezone)
       GROUP BY a.site_id

@@ -46,7 +46,7 @@ export async function costReport(month, db = getDb()) {
              count(k.id) FILTER (WHERE k.cost_usd IS NULL AND k.outcome <> 'pending')::int AS unpriced,
              count(k.id) FILTER (WHERE k.outcome = 'pending')::int AS pending,
              (SELECT count(*)::int FROM articles ar
-               WHERE ar.customer_id = c.id AND ar.status = 'published'
+               WHERE ar.customer_id = c.id AND ar.status = 'published' AND ar.origin = 'app'
                  AND ar.publish_at >= ${from} AND ar.publish_at < ${to}) AS published,
              (SELECT jsonb_build_object('amount', s.amount, 'currency', s.currency)
                 FROM subscriptions s

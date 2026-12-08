@@ -27,6 +27,8 @@ final class SEOA_Commands {
 					return self::upsert_category( $payload );
 				case 'delete_category':
 					return self::delete_category( $payload );
+				case 'adopt_post':
+					return self::adopt_post( $payload );
 				case 'sync_request':
 					$r = SEOA_Sync::run();
 					return is_wp_error( $r ) ? self::fail( $r->get_error_code(), $r->get_error_message(), true ) : self::ok( array( 'synced' => $r ) );
@@ -296,27 +298,65 @@ final class SEOA_Commands {
 		);
 	}
 
-	/** SEO fields for whichever SEO plugin is active (keys: docs/wordpress-api-notes.md). */
+	/**
+	 * SEO fields for whichever SEO plugin is active (keys:
+	 * docs/wordpress-api-notes.md). Only the fields the app sent: a post
+	 * taken over from WordPress keeps its own focus keyword (0.1.7).
+	 */
 	private static function seo_meta( $seo ) {
-		$title = isset( $seo['title'] ) ? sanitize_text_field( $seo['title'] ) : '';
-		$desc  = isset( $seo['description'] ) ? sanitize_text_field( $seo['description'] ) : '';
-		$kw    = isset( $seo['focus_keyword'] ) ? sanitize_text_field( $seo['focus_keyword'] ) : '';
 		switch ( SEOA_Settings::seo_plugin() ) {
 			case 'yoast':
-				return array(
-					'_yoast_wpseo_title'    => $title,
-					'_yoast_wpseo_metadesc' => $desc,
-					'_yoast_wpseo_focuskw'  => $kw,
+				$keys = array(
+					'title'         => '_yoast_wpseo_title',
+					'description'   => '_yoast_wpseo_metadesc',
+					'focus_keyword' => '_yoast_wpseo_focuskw',
 				);
+				break;
 			case 'rank_math':
-				return array(
-					'rank_math_title'         => $title,
-					'rank_math_description'   => $desc,
-					'rank_math_focus_keyword' => $kw,
+				$keys = array(
+					'title'         => 'rank_math_title',
+					'description'   => 'rank_math_description',
+					'focus_keyword' => 'rank_math_focus_keyword',
 				);
+				break;
 			default:
 				return array(); // printed by SEOA_Schema from _seoa_seo
 		}
+		$out = array();
+		foreach ( $keys as $field => $meta_key ) {
+			if ( isset( $seo[ $field ] ) ) {
+				$out[ $meta_key ] = sanitize_text_field( $seo[ $field ] );
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Take over a post written outside the app (D158): mark it with the
+	 * app's ref, so pushes update it and WordPress edits are reported, and
+	 * answer with the whole post. A post already marked with another ref is
+	 * refused.
+	 */
+	private static function adopt_post( $p ) {
+		$ref = isset( $p['ref'] ) ? $p['ref'] : null;
+		$id  = isset( $p['wp_post_id'] ) ? (int) $p['wp_post_id'] : 0;
+		if ( ! self::valid_ref( $ref ) || $id <= 0 ) {
+			return self::fail( 'bad_payload', 'ref or wp_post_id missing', false );
+		}
+		$post = get_post( $id );
+		if ( ! $post || 'post' !== $post->post_type || 'trash' === $post->post_status ) {
+			return self::fail( 'not_found', 'No such post', false );
+		}
+		$current = (string) get_post_meta( $post->ID, SEOA_Posts::META_REF, true );
+		if ( '' !== $current && $current !== $ref ) {
+			return self::fail( 'has_ref', $current, false );
+		}
+		update_post_meta( $post->ID, SEOA_Posts::META_REF, $ref );
+		update_post_meta( $post->ID, SEOA_Posts::META_LAST_HASH, SEOA_Posts::content_hash( $post ) );
+		$snap              = SEOA_Posts::snapshot( $post );
+		$snap['date_gmt']  = $post->post_date_gmt;
+		$snap['adopted']   = true;
+		return self::ok( $snap );
 	}
 
 	private static function resolve_term( $spec, $taxonomy, &$created ) {

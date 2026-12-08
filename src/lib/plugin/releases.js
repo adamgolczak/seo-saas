@@ -10,7 +10,11 @@ import { getConfig } from "../config.js";
 export const PLUGIN_SLUG = "seo-articles";
 
 /** App features that need a newer plugin than the first one (key → version). */
-export const PLUGIN_FEATURES = [{ key: "categories", version: "0.1.4" }];
+export const PLUGIN_FEATURES = [
+  { key: "categories", version: "0.1.4" },
+  // Posts from WordPress (D158): `adopt_post`, SEO fields written only when sent.
+  { key: "adopt", version: "0.1.7" },
+];
 /** First release that turns WordPress's automatic updates on for itself. */
 export const AUTO_UPDATE_VERSION = "0.1.5";
 /**

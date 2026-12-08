@@ -3024,7 +3024,7 @@ from WordPress).
 - [x] 2. Category page (D157): "+ Dodaj kategorię" opens
       `/categories/new` (like authors, D153); list page shows only the list.
       After adding it goes back to the list unless lint warnings show
-- [ ] 3. Posts from WordPress (D158): Artykuły tab "Z WordPressa": posts
+- [x] 3. Posts from WordPress (D158, migration 0037, plugin 0.1.7): Artykuły tab "Z WordPressa": posts
       (not pages) the app didn't write, public link, "Edytuj". Edytuj
       adopts the post: plugin command `adopt_post` (plugin 0.1.7) marks it
       ours and returns the full post; the app makes an article
@@ -3032,8 +3032,43 @@ from WordPress).
       first version (Markdown when it round-trips, else HTML locked, D29),
       then the normal editor, history and WordPress change reports apply.
       Adopted articles never count toward plan limits, writing stats,
-      calendar, monthly "published" list
-- [ ] 4. Tests, `next build`, live check on the test WordPress
+      calendar, monthly "published" list. Built: `src/lib/articles/adopt.js`
+      (list, `requestAdoption`, `applyAdoptAck`), `insertAdoptedVersion` in
+      wp-import.js, tab in Artykuły with `AdoptButton` (polls, then opens
+      the editor). Only published posts (a draft would be published by the
+      first push). Pushes of an adopted post send only the SEO fields the
+      customer filled and no focus keyword; plugin 0.1.7 writes only the
+      SEO keys it gets. A post already marked by a lost take-over is asked
+      for again with that ref. No AI revision or keyword panel on these
+- [x] 4. 889 tests pass (new: `tests/db/adopt.test.js`, folder tests),
+      lint clean, `next build` passes. Plugin 0.1.7 built (release
+      current) and copied to the test WordPress. Live: post 6 "Jak wybrać
+      pompę ciepła" taken over, title and text edited in the app, pushed;
+      Rank Math focus keyword kept. lifehouse.com.pl: folder detected as
+      `/czytelnia/{slug}` from its sitemap, the check of
+      lifehouse.com.pl/czytelnia/czym-jest-post is all clear
+
+Left for later: editing the body of posts the Markdown editor can't hold
+(galleries, blocks, shortcodes: locked as in D29, the other fields edit);
+taking over drafts and WordPress pages; Dziennik entries for take-overs.
+
+**You test** (worker restarted; migrations 0036 and 0037 applied; no cost):
+
+- [ ] lifehouse.com.pl → Ustawienia → "Adres strony i WordPressa": field
+      `https://lifehouse.com.pl/ [czytelnia] /adres-artykulu`, preview on
+      a real slug, hint "Znaleźliśmy ten adres…". Change it, save: the
+      check runs again. Połączenia → WordPress: "Ostatnie wpisy" open
+      lifehouse.com.pl/czytelnia/…, not content.lifehouse.com.pl
+- [ ] Article editor on lifehouse: the Google preview shows
+      lifehouse.com.pl/czytelnia/<slug>
+- [ ] Kategorie: "+ Dodaj kategorię" opens its own page; after "Dodaj" the
+      list opens again with "Zapisujemy w WordPressie…"
+- [ ] Artykuły → "Z WordPressa": lifehouse's posts with public links.
+      Lifehouse's plugin is 0.1.6, so the tab says to update first (it
+      auto-updates within a day, or upload storage/plugin/seo-articles-0.1.7.zip).
+      Then "Edytuj": "Pobieramy wpis…", the editor opens by itself (up to
+      ~5 min without the wake-up). Change something, save: the post
+      changes in WordPress, its Yoast focus keyword stays
 
 ## 6. Presets
 
@@ -3520,3 +3555,6 @@ All decided 2026-12-01.
 | D153 | Adding an author | "+ Dodaj autora" opens its own page (/authors/new): existing WordPress users first (one click), then the new-account form; after either the list opens again. The author list page shows only the authors. Adam chose this over a side panel or keeping the form on the list page (2026-12-08) |
 | D154 | Approving on a site that isn't connected | Approval stays possible, but nothing on the panel promises publishing: the review rail, the Artykuły "Publikacja" cell and Przegląd "Następna publikacja" show an amber "Strona nie jest połączona. Nie opublikujemy artykułu, dopóki nie połączysz WordPressa." with "Połącz WordPress" instead of "Opublikujemy sami…". Adam chose this over blocking approval (2026-12-08, second critique F1) |
 | D155 | Brand name | The product is PodbijSEO (domain podbijseo.pl). APP_URL moved from seo-tool.pxlborn.com to https://podbijseo.pl the same day; plugins built before that (0.1.5 and older) still call the old host, so those sites need the 0.1.6 zip uploaded once. App UI, WordPress plugin display name and plugin translations renamed from the working name "Artykuły SEO"; plugin bumped to 0.1.6 so sites pick it up. Slug, text domain `seo-articles` and prefix `seoa_` stay (D36). The landing heading "Artykuły SEO dla Twojej firmy" stays as a tagline. Adam's call (2026-12-08) |
+| D156 | Article folder on headless sites | `sites.posts_path`: a path template (`/czytelnia/{slug}`), headless sites only; NULL unset, '' same path as WordPress. Posts' public URL = public address + template with the WordPress slug; WordPress pages keep their path. Ustawienia: folder field with prefix, live preview on the newest post's slug. The daily headless check detects it while unset (public sitemaps, then home page links, for an address ending in a recent post's slug) and stores it; the customer's value is never replaced. Slug previews in the editor and review screen use it. Adam chose "folder + detection" over a `{slug}` pattern field (2026-12-09) |
+| D157 | Adding a category | "+ Dodaj kategorię" opens its own page (/categories/new), like authors (D153); back to the list after adding unless the text has warnings. Adam's call (2026-12-09) |
+| D158 | Posts written outside the app | Artykuły tab "Z WordPressa": published posts the app didn't write, linked to their public address. "Edytuj" takes one over on demand: plugin 0.1.7 `adopt_post` marks it with the app's ref and returns it; it becomes an article with `origin = 'wordpress'` and no calendar item, first version = the post (D29 rules), then the usual editor, history, pushes and WordPress change reports. Never counts toward the plan, stats or the monthly summary; no AI revisions. Pushes send only SEO fields the customer filled and no focus keyword. Adam asked for editing, not only viewing; take-over on demand was Claude's call when asked to decide (2026-12-09) |

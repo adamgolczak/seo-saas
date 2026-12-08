@@ -13,6 +13,7 @@ import {
   StateTag,
   ProgressSteps,
   TabNav,
+  TextLink,
   ui,
 } from "@/components/ui.js";
 import { Download } from "lucide-react";
@@ -26,6 +27,8 @@ import { getShellData } from "@/lib/shell.js";
 import { listSiteArticles } from "@/lib/articles/review.js";
 import { firstWaiting } from "@/lib/waiting.js";
 import { PREP_STEPS, prepStep, TABS, WORKING } from "@/lib/articles/status.js";
+import { ADOPT_PLUGIN_VERSION, adoptSupported, wordpressPosts } from "@/lib/articles/adopt.js";
+import { AdoptButton } from "@/components/app/adopt-forms.js";
 
 const sameMinute = (a, b) =>
   a && b && Math.floor(new Date(a).getTime() / 60000) === Math.floor(new Date(b).getTime() / 60000);
@@ -51,9 +54,12 @@ async function Articles({ params, searchParams }) {
   const t = await getTranslations("Articles");
   const tk = await getTranslations("Keywords");
   const format = await getFormatter();
-  const [lists, shell] = await Promise.all([
+  // D158: posts written outside the app, once WordPress was connected.
+  const showWp = Boolean(site.homeUrlKey);
+  const [lists, shell, wpList] = await Promise.all([
     listSiteArticles(site.id, { withEnded: isAdmin }),
     getShellData(),
+    showWp ? wordpressPosts(site) : [],
   ]);
   const shellSite = shell.sites.find((s) => s.id === site.id);
   const usage = shellSite?.usage;
@@ -63,10 +69,11 @@ async function Articles({ params, searchParams }) {
       ? firstWaiting(shellSite.waiting)
       : null;
   // Default tab: what waits for the customer, else what we are working on.
-  const tab = TABS.includes(tabParam)
-    ? tabParam
-    : (TABS.find((k) => lists[k].length && k !== "published") ?? "review");
-  const rows = lists[tab];
+  const tab =
+    TABS.includes(tabParam) || (showWp && tabParam === "wordpress")
+      ? tabParam
+      : (TABS.find((k) => lists[k].length && k !== "published") ?? "review");
+  const rows = tab === "wordpress" ? [] : lists[tab];
   const working = [...lists.preparing, ...lists.scheduled].some((r) => WORKING.includes(r.status));
   const date = (d) =>
     format.dateTime(d, {
@@ -184,15 +191,29 @@ async function Articles({ params, searchParams }) {
       <TabNav
         label={t("title")}
         current={tab}
-        items={TABS.map((k) => ({
-          key: k,
-          href: href(`/articles?tab=${k}`),
-          label: t(`tabs.${k}`),
-          count: lists[k].length,
-          attention: k === "review",
-        }))}
+        items={[
+          ...TABS.map((k) => ({
+            key: k,
+            href: href(`/articles?tab=${k}`),
+            label: t(`tabs.${k}`),
+            count: lists[k].length,
+            attention: k === "review",
+          })),
+          ...(showWp
+            ? [
+                {
+                  key: "wordpress",
+                  href: href("/articles?tab=wordpress"),
+                  label: t("tabs.wordpress"),
+                  count: wpList.length,
+                },
+              ]
+            : []),
+        ]}
       />
-      {rows.length === 0 ? (
+      {tab === "wordpress" ? (
+        <WordpressTab site={site} posts={wpList} />
+      ) : rows.length === 0 ? (
         topicsFirst && (tab === "review" || tab === "preparing") ? (
           <EmptyState
             action={
@@ -314,5 +335,87 @@ async function Articles({ params, searchParams }) {
         </div>
       )}
     </>
+  );
+}
+
+/** D158: the site's published posts the app didn't write, to take over and edit. */
+async function WordpressTab({ site, posts }) {
+  const t = await getTranslations("Articles.wordpress");
+  const format = await getFormatter();
+  const connected = site.connectionStatus === "connected" || site.connectionStatus === "stale";
+  const supported = adoptSupported(site);
+  const day = (d) =>
+    d ? format.dateTime(d, { day: "numeric", month: "short", year: "numeric" }) : "—";
+  return (
+    <div className="grid gap-4">
+      <p className="text-muted max-w-3xl text-sm">{t("lead")}</p>
+      {connected && !supported ? (
+        <p className="text-warn text-sm" role="status">
+          {t("pluginOld", { version: ADOPT_PLUGIN_VERSION, current: site.pluginVersion ?? "?" })}{" "}
+          <TextLink href={`/app/sites/${site.id}/connections/wordpress`}>
+            {t("pluginOldLink")}
+          </TextLink>
+        </p>
+      ) : null}
+      {posts.length === 0 ? (
+        <EmptyState>{t("empty")}</EmptyState>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className={`${ui.table} table-stack min-w-[40rem]`}>
+            <thead>
+              <tr>
+                <th className={ui.th}>{t("col.title")}</th>
+                <th className={ui.th}>{t("col.modified")}</th>
+                <th className={ui.th}>
+                  <span className="sr-only">{t("col.actions")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {posts.map((p) => (
+                <tr key={p.wpPostId}>
+                  <td className={ui.td}>
+                    <div className="grid gap-0.5">
+                      <span className="font-medium">{p.title || p.slug || t("untitled")}</span>
+                      {p.url ? (
+                        <a
+                          href={p.url}
+                          target="_blank"
+                          rel="noopener"
+                          className="text-muted text-xs break-all hover:underline"
+                        >
+                          {p.url}
+                        </a>
+                      ) : null}
+                    </div>
+                  </td>
+                  <td className={`${ui.td} whitespace-nowrap`} data-label={t("col.modified")}>
+                    {day(p.modifiedGmt)}
+                  </td>
+                  <td className={`${ui.td} text-right`}>
+                    {p.state === "adopted" ? (
+                      <Link
+                        href={`/app/sites/${site.id}/articles/${p.articleId}/edit`}
+                        className={ui.small}
+                      >
+                        {t("edit")}
+                      </Link>
+                    ) : connected && supported ? (
+                      <AdoptButton
+                        siteId={site.id}
+                        wpPostId={p.wpPostId}
+                        waiting={p.state === "adopting"}
+                        failed={p.state === "failed" ? p.error || "generic" : null}
+                        title={p.title || p.slug || ""}
+                      />
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }

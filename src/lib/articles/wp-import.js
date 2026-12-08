@@ -166,6 +166,47 @@ async function insertImport(tx, { article, site, p, now }) {
 }
 
 /**
+ * The first version of a post taken over from WordPress (D158): the post as
+ * WordPress has it, origin `wordpress_import`, with its lint as warnings
+ * (D22) and broken verse placeholders blocking, as for any WordPress edit.
+ */
+export async function insertAdoptedVersion(tx, { article, site, p, now = new Date() }) {
+  const next = await versionFields(tx, { article, site, base: {}, published: null, p });
+  if (!next.title) next.title = String(p.slug ?? "") || "Bez tytułu";
+  const markdown = next.bodyFormat === "markdown";
+  const { failures: missing } = await verseFailures(tx, next, site);
+  const broken = [...(markdown ? brokenVerses(next.bodyMarkdown) : []), ...missing];
+  const [version] = await tx
+    .insert(articleVersions)
+    .values({
+      ...next,
+      articleId: article.id,
+      versionNo: 1,
+      origin: "wordpress_import",
+      createdBy: null,
+      verseRefs: markdown
+        ? [...new Set([...String(next.bodyMarkdown).matchAll(VERSE_RE)].map((m) => m[2].trim()))]
+        : [],
+      wordCount: countWords(markdown ? next.bodyMarkdown : htmlText(next.bodyHtml)),
+      gateStatus: broken.length ? "blocked" : "passed",
+      gateUpdatedAt: now,
+    })
+    .returning();
+  const lint = markdown
+    ? lintArticle(lintShape(version), await lintContext(tx, article))
+    : { ok: true, failures: [], warnings: [] };
+  await tx.insert(articleChecks).values({
+    articleVersionId: version.id,
+    kind: "lint",
+    ok: lint.ok && !missing.length,
+    blocking: broken.length > 0,
+    failures: [...lint.failures, ...missing],
+    warnings: lint.warnings,
+  });
+  return version;
+}
+
+/**
  * Import the newest unprocessed WordPress report of one article. Returns
  * `{ outcome }`: `none`, `stale` / `same` (nothing new), or `imported` with
  * `versionId` (null when only the post's status changed).

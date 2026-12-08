@@ -48,7 +48,7 @@ export async function qualityStats({ days = 30 } = {}, db = getDb()) {
   const since = sql`now() - make_interval(days => ${days})`;
   const outcomes = await db.execute(sql`
     SELECT status, count(*)::int AS n FROM articles
-    WHERE created_at >= ${since}
+    WHERE created_at >= ${since} AND origin = 'app'
       AND status IN ('in_review', 'approved', 'publishing', 'published', 'failed',
                      'rejected_duplicate', 'researching', 'writing')
     GROUP BY status

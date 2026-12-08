@@ -47,7 +47,12 @@ export const articles = pgTable(
     customerId: uuid("customer_id")
       .notNull()
       .references(() => customers.id, { onDelete: "restrict" }),
-    calendarItemId: uuid("calendar_item_id").notNull().unique(),
+    // NULL only for a post taken over from WordPress (D158, origin 'wordpress').
+    calendarItemId: uuid("calendar_item_id").unique(),
+    // `app`: planned and written by the app; `wordpress`: a post written
+    // outside the app that the customer took over to edit here (D158). Such
+    // an article never counts toward the plan, has no topic and no AI runs.
+    origin: text("origin").notNull().default("app"),
     // Frozen inputs
     briefVersionId: uuid("brief_version_id").references(() => briefVersions.id, {
       onDelete: "restrict",
@@ -153,6 +158,11 @@ export const articles = pgTable(
       .on(t.recoveryDueAt)
       .where(sql`recovery_due_at IS NOT NULL`),
     inCheck("articles_status_check", t.status, ARTICLE_STATUSES),
+    inCheck("articles_origin_check", t.origin, ["app", "wordpress"]),
+    check(
+      "articles_calendar_item_present",
+      sql`${t.origin} = 'wordpress' OR ${t.calendarItemId} IS NOT NULL`,
+    ),
     inCheckNullable("articles_approved_by_check", t.approvedBy, ["customer", "reviewer", "system"]),
     inCheckNullable("articles_failure_kind_check", t.failureKind, [
       "outage",

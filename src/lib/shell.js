@@ -52,6 +52,7 @@ export const getShellData = cache(async () => {
           .where(
             and(
               inArray(articles.siteId, ids),
+              eq(articles.origin, "app"), // posts taken over from WordPress (D158)
               notInArray(articles.status, NOT_COUNTED),
               sql`date_trunc('month', ${articles.publishAt} AT TIME ZONE ${sites.timezone})
                 = date_trunc('month', now() AT TIME ZONE ${sites.timezone})`,

@@ -122,7 +122,7 @@ export async function summaryData(db, site, w) {
       ORDER BY e.at DESC LIMIT 1
     ) last ON true
     LEFT JOIN article_versions v ON v.id = coalesce(a.published_version_id, a.current_version_id)
-    WHERE a.site_id = ${site.id} AND a.status = 'published'
+    WHERE a.site_id = ${site.id} AND a.status = 'published' AND a.origin = 'app'
       AND first.at >= ${w.from} AND first.at < ${w.to}
     ORDER BY first.at
   `);

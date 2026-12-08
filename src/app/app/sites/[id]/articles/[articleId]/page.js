@@ -74,6 +74,8 @@ async function Review({ params, searchParams }) {
   const { article, version, checks, image, author } = data;
   const job = article.job ?? {};
   const listHref = `/app/sites/${site.id}/articles`;
+  // Back to the tab the article is listed in (D158: posts from WordPress).
+  const backHref = article.origin === "wordpress" ? `${listHref}?tab=wordpress` : listHref;
   const date = (d) =>
     format.dateTime(d, {
       weekday: "short",
@@ -85,7 +87,7 @@ async function Review({ params, searchParams }) {
     });
 
   const back = (
-    <Link href={listHref} className={`${ui.link} text-muted`}>
+    <Link href={backHref} className={`${ui.link} text-muted`}>
       <ChevronLeft className="size-4" aria-hidden="true" />
       {t("back")}
     </Link>
@@ -497,45 +499,48 @@ async function Review({ params, searchParams }) {
             ) : null}
           </Panel>
 
-          <Panel title={t("rail.keyword")}>
-            <dl className="grid gap-2 text-sm">
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">{t("rail.phrase")}</dt>
-                <dd className="text-right font-medium">{job.primary_keyword ?? "—"}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">{t("rail.volume")}</dt>
-                <dd className="text-right tabular-nums">
-                  {job.search_volume != null ? format.number(job.search_volume) : "—"}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-muted">{t("rail.kd")}</dt>
-                <dd>
-                  <KdBadge
-                    value={job.keyword_difficulty}
-                    label={
-                      kdBand(job.keyword_difficulty)
-                        ? tk(`kdBand.${kdBand(job.keyword_difficulty)}`)
-                        : null
-                    }
-                  />
-                </dd>
-              </div>
-              {job.intent && tk.has(`intent.${job.intent}`) ? (
+          {/* A post taken over from WordPress (D158) has no topic or phrase. */}
+          {article.origin === "wordpress" ? null : (
+            <Panel title={t("rail.keyword")}>
+              <dl className="grid gap-2 text-sm">
                 <div className="flex justify-between gap-3">
-                  <dt className="text-muted">{t("rail.intent")}</dt>
-                  <dd className="text-right">{tk(`intent.${job.intent}`)}</dd>
+                  <dt className="text-muted">{t("rail.phrase")}</dt>
+                  <dd className="text-right font-medium">{job.primary_keyword ?? "—"}</dd>
                 </div>
-              ) : null}
-            </dl>
-            <Link
-              href={`/app/sites/${site.id}/calendar/${article.calendarItemId}`}
-              className={`${ui.link} justify-self-start`}
-            >
-              {t("rail.why")}
-            </Link>
-          </Panel>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">{t("rail.volume")}</dt>
+                  <dd className="text-right tabular-nums">
+                    {job.search_volume != null ? format.number(job.search_volume) : "—"}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-muted">{t("rail.kd")}</dt>
+                  <dd>
+                    <KdBadge
+                      value={job.keyword_difficulty}
+                      label={
+                        kdBand(job.keyword_difficulty)
+                          ? tk(`kdBand.${kdBand(job.keyword_difficulty)}`)
+                          : null
+                      }
+                    />
+                  </dd>
+                </div>
+                {job.intent && tk.has(`intent.${job.intent}`) ? (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted">{t("rail.intent")}</dt>
+                    <dd className="text-right">{tk(`intent.${job.intent}`)}</dd>
+                  </div>
+                ) : null}
+              </dl>
+              <Link
+                href={`/app/sites/${site.id}/calendar/${article.calendarItemId}`}
+                className={`${ui.link} justify-self-start`}
+              >
+                {t("rail.why")}
+              </Link>
+            </Panel>
+          )}
 
           <Panel title={data.tk.length ? t("rail.passed") : t("rail.quality")}>
             <ul className="grid gap-1.5 text-sm">

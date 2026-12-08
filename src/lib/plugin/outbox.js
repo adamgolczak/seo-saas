@@ -21,6 +21,7 @@ import {
 } from "../../db/schema/index.js";
 import { onPublishAcked, onPublishFailed } from "../articles/publish.js";
 import { importWpChanges } from "../articles/wp-import.js";
+import { applyAdoptAck } from "../articles/adopt.js";
 import { logger } from "../logger.js";
 import { reportSweepError } from "../incidents.js";
 import { CATEGORY_KINDS, applyCategoryAck } from "./category-ack.js";
@@ -448,7 +449,12 @@ export async function ackCommand(siteId, rawAck, db = getDb()) {
     }
     await tx
       .update(outboxCommands)
-      .set({ status: "acked", ackedAt: new Date(), ackResult: result, error: null })
+      .set({
+        status: "acked",
+        ackedAt: new Date(),
+        ackResult: storedResult(cmd, result),
+        error: null,
+      })
       .where(eq(outboxCommands.id, cmd.id));
 
     if (cmd.kind === "sync_request") {
@@ -456,12 +462,23 @@ export async function ackCommand(siteId, rawAck, db = getDb()) {
     }
     if (POST_KINDS.includes(cmd.kind)) await applyPostAck(tx, siteId, cmd, result);
     if (cmd.kind === "upsert_author") await applyAuthorAck(tx, siteId, cmd, result);
+    if (cmd.kind === "adopt_post" && !(await applyAdoptAck(tx, siteId, cmd, result))) {
+      await failCommand(tx, cmd, "bad_result");
+      return { status: "failed" };
+    }
     if (CATEGORY_KINDS.includes(cmd.kind) && !(await applyCategoryAck(tx, siteId, cmd, result))) {
       await failCommand(tx, cmd, "bad_result");
       return { status: "failed" };
     }
     return { status: "acked" };
   });
+}
+
+/** What the command row keeps of an answer: a taken-over post's text lives in its version (D158). */
+function storedResult(cmd, result) {
+  if (cmd.kind !== "adopt_post") return result;
+  const { content: _content, excerpt: _excerpt, ...rest } = result;
+  return rest;
 }
 
 async function applyPostAck(tx, siteId, cmd, result, { article = true } = {}) {

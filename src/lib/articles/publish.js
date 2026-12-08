@@ -312,11 +312,20 @@ export async function buildPostPayload(db, { article, version: stored, site, loo
     terms: { category, tags },
     // An image the customer set in WordPress (D23 import): leave it there.
     ...(featuredImage || !version.wpFeaturedMediaId ? { featured_image: featuredImage } : {}),
-    seo: {
-      title: version.metaTitle || version.title,
-      description: version.metaDescription || version.excerpt || "",
-      focus_keyword: keyword ?? "",
-    },
+    // A post taken over from WordPress (D158) keeps what it had there: only
+    // the SEO fields the customer filled are sent, never a focus keyword
+    // (plugin 0.1.7 writes only the fields sent).
+    seo:
+      article.origin === "wordpress"
+        ? {
+            ...(version.metaTitle ? { title: version.metaTitle } : {}),
+            ...(version.metaDescription ? { description: version.metaDescription } : {}),
+          }
+        : {
+            title: version.metaTitle || version.title,
+            description: version.metaDescription || version.excerpt || "",
+            focus_keyword: keyword ?? "",
+          },
     schema: articleSchema({ version, author, keyword, language: site.language }),
   };
   return { payload, html };

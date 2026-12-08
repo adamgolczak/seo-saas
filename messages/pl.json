@@ -748,7 +748,8 @@
       "missing": "Bez aktualizacji nie działa: {features}. Wpisy, ustawienia i połączenie zostają bez zmian.",
       "body": "Zaktualizuj ją, gdy znajdziesz chwilę. Wpisy, ustawienia i połączenie zostają bez zmian.",
       "features": {
-        "categories": "zarządzanie kategoriami"
+        "categories": "zarządzanie kategoriami",
+        "adopt": "edycja wpisów napisanych poza aplikacją"
       },
       "steps": {
         "plugins": "W WordPressie wejdź w Wtyczki i przy „PodbijSEO” kliknij „Zaktualizuj teraz”.",
@@ -1669,7 +1670,8 @@
       "review": "Do akceptacji",
       "preparing": "W przygotowaniu",
       "scheduled": "Zaplanowane",
-      "published": "Opublikowane"
+      "published": "Opublikowane",
+      "wordpress": "Z WordPressa"
     },
     "empty": {
       "review": "Nic nie czeka na Ciebie. Napiszemy e-mail, gdy kolejny artykuł będzie gotowy.",
@@ -1740,6 +1742,32 @@
       "author": "Autor",
       "words": "Słowa",
       "url": "Adres"
+    },
+    "wordpress": {
+      "lead": "Wpisy z Twojego WordPressa, których nie napisaliśmy my. Kliknij „Edytuj”, żeby poprawiać je tutaj zamiast w WordPressie. Zmiany zapisujemy na stronie, a historia wersji zostaje w aplikacji. Takie wpisy nie liczą się do limitu artykułów.",
+      "empty": "Na stronie nie ma opublikowanych wpisów napisanych poza aplikacją.",
+      "untitled": "(bez tytułu)",
+      "col": {
+        "title": "Wpis",
+        "modified": "Ostatnia zmiana",
+        "actions": "Akcje"
+      },
+      "edit": "Edytuj",
+      "editLabel": "Edytuj wpis „{title}”",
+      "retry": "Spróbuj ponownie",
+      "waiting": "Pobieramy wpis z WordPressa… Edytor otworzy się sam, zwykle w ciągu minuty.",
+      "slow": "WordPress jeszcze nie odpowiedział. Odśwież stronę za kilka minut.",
+      "pluginOld": "Edycja tych wpisów wymaga wtyczki w wersji {version} lub nowszej (masz {current}).",
+      "pluginOldLink": "Jak zaktualizować wtyczkę",
+      "errors": {
+        "not_found": "Tego wpisu nie ma już na stronie albo nie jest opublikowany.",
+        "not_connected": "Strona nie jest połączona z WordPressem.",
+        "plugin_old": "Zaktualizuj wtyczkę w WordPressie, żeby edytować ten wpis.",
+        "app_article": "Ten artykuł napisaliśmy my: znajdziesz go w zakładce „Opublikowane”.",
+        "has_ref": "Ten wpis jest już powiązany z inną stroną w aplikacji. Napisz do nas.",
+        "bad_result": "Nie udało się pobrać wpisu. Spróbuj ponownie.",
+        "generic": "Coś poszło nie tak. Spróbuj ponownie."
+      }
     }
   },
   "Review": {

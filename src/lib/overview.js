@@ -191,6 +191,7 @@ export async function getOverview(siteId, db = getDb()) {
       .where(
         and(
           eq(articles.siteId, siteId),
+          eq(articles.origin, "app"),
           eq(articles.status, "published"),
           sql`date_trunc('month', ${articles.publishAt} AT TIME ZONE ${sites.timezone})
             = date_trunc('month', now() AT TIME ZONE ${sites.timezone})`,

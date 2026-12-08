@@ -207,7 +207,8 @@ export async function getReview(siteId, articleId, db = getDb()) {
     db
       .select({ article: articles, item: calendarItems })
       .from(articles)
-      .innerJoin(calendarItems, eq(calendarItems.id, articles.calendarItemId))
+      // No calendar item: a post taken over from WordPress (D158).
+      .leftJoin(calendarItems, eq(calendarItems.id, articles.calendarItemId))
       .where(and(eq(articles.id, articleId), eq(articles.siteId, siteId)));
   let [row] = await load();
   if (!row) return null;
