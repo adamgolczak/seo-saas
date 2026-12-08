@@ -2665,6 +2665,63 @@ customer's approval.
 
 ---
 
+### J. UX critique of the customer panel (2026-12-08)
+
+`impeccable critique` of `/app` with two personas Adam asked for (a
+beginner owner who knows no SEO, an SEO professional) plus a distracted
+phone user: 22/40 (Acceptable), 1 P0, 13 P1, 20 P2, 11 P3, 45 findings.
+Full report and findings table: `.impeccable/critique/2026-12-08T15-14-57Z__src-app-app.md`
+(git-ignored; the IDs below are its F numbers). Seen live at 1280 and 390
+as `ui-audit@example.test` (admin; admin-only parts not scored). Login:
+temporary `auth_sessions` row, cookie `__Secure-better-auth.session_token`
+(APP_URL is https), header `Authorization: Basic` from `SITE_BASIC_AUTH`;
+row deleted afterwards. Article review judged from code (no article in
+review visible to that user).
+
+Adam's choices (2026-12-08): status first; Bank słów, Mapa tematów and the
+keyword chart move to a folded "Dla specjalistów" sidebar group (D147);
+fix all 45 findings, page by page, ending with polish.
+
+Rules from the critique (apply on every page):
+- Buttons. Filled primary: the one action that finishes why the user came,
+  at most 1 per region, never in every row, none when nothing waits.
+  Outline: alternatives and every per-row action; one size per region
+  (36px header, 32px rows and notices, 40px+ phone). Text link:
+  navigation only, never a state change, "→" when leaving the page, 24px
+  min hit. Ghost/icon: "⋯", drag, close, (i), Anuluj. Destructive: inside
+  "⋯", red, last, after a rule, confirmed. No state drawn as a button. No
+  per-section filled "Zapisz": autosave with "Zapisano" or one sticky bar.
+- Spacing (4px base, add 48 and 64, no 20 as a layout gap): 4-8 inside a
+  component; 12 list rows; 16 field to field and heading to content; 24
+  last field to submit and notice to next block; 32 page header to first
+  section; 48 section to section and two-column gutter; 64 separate zone.
+  Phone: 32 section gap, 20 side padding. Remove before adding space.
+
+- [ ] 1. Status (F1, F2, F3, F31). "Czeka na Ciebie" and the sidebar
+      badges count articles in review + pending topics + materials
+      (`src/lib/overview.js:126`, `shell/nav.js:33`), amber, one primary
+      "Przejrzyj tematy (N)". One state per topic across Kalendarz,
+      Artykuły, Dziennik. Quality-check failures admin-only; the customer
+      sees the outcome ("termin 10 gru bez zmian"). Approval says where
+      and when it goes live (`nextPublish` is null in the review page).
+- [ ] 2. Navigation (D147; F11, F14, F15, F25). "Dla specjalistów" group;
+      chart and "Wkrótce" box off Przegląd; Mapa tematów as collapsed
+      cluster rows; account pages keep the last site.
+- [ ] 3. Buttons and spacing (F4, F5, F6, F7, F16, F17, F18, F19, F22,
+      F26, F34, F35, F36, F37) per the rules above.
+- [ ] 4. Words and numbers (F12, F13, F20, F23, F24, F27, F28, F38, F39):
+      (i) on every SEO column, dash for difficulty 0/null, flag head
+      phrases, one verb per decision, neutral tone for our own gaps.
+- [ ] 5. Phone and tables (F8, F9, F29, F30): Bank słów and Artykuły fit
+      at 1280, sticky decision bar in review, phone drag hint.
+- [ ] 6. Empty and first-run states (F19, F32, F41, F40, F21, F42).
+- [ ] 7. Pro tools (F33): CSV export, "Fraza" column, CPC in PLN,
+      cannibalisation note.
+- [ ] 8. Type (F43, F44, F45): 13px step in the DESIGN.md ramp, 15 and
+      11px mapped, caption max 70ch, `text-wrap: pretty` (overlaps H.8,
+      H.9).
+- [ ] 9. `impeccable polish`, then re-run the critique.
+
 ## 6. Presets
 
 Decided: D12, D102 to D106 (2026-12-06). Prompt edits approved 2026-12-06.
@@ -3141,3 +3198,4 @@ All decided 2026-12-01.
 | D144 | Review links when adding an author | On Pro, "Dodaj nowego autora" asks for the e-mail for review links (kept on the author as `review_email`) and "Może akceptować artykuły"; the same e-mail goes to the WordPress account only with "Może logować się do WordPressa" (default off, since the Author role can publish in WordPress; without it the account gets the `@autor.invalid` address as in D47). On Starter the form is as before (e-mail = WordPress login) with one line saying review links are Pro. Autorzy's lead mentions review and approval. Rule: `newAuthorEmails` in `src/lib/brief/runs.js`. Adam's call, 2026-12-08 |
 | D145 | Author consent before publishing | Per author on Autorzy (and in "Dodaj nowego autora"): "Wymaga zgody autora na publikację" (`site_authors.consent_required`, Pro, needs the author's e-mail, implies "Może akceptować"). An article credited to such an author publishes only after that author approves that exact version through their own review link: the customer's "Zatwierdź" is refused (`author_consent`), auto-publish and earlier customer approvals are held at publish time (`consent_waiting` in Dziennik, once per version), nobody else's link approves for them, and a customer edit of an author-approved text sends it back to the author. The customer's way out is crediting another author in the editor. The app sends the link itself (`notify` step `consentLinks`, e-mail `review_consent`, Dziennik `consent_sent`) once the text passes the gate, and renews it 2 days after the last send, at most 3 sends; the customer's review reminders skip these articles. The author may also refuse, with a required reason ("Nie zgadzam się na publikację", `refuseByLink`): the reason is a review comment marked `refusal`, so "Poproś o poprawkę" turns it into a revision; the customer gets e-mail `consent_refused`, a Dziennik entry and a notice with the quote; the article stays held, a consent already given to that version is taken back, reminders stop, and a new version of the text gets the author a new link at once; the author may still approve the refused text later. Off on Starter (no review links). Rule in `src/lib/author-consent.js`. Adam's call, 2026-12-08 |
 | D146 | Monthly summary e-mail (M7) | One e-mail per site (not per account) to the members who see it (D139), on the 1st from 09:00 site time, or the 2nd or 3rd after a worker outage; once per site and month (`email_log` key `monthly_summary:<site>:<YYYY-MM>`). About the month that ended: articles first published in it (title, date, link to the live page, else the app; 10 listed, then "i jeszcze N"), "Czeka na Ciebie" only when something waits (in review on manual sites or without an approval window, i.e. [TK]; published with an indexing problem; site offline), and the new month's plan (titles and dates, 10 listed) with a note that Kalendarz can change it. Sent when any of the three has something; skipped for sites added in the month summed up. No plan-usage line. No switch to turn it off (D114). `npm run email:monthly [-- YYYY-MM]` sends one now for testing. Search Console numbers join it later. Adam: per site, send when there is a plan or something to do (2026-12-08); content agent's call |
+| D147 | SEO data screens for specialists | Bank słów, Mapa tematów and the keyword chart move into a folded "Dla specjalistów" sidebar group; Przegląd keeps status and what waits for the customer. From the 2026-12-08 critique (section J). Adam's call, 2026-12-08 |
