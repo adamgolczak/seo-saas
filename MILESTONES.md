@@ -2832,7 +2832,36 @@ Rules from the critique (apply on every page):
       (lifehousepoznan.pl) and `e2e-m3` (review page, E2E M3 site; request
       panel opened and cancelled, nothing approved); temporary sessions
       deleted.
-- [ ] 6. Empty and first-run states (F19, F32, F41, F40, F21, F42).
+- [x] 6. Empty and first-run states (F19, F32, F41, F40, F21, F42).
+      Built 2026-12-08. F19 was done in J.3 (current setup step is the
+      filled button). F32: `ConnectFirstNotice` (`connection-notice.js`,
+      amber, "Najpierw połącz WordPress" / "Strona jest rozłączona" + filled
+      "Połącz WordPress" / "Połącz ponownie" to the connection page) on
+      Autorzy (no dead "Dodaj nowego autora" form, no "Dodaj autora
+      poniżej"), Kategorie (empty list hidden while not connected) and
+      Profil firmy before the first profile; texts `Sites.connectFirst.*`.
+      F40 (Adam's choice: drop the in-page lists, keep the sidebar
+      sub-items): Profil firmy overview is one column (questions, Części
+      profilu with counts, Wytyczne, Publikacja, Uwagi techniczne); part
+      pages lost the right-hand parts panel (breadcrumb + prev/next stay).
+      F21: `AddTopicPanel` (calendar-forms.js), the same "+ Dodaj temat"
+      side panel in Kalendarz and Artykuły (only with an approved profile,
+      like Kalendarz). F42: `InlineConfirm` replaces `window.confirm` for
+      Pomiń, Inny temat, Napisz teraz and now also Odrzuć temat (it had
+      none; `item.rejectConfirm`), in calendar rows and on the topic page:
+      a small card fixed under the row's buttons (kept on screen, opens
+      upward near the bottom), focus on the "yes" button, Esc / Anuluj /
+      click outside / scroll close it. New `ui.smallDanger`, `ui.ghost`.
+      F41: /app leads with "Twoje strony" (each site: connection,
+      what waits, one filled button on the first site with something
+      waiting), header line "Na Twoją decyzję czeka N spraw.", then Konto
+      and Zespół (48 between sections). Other `window.confirm` calls
+      (Profil firmy, Kategorie delete, Zespół, Strony) are unchanged.
+      861 tests pass, `next build` passes. Checked live at 1280 and 390 as
+      `ui-audit` (temporary session, deleted): /app, Autorzy and Kategorie
+      on lifehousepoznan.pl (shown as "czeka na połączenie" at the time),
+      Profil firmy, Artykuły panel, calendar confirm (submit intercepted
+      and aborted: intent=skip sent, topic unchanged).
 - [ ] 7. Pro tools (F33): CSV export, "Fraza" column, CPC in PLN,
       cannibalisation note.
 - [ ] 8. Type (F43, F44, F45): 13px step in the DESIGN.md ramp, 15 and

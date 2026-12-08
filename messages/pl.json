@@ -169,7 +169,13 @@
     },
     "pastDueBanner": "Płatność się nie powiodła. Zaktualizuj kartę, aby nie stracić dostępu.",
     "billingLink": "Płatności i subskrypcja",
-    "sitesLink": "Twoje strony WordPress"
+    "sitesLink": "Wszystkie strony i podłączanie",
+    "sitesTitle": "Twoje strony",
+    "accountTitle": "Konto",
+    "waitingTotal": "{count, plural, =0 {Nic nie czeka na Twoją decyzję.} one {Na Twoją decyzję czeka # sprawa.} few {Na Twoją decyzję czekają # sprawy.} many {Na Twoją decyzję czeka # spraw.} other {Na Twoją decyzję czeka # sprawy.}}",
+    "nothingWaits": "Nic nie czeka na Ciebie",
+    "noSites": "Nie masz jeszcze podłączonej strony. Zacznij od wtyczki WordPress: instrukcja zajmie kilka minut.",
+    "addSite": "Podłącz pierwszą stronę"
   },
   "Billing": {
     "title": "Płatności",
@@ -732,6 +738,16 @@
       "newTab": "(otwiera się w nowej karcie)",
       "download": "Pobierz wtyczkę {latest}",
       "howTo": "Jak zaktualizować"
+    },
+    "connectFirst": {
+      "pending": {
+        "title": "Najpierw połącz WordPress",
+        "action": "Połącz WordPress"
+      },
+      "disconnected": {
+        "title": "Strona jest rozłączona",
+        "action": "Połącz ponownie"
+      }
     }
   },
   "Connect": {
@@ -1080,7 +1096,8 @@
       "sectionsTitle": "Części profilu",
       "check": "{count, plural, one {# pole do sprawdzenia} few {# pola do sprawdzenia} other {# pól do sprawdzenia}}",
       "empty": "{count, plural, one {# pole do uzupełnienia} few {# pola do uzupełnienia} other {# pól do uzupełnienia}}"
-    }
+    },
+    "connectFirstLead": "Profil firmy przygotujemy na podstawie Twojej strony, gdy tylko ją połączysz."
   },
   "Authors": {
     "title": "Autorzy artykułów",
@@ -1141,7 +1158,7 @@
       "reviewPro": "W planie Pro autor dostanie też artykuły do opinii na ten e-mail i może je akceptować.",
       "submit": "Utwórz autora",
       "queued": "Zlecone. Konto pojawi się za chwilę.",
-      "connectFirst": "Nowych autorów można dodawać, gdy strona jest podłączona."
+      "connectFirst": "Autorów zakładamy jako użytkowników Twojego WordPressa, więc dodasz ich po połączeniu strony."
     },
     "wpErrors": {
       "email_exists": "ten e-mail ma już konto w WordPressie. Dodaj tę osobę z listy „Inni użytkownicy WordPressa” (po synchronizacji).",
@@ -1156,7 +1173,8 @@
     "lead": "Kategorie porządkują wpisy na Twojej stronie. Zmiany zapisujemy od razu w WordPressie, bez logowania do panelu.",
     "listLabel": "Kategorie strony",
     "none": "Strona nie ma jeszcze kategorii. Dodaj pierwszą obok.",
-    "connectFirst": "Kategoriami można zarządzać, gdy strona jest podłączona wtyczką.",
+    "noneYet": "Strona nie ma jeszcze kategorii.",
+    "connectFirst": "Kategorie zapisujemy od razu w Twoim WordPressie, więc zarządzisz nimi po połączeniu strony.",
     "pluginOld": "Zarządzanie kategoriami wymaga wtyczki Artykuły SEO w wersji {version} lub nowszej, a na stronie jest {current}.",
     "pluginOldLink": "Jak zaktualizować wtyczkę",
     "posts": "{count, plural, =0 {brak wpisów} one {# wpis} few {# wpisy} other {# wpisów}}",
@@ -1294,6 +1312,7 @@
       "swapConfirm": "Zastąpić ten temat innym w tym samym terminie?",
       "approve": "Akceptuj temat",
       "reject": "Odrzuć temat",
+      "rejectConfirm": "Odrzucić ten temat? Jego termin zajmie inny temat, a ten trafi do zakładki Pominięte.",
       "edit": "Edytuj",
       "replan": "Przygotuj ponownie",
       "volume": "{volume} wyszukiwań/mies.",
@@ -1579,7 +1598,6 @@
   "Articles": {
     "title": "Artykuły",
     "sub": "Poprawki AI w tym miesiącu: {used} z {allowed}",
-    "addTopic": "Dodaj temat",
     "tabs": {
       "review": "Do akceptacji",
       "preparing": "W przygotowaniu",

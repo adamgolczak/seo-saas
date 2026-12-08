@@ -4,11 +4,12 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { PageHeader, PageSkeleton, Panel, TextLink, ui } from "@/components/ui.js";
+import { PageHeader, PageSkeleton, Panel, ui } from "@/components/ui.js";
 import { AddAuthorButton, AuthorForm, NewAuthorForm } from "@/components/app/brief-forms.js";
 import { AuthorReviewForm } from "@/components/app/review-link-forms.js";
 import { planLimits } from "@/lib/limits.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
+import { ConnectFirstNotice } from "@/components/app/connection-notice.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { getLatestVersion, listAuthorCandidates, listSiteAuthors } from "@/lib/brief/runs.js";
@@ -51,10 +52,11 @@ async function Authors({ params }) {
         title={t("title")}
         sub={`${t("lead")} ${linksAllowed ? t("leadReview") : t("leadReviewPro")}`}
       />
+      <ConnectFirstNotice site={site}>{t("new.connectFirst")}</ConnectFirstNotice>
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="grid min-w-0 gap-5">
-          {authors.length === 0 ? <p className="text-muted">{t("none")}</p> : null}
+          {authors.length === 0 && connected ? <p className="text-muted">{t("none")}</p> : null}
           {authors.map((a) => (
             <section key={a.id} className={`${box} ${a.active ? "" : "opacity-70"}`}>
               <div className="flex flex-wrap items-center gap-2">
@@ -92,16 +94,13 @@ async function Authors({ params }) {
         </div>
 
         <div className="grid min-w-0 gap-5">
-          <Panel title={t("new.title")}>
-            {connected ? (
-              <>
-                <p className="text-muted text-sm">{t("new.lead")}</p>
-                <NewAuthorForm siteId={site.id} reviewLinks={linksAllowed} />
-              </>
-            ) : (
-              <p className="text-muted text-sm">{t("new.connectFirst")}</p>
-            )}
-          </Panel>
+          {/* Not connected: the notice above says why, no dead form (F32). */}
+          {connected ? (
+            <Panel title={t("new.title")}>
+              <p className="text-muted text-sm">{t("new.lead")}</p>
+              <NewAuthorForm siteId={site.id} reviewLinks={linksAllowed} />
+            </Panel>
+          ) : null}
 
           {candidates.length ? (
             <Panel title={t("add.title")}>

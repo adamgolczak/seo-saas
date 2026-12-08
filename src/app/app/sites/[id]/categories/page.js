@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader, PageSkeleton, Panel, TextLink, ui } from "@/components/ui.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
+import { ConnectFirstNotice } from "@/components/app/connection-notice.js";
 import { CategoryForm, CategoryRowActions } from "@/components/app/category-forms.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
@@ -55,7 +56,8 @@ async function Categories({ params }) {
       <PageHeader title={t("title")} sub={t("lead")} />
 
       {!connected ? (
-        <p className="text-muted text-sm">{t("connectFirst")}</p>
+        // What to do instead of a list that says "add one" with no form (F32).
+        <ConnectFirstNotice site={site}>{t("connectFirst")}</ConnectFirstNotice>
       ) : !supported ? (
         <p className="text-warn text-sm" role="status">
           {t("pluginOld", { version: CATEGORY_PLUGIN_VERSION, current: site.pluginVersion ?? "?" })}{" "}
@@ -79,65 +81,68 @@ async function Categories({ params }) {
       ) : null}
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
-        <section className={`${ui.panel} min-w-0`} aria-label={t("listLabel")}>
-          {categories.length === 0 && creating.length === 0 ? (
-            <p className="text-muted p-4 text-sm">{t("none")}</p>
-          ) : (
-            <ul className="divide-line divide-y">
-              {categories.map((c) => {
-                const waiting = pendingFor(c);
-                return (
-                  <li key={c.wpTermId} className={`grid gap-1.5 p-4 ${c.depth ? "pl-10" : ""}`}>
-                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <h2 className="font-semibold">
-                        {c.depth ? (
-                          <span className="text-muted" aria-hidden="true">
-                            └{" "}
+        {/* Nothing to list and nothing to add yet: the notice says why (F32). */}
+        {!connected && categories.length === 0 && creating.length === 0 ? null : (
+          <section className={`${ui.panel} min-w-0`} aria-label={t("listLabel")}>
+            {categories.length === 0 && creating.length === 0 ? (
+              <p className="text-muted p-4 text-sm">{t(editable ? "none" : "noneYet")}</p>
+            ) : (
+              <ul className="divide-line divide-y">
+                {categories.map((c) => {
+                  const waiting = pendingFor(c);
+                  return (
+                    <li key={c.wpTermId} className={`grid gap-1.5 p-4 ${c.depth ? "pl-10" : ""}`}>
+                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                        <h2 className="font-semibold">
+                          {c.depth ? (
+                            <span className="text-muted" aria-hidden="true">
+                              └{" "}
+                            </span>
+                          ) : null}
+                          {c.name}
+                        </h2>
+                        <span className="text-muted text-sm tabular-nums">
+                          {t("posts", { count: c.postCount ?? 0 })}
+                        </span>
+                        {c.isDefault ? (
+                          <span className="border-line rounded-full border px-2 py-0.5 text-xs">
+                            {t("isDefault")}
                           </span>
                         ) : null}
-                        {c.name}
-                      </h2>
-                      <span className="text-muted text-sm tabular-nums">
-                        {t("posts", { count: c.postCount ?? 0 })}
-                      </span>
-                      {c.isDefault ? (
-                        <span className="border-line rounded-full border px-2 py-0.5 text-xs">
-                          {t("isDefault")}
-                        </span>
+                        {waiting.length ? (
+                          <span className="text-muted text-xs">
+                            {waiting.some((w) => w.kind === "delete_category")
+                              ? t("deleting")
+                              : t("saving")}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="text-muted text-xs break-all">/{c.slug}</p>
+                      {c.description ? <p className="text-sm">{c.description}</p> : null}
+                      {editable && !waiting.length ? (
+                        <CategoryRowActions
+                          siteId={site.id}
+                          category={c}
+                          parents={parents}
+                          hasChildren={hasChildren(c)}
+                          defaultName={defaultName}
+                        />
                       ) : null}
-                      {waiting.length ? (
-                        <span className="text-muted text-xs">
-                          {waiting.some((w) => w.kind === "delete_category")
-                            ? t("deleting")
-                            : t("saving")}
-                        </span>
-                      ) : null}
+                    </li>
+                  );
+                })}
+                {creating.map((p) => (
+                  <li key={p.id} className="grid gap-1 p-4">
+                    <div className="flex flex-wrap items-baseline gap-3">
+                      <h2 className="font-semibold">{p.name}</h2>
+                      <span className="text-muted text-xs">{t("creating")}</span>
                     </div>
-                    <p className="text-muted text-xs break-all">/{c.slug}</p>
-                    {c.description ? <p className="text-sm">{c.description}</p> : null}
-                    {editable && !waiting.length ? (
-                      <CategoryRowActions
-                        siteId={site.id}
-                        category={c}
-                        parents={parents}
-                        hasChildren={hasChildren(c)}
-                        defaultName={defaultName}
-                      />
-                    ) : null}
                   </li>
-                );
-              })}
-              {creating.map((p) => (
-                <li key={p.id} className="grid gap-1 p-4">
-                  <div className="flex flex-wrap items-baseline gap-3">
-                    <h2 className="font-semibold">{p.name}</h2>
-                    <span className="text-muted text-xs">{t("creating")}</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
 
         <div className="grid min-w-0 gap-5">
           {editable ? (

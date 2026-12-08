@@ -6,8 +6,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ChevronRight } from "lucide-react";
-import { Notice, PageSkeleton, Panel, StatusDot, TextLink, ui } from "@/components/ui.js";
+import { PageSkeleton, Panel, StatusDot, TextLink, ui } from "@/components/ui.js";
 import { BriefSection } from "@/components/app/brief-section.js";
+import { ConnectFirstNotice } from "@/components/app/connection-notice.js";
 import { ApproveButton, GuidelinesForm, StartBriefButton } from "@/components/app/brief-forms.js";
 import { guidelinesProposal } from "@/lib/brief/merge.js";
 import { BriefHeader, loadBrief } from "./load.js";
@@ -40,7 +41,9 @@ async function Overview({ params }) {
         {!busy && canStart ? (
           <StartBriefButton siteId={site.id} label={t(run ? "refresh" : "start")} />
         ) : null}
-        {!busy && !canStart ? <Notice>{t("errors.connectFirst")}</Notice> : null}
+        {!busy && !canStart ? (
+          <ConnectFirstNotice site={site}>{t("connectFirstLead")}</ConnectFirstNotice>
+        ) : null}
       </>
     );
   }
@@ -87,119 +90,115 @@ async function Overview({ params }) {
         </section>
       ) : null}
 
-      <div className="grid items-start gap-12 max-sm:gap-8 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className={ui.sections}>
-          {view.questions.length ? (
-            <Panel
-              title={t("questions.title")}
-              context={t("questions.count", { count: view.questions.length })}
-              padded={false}
-            >
-              <p className="text-muted text-sm">{t("questions.lead")}</p>
-              <ol className="divide-line grid divide-y">
-                {view.questions.map((q, i) => {
-                  const go = answerHref(q);
-                  const where = whereLabel(q);
-                  return (
-                    <li key={i} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2 py-3">
-                      <span className="text-muted pt-px text-sm tabular-nums">{i + 1}.</span>
-                      <div className="grid gap-1">
-                        <p className="text-sm leading-relaxed">{q.question}</p>
-                        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                          {where ? <span className="text-muted">{where}</span> : null}
-                          {go ? (
-                            <Link href={go.href} className={`${ui.link} text-[0.8125rem]`}>
-                              {go.label}
-                            </Link>
-                          ) : null}
-                        </p>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            </Panel>
-          ) : null}
-
-          <Panel title={t("guidelines.title")}>
-            <p className="text-muted text-sm">{t("guidelines.lead")}</p>
-            <GuidelinesForm
-              siteId={site.id}
-              value={site.guidelines}
-              proposal={guidelinesProposal(brief, site.guidelines)}
-            />
+      {/* One column (F40): questions first, then the parts with their
+          counts; the sidebar sub-menu is the other way between parts. */}
+      <div className={ui.sections}>
+        {view.questions.length ? (
+          <Panel
+            title={t("questions.title")}
+            context={t("questions.count", { count: view.questions.length })}
+            padded={false}
+          >
+            <p className="text-muted text-sm">{t("questions.lead")}</p>
+            <ol className="divide-line grid divide-y">
+              {view.questions.map((q, i) => {
+                const go = answerHref(q);
+                const where = whereLabel(q);
+                return (
+                  <li key={i} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2 py-3">
+                    <span className="text-muted pt-px text-sm tabular-nums">{i + 1}.</span>
+                    <div className="grid gap-1">
+                      <p className="text-sm leading-relaxed">{q.question}</p>
+                      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                        {where ? <span className="text-muted">{where}</span> : null}
+                        {go ? (
+                          <Link href={go.href} className={`${ui.link} text-[0.8125rem]`}>
+                            {go.label}
+                          </Link>
+                        ) : null}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
           </Panel>
+        ) : null}
 
-          {publishing?.fields.length ? (
-            <BriefSection section={publishing} siteId={site.id} busy={busy}>
-              {site.activeBriefVersionId ? (
-                <p className="text-muted text-sm">
-                  {t("approvalInSettings")}{" "}
-                  <TextLink href={`/app/sites/${site.id}/settings`}>{t("settingsLink")}</TextLink>
-                </p>
-              ) : null}
-            </BriefSection>
-          ) : null}
-        </div>
-
-        <aside className={ui.sections}>
-          <Panel title={t("overview.sectionsTitle")} padded={false}>
-            <ul className="divide-line grid divide-y">
-              {view.pages.map((p) => (
-                <li key={p.key}>
-                  <Link href={`${base}/${p.key}`} className="group flex items-center gap-3 py-3">
-                    <StatusDot status={p.status} />
-                    <span className="grid min-w-0 flex-1 gap-0.5">
-                      <span className="group-hover:text-accent-hover font-medium transition-colors">
-                        {tn(p.key)}
-                      </span>
-                      <span
-                        className={`text-xs ${p.check ? "text-warn font-medium" : "text-muted"}`}
-                      >
-                        {p.check
-                          ? t("overview.check", { count: p.check })
-                          : p.empty
-                            ? t("overview.empty", { count: p.empty })
-                            : t("state.ok")}
-                      </span>
+        <Panel title={t("overview.sectionsTitle")} padded={false}>
+          <ul className="divide-line grid divide-y">
+            {view.pages.map((p) => (
+              <li key={p.key}>
+                <Link href={`${base}/${p.key}`} className="group flex items-center gap-3 py-3">
+                  <StatusDot status={p.status} />
+                  <span className="grid min-w-0 flex-1 gap-0.5">
+                    <span className="group-hover:text-accent-hover font-medium transition-colors">
+                      {tn(p.key)}
                     </span>
-                    <ChevronRight
-                      size={16}
-                      strokeWidth={1.7}
-                      aria-hidden="true"
-                      className="text-muted group-hover:text-accent flex-none transition-colors"
-                    />
-                  </Link>
+                    <span className={`text-xs ${p.check ? "text-warn font-medium" : "text-muted"}`}>
+                      {p.check
+                        ? t("overview.check", { count: p.check })
+                        : p.empty
+                          ? t("overview.empty", { count: p.empty })
+                          : t("state.ok")}
+                    </span>
+                  </span>
+                  <ChevronRight
+                    size={16}
+                    strokeWidth={1.7}
+                    aria-hidden="true"
+                    className="text-muted group-hover:text-accent flex-none transition-colors"
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+
+        <Panel title={t("guidelines.title")}>
+          <p className="text-muted text-sm">{t("guidelines.lead")}</p>
+          <GuidelinesForm
+            siteId={site.id}
+            value={site.guidelines}
+            proposal={guidelinesProposal(brief, site.guidelines)}
+          />
+        </Panel>
+
+        {publishing?.fields.length ? (
+          <BriefSection section={publishing} siteId={site.id} busy={busy}>
+            {site.activeBriefVersionId ? (
+              <p className="text-muted text-sm">
+                {t("approvalInSettings")}{" "}
+                <TextLink href={`/app/sites/${site.id}/settings`}>{t("settingsLink")}</TextLink>
+              </p>
+            ) : null}
+          </BriefSection>
+        ) : null}
+
+        {findings.length ? (
+          <Panel title={t("findings.title")}>
+            <ul className="grid list-disc gap-1.5 pl-5 text-sm">
+              {findings.map((f, i) => (
+                <li key={i}>
+                  {f.code && t.has(`findings.${f.code}`) ? t(`findings.${f.code}`) : f.finding}
                 </li>
               ))}
             </ul>
           </Panel>
+        ) : null}
 
-          {findings.length ? (
-            <Panel title={t("findings.title")}>
-              <ul className="grid list-disc gap-1.5 pl-5 text-sm">
-                {findings.map((f, i) => (
-                  <li key={i}>
-                    {f.code && t.has(`findings.${f.code}`) ? t(`findings.${f.code}`) : f.finding}
-                  </li>
-                ))}
-              </ul>
-            </Panel>
+        <div className="grid justify-items-start gap-2">
+          <TextLink href={`/app/sites/${site.id}/authors`}>{t("authorsLink")}</TextLink>
+          {canStart ? (
+            <StartBriefButton
+              siteId={site.id}
+              label={t("refresh")}
+              confirm
+              asLink
+              disabled={busy}
+            />
           ) : null}
-
-          <div className="grid justify-items-start gap-2">
-            <TextLink href={`/app/sites/${site.id}/authors`}>{t("authorsLink")}</TextLink>
-            {canStart ? (
-              <StartBriefButton
-                siteId={site.id}
-                label={t("refresh")}
-                confirm
-                asLink
-                disabled={busy}
-              />
-            ) : null}
-          </div>
-        </aside>
+        </div>
       </div>
     </>
   );

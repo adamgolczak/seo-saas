@@ -1,8 +1,8 @@
 "use client";
 // Client pieces of the content calendar (M4).
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import {
   addTitleAction,
   approveAllAction,
@@ -12,7 +12,7 @@ import {
   writeNowAction,
 } from "@/app/app/sites/calendar-actions.js";
 import { ui } from "@/components/ui.js";
-import { ActionMenu, MenuSeparator, useCloseSidePanel } from "@/components/ui-client.js";
+import { ActionMenu, MenuSeparator, SidePanel, useCloseSidePanel } from "@/components/ui-client.js";
 
 const input = ui.input;
 const primary = ui.primary;
@@ -42,7 +42,9 @@ export function CalendarResult({ state }) {
 export function ItemButtons({ siteId, itemId, actions, className = "" }) {
   const t = useTranslations("Calendar");
   const [state, action, pending] = useActionState(itemAction, null);
-  const confirmFor = { skip: "item.skipConfirm", swap: "item.swapConfirm" };
+  const [asking, setAsking] = useState(null);
+  const stopAsking = useCallback(() => setAsking(null), []);
+  const formId = `item-${itemId}`;
   const label = {
     up: "item.up",
     down: "item.down",
@@ -55,25 +57,36 @@ export function ItemButtons({ siteId, itemId, actions, className = "" }) {
     replan: "item.replan",
   };
   return (
-    <form action={action} className={`flex flex-wrap items-center gap-2 ${className}`}>
-      <input type="hidden" name="siteId" value={siteId} />
-      <input type="hidden" name="itemId" value={itemId} />
-      {actions.map((a) => (
-        <button
-          key={a}
-          name="intent"
-          value={a}
-          className={small}
+    <div className={`grid justify-items-end gap-2 ${className}`}>
+      <form id={formId} action={action} className="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="siteId" value={siteId} />
+        <input type="hidden" name="itemId" value={itemId} />
+        {actions.map((a) => (
+          <button
+            key={a}
+            name="intent"
+            value={a}
+            className={DANGER.has(a) ? ui.smallDanger : small}
+            disabled={pending}
+            onClick={askFirst(a, setAsking)}
+          >
+            {t(label[a])}
+          </button>
+        ))}
+        <CalendarResult state={state} />
+      </form>
+      {asking ? (
+        <InlineConfirm
+          text={t(CONFIRM[asking])}
+          label={t(label[asking])}
+          danger={DANGER.has(asking)}
+          form={formId}
+          intent={asking}
           disabled={pending}
-          onClick={(e) => {
-            if (confirmFor[a] && !window.confirm(t(confirmFor[a]))) e.preventDefault();
-          }}
-        >
-          {t(label[a])}
-        </button>
-      ))}
-      <CalendarResult state={state} />
-    </form>
+          onDone={stopAsking}
+        />
+      ) : null}
+    </div>
   );
 }
 
@@ -85,6 +98,8 @@ export function ItemButtons({ siteId, itemId, actions, className = "" }) {
 export function WriteNowButton({ siteId, itemId, locked = false }) {
   const t = useTranslations("Calendar");
   const [state, action, pending] = useActionState(writeNowAction, null);
+  const [asking, setAsking] = useState(null);
+  const stopAsking = useCallback(() => setAsking(null), []);
   if (locked) {
     return (
       <span className="flex flex-wrap items-center gap-2">
@@ -98,20 +113,25 @@ export function WriteNowButton({ siteId, itemId, locked = false }) {
     );
   }
   return (
-    <form action={action} className="flex flex-wrap items-center gap-2">
-      <input type="hidden" name="siteId" value={siteId} />
-      <input type="hidden" name="itemId" value={itemId} />
-      <button
-        className={small}
-        disabled={pending}
-        onClick={(e) => {
-          if (!window.confirm(t("writeNow.confirm"))) e.preventDefault();
-        }}
-      >
-        {pending ? t("writeNow.pending") : t("writeNow.button")}
-      </button>
-      <CalendarResult state={state} />
-    </form>
+    <div className="grid justify-items-end gap-2">
+      <form id={`wn-${itemId}`} action={action} className="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="siteId" value={siteId} />
+        <input type="hidden" name="itemId" value={itemId} />
+        <button className={small} disabled={pending} onClick={askFirst("writeNow", setAsking)}>
+          {pending ? t("writeNow.pending") : t("writeNow.button")}
+        </button>
+        <CalendarResult state={state} />
+      </form>
+      {asking ? (
+        <InlineConfirm
+          text={t(CONFIRM.writeNow)}
+          label={t("writeNow.button")}
+          form={`wn-${itemId}`}
+          disabled={pending}
+          onDone={stopAsking}
+        />
+      ) : null}
+    </div>
   );
 }
 
@@ -255,7 +275,108 @@ const MENU_LABEL = {
 const DANGER = new Set(["reject"]);
 // Second line under menu items that are easy to mix up (F28).
 const MENU_HINT = { swap: "menu.swapHint", skip: "menu.skipHint", reject: "menu.rejectHint" };
-const CONFIRM = { skip: "item.skipConfirm", swap: "item.swapConfirm" };
+// Asked inline under the row, not in a browser dialog (F42).
+const CONFIRM = {
+  skip: "item.skipConfirm",
+  swap: "item.swapConfirm",
+  reject: "item.rejectConfirm",
+  writeNow: "writeNow.confirm",
+};
+
+/** onClick of an action that asks first: stop the submit, show the question. */
+function askFirst(intent, setAsking) {
+  return (e) => {
+    if (!CONFIRM[intent]) return;
+    e.preventDefault();
+    setAsking(intent);
+  };
+}
+
+/**
+ * The question of an action that asks first (F42): the text, the action
+ * again ("yes", red when destructive) and "Anuluj", in a small card under
+ * the buttons of `form`. Fixed to the viewport like the "⋯" menu, so a
+ * narrow table cell neither stretches nor clips it. The "yes" submits
+ * `form` with `intent`; Esc, Anuluj, a click outside or scrolling close it.
+ */
+function InlineConfirm({ text, label, danger = false, form, intent, disabled, onDone }) {
+  const t = useTranslations("Calendar");
+  const box = useRef(null);
+  const yes = useRef(null);
+  const [pos, setPos] = useState(null);
+
+  useLayoutEffect(() => {
+    const anchor = document.getElementById(form);
+    const panel = box.current;
+    if (!anchor || !panel) return;
+    const r = anchor.getBoundingClientRect();
+    const h = panel.offsetHeight;
+    const below = window.innerHeight - r.bottom;
+    const top = below < h + 12 && r.top > h + 12 ? r.top - h - 6 : r.bottom + 6;
+    // Right edge under the buttons, kept inside the screen (on the phone the
+    // row's buttons sit on the left).
+    const w = panel.offsetWidth;
+    const left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
+    setPos({ top, left });
+  }, [form]);
+
+  // Once placed (hidden while measured, so focus would not take).
+  const placed = Boolean(pos);
+  useEffect(() => {
+    if (placed) yes.current?.focus({ preventScroll: true });
+  }, [placed]);
+
+  useEffect(() => {
+    const outside = (e) => {
+      if (!box.current?.contains(e.target)) onDone();
+    };
+    // A frame late, like the menu: opening must not close it.
+    const id = requestAnimationFrame(() => {
+      document.addEventListener("pointerdown", outside);
+      window.addEventListener("scroll", onDone, true);
+      window.addEventListener("resize", onDone);
+    });
+    return () => {
+      cancelAnimationFrame(id);
+      document.removeEventListener("pointerdown", outside);
+      window.removeEventListener("scroll", onDone, true);
+      window.removeEventListener("resize", onDone);
+    };
+  }, [onDone]);
+
+  return (
+    <div
+      ref={box}
+      role="group"
+      aria-label={text}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onDone();
+      }}
+      style={pos ? { position: "fixed", ...pos } : { position: "fixed", visibility: "hidden" }}
+      className="bg-surface border-line shadow-float z-30 grid w-80 max-w-[calc(100vw-16px)] gap-3 rounded-xl border p-4 text-left"
+    >
+      <p className="text-sm leading-snug">{text}</p>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <button type="button" className={ui.ghost} onClick={onDone}>
+          {t("edit.cancel")}
+        </button>
+        <button
+          ref={yes}
+          type="submit"
+          form={form}
+          name={intent ? "intent" : undefined}
+          value={intent ?? undefined}
+          disabled={disabled}
+          className={danger ? ui.smallDanger : small}
+          // Close after the submit has read this button's intent.
+          onClick={() => setTimeout(onDone, 0)}
+        >
+          {label}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 /**
  * Actions of one calendar row (direction A): at most one visible button
@@ -276,14 +397,14 @@ export function RowActions({
   const [state, action, pending] = useActionState(itemAction, null);
   const [wnState, wnAction, wnPending] = useActionState(writeNowAction, null);
   const [editing, setEditing] = useState(false);
+  const [asking, setAsking] = useState(null);
+  const stopAsking = useCallback(() => setAsking(null), []);
   const formId = `row-${item.id}`;
   const wnId = `wn-${item.id}`;
   const plain = menu.filter((a) => !DANGER.has(a));
   const danger = menu.filter((a) => DANGER.has(a));
   const hasMenu = menu.length > 0 || edit || writeNow;
-  const confirm = (a) => (e) => {
-    if (CONFIRM[a] && !window.confirm(t(CONFIRM[a]))) e.preventDefault();
-  };
+  const confirm = (a) => askFirst(a, setAsking);
   const busy = pending || wnPending;
 
   return (
@@ -321,9 +442,7 @@ export function RowActions({
                 form={wnId}
                 disabled={writeNow.locked || busy}
                 className={ui.menuItem}
-                onClick={(e) => {
-                  if (!window.confirm(t("writeNow.confirm"))) e.preventDefault();
-                }}
+                onClick={confirm("writeNow")}
               >
                 {t("writeNow.button")}
                 {writeNow.locked ? (
@@ -363,6 +482,17 @@ export function RowActions({
           </ActionMenu>
         ) : null}
       </form>
+      {asking ? (
+        <InlineConfirm
+          text={t(CONFIRM[asking])}
+          label={t(asking === "writeNow" ? "writeNow.button" : MENU_LABEL[asking])}
+          danger={DANGER.has(asking)}
+          form={asking === "writeNow" ? wnId : formId}
+          intent={asking === "writeNow" ? null : asking}
+          disabled={busy}
+          onDone={stopAsking}
+        />
+      ) : null}
       {writeNow && !writeNow.locked ? (
         <form id={wnId} action={wnAction} hidden>
           <input type="hidden" name="siteId" value={siteId} />
@@ -417,6 +547,30 @@ export function ApproveAllButton({ siteId, itemIds }) {
         {t("approveAll.button", { count: itemIds.length })}
       </button>
     </form>
+  );
+}
+
+/**
+ * "+ Dodaj temat" and its side panel (D17): the one way to add a topic, in
+ * Kalendarz and Artykuły alike (F21).
+ */
+export function AddTopicPanel({ siteId, minDate }) {
+  const t = useTranslations("Calendar");
+  return (
+    <SidePanel
+      triggerVariant="secondary"
+      trigger={
+        <>
+          <Plus size={16} strokeWidth={2} aria-hidden="true" />
+          {t("add.button")}
+        </>
+      }
+      title={t("add.title")}
+      description={t("add.lead")}
+      closeLabel={t("edit.cancel")}
+    >
+      <AddTitleForm siteId={siteId} minDate={minDate} />
+    </SidePanel>
   );
 }
 

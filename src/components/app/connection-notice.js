@@ -53,3 +53,28 @@ export async function ConnectionNotice({ site, status, where, detailsHref }) {
     </Notice>
   );
 }
+
+/**
+ * A screen that needs the plugin (Autorzy, Kategorie, Profil firmy) on a
+ * site that isn't connected (F32): what waits, and the way to connect,
+ * instead of a form that can't work. `children`: why this screen needs it.
+ * Renders nothing for a connected (or stale) site.
+ */
+export async function ConnectFirstNotice({ site, children }) {
+  const status = site.connectionStatus === "disconnected" ? "disconnected" : "pending";
+  if (site.connectionStatus === "connected" || site.connectionStatus === "stale") return null;
+  const t = await getTranslations("Sites.connectFirst");
+  return (
+    <Notice
+      tone={TONE[status]}
+      title={t(`${status}.title`)}
+      action={
+        <Link href={`/app/sites/${site.id}/connections/wordpress`} className={ui.smallPrimary}>
+          {t(`${status}.action`)}
+        </Link>
+      }
+    >
+      {children}
+    </Notice>
+  );
+}

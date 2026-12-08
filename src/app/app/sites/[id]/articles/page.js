@@ -16,6 +16,8 @@ import {
   ui,
 } from "@/components/ui.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
+import { AddTopicPanel } from "@/components/app/calendar-forms.js";
+import { minCustomerDate } from "@/lib/planning/schedule.js";
 import { WithInfo } from "@/components/app/info-tip.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
@@ -154,7 +156,12 @@ async function Articles({ params, searchParams }) {
       <PageHeader
         title={t("title")}
         sub={usage ? t("sub", { used: usage.revisions, allowed: usage.revisionsAllowed }) : null}
-        actions={<ButtonLink href={href("/calendar")}>{t("addTopic")}</ButtonLink>}
+        actions={
+          // The same side panel as in Kalendarz (F21), not a trip there.
+          site.activeBriefVersionId ? (
+            <AddTopicPanel siteId={site.id} minDate={minCustomerDate(site)} />
+          ) : null
+        }
       />
       <TabNav
         label={t("title")}

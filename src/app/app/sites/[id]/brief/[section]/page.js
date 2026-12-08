@@ -6,7 +6,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { PageSkeleton, Panel, StatusDot, ui } from "@/components/ui.js";
+import { PageSkeleton, StatusDot, ui } from "@/components/ui.js";
 import { BriefSection } from "@/components/app/brief-section.js";
 import { PROFILE_PAGES, PROFILE_PAGE_KEYS } from "@/lib/brief/status.js";
 import { BriefHeader, loadBrief } from "../load.js";
@@ -64,73 +64,36 @@ async function SectionPage({ params }) {
         </p>
       ) : null}
 
-      {/* Field cards on the left, the profile's pages in a right sidebar. */}
-      <div className="grid items-start gap-12 max-sm:gap-8 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className={ui.sections}>
-          {page.sections.length ? (
-            page.sections.map((s) => (
-              <BriefSection key={s.key} section={s} siteId={data.site.id} busy={data.busy} />
-            ))
-          ) : (
-            <p className="text-muted">{t("pageEmpty")}</p>
-          )}
+      {/* Field cards; the sidebar sub-menu and prev/next lead to the other
+          parts (F40: no second list of parts on the page). */}
+      <div className={ui.sections}>
+        {page.sections.length ? (
+          page.sections.map((s) => (
+            <BriefSection key={s.key} section={s} siteId={data.site.id} busy={data.busy} />
+          ))
+        ) : (
+          <p className="text-muted">{t("pageEmpty")}</p>
+        )}
 
-          <nav
-            aria-label={t("pagesNav")}
-            className="flex flex-wrap items-center justify-between gap-3 pt-1"
+        <nav
+          aria-label={t("pagesNav")}
+          className="flex flex-wrap items-center justify-between gap-3 pt-1"
+        >
+          <Link
+            href={prev ? `${base}/${prev.key}` : base}
+            className={`${ui.link} text-[0.8125rem]`}
           >
-            <Link
-              href={prev ? `${base}/${prev.key}` : base}
-              className={`${ui.link} text-[0.8125rem]`}
-            >
-              <ChevronLeft size={16} strokeWidth={1.7} aria-hidden="true" />
-              {prev ? tn(`briefPages.${prev.key}`) : tn("briefOverview")}
-            </Link>
-            <Link
-              href={next ? `${base}/${next.key}` : base}
-              className={`${ui.link} text-[0.8125rem]`}
-            >
-              {next ? t("next", { page: tn(`briefPages.${next.key}`) }) : t("toOverview")}
-              <ChevronRight size={16} strokeWidth={1.7} aria-hidden="true" />
-            </Link>
-          </nav>
-        </div>
-
-        <aside className="hidden min-w-0 xl:grid">
-          <Panel title={t("overview.sectionsTitle")} padded={false}>
-            <ul className="divide-line grid divide-y">
-              {data.view.pages.map((p) => (
-                <li key={p.key}>
-                  <Link
-                    href={`${base}/${p.key}`}
-                    aria-current={p.key === key ? "page" : undefined}
-                    // Rows line up with the heading (no inset); the current
-                    // page is teal text, hover tints the name (J.3).
-                    className="group flex items-center gap-3 py-3"
-                  >
-                    <StatusDot status={p.status} />
-                    <span className="grid min-w-0 flex-1 gap-0.5">
-                      <span
-                        className={`group-hover:text-accent-hover font-medium transition-colors ${p.key === key ? "text-accent-hover" : ""}`}
-                      >
-                        {tn(`briefPages.${p.key}`)}
-                      </span>
-                      <span
-                        className={`text-xs ${p.check ? "text-warn font-medium" : "text-muted"}`}
-                      >
-                        {p.check
-                          ? t("overview.check", { count: p.check })
-                          : p.empty
-                            ? t("overview.empty", { count: p.empty })
-                            : t("state.ok")}
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        </aside>
+            <ChevronLeft size={16} strokeWidth={1.7} aria-hidden="true" />
+            {prev ? tn(`briefPages.${prev.key}`) : tn("briefOverview")}
+          </Link>
+          <Link
+            href={next ? `${base}/${next.key}` : base}
+            className={`${ui.link} text-[0.8125rem]`}
+          >
+            {next ? t("next", { page: tn(`briefPages.${next.key}`) }) : t("toOverview")}
+            <ChevronRight size={16} strokeWidth={1.7} aria-hidden="true" />
+          </Link>
+        </nav>
       </div>
     </>
   );

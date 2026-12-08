@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { getFormatter, getTranslations } from "next-intl/server";
+import Link from "next/link";
 import { Notice, PageHeader, PageSkeleton, Panel, Pill, TextLink, ui } from "@/components/ui.js";
+import { ConnectionBadge } from "@/components/app/connection-badge.js";
 import {
   InvitationActions,
   InviteForm,
@@ -10,11 +12,13 @@ import {
 import { requireCustomer } from "@/lib/session.js";
 import { listCustomerSites, siteHost } from "@/lib/sites.js";
 import { listTeam } from "@/lib/team.js";
+import { getShellData } from "@/lib/shell.js";
+import { firstWaiting } from "@/lib/waiting.js";
 
 export default async function DashboardPage() {
   const t = await getTranslations("Common");
   return (
-    <div className="grid w-full max-w-3xl content-start gap-5">
+    <div className="grid w-full max-w-3xl content-start gap-8">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Dashboard />
       </Suspense>
@@ -30,19 +34,81 @@ async function Dashboard() {
     ? format.dateTime(access.accessUntil, { dateStyle: "long" })
     : "";
   const reason = access?.reason in ACCESS_KEYS ? access.reason : "none";
+  const { sites } = await getShellData();
+  const waitingTotal = sites.reduce((n, s) => n + (s.waiting?.total ?? 0), 0);
   return (
     <>
-      <PageHeader title={t("hello", { name: user.name })} sub={user.email} />
+      {/* The sites and what waits first, the account below (F41). */}
+      <PageHeader
+        title={t("hello", { name: user.name })}
+        sub={sites.length ? t("waitingTotal", { count: waitingTotal }) : null}
+      />
       {access?.pastDue ? <Notice tone="warn">{t("pastDueBanner")}</Notice> : null}
-      <Panel>
-        <Notice tone={access?.hasAccess ? "ok" : "warn"}>{t(`access.${reason}`, { date })}</Notice>
-        <div className="flex flex-wrap gap-x-6 gap-y-2">
-          {isOwner ? <TextLink href="/app/billing">{t("billingLink")}</TextLink> : null}
-          <TextLink href="/app/sites">{t("sitesLink")}</TextLink>
-        </div>
-      </Panel>
-      <Team customerId={customerId} userId={user.id} isOwner={isOwner} />
+      <div className={ui.sections}>
+        <SiteList sites={sites} />
+        <Panel title={t("accountTitle")}>
+          <Notice tone={access?.hasAccess ? "ok" : "warn"}>
+            {t(`access.${reason}`, { date })}
+          </Notice>
+          {isOwner ? <TextLink href="/app/billing">{t("billingLink")} →</TextLink> : null}
+        </Panel>
+        <Team customerId={customerId} userId={user.id} isOwner={isOwner} />
+      </div>
     </>
+  );
+}
+
+/**
+ * Each site: its connection and what waits there, with the way to it. The
+ * first site with something waiting has the page's one filled button.
+ */
+async function SiteList({ sites }) {
+  const t = await getTranslations("Dashboard");
+  const to = await getTranslations("Overview");
+  const firstBusy = sites.find((s) => s.waiting?.total)?.id;
+  return (
+    <Panel title={t("sitesTitle")}>
+      {sites.length ? (
+        <ul className="border-line divide-line-soft divide-y border-y">
+          {sites.map((s) => {
+            const base = `/app/sites/${s.id}`;
+            const todo = firstWaiting(s.waiting);
+            const parts = ["articles", "topics", "materials"]
+              .filter((k) => s.waiting?.[k])
+              .map((k) => to(`strip.waitingParts.${k}`, { count: s.waiting[k] }));
+            return (
+              <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+                <div className="grid min-w-0 flex-[1_1_14rem] gap-0.5">
+                  <Link
+                    href={base}
+                    className="text-ink hover:text-accent-hover truncate font-semibold underline-offset-4 hover:underline"
+                  >
+                    {s.name || siteHost(s.url)}
+                  </Link>
+                  <span
+                    className={`text-xs ${parts.length ? "text-warn font-medium" : "text-muted"}`}
+                  >
+                    {parts.length ? parts.join(" · ") : t("nothingWaits")}
+                  </span>
+                </div>
+                <ConnectionBadge status={s.connectionStatus} />
+                {todo ? (
+                  <Link
+                    href={`${base}${todo.path}`}
+                    className={s.id === firstBusy ? ui.smallPrimary : ui.small}
+                  >
+                    {to(`actions.waiting.${todo.kind}`, { count: todo.count })}
+                  </Link>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="text-muted text-sm">{t("noSites")}</p>
+      )}
+      <TextLink href="/app/sites">{t(sites.length ? "sitesLink" : "addSite")} →</TextLink>
+    </Panel>
   );
 }
 

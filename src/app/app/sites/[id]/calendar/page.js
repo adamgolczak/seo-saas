@@ -2,7 +2,6 @@ import { Fragment, Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Plus } from "lucide-react";
 import {
   ButtonLink,
   Dash,
@@ -20,12 +19,11 @@ import {
   WorkProgress,
   ui,
 } from "@/components/ui.js";
-import { SidePanel } from "@/components/ui-client.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import { HeadTag, InfoTip, WithInfo } from "@/components/app/info-tip.js";
 import { isHeadPhrase } from "@/lib/keyword-metrics.js";
 import {
-  AddTitleForm,
+  AddTopicPanel,
   ApproveAllButton,
   PlanNowButton,
   RowActions,
@@ -363,20 +361,7 @@ async function Calendar({ params, searchParams }) {
               </span>
             ) : null}
             {hasBrief ? (
-              <SidePanel
-                triggerVariant="secondary"
-                trigger={
-                  <>
-                    <Plus size={16} strokeWidth={2} aria-hidden="true" />
-                    {t("add.button")}
-                  </>
-                }
-                title={t("add.title")}
-                description={t("add.lead")}
-                closeLabel={t("edit.cancel")}
-              >
-                <AddTitleForm siteId={site.id} minDate={minCustomerDate(site)} />
-              </SidePanel>
+              <AddTopicPanel siteId={site.id} minDate={minCustomerDate(site)} />
             ) : null}
           </>
         }

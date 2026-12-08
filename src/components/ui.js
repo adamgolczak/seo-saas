@@ -27,6 +27,12 @@ export const ui = {
   // every table row; per-row actions are `small`).
   smallPrimary:
     "inline-flex h-8 max-sm:h-10 items-center justify-center gap-1 rounded-lg bg-accent px-3 text-[0.8125rem] font-medium text-white whitespace-nowrap hover:bg-accent-hover disabled:pointer-events-none disabled:opacity-50",
+  // Small destructive button: the "yes" of an inline confirm (F42).
+  smallDanger:
+    "inline-flex h-8 max-sm:h-10 items-center justify-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 text-[0.8125rem] font-medium text-bad whitespace-nowrap hover:bg-bad-soft disabled:pointer-events-none disabled:opacity-50",
+  // Small text button with no border: "Anuluj" next to a small button.
+  ghost:
+    "inline-flex h-8 max-sm:h-10 items-center justify-center rounded-lg px-2.5 text-[0.8125rem] font-medium text-muted whitespace-nowrap hover:bg-ground hover:text-ink disabled:pointer-events-none disabled:opacity-50",
   // Square icon-only ghost button (pass an aria-label), e.g. the "⋯" row
   // menu: no border, so it doesn't read as a second button (J.3, F36).
   icon: "inline-flex size-8 max-sm:size-10 flex-none items-center justify-center rounded-lg text-muted hover:bg-ground hover:text-ink aria-expanded:bg-ground aria-expanded:text-ink disabled:pointer-events-none disabled:opacity-50",
