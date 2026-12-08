@@ -53,11 +53,13 @@ export function logPos(value, lo, hi) {
  * Chart data from keyword rows: points with both numbers, the scale, the
  * "popular" threshold (median volume) and which points get a direct label
  * (our topics with the most searches, at most MAX_LABELS).
- * rows: { id, keyword, searchVolume, keywordDifficulty, ours }.
+ * rows: { id, keyword, searchVolume, keywordDifficulty, ours }. Difficulty
+ * 0 means DataForSEO has no estimate (knownKd in keyword-metrics.js), so
+ * such a phrase counts as missing.
  */
 export function scatterModel(rows, { maxLabels = MAX_LABELS } = {}) {
   const points = rows
-    .filter((r) => r.searchVolume != null && r.keywordDifficulty != null)
+    .filter((r) => r.searchVolume != null && Number(r.keywordDifficulty) > 0)
     .map((r) => ({
       id: r.id,
       keyword: r.keyword,

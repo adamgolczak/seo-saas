@@ -474,10 +474,10 @@
       "button": "Zobacz kalendarz"
     },
     "SlotNeedsTopic": {
-      "subject": "Zatwierdź temat na {date}",
+      "subject": "Zaakceptuj temat na {date}",
       "body": "Artykuł „{title}” odłożyliśmy, więc go nie opublikujemy.",
-      "detail": "Na {date} nie mamy teraz żadnego artykułu, bo wszystkie pozostałe tematy czekają na Twoją zgodę. Zatwierdź jeden z nich, a od razu napiszemy go na ten dzień.",
-      "button": "Wybierz temat"
+      "detail": "Na {date} nie mamy teraz żadnego artykułu, bo wszystkie pozostałe tematy czekają na Twoją akceptację. Zaakceptuj jeden z nich, a od razu napiszemy go na ten dzień.",
+      "button": "Przejrzyj tematy"
     },
     "SlowPlanNone": {
       "subject": "Skończyliśmy planowanie",
@@ -848,9 +848,9 @@
     "cancel": "Anuluj",
     "save": "Zapisz",
     "saved": "Zapisano.",
-    "regenerate": "Uzupełnij ponownie (AI)",
+    "regenerate": "Zaproponuj ponownie",
     "regenerateConfirm": "Twoja wersja tego pola zostanie zastąpiona propozycją AI. Kontynuować?",
-    "regenerateQueued": "Zlecone. Pole uzupełni się za chwilę.",
+    "regenerateQueued": "Zlecone. Propozycja pojawi się za chwilę.",
     "addItem": "Dodaj",
     "removeItem": "Usuń",
     "listHint": "Jedna pozycja w wierszu.",
@@ -1277,13 +1277,13 @@
       "keyword": "Fraza: {keyword}",
       "noData": "brak danych",
       "cluster": "Grupa tematów: {cluster}",
-      "writeStart": "Pisanie od {date}",
+      "writeStart": "Zaczynamy pisać {date}",
       "badge": {
         "customer": "Twój temat",
         "pending": "Do akceptacji",
         "locked": "W trakcie pisania",
         "edited": "Zmieniony przez Ciebie",
-        "material": "Z Twoich materiałów"
+        "material": "na podstawie Twoich materiałów"
       },
       "notes": "Uwagi dla autora: {notes}",
       "up": "Wyżej",
@@ -1292,7 +1292,7 @@
       "skipConfirm": "Pominąć ten temat? Kolejne tematy przesuną się o jeden termin wcześniej.",
       "swap": "Inny temat",
       "swapConfirm": "Zastąpić ten temat innym w tym samym terminie?",
-      "approve": "Akceptuję temat",
+      "approve": "Akceptuj temat",
       "reject": "Odrzuć temat",
       "edit": "Edytuj",
       "replan": "Przygotuj ponownie",
@@ -1301,7 +1301,7 @@
       "open": "Dlaczego ten temat",
       "approveShort": "Akceptuj",
       "groupShort": "grupa: {cluster}",
-      "writeStartShort": "pisanie od {date}"
+      "writeStartShort": "zaczynamy pisać {date}"
     },
     "warnings": {
       "clash_item": "Podobny temat jest już w kalendarzu: „{title}”. Dwa artykuły o tym samym mogą ze sobą konkurować w Google.",
@@ -1324,7 +1324,7 @@
       "heading": "Edytuj temat"
     },
     "add": {
-      "title": "Dodaj własny temat",
+      "title": "Dodaj temat",
       "lead": "Podaj tytuł, a my dobierzemy do niego frazy i pytania czytelników. Tytuł zostanie dokładnie taki, jak go wpiszesz.",
       "titleLabel": "Tytuł artykułu",
       "keyword": "Główna fraza (opcjonalnie)",
@@ -1415,7 +1415,9 @@
         "ready": "Wybierz temat",
         "failed": "Nie udało się"
       },
-      "button": "Z Twoich materiałów"
+      "button": "Tematy z materiałów",
+      "hintLabel": "Co to jest: Tematy z materiałów",
+      "hint": "Wklej swoje notatki, dokument albo zapis wystąpienia. Zaproponujemy tematy, których ludzie szukają w Google, i napiszemy artykuł na podstawie Twojego tekstu."
     },
     "writeNow": {
       "button": "Napisz teraz",
@@ -1459,7 +1461,10 @@
       "down": "Przesuń niżej",
       "swap": "Poproś o inny temat",
       "skip": "Pomiń",
-      "reject": "Odrzuć temat"
+      "reject": "Odrzuć temat",
+      "skipHint": "Kolejne tematy przesuną się o jeden termin wcześniej.",
+      "rejectHint": "Temat nie pasuje. Jego termin zajmie inny temat.",
+      "swapHint": "Nowy temat w tym samym terminie."
     },
     "vacant": {
       "title": "Wolny termin",
@@ -1510,7 +1515,7 @@
     "filters": {
       "label": "Filtry",
       "q": "Fraza",
-      "qPlaceholder": "np. przegląd pieca",
+      "qPlaceholder": "np. {keyword}",
       "role": "Rola",
       "intent": "Intencja",
       "plan": "Plan",
@@ -1518,15 +1523,26 @@
       "planYes": "w planie",
       "planNo": "poza planem",
       "apply": "Pokaż",
-      "reset": "Wyczyść filtry"
+      "reset": "Wyczyść filtry",
+      "qPlaceholderNone": "wpisz fragment frazy"
     },
     "info": {
       "label": "Skąd ta liczba: {column}",
       "volume": "Szacowana średnia miesięczna liczba wyszukiwań tej frazy w Google w całej Polsce (nie tylko w Twoim mieście). Źródło: DataForSEO.",
-      "kd": "Trudność od 0 do 100: jak trudno wejść z tą frazą do pierwszej dziesiątki wyników Google. DataForSEO liczy ją między innymi z linków prowadzących do 10 stron, które są tam teraz. Do 29 niska, 30–59 średnia, od 60 wysoka.",
-      "cpc": "Średni koszt kliknięcia w reklamę Google na tę frazę, w dolarach (szacunek DataForSEO). Im wyższy, tym bardziej firmy walczą o ten ruch."
+      "kd": "Trudność od 0 do 100: jak trudno wejść z tą frazą do pierwszej dziesiątki wyników Google. DataForSEO liczy ją między innymi z linków prowadzących do 10 stron, które są tam teraz. Do 29 niska, 30–59 średnia, od 60 wysoka. Kreska: DataForSEO nie ma dla tej frazy oceny.",
+      "cpc": "Średni koszt kliknięcia w reklamę Google na tę frazę, w dolarach (szacunek DataForSEO). Im wyższy, tym bardziej firmy walczą o ten ruch.",
+      "what": "Co to znaczy: {column}",
+      "intent": "Czego chce osoba, która wpisuje tę frazę: dowiedzieć się czegoś (informacyjna), porównać oferty (porównawcza), kupić lub umówić się (zakupowa) albo trafić na konkretną stronę (nawigacyjna).",
+      "role": "Jak użyjemy frazy: jako tematu całego artykułu, jako śródtytułu albo w treści. Pominięte frazy nie pasują do Twojej strony.",
+      "cluster": "Frazy o jednej sprawie. Z jednej grupy piszemy kilka artykułów, które linkują do siebie, więc Google widzi, że znasz się na tym temacie.",
+      "pillar": "Fraza z grupy, której ludzie szukają najczęściej. Pod nią piszemy główny artykuł grupy.",
+      "groupVolume": "Suma miesięcznych wyszukiwań wszystkich fraz w grupie, w całej Polsce. Źródło: DataForSEO.",
+      "head": "Bardzo ogólna fraza: od 10 000 wyszukiwań miesięcznie. Mała strona rzadko trafia z nią do pierwszej dziesiątki Google, więc nie liczymy jej w popycie na Przeglądzie.",
+      "publish": "Dzień i godzina publikacji. Pod datą: kiedy zaczynamy pisać, około tygodnia wcześniej. Do tego dnia możesz zmienić albo pominąć temat."
     },
-    "skippedTitle": "{count, plural, one {Pokaż # wykluczoną frazę} few {Pokaż # wykluczone frazy} many {Pokaż # wykluczonych fraz} other {Pokaż # wykluczonej frazy}}"
+    "skippedTitle": "{count, plural, one {Pokaż # wykluczoną frazę} few {Pokaż # wykluczone frazy} many {Pokaż # wykluczonych fraz} other {Pokaż # wykluczonej frazy}}",
+    "headTag": "bardzo ogólna",
+    "headTagLabel": "Co to znaczy: bardzo ogólna fraza"
   },
   "Progress": {
     "brief": {
@@ -1561,7 +1577,7 @@
   "Articles": {
     "title": "Artykuły",
     "sub": "Poprawki AI w tym miesiącu: {used} z {allowed}",
-    "addTopic": "Dodaj własny temat",
+    "addTopic": "Dodaj temat",
     "tabs": {
       "review": "Do akceptacji",
       "preparing": "W przygotowaniu",
@@ -1595,8 +1611,8 @@
       "revising": "Poprawiamy według Twoich uwag",
       "needsReview": "Dopracowujemy tekst",
       "failed": "Nie udało się, zajmujemy się tym",
-      "needsTopic": "Zatwierdź temat na ten termin",
-      "needsTopicLink": "Nie przeszedł kontroli. Wybierz temat w kalendarzu",
+      "needsTopic": "Zaakceptuj temat na ten termin",
+      "needsTopicLink": "Nie przeszedł kontroli. Zaakceptuj temat w kalendarzu",
       "ended": {
         "replaced": "Nie przeszedł kontroli, w tym terminie inny temat",
         "quality": "Nie przeszedł kontroli jakości, nie opublikujemy go",
@@ -1636,12 +1652,12 @@
     "failedWhyDuplicate": "Taki artykuł już jest na Twojej stronie, więc go nie piszemy.",
     "failedNext": {
       "replaced": "W jego terminie ukaże się inny temat z kalendarza.",
-      "needsTopic": "Na ten dzień nie mamy teraz artykułu, bo pozostałe tematy czekają na Twoją zgodę. Zatwierdź jeden z nich, a od razu napiszemy go na ten termin.",
+      "needsTopic": "Na ten dzień nie mamy teraz artykułu, bo pozostałe tematy czekają na Twoją akceptację. Zaakceptuj jeden z nich, a od razu napiszemy go na ten termin.",
       "quality": "Pozostałe artykuły z kalendarza piszemy bez zmian.",
       "duplicate": "Pozostałe artykuły z kalendarza piszemy bez zmian.",
       "technical": "Pozostałe artykuły z kalendarza piszemy bez zmian."
     },
-    "failedPickTopic": "Wybierz temat",
+    "failedPickTopic": "Przejrzyj tematy",
     "delayedTitle": "Ten artykuł się opóźnia",
     "delayedText": "Mieliśmy chwilowy problem techniczny przy jego przygotowaniu. Spróbujemy ponownie automatycznie, nic nie musisz robić.",
     "approve": "Zatwierdź artykuł",
@@ -2241,11 +2257,11 @@
       },
       "topic_swapped_unapproved": {
         "title": "Najpierw piszemy „{written}”",
-        "detail": "Temat „{title}” nie był zatwierdzony, gdy trzeba było zacząć pisać, więc zamieniliśmy je terminami."
+        "detail": "Temat „{title}” nie był zaakceptowany, gdy trzeba było zacząć pisać, więc zamieniliśmy je terminami."
       },
       "topic_to_reserve_unapproved": {
         "title": "Przenieśliśmy „{title}” do rezerwy",
-        "detail": "Temat nie był zatwierdzony, gdy trzeba było zacząć pisać, a żaden zatwierdzony temat nie mógł zająć jego terminu."
+        "detail": "Temat nie był zaakceptowany, gdy trzeba było zacząć pisać, a żaden zaakceptowany temat nie mógł zająć jego terminu."
       },
       "topic_moved_late": {
         "title": "Przesunęliśmy „{title}” na nowy termin"
@@ -2348,7 +2364,7 @@
         "movedLate": "Nie mogliśmy zacząć go pisać na czas, więc dostał najbliższy wolny termin: {date}.",
         "writtenInstead": "W jego terminie ukaże się „{title}”.",
         "backToReserve": "Temat wrócił do rezerwy, napiszemy go w innym terminie.",
-        "slotOpen": "Na {date} nie ma teraz artykułu. Zatwierdź jeden z czekających tematów, a napiszemy go na ten dzień.",
+        "slotOpen": "Na {date} nie ma teraz artykułu. Zaakceptuj jeden z czekających tematów, a napiszemy go na ten dzień.",
         "revisionReady": "Nowa wersja przeszła kontrolę jakości i czeka na Twoją akceptację.",
         "revisionPending": "Tekst zmienił się w międzyczasie, więc nowa wersja czeka obok Twojej. Wybierz, którą zostawić.",
         "tkRepaired": "Brakowało informacji, które znasz tylko Ty, więc napisaliśmy te fragmenty bez nich. Artykuł ukaże się za chwilę; możesz go później zmienić w edytorze.",
@@ -2462,9 +2478,9 @@
       "nothingWaiting": "Nic do sprawdzenia",
       "next": "Następna publikacja",
       "noNext": "Brak zaplanowanych",
-      "covered": "Wyszukiwania w Twoich tematach",
+      "covered": "Popyt w Twoich tematach",
       "coveredHelp": "Co to znaczy?",
-      "coveredHint": "Suma miesięcznych wyszukiwań w Google fraz głównych i pobocznych z tematów zaplanowanych, napisanych i opublikowanych. To popyt, nie ruch na Twojej stronie.",
+      "coveredHint": "Ile razy w miesiącu ludzie w Polsce szukają w Google fraz z Twoich tematów (zaplanowanych, napisanych i opublikowanych). To popyt, nie ruch na Twojej stronie. Nie liczymy fraz bardzo ogólnych, od 10 000 wyszukiwań miesięcznie: mała strona rzadko trafia z nimi do pierwszej dziesiątki.",
       "publishedLabel": "Opublikowane w tym miesiącu",
       "coveredSub": "{count, plural, one {miesięcznie, w # grupie} other {miesięcznie, w # grupach}}",
       "waitingParts": {

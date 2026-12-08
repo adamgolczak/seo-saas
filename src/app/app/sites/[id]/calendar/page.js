@@ -8,6 +8,7 @@ import {
   Dash,
   EmptyState,
   KdBadge,
+  kdBand,
   Notice,
   PageHeader,
   PageSkeleton,
@@ -21,6 +22,8 @@ import {
 } from "@/components/ui.js";
 import { SidePanel } from "@/components/ui-client.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
+import { HeadTag, InfoTip, WithInfo } from "@/components/app/info-tip.js";
+import { isHeadPhrase } from "@/lib/keyword-metrics.js";
 import {
   AddTitleForm,
   ApproveAllButton,
@@ -208,12 +211,19 @@ async function Calendar({ params, searchParams }) {
       <>
         <td className={`${ui.td} ${ui.num}`} data-label={t("col.volume")}>
           {it.searchVolume == null ? <Dash label={t("item.noData")} /> : num(it.searchVolume)}
+          {isHeadPhrase(it.searchVolume) ? (
+            <span className="mt-1 flex justify-end">
+              <HeadTag text={tk("headTag")} label={tk("headTagLabel")}>
+                {tk("info.head")}
+              </HeadTag>
+            </span>
+          ) : null}
         </td>
         <td className={ui.td}>
           <KdBadge
             value={it.keywordDifficulty}
             label={
-              it.keywordDifficulty == null ? null : tk(`kdBand.${kdBandOf(it.keywordDifficulty)}`)
+              kdBand(it.keywordDifficulty) ? tk(`kdBand.${kdBand(it.keywordDifficulty)}`) : null
             }
           />
         </td>
@@ -280,9 +290,20 @@ async function Calendar({ params, searchParams }) {
     return a;
   };
 
+  // SEO columns carry an (i) (F12): what the number means and where it's from.
+  const INFO = { date: ["publish", "what"], volume: ["volume", "label"], kd: ["kd", "label"] };
   const th = (key, extra = "") => (
     <th key={key} className={`${ui.th} ${extra}`}>
-      {t(`col.${key}`)}
+      {INFO[key] ? (
+        <WithInfo
+          text={t(`col.${key}`)}
+          label={tk(`info.${INFO[key][1]}`, { column: t(`col.${key}`) })}
+        >
+          {tk(`info.${INFO[key][0]}`)}
+        </WithInfo>
+      ) : (
+        t(`col.${key}`)
+      )}
     </th>
   );
   const actionsTh = (
@@ -329,14 +350,17 @@ async function Calendar({ params, searchParams }) {
               </TextLink>
             </p>
             {hasBrief && access?.hasAccess ? (
-              <ButtonLink href={`${base}/material`}>
-                {t("fromMaterial.button")}
-                {readyMaterials ? (
-                  <span className="bg-warn-soft text-warn rounded-full px-1.5 text-xs font-semibold tabular-nums">
-                    {readyMaterials}
-                  </span>
-                ) : null}
-              </ButtonLink>
+              <span className="inline-flex items-center gap-1">
+                <ButtonLink href={`${base}/material`}>
+                  {t("fromMaterial.button")}
+                  {readyMaterials ? (
+                    <span className="bg-warn-soft text-warn rounded-full px-1.5 text-xs font-semibold tabular-nums">
+                      {readyMaterials}
+                    </span>
+                  ) : null}
+                </ButtonLink>
+                <InfoTip label={t("fromMaterial.hintLabel")}>{t("fromMaterial.hint")}</InfoTip>
+              </span>
             ) : null}
             {hasBrief ? (
               <SidePanel
@@ -645,9 +669,4 @@ async function Calendar({ params, searchParams }) {
       ) : null}
     </>
   );
-}
-
-function kdBandOf(v) {
-  const n = Number(v);
-  return n < 30 ? "low" : n < 60 ? "mid" : "high";
 }

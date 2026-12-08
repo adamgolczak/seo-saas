@@ -58,6 +58,10 @@ describe("profileTopic", () => {
 });
 
 describe("topicReasons", () => {
+  it("doesn't call a phrase easy when difficulty is 0 (no estimate)", () => {
+    expect(topicReasons({ kd: 0 }).map((x) => x.code)).not.toContain("easy");
+  });
+
   const top = (types) =>
     types.map((t, i) =>
       r(

@@ -21,6 +21,8 @@ import {
   ui,
 } from "@/components/ui.js";
 import { OpenFromHash } from "@/components/app/open-from-hash.js";
+import { HeadTag, WithInfo } from "@/components/app/info-tip.js";
+import { isHeadPhrase } from "@/lib/keyword-metrics.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { clusterAnchor, getTopicMap, listMoneyPagePhrases } from "@/lib/planning/topic-map.js";
@@ -89,7 +91,6 @@ async function Topics({ params, searchParams }) {
             href: k === "all" ? `${base}/topics` : `${base}/topics?filter=${k}`,
             label: t(`filters.${k}`),
             count: counts[k],
-            attention: k === "gaps",
           }))}
         />
       ) : null}
@@ -137,7 +138,7 @@ async function Topics({ params, searchParams }) {
               <thead>
                 <tr>
                   <th className={ui.th}>{tk("col.keyword")}</th>
-                  <th className={`${ui.th} ${ui.num}`}>{tk("col.volume")}</th>
+                  <th className={`${ui.th} ${ui.num}`}>{seoTh(tk, "volume", "label")}</th>
                   <th className={ui.th}>{t("money.page")}</th>
                 </tr>
               </thead>
@@ -201,7 +202,7 @@ function ClusterRow({ c, base, t, tk, num, numText, none, date, pageLabel }) {
               <span className="text-muted text-[0.8125rem]">{context.join(" · ")}</span>
             ) : null}
           </span>
-          {c.gaps ? <Pill tone="warn">{t("gaps", { count: c.gaps })}</Pill> : null}
+          {c.gaps ? <Pill>{t("gaps", { count: c.gaps })}</Pill> : null}
           <span className="text-muted text-[0.8125rem] whitespace-nowrap tabular-nums max-sm:hidden">
             {t("topicsCount", { count: c.topics.length })}
           </span>
@@ -290,9 +291,9 @@ function KeywordTable({ rows, caption, t, tk, num, none }) {
         <thead>
           <tr>
             <th className={ui.th}>{tk("col.keyword")}</th>
-            <th className={`${ui.th} ${ui.num}`}>{tk("col.volume")}</th>
-            <th className={ui.th}>{tk("col.kd")}</th>
-            <th className={ui.th}>{tk("col.role")}</th>
+            <th className={`${ui.th} ${ui.num}`}>{seoTh(tk, "volume", "label")}</th>
+            <th className={ui.th}>{seoTh(tk, "kd", "label")}</th>
+            <th className={ui.th}>{seoTh(tk, "role", "what")}</th>
           </tr>
         </thead>
         <tbody>
@@ -307,8 +308,14 @@ function KeywordTable({ rows, caption, t, tk, num, none }) {
                       {k.keyword}
                     </span>
                     {k.pillar ? <Pill tone="info">{t("pillarTag")}</Pill> : null}
-                    {k.planned ? <Pill tone="ok">{t("plannedTag")}</Pill> : null}
-                    {k.gap ? <Pill tone="warn">{t("gapTag")}</Pill> : null}
+                    {k.planned ? <Pill tone="info">{t("plannedTag")}</Pill> : null}
+                    {/* A gap is our work, not the customer's: neutral (F24). */}
+                    {k.gap ? <Pill>{t("gapTag")}</Pill> : null}
+                    {!muted && isHeadPhrase(k.searchVolume) ? (
+                      <HeadTag text={tk("headTag")} label={tk("headTagLabel")}>
+                        {tk("info.head")}
+                      </HeadTag>
+                    ) : null}
                   </span>
                   {k.coveredByUrl ? (
                     <span className="text-muted block text-xs">{tk("covered")}</span>
@@ -334,5 +341,14 @@ function KeywordTable({ rows, caption, t, tk, num, none }) {
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** Column header with its (i) (F12). `labelKey`: "label" for numbers, "what" for terms. */
+function seoTh(tk, key, labelKey) {
+  return (
+    <WithInfo text={tk(`col.${key}`)} label={tk(`info.${labelKey}`, { column: tk(`col.${key}`) })}>
+      {tk(`info.${key}`)}
+    </WithInfo>
   );
 }

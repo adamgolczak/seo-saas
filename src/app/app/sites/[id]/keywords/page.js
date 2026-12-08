@@ -21,7 +21,8 @@ import {
 } from "@/components/ui.js";
 import { KeywordChart } from "@/components/app/keyword-chart.js";
 import { KeywordFilters } from "@/components/app/keyword-filters.js";
-import { InfoTip } from "@/components/app/info-tip.js";
+import { HeadTag, InfoTip, WithInfo } from "@/components/app/info-tip.js";
+import { isHeadPhrase } from "@/lib/keyword-metrics.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { listKeywordBank } from "@/lib/planning/calendar.js";
@@ -75,6 +76,22 @@ async function Keywords({ params, searchParams }) {
   const filters = { q: query.q, role: query.role, intent: query.intent, plan: query.plan };
   const active = Object.values(filters).some(Boolean);
   const chart = chartRows(filtered, ours);
+  // Search hint from the site's own bank (F39): its most searched phrase in
+  // the plan (else any open one), neither skipped nor very general.
+  const open = all.filter(
+    (k) => !k.skipReason && k.role !== "skip" && !isHeadPhrase(k.searchVolume),
+  );
+  const top = (list) =>
+    list.reduce(
+      (best, k) => (Number(k.searchVolume ?? 0) > Number(best?.searchVolume ?? -1) ? k : best),
+      null,
+    );
+  const example = top(open.filter((k) => ours.has(k.queryKey))) ?? top(open);
+  const what = (key) => (
+    <WithInfo text={t(`col.${key}`)} label={t("info.what", { column: t(`col.${key}`) })}>
+      {t(`info.${key}`)}
+    </WithInfo>
+  );
 
   const sortProps = {
     query,
@@ -99,7 +116,9 @@ async function Keywords({ params, searchParams }) {
             name: "q",
             label: t("filters.q"),
             value: query.q,
-            placeholder: t("filters.qPlaceholder"),
+            placeholder: example
+              ? t("filters.qPlaceholder", { keyword: example.keyword })
+              : t("filters.qPlaceholderNone"),
           }}
           fields={[
             {
@@ -211,9 +230,9 @@ async function Keywords({ params, searchParams }) {
                 className={th}
                 {...sortProps}
               />
-              <th className={th}>{t("col.intent")}</th>
-              <th className={th}>{t("col.role")}</th>
-              <th className={th}>{t("col.cluster")}</th>
+              <th className={th}>{what("intent")}</th>
+              <th className={th}>{what("role")}</th>
+              <th className={th}>{what("cluster")}</th>
             </tr>
           </thead>
           <tbody>
@@ -226,6 +245,11 @@ async function Keywords({ params, searchParams }) {
                     <span className="flex flex-wrap items-center gap-2">
                       <span className={skipped ? "" : "font-medium"}>{k.keyword}</span>
                       {ours.has(k.queryKey) ? <Pill tone="info">{t("plannedTag")}</Pill> : null}
+                      {!skipped && isHeadPhrase(k.searchVolume) ? (
+                        <HeadTag text={t("headTag")} label={t("headTagLabel")}>
+                          {t("info.head")}
+                        </HeadTag>
+                      ) : null}
                     </span>
                     {k.coveredByUrl ? (
                       <span className="text-muted block text-xs">{t("covered")}</span>

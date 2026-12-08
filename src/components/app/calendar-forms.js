@@ -253,6 +253,8 @@ const MENU_LABEL = {
   restore: "skipped.restore",
 };
 const DANGER = new Set(["reject"]);
+// Second line under menu items that are easy to mix up (F28).
+const MENU_HINT = { swap: "menu.swapHint", skip: "menu.skipHint", reject: "menu.rejectHint" };
 const CONFIRM = { skip: "item.skipConfirm", swap: "item.swapConfirm" };
 
 /**
@@ -340,7 +342,7 @@ export function RowActions({
                 onClick={confirm(a)}
                 className={ui.menuItem}
               >
-                {t(MENU_LABEL[a])}
+                <MenuLabel text={t(MENU_LABEL[a])} hint={MENU_HINT[a] ? t(MENU_HINT[a]) : null} />
               </button>
             ))}
             {danger.length && (plain.length || edit || writeNow) ? <MenuSeparator /> : null}
@@ -355,7 +357,7 @@ export function RowActions({
                 onClick={confirm(a)}
                 className={ui.menuItemDanger}
               >
-                {t(MENU_LABEL[a])}
+                <MenuLabel text={t(MENU_LABEL[a])} hint={MENU_HINT[a] ? t(MENU_HINT[a]) : null} />
               </button>
             ))}
           </ActionMenu>
@@ -389,6 +391,16 @@ export function RowActions({
   );
 }
 
+function MenuLabel({ text, hint }) {
+  if (!hint) return text;
+  return (
+    <span className="grid gap-0.5 py-0.5">
+      <span>{text}</span>
+      <span className="text-muted text-xs leading-snug font-normal">{hint}</span>
+    </span>
+  );
+}
+
 /** "Akceptuj wszystkie": approves the topics listed in `itemIds`. */
 export function ApproveAllButton({ siteId, itemIds }) {
   // The one filled button while topics wait (F4); rows keep outline "Akceptuj".
@@ -408,7 +420,7 @@ export function ApproveAllButton({ siteId, itemIds }) {
   );
 }
 
-/** "Dodaj własny temat" (D17). */
+/** "Dodaj temat" (D17). */
 export function AddTitleForm({ siteId, minDate }) {
   const t = useTranslations("Calendar");
   const closePanel = useCloseSidePanel();

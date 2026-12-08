@@ -2780,9 +2780,35 @@ Rules from the critique (apply on every page):
       lifehousepoznan.pl (checkbox and hour saved, then set back). Note:
       the hour test queued a real top-up planning run there (16:32, seed
       "dary duchowe w Biblii"); it filled the empty 10 Dec date.
-- [ ] 4. Words and numbers (F12, F13, F20, F23, F24, F27, F28, F38, F39):
+- [x] 4. Words and numbers (F12, F13, F20, F23, F24, F27, F28, F38, F39):
       (i) on every SEO column, dash for difficulty 0/null, flag head
       phrases, one verb per decision, neutral tone for our own gaps.
+      Built 2026-12-08 (D150). `src/lib/keyword-metrics.js`: `knownKd`
+      (0 = no estimate, like null) used by `kdBand` (dash), the scatter
+      (0 is "missing"), `sortBank` (0 sorts with empty) and the "easy"
+      reason in `topicReasons`; `isHeadPhrase` (`HEAD_VOLUME` 10 000).
+      Head phrases: grey "bardzo ogólna" tag with (i) (`HeadTag` in
+      `info-tip.js`) in Słowa kluczowe, Kalendarz, Mapa tematów; left out
+      of `coveredVolume`. Przegląd KPI "Popyt w Twoich tematach" with the
+      shared InfoTip (lifehousepoznan.pl ~52 000 -> 3 390). (i) via
+      `WithInfo` on: Słowa kluczowe Intencja/Rola/Grupa, Kalendarz
+      Publikacja/Wyszukiwania/Trudność, Artykuły Wyszukiwania/Trudność,
+      Mapa tematów Wyszukiwania/Trudność/Rola (+ money table), Przegląd
+      Grupa/Główna fraza/Wyszukiwania (+ money table); texts in
+      `Keywords.info.*`. "Pisanie od" -> "zaczynamy pisać". Topic approval
+      verb is "akceptuj" everywhere (e-mail SlotNeedsTopic, Dziennik,
+      Artykuły, review page; buttons "Przejrzyj tematy"); profile and
+      article keep "zatwierdź". "Dodaj temat" is the one add label.
+      Kalendarz header "Tematy z materiałów" + (i); row note "na podstawie
+      Twoich materiałów". Row menu: second line under Poproś o inny temat,
+      Pomiń, Odrzuć temat (`MENU_HINT`). Mapa tematów: "w planie" teal
+      (info) like Słowa kluczowe; "bez tematu", gap counts and the "Z
+      lukami" tab neutral. Profil firmy "Zaproponuj ponownie" (manual
+      "Uzupełnij" unchanged). Search placeholder: the site's most searched
+      planned phrase that isn't very general. Tests:
+      `tests/keyword-metrics.test.js`, overview, topic, activity-text;
+      861 pass, `next build` passes. Checked live at 1280 as `ui-audit`
+      (temporary session, deleted) on lifehousepoznan.pl.
 - [ ] 5. Phone and tables (F8, F9, F29, F30): Bank słów and Artykuły fit
       at 1280, sticky decision bar in review, phone drag hint.
 - [ ] 6. Empty and first-run states (F19, F32, F41, F40, F21, F42).
@@ -3272,3 +3298,4 @@ All decided 2026-12-01.
 | D147 | SEO data screens for specialists | Bank słów, Mapa tematów and the keyword chart move into a folded "Dla specjalistów" sidebar group; Przegląd keeps status and what waits for the customer. From the 2026-12-08 critique (section J). Adam's call, 2026-12-08 |
 | D148 | Failed articles and what waits (J.1) | An article that ended for good (D70/D130: failed or duplicate, its topic back in reserve or its date taken) isn't shown to customers in Artykuły, and its skipped `write_failed` original isn't in Pominięte; admins see both. The topic shows once (Rezerwa); the date it left empty shows once, as a "Wolny termin" row in Kalendarz's schedule. Dziennik and the failed article page give the outcome; why our check failed is admin-only (a duplicate is still said). Replaces D130's amber Artykuły row. "Czeka na Ciebie" (Przegląd, sidebar) = articles in review + topics waiting for approval + materials waiting for a pick. Adam's call, 2026-12-08 |
 | D149 | Settings save themselves (J.3, F5) | Checkboxes, radios and selects in Ustawienia (publishing days and hour, approval, review links, "Tylko moje kategorie") and Zespół "Zmień strony" save on change, no Zapisz button; "Zapisywanie…" then "Zapisano" under the group, an error keeps the old value on the server. Publishing days wait 1.5 s after the last change (each save queues a calendar top-up). Typed forms (addresses, site password, Wytyczne, profile fields) keep an explicit outline Zapisz. Adam's call, 2026-12-08 |
+| D150 | Very general phrases and unknown difficulty (J.4, F13) | Phrases with 10 000+ searches/month are "bardzo ogólna": grey tag with (i), left out of the Przegląd demand figure (now "Popyt w Twoich tematach"). Keyword difficulty 0 from DataForSEO means no estimate: shown as a dash, off the scatter, sorted with empty values, never an "easy" reason. Adam chose this over flag-only or showing both sums (2026-12-08) |

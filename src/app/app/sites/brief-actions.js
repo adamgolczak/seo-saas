@@ -37,7 +37,7 @@ function fail(err, action) {
 const connected = (site) =>
   site.connectionStatus === "connected" || site.connectionStatus === "stale";
 
-/** "Utwórz profil" / "Odczytaj stronę ponownie" / "Uzupełnij ponownie (AI)". */
+/** "Utwórz profil" / "Odczytaj stronę ponownie" / "Zaproponuj ponownie". */
 export async function startBriefAction(_prev, formData) {
   const { user, site } = await ownSite(formData);
   const request = String(formData.get("request") ?? "full");

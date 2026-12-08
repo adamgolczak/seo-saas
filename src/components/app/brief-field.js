@@ -1,6 +1,6 @@
 "use client";
 // One field of the brief review screen: value, where it came from, the
-// model's question about it, an editor and "Uzupełnij ponownie (AI)".
+// model's question about it, an editor and "Zaproponuj ponownie".
 import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import { saveFieldAction, startBriefAction } from "@/app/app/sites/brief-actions.js";

@@ -4,6 +4,7 @@
 // closes it. Fixed position so table scroll containers don't clip it.
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Info } from "lucide-react";
+import { Pill } from "@/components/ui.js";
 
 const WIDTH = 272;
 
@@ -74,5 +75,30 @@ export function InfoTip({ label, children }) {
         </span>
       ) : null}
     </span>
+  );
+}
+
+/**
+ * A label (column header, metric name) followed by its (i) (J.4, F12).
+ * `label` names the button for screen readers, `children` is the text.
+ */
+export function WithInfo({ text, label, children }) {
+  return (
+    <span className="inline-flex items-center gap-0.5 align-middle">
+      {text}
+      <InfoTip label={label}>{children}</InfoTip>
+    </span>
+  );
+}
+
+/**
+ * "bardzo ogólna" tag with its (i) (J.4, F13): a phrase too general for a
+ * small site (isHeadPhrase). Texts: Keywords.headTag, headTagLabel, info.head.
+ */
+export function HeadTag({ text, label, children }) {
+  return (
+    <WithInfo text={<Pill>{text}</Pill>} label={label}>
+      {children}
+    </WithInfo>
   );
 }

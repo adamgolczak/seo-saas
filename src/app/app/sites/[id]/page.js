@@ -8,7 +8,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Check, Info } from "lucide-react";
+import { Check } from "lucide-react";
 import {
   ButtonLink,
   Dash,
@@ -30,6 +30,7 @@ import { ActivityList } from "@/components/app/activity-list.js";
 import { ConnectionNotice } from "@/components/app/connection-notice.js";
 import { PluginUpdateNotice } from "@/components/app/plugin-update-notice.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
+import { InfoTip, WithInfo } from "@/components/app/info-tip.js";
 import {
   ACTIVE_STATUSES as BRIEF_ACTIVE,
   getLatestRun,
@@ -251,28 +252,16 @@ function StatusStrip({ site, base, overview, usage, waiting, todo, groups, to, f
 }
 
 function CoveredHint({ to }) {
-  return (
-    <span className="group relative inline-flex">
-      <span
-        tabIndex={0}
-        aria-describedby="covered-hint"
-        className="text-muted hover:text-ink focus-visible:text-ink inline-flex rounded-sm"
-      >
-        <Info className="size-3.5" aria-hidden="true" />
-        <span className="sr-only">{to("strip.coveredHelp")}</span>
-      </span>
-      <span
-        id="covered-hint"
-        role="tooltip"
-        className="border-line bg-surface text-ink shadow-float pointer-events-none absolute top-5 left-1/2 z-20 hidden w-60 -translate-x-1/2 rounded-md border px-3 py-2 text-xs font-normal group-focus-within:block group-hover:block"
-      >
-        {to("strip.coveredHint")}
-      </span>
-    </span>
-  );
+  return <InfoTip label={to("strip.coveredHelp")}>{to("strip.coveredHint")}</InfoTip>;
 }
 
 async function ShortTopicMap({ map, base, planSteps, to, format }) {
+  const tk = await getTranslations("Keywords");
+  const info = (text, key, labelKey = "label") => (
+    <WithInfo text={text} label={tk(`info.${labelKey}`, { column: text })}>
+      {tk(`info.${key}`)}
+    </WithInfo>
+  );
   const num = (v) => format.number(v ?? 0, { useGrouping: "always" });
   const clusters = map.filter((c) => c.id);
   const shown = clusters.slice(0, MAP_CLUSTERS);
@@ -301,9 +290,11 @@ async function ShortTopicMap({ map, base, planSteps, to, format }) {
           <table className={`${ui.table} table-stack`}>
             <thead>
               <tr>
-                <th className={ui.th}>{to("map.col.group")}</th>
-                <th className={ui.th}>{to("map.col.pillar")}</th>
-                <th className={`${ui.th} ${ui.num}`}>{to("map.col.volume")}</th>
+                <th className={ui.th}>{info(to("map.col.group"), "cluster", "what")}</th>
+                <th className={ui.th}>{info(to("map.col.pillar"), "pillar", "what")}</th>
+                <th className={`${ui.th} ${ui.num}`}>
+                  {info(to("map.col.volume"), "groupVolume")}
+                </th>
                 <th className={`${ui.th} ${ui.num}`}>{to("map.col.articles")}</th>
                 <th className={ui.th}>{to("map.col.state")}</th>
               </tr>
@@ -385,7 +376,14 @@ async function MoneyPhrases({ phrases, base, to, format }) {
         <thead>
           <tr>
             <th className={ui.th}>{tk("col.keyword")}</th>
-            <th className={`${ui.th} ${ui.num}`}>{to("money.volume")}</th>
+            <th className={`${ui.th} ${ui.num}`}>
+              <WithInfo
+                text={to("money.volume")}
+                label={tk("info.label", { column: to("money.volume") })}
+              >
+                {tk("info.volume")}
+              </WithInfo>
+            </th>
             <th className={ui.th}>{tm("money.page")}</th>
           </tr>
         </thead>

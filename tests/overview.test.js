@@ -148,6 +148,16 @@ describe("overview numbers", () => {
     expect(coveredVolume(items, skipped).volume).toBe(500);
   });
 
+  it("leaves very general phrases out of the demand figure (J.4, F13)", () => {
+    const items = [
+      item({ id: "i1", primaryKeyword: "wierze w boga", job: {} }),
+      item({ id: "i2" }),
+    ];
+    items[0].primaryQueryKey = queryKey("wierze w boga");
+    const bank = [kw("wierze w boga", 49500), kw("serwis pieca", 500)];
+    expect(coveredVolume(items, bank).volume).toBe(500);
+  });
+
   it("chart rows leave out skipped and covered phrases and mark ours", () => {
     const rows = chartRows(
       [
@@ -250,5 +260,15 @@ describe("keyword bank filters and sorting", () => {
     expect(s("kd", "asc")).toEqual(["b", "a", "c"]);
     expect(s("cpc", "desc")).toEqual(["a", "c", "b"]);
     expect(s(null, null)).toEqual(["a", "b", "c"]);
+  });
+  it("sorts difficulty 0 with the empty ones (no estimate)", () => {
+    const list = [
+      { keyword: "x", keywordDifficulty: 0 },
+      { keyword: "y", keywordDifficulty: 12 },
+      { keyword: "z", keywordDifficulty: null },
+    ];
+    const s = (dir) => sortBank(list, { sort: "kd", dir }).map((r) => r.keyword);
+    expect(s("asc")).toEqual(["y", "x", "z"]);
+    expect(s("desc")).toEqual(["y", "x", "z"]);
   });
 });

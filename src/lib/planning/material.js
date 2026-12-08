@@ -25,7 +25,7 @@ import { MANUAL_KEYWORDS, placeWordsOf, plannerBrief, queueFor, sitePages } from
 
 const log = logger.child({ mod: "material" });
 
-export const MATERIAL_MIN = 300; // shorter than this is a note, use "Dodaj własny temat"
+export const MATERIAL_MIN = 300; // shorter than this is a note, use "Dodaj temat"
 export const MATERIAL_MAX = 60_000; // a long talk or sermon transcript
 export const MATERIAL_NOTES_MAX = 2000;
 export const MAX_LINKS = 3; // inside the writer's 3 to 5 internal links (lint)

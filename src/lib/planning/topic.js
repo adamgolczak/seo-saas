@@ -19,6 +19,7 @@ import { keywordStems } from "../../../skills/content-writer/scripts/lint-articl
 import { renderBrief } from "../brief/runs.js";
 import { sitePages } from "./runs.js";
 import { CalendarError } from "./calendar.js";
+import { knownKd } from "../keyword-metrics.js";
 import { editable } from "./schedule.js";
 
 export const MAX_SOURCES = 10;
@@ -138,7 +139,9 @@ export function profileTopic(inScope, { seed, words }) {
  */
 export function topicReasons({ kd, volume, groupVolume, top, profile, checked, links }) {
   const out = [];
-  if (kd != null && Number(kd) < 30) out.push({ code: "easy", kd: Math.round(Number(kd)) });
+  // Difficulty 0 is "no estimate" (F13), not an easy phrase.
+  const d = knownKd(kd);
+  if (d != null && d < 30) out.push({ code: "easy", kd: Math.round(d) });
   if (top?.length >= 5) {
     const types = top.map(serpType);
     const small = types.filter((x) => x === "forum" || x === "blog").length;

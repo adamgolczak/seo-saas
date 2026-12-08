@@ -16,6 +16,7 @@ import {
   ui,
 } from "@/components/ui.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
+import { WithInfo } from "@/components/app/info-tip.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { getShellData } from "@/lib/shell.js";
@@ -186,8 +187,19 @@ async function Articles({ params, searchParams }) {
             <thead>
               <tr>
                 <th className={ui.th}>{t("col.article")}</th>
-                <th className={`${ui.th} ${ui.num}`}>{t("col.volume")}</th>
-                <th className={ui.th}>{t("col.kd")}</th>
+                <th className={`${ui.th} ${ui.num}`}>
+                  <WithInfo
+                    text={t("col.volume")}
+                    label={tk("info.label", { column: t("col.volume") })}
+                  >
+                    {tk("info.volume")}
+                  </WithInfo>
+                </th>
+                <th className={ui.th}>
+                  <WithInfo text={t("col.kd")} label={tk("info.label", { column: t("col.kd") })}>
+                    {tk("info.kd")}
+                  </WithInfo>
+                </th>
                 <th className={ui.th}>{t("col.state")}</th>
                 <th className={ui.th}>{t("col.publish")}</th>
                 <th className={ui.th}>

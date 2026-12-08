@@ -153,7 +153,7 @@ export async function editItemAction(_prev, formData) {
   return { ok: true, message: "saved" };
 }
 
-/** "Dodaj własny temat" (D17). */
+/** "Dodaj temat" (D17). */
 export async function addTitleAction(_prev, formData) {
   const { user, site } = await ownSite(formData);
   try {

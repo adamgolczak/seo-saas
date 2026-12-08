@@ -9,6 +9,7 @@ import { queryKey } from "./gates.js";
 import { itemTitle } from "./events.js";
 import { LIVE_STATUSES } from "./planning/calendar.js";
 import { matches, normalizeQuery } from "./search-query.js";
+import { isHeadPhrase, knownKd } from "./keyword-metrics.js";
 
 // Articles that end a topic's life (never reached or left the customer's site).
 const DEAD = ["failed", "rejected_duplicate", "unpublished"];
@@ -42,9 +43,9 @@ export function ourKeysOf(items) {
 }
 
 /**
- * "Tematy pokrywają X wyszukiwań / mies.": sum of the bank volumes of the
- * primary and secondary phrases of live topics, each phrase once. Demand,
- * not traffic. Skipped phrases don't count.
+ * "Popyt w Twoich tematach": sum of the bank volumes of the primary and
+ * secondary phrases of live topics, each phrase once. Demand, not traffic.
+ * Skipped phrases and very general ones (isHeadPhrase, J.4 F13) don't count.
  */
 export function coveredVolume(items, bank) {
   const byKey = new Map(bank.map((k) => [k.queryKey, k]));
@@ -52,7 +53,9 @@ export function coveredVolume(items, bank) {
   let sum = 0;
   for (const k of keys) {
     const b = byKey.get(k);
-    if (b && b.role !== "skip" && b.searchVolume != null) sum += Number(b.searchVolume);
+    if (b && b.role !== "skip" && b.searchVolume != null && !isHeadPhrase(b.searchVolume)) {
+      sum += Number(b.searchVolume);
+    }
   }
   return { volume: sum, keys };
 }
@@ -197,8 +200,10 @@ export function sortBank(rows, { sort, dir }) {
   return rows
     .map((r, i) => ({ r, i }))
     .sort((a, b) => {
-      const x = a.r[f] == null ? null : Number(a.r[f]);
-      const y = b.r[f] == null ? null : Number(b.r[f]);
+      // Difficulty 0 is "no estimate" (F13): sorts with the empty ones.
+      const val = (r) => (sort === "kd" ? knownKd(r[f]) : r[f] == null ? null : Number(r[f]));
+      const x = val(a.r);
+      const y = val(b.r);
       if (x == null || y == null) return (x == null) - (y == null) || a.i - b.i;
       return (x - y) * sign || a.i - b.i;
     })

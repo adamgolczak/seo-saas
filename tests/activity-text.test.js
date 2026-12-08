@@ -219,7 +219,7 @@ describe("failed article in Dziennik (J.1, F2, F3)", () => {
     const customer = detailOf(t, quality, format);
     expect(customer).not.toContain("kontroli");
     expect(customer).toContain("Temat wrócił do rezerwy");
-    expect(customer).toContain("Zatwierdź jeden z czekających tematów");
+    expect(customer).toContain("Zaakceptuj jeden z czekających tematów");
     expect(detailOf(t, quality, format, { isAdmin: true })).toContain("kontroli jakości");
     const technical = ev({ technical: true, written: "B" });
     expect(detailOf(t, technical, format)).toBe("W jego terminie ukaże się „B”.");

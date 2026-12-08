@@ -2,6 +2,7 @@
 // i18n callers. No hooks here, so these work in server and client components.
 import Link from "next/link";
 import { AlertTriangle, ChevronRight, Clock, Info } from "lucide-react";
+import { knownKd } from "../lib/keyword-metrics.js";
 
 const cx = (...parts) => parts.filter(Boolean).join(" ");
 
@@ -475,9 +476,10 @@ export function StateTag({ status, children, className }) {
 }
 
 /** Difficulty band (DESIGN.md): low 0–29, medium 30–59, high 60+. */
+/** Difficulty band, or null when unknown (null, or 0: no estimate, F13). */
 export function kdBand(value) {
-  if (value == null || Number.isNaN(Number(value))) return null;
-  const v = Number(value);
+  const v = knownKd(value);
+  if (v == null) return null;
   return v < 30 ? "low" : v < 60 ? "mid" : "high";
 }
 
