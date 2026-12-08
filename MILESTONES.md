@@ -2910,6 +2910,9 @@ Rules from the critique (apply on every page):
       autora"; no authors: EmptyState with the filled button. Checked at
       1600 and 390; on the local test WordPress "Dodaj jako autora" went
       back to the list with the new author (row removed afterwards).
+Next (Adam, 2026-12-08): J.8 first, then J.9, each in a fresh session at
+high effort. Not pushed yet: commits after 76e342d (ask before pushing).
+
 - [ ] 8. Type (F43, F44, F45): 13px step in the DESIGN.md ramp, 15 and
       11px mapped, caption max 70ch, `text-wrap: pretty` (overlaps H.8,
       H.9).
