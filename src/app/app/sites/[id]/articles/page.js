@@ -15,6 +15,7 @@ import {
   TabNav,
   ui,
 } from "@/components/ui.js";
+import { Download } from "lucide-react";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import { AddTopicPanel } from "@/components/app/calendar-forms.js";
 import { minCustomerDate } from "@/lib/planning/schedule.js";
@@ -86,7 +87,7 @@ async function Articles({ params, searchParams }) {
     if (r.status === "researching" || r.status === "writing") {
       return (
         <ProgressSteps
-          className="min-w-44"
+          className="min-w-40"
           steps={PREP_STEPS.map((s) => t(`steps.${s}`))}
           current={prepStep(r.status, r.hasVersion)}
           note={
@@ -157,10 +158,24 @@ async function Articles({ params, searchParams }) {
         title={t("title")}
         sub={usage ? t("sub", { used: usage.revisions, allowed: usage.revisionsAllowed }) : null}
         actions={
-          // The same side panel as in Kalendarz (F21), not a trip there.
-          site.activeBriefVersionId ? (
-            <AddTopicPanel siteId={site.id} minDate={minCustomerDate(site)} />
-          ) : null
+          <>
+            {/* All tabs in one file (J.7, D151); outline, like every header extra. */}
+            {TABS.some((k) => lists[k].length) ? (
+              <a
+                href={href("/articles/export")}
+                download
+                className={ui.secondary}
+                aria-label={t("exportLabel")}
+              >
+                <Download className="size-4" aria-hidden="true" />
+                {t("export")}
+              </a>
+            ) : null}
+            {/* The same side panel as in Kalendarz (F21), not a trip there. */}
+            {site.activeBriefVersionId ? (
+              <AddTopicPanel siteId={site.id} minDate={minCustomerDate(site)} />
+            ) : null}
+          </>
         }
       />
       <TabNav
@@ -194,9 +209,12 @@ async function Articles({ params, searchParams }) {
             <thead>
               <tr>
                 <th className={ui.th}>{t("col.article")}</th>
-                <th className={`${ui.th} ${ui.num}`}>
+                <th className={ui.th}>{t("col.keyword")}</th>
+                {/* Wraps after the slash (J.7): the column holds short numbers,
+                    so the phrase column gets the room. */}
+                <th className={`${ui.th} ${ui.num} whitespace-normal!`}>
                   <WithInfo
-                    text={t("col.volume")}
+                    text={<span>{t("col.volume").replace("/", "/\u200B")}</span>}
                     label={tk("info.label", { column: t("col.volume") })}
                   >
                     {tk("info.volume")}
@@ -217,7 +235,7 @@ async function Articles({ params, searchParams }) {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td className={`${ui.td} min-w-[14rem]`} data-cell="main">
+                  <td className={`${ui.td} min-w-[11rem]`} data-cell="main">
                     <div className="grid gap-1">
                       <Link
                         href={href(`/articles/${r.id}`)}
@@ -225,18 +243,22 @@ async function Articles({ params, searchParams }) {
                       >
                         {r.title}
                       </Link>
-                      {r.keyword || r.authorName || r.wordCount ? (
+                      {r.authorName || r.wordCount ? (
                         <p className="text-muted text-[0.8125rem]">
-                          {[
-                            r.keyword,
-                            r.authorName,
-                            r.wordCount ? t("words", { count: r.wordCount }) : null,
-                          ]
+                          {[r.authorName, r.wordCount ? t("words", { count: r.wordCount }) : null]
                             .filter(Boolean)
                             .join(" · ")}
                         </p>
                       ) : null}
                     </div>
+                  </td>
+                  {/* Target phrase as its own column (J.7, F33): an SEO
+                      reader scans it, so it isn't a muted line any more. */}
+                  <td
+                    className={`${ui.td} max-w-[12rem] min-w-[9rem]`}
+                    data-label={t("col.keyword")}
+                  >
+                    {r.keyword ?? <Dash />}
                   </td>
                   <td className={`${ui.td} ${ui.num}`} data-label={t("col.volume")}>
                     {r.volume != null ? (

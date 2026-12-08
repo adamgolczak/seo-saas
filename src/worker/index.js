@@ -13,6 +13,8 @@ import { notify } from "../jobs/handlers/notify.js";
 import { polarWebhook } from "../jobs/handlers/polar-webhook.js";
 import { wpWakeup } from "../jobs/handlers/wp-wakeup.js";
 import { siteHeadlessCheck } from "../jobs/handlers/headless.js";
+import { fxRate } from "../jobs/handlers/fx-rate.js";
+import { latestUsdPln } from "../lib/fx.js";
 import { briefCrawl, briefGenerate } from "../jobs/handlers/brief.js";
 import { materialTopics, planRun, planSeeds, planTopUp } from "../jobs/handlers/planning.js";
 import {
@@ -125,6 +127,7 @@ async function main() {
     QUEUES.SITE_HEADLESS_CHECK,
     siteHeadlessCheck(log.child({ queue: QUEUES.SITE_HEADLESS_CHECK })),
   );
+  await boss.work(QUEUES.FX_RATE, fxRate(log.child({ queue: QUEUES.FX_RATE })));
   await boss.schedule(QUEUES.MAINTENANCE, "*/10 * * * *");
   // Customer e-mails and admin alerts (M7 minimum).
   await boss.schedule(QUEUES.NOTIFY, "* * * * *");
@@ -135,6 +138,9 @@ async function main() {
   await boss.schedule(QUEUES.ARTICLE_INDEX_CHECK, "*/5 * * * *");
   // Daily calendar top-up (fills free slots ~5 weeks ahead), early morning in Poland.
   await boss.schedule(QUEUES.PLAN_TOPUP, "15 5 * * *", {}, { tz: "Europe/Warsaw" });
+  // CPC in złoty (D151): NBP publishes table A on working days around noon.
+  await boss.schedule(QUEUES.FX_RATE, "30 13 * * 1-5", {}, { tz: "Europe/Warsaw" });
+  if (!(await latestUsdPln())) await boss.send(QUEUES.FX_RATE, {});
 
   const jobId = await boss.send(QUEUES.SYSTEM_PING, { sentAt: new Date().toISOString() });
   log.info("worker started", { testJobId: jobId });

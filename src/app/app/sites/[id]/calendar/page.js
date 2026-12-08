@@ -33,6 +33,7 @@ import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { getAccess } from "@/lib/customers.js";
 import { listCalendar } from "@/lib/planning/calendar.js";
+import { phraseOverlaps, siteTopics } from "@/lib/overview.js";
 import { ACTIVE_STATUSES, attemptsFor, latestRuns, planningStopped } from "@/lib/planning/runs.js";
 import { minCustomerDate } from "@/lib/planning/schedule.js";
 import { openMaterials } from "@/lib/planning/material.js";
@@ -78,13 +79,16 @@ async function Calendar({ params, searchParams }) {
   const tp = await getTranslations("Progress");
   const format = await getFormatter();
   const isAdmin = user.role === "admin";
-  const [cal, runs, access, materials, limits] = await Promise.all([
+  const [cal, runs, access, materials, limits, topics] = await Promise.all([
     listCalendar(site.id),
     latestRuns(site.id, 10),
     getAccess(customerId),
     openMaterials(site.id),
     planLimits(customerId),
+    siteTopics(site.id),
   ]);
+  // Phrases shared with another live topic (J.7, D151), per topic row.
+  const overlaps = phraseOverlaps(topics).byItem;
   const isActive = (r) => ACTIVE_STATUSES.includes(r.status);
   const planActive = runs.find((r) => r.mode !== "manual" && isActive(r));
   const lastPlan = runs.find((r) => r.mode !== "manual");
@@ -191,6 +195,17 @@ async function Calendar({ params, searchParams }) {
               {t("item.notes", { notes: it.notes })}
             </p>
           ) : null}
+          {(overlaps.get(it.id) ?? []).map((o) => (
+            <p key={o.keyword} className="text-muted text-[0.8125rem]">
+              {o.others.length === 1
+                ? t("item.shared", { keyword: o.keyword, title: o.others[0].title })
+                : t("item.sharedMore", {
+                    keyword: o.keyword,
+                    title: o.others[0].title,
+                    count: o.others.length,
+                  })}
+            </p>
+          ))}
           {(it.warnings ?? []).map((w, i) => {
             const text = warningText(w);
             return text ? (

@@ -28,6 +28,57 @@ export function topicKeys(item) {
   return keys;
 }
 
+/**
+ * Shared phrases between live topics (J.7, D151): a phrase that is the main
+ * phrase of one topic and the main or a secondary phrase of another. Two
+ * articles aiming at one search compete in Google (cannibalisation). Two
+ * topics that only share secondary phrases are normal and not flagged.
+ * Exact duplicate main phrases from the planner are blocked earlier; this
+ * catches own topics and secondary-vs-main overlaps.
+ *
+ * Returns { byKey: Map<queryKey, { keyword, topics: [{ id, title }] }>,
+ *           byItem: Map<itemId, [{ keyword, others: [{ id, title }] }]> }.
+ */
+export function phraseOverlaps(items) {
+  const live = liveItems(items);
+  const uses = new Map(); // queryKey → { keyword, users: [{ id, title, primary }] }
+  for (const it of live) {
+    const job = it.job ?? {};
+    const primary = job.primary_keyword ?? it.primaryKeyword;
+    const words = [
+      [primary, true],
+      ...(Array.isArray(job.secondary_keywords) ? job.secondary_keywords : []).map((w) => [
+        w,
+        false,
+      ]),
+    ];
+    const seen = new Set();
+    for (const [w, isPrimary] of words) {
+      if (typeof w !== "string" || !w.trim()) continue;
+      const key = isPrimary && it.primaryQueryKey ? it.primaryQueryKey : queryKey(w);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      const entry = uses.get(key) ?? { keyword: w.trim(), users: [] };
+      entry.users.push({ id: it.id, title: itemTitle(it), primary: isPrimary });
+      uses.set(key, entry);
+    }
+  }
+  const byKey = new Map();
+  const byItem = new Map();
+  for (const [key, { keyword, users }] of uses) {
+    if (users.length < 2 || !users.some((u) => u.primary)) continue;
+    const topics = users.map(({ id, title }) => ({ id, title }));
+    byKey.set(key, { keyword, topics });
+    for (const u of users) {
+      const others = topics.filter((x) => x.id !== u.id);
+      const list = byItem.get(u.id) ?? [];
+      list.push({ keyword, others });
+      byItem.set(u.id, list);
+    }
+  }
+  return { byKey, byItem };
+}
+
 /** Live topics: on the calendar (scheduled or handed off) and not failed or withdrawn. */
 export function liveItems(items) {
   return items.filter(

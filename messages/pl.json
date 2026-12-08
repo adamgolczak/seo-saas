@@ -1320,7 +1320,9 @@
       "open": "Dlaczego ten temat",
       "approveShort": "Akceptuj",
       "groupShort": "grupa: {cluster}",
-      "writeStartShort": "zaczynamy pisać {date}"
+      "writeStartShort": "zaczynamy pisać {date}",
+      "shared": "Fraza „{keyword}” jest też w temacie „{title}”.",
+      "sharedMore": "Fraza „{keyword}” jest też w {count, plural, one {# innym temacie} other {# innych tematach}}, m.in. „{title}”."
     },
     "warnings": {
       "clash_item": "Podobny temat jest już w kalendarzu: „{title}”. Dwa artykuły o tym samym mogą ze sobą konkurować w Google.",
@@ -1508,7 +1510,7 @@
       "role": "Rola",
       "priority": "Priorytet",
       "cluster": "Grupa",
-      "cpc": "CPC (USD)"
+      "cpc": "CPC"
     },
     "intent": {
       "informational": "informacyjna",
@@ -1551,7 +1553,7 @@
       "label": "Skąd ta liczba: {column}",
       "volume": "Szacowana średnia miesięczna liczba wyszukiwań tej frazy w Google w całej Polsce (nie tylko w Twoim mieście). Źródło: DataForSEO.",
       "kd": "Trudność od 0 do 100: jak trudno wejść z tą frazą do pierwszej dziesiątki wyników Google. DataForSEO liczy ją między innymi z linków prowadzących do 10 stron, które są tam teraz. Do 29 niska, 30–59 średnia, od 60 wysoka. Kreska: DataForSEO nie ma dla tej frazy oceny.",
-      "cpc": "Średni koszt kliknięcia w reklamę Google na tę frazę, w dolarach (szacunek DataForSEO). Im wyższy, tym bardziej firmy walczą o ten ruch.",
+      "cpc": "Średni koszt kliknięcia w reklamę Google na tę frazę (szacunek DataForSEO, przeliczony na złote po średnim kursie NBP). Im wyższy, tym bardziej firmy walczą o ten ruch.",
       "what": "Co to znaczy: {column}",
       "intent": "Czego chce osoba, która wpisuje tę frazę: dowiedzieć się czegoś (informacyjna), porównać oferty (porównawcza), kupić lub umówić się (zakupowa) albo trafić na konkretną stronę (nawigacyjna).",
       "role": "Jak użyjemy frazy: jako tematu całego artykułu, jako śródtytułu albo w treści. Pominięte frazy nie pasują do Twojej strony.",
@@ -1559,11 +1561,34 @@
       "pillar": "Fraza z grupy, której ludzie szukają najczęściej. Pod nią piszemy główny artykuł grupy.",
       "groupVolume": "Suma miesięcznych wyszukiwań wszystkich fraz w grupie, w całej Polsce. Źródło: DataForSEO.",
       "head": "Bardzo ogólna fraza: od 10 000 wyszukiwań miesięcznie. Mała strona rzadko trafia z nią do pierwszej dziesiątki Google, więc nie liczymy jej w popycie na Przeglądzie.",
-      "publish": "Dzień i godzina publikacji. Pod datą: kiedy zaczynamy pisać, około tygodnia wcześniej. Do tego dnia możesz zmienić albo pominąć temat."
+      "publish": "Dzień i godzina publikacji. Pod datą: kiedy zaczynamy pisać, około tygodnia wcześniej. Do tego dnia możesz zmienić albo pominąć temat.",
+      "cpcUsd": "Średni koszt kliknięcia w reklamę Google na tę frazę, w dolarach (szacunek DataForSEO). Im wyższy, tym bardziej firmy walczą o ten ruch.",
+      "shared": "Tę frazę ma więcej niż jeden temat: w jednym jest główną frazą, w innym główną albo śródtytułem. Dwa artykuły o to samo wyszukiwanie konkurują w Google i zwykle oba wypadają gorzej. Rozważ połączenie tematów albo zmianę frazy w jednym z nich."
     },
     "skippedTitle": "{count, plural, one {Pokaż # wykluczoną frazę} few {Pokaż # wykluczone frazy} many {Pokaż # wykluczonych fraz} other {Pokaż # wykluczonej frazy}}",
     "headTag": "bardzo ogólna",
-    "headTagLabel": "Co to znaczy: bardzo ogólna fraza"
+    "headTagLabel": "Co to znaczy: bardzo ogólna fraza",
+    "sharedTag": "w {count, plural, one {# temacie} other {# tematach}}",
+    "sharedTagLabel": "Co to znaczy: fraza w kilku tematach",
+    "sharedIn": "Tematy: {titles}",
+    "export": "Pobierz CSV",
+    "exportLabel": "Pobierz widoczne frazy jako plik CSV",
+    "csv": {
+      "keyword": "Fraza",
+      "cluster": "Grupa",
+      "volume": "Wyszukiwania/mies.",
+      "kd": "Trudność",
+      "cpcPln": "CPC (zł)",
+      "cpcUsd": "CPC (USD)",
+      "intent": "Intencja",
+      "role": "Rola",
+      "planned": "W planie",
+      "sharedWith": "Też w tematach",
+      "covered": "Już na stronie",
+      "skipReason": "Powód pominięcia",
+      "yes": "tak",
+      "no": "nie"
+    }
   },
   "Progress": {
     "brief": {
@@ -1659,6 +1684,19 @@
       "ok": "Gotowy dla Google",
       "pending": "Sprawdzamy, czy Google go znajdzie",
       "problem": "Google może go nie znaleźć"
+    },
+    "export": "Pobierz CSV",
+    "exportLabel": "Pobierz wszystkie artykuły jako plik CSV",
+    "csv": {
+      "title": "Tytuł",
+      "keyword": "Fraza",
+      "volume": "Wyszukiwania/mies.",
+      "kd": "Trudność",
+      "state": "Stan",
+      "publish": "Publikacja",
+      "author": "Autor",
+      "words": "Słowa",
+      "url": "Adres"
     }
   },
   "Review": {
@@ -2059,7 +2097,7 @@
       "group": "Cała grupa fraz",
       "kd": "Trudność",
       "intent": "Intencja",
-      "cpc": "CPC (USD)",
+      "cpc": "CPC",
       "noData": "brak danych",
       "perMonth": "{volume} / mies."
     },

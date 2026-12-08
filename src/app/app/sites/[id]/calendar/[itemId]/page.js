@@ -24,6 +24,7 @@ import { InfoTip } from "@/components/app/info-tip.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { getTopic, MAX_SOURCES } from "@/lib/planning/topic.js";
+import { latestUsdPln, moneyFromUsd } from "@/lib/fx.js";
 import { materialForItem } from "@/lib/planning/material.js";
 import { getDb } from "@/db/index.js";
 import { canWriteNow } from "@/lib/articles/handoff.js";
@@ -49,11 +50,13 @@ async function Topic({ params }) {
   if (!site || !/^[0-9a-f-]{36}$/.test(itemId)) notFound();
   const data = await getTopic(site.id, itemId);
   if (!data) notFound();
-  const [material, limits, access] = await Promise.all([
+  const [material, limits, access, usdPln] = await Promise.all([
     materialForItem(getDb(), itemId),
     planLimits(customerId),
     getAccess(customerId),
+    latestUsdPln(),
   ]);
+  const cpc = moneyFromUsd(data.metrics.cpc, usdPln);
   const t = await getTranslations("Topic");
   const tm = await getTranslations("Material");
   const tc = await getTranslations("Calendar");
@@ -208,9 +211,9 @@ async function Topic({ params }) {
               ? t(`intent.${metrics.intent}`)
               : noData}
           </Metric>
-          <Metric label={t("metrics.cpc")} info="cpc">
-            {metrics.cpc != null
-              ? format.number(metrics.cpc, { style: "currency", currency: "USD" })
+          <Metric label={t("metrics.cpc")} info={cpc?.currency === "USD" ? "cpcUsd" : "cpc"}>
+            {cpc
+              ? format.number(cpc.amount, { style: "currency", currency: cpc.currency })
               : noData}
           </Metric>
         </dl>

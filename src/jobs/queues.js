@@ -24,6 +24,7 @@ export const QUEUES = {
   ARTICLE_INDEX_CHECK: "article-index-check",
   NOTIFY: "notify",
   SITE_HEADLESS_CHECK: "site-headless-check",
+  FX_RATE: "fx-rate",
 };
 
 export const QUEUE_OPTIONS = {
@@ -108,6 +109,15 @@ export const QUEUE_OPTIONS = {
   // teraz". One queued check per site (singletonKey = site ID); the next
   // day's check repeats a failed one.
   [QUEUES.SITE_HEADLESS_CHECK]: { policy: "short", retryLimit: 0 },
+  // NBP USD/PLN rate (D151): one free request a working day. Retries over
+  // about an hour; if all fail the panel keeps yesterday's rate.
+  [QUEUES.FX_RATE]: {
+    policy: "short",
+    retryLimit: 4,
+    retryDelay: 300,
+    retryBackoff: true,
+    retryDelayMax: 1800,
+  },
 };
 
 /** Create every queue (idempotent). Run at worker and producer start. */

@@ -7,7 +7,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Download } from "lucide-react";
 import {
   Dash,
   EmptyState,
@@ -23,6 +23,7 @@ import { KeywordChart } from "@/components/app/keyword-chart.js";
 import { KeywordFilters } from "@/components/app/keyword-filters.js";
 import { HeadTag, InfoTip, WithInfo } from "@/components/app/info-tip.js";
 import { isHeadPhrase } from "@/lib/keyword-metrics.js";
+import { latestUsdPln, moneyFromUsd } from "@/lib/fx.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { listKeywordBank } from "@/lib/planning/calendar.js";
@@ -33,6 +34,7 @@ import {
   filterBank,
   ourKeysOf,
   parseBankQuery,
+  phraseOverlaps,
   siteTopics,
   sortBank,
 } from "@/lib/overview.js";
@@ -55,16 +57,26 @@ async function Keywords({ params, searchParams }) {
   const site = await getCustomerSite(scope, id);
   if (!site) notFound();
   const t = await getTranslations("Keywords");
-  const [all, items] = await Promise.all([listKeywordBank(site.id), siteTopics(site.id)]);
+  const [all, items, usdPln] = await Promise.all([
+    listKeywordBank(site.id),
+    siteTopics(site.id),
+    latestUsdPln(),
+  ]);
   const ours = ourKeysOf(items);
+  // Phrases two live topics aim at (J.7, D151): a quiet note, not a warning.
+  const shared = phraseOverlaps(items).byKey;
   const filtered = filterBank(all, query, ours);
   const rows = sortBank(filtered, query);
   const format = await getFormatter();
   const none = <Dash label={t("noData")} />;
   // Polish CLDR skips grouping below 10 000; DESIGN.md wants "1 300".
   const num = (v) => (v == null ? none : format.number(v, { useGrouping: "always" }));
-  const money = (v) =>
-    v == null ? none : format.number(Number(v), { style: "currency", currency: "USD" });
+  // CPC in złoty at the NBP rate (D151); USD only until the first rate is stored.
+  const money = (v) => {
+    const m = moneyFromUsd(v, usdPln);
+    return m ? format.number(m.amount, { style: "currency", currency: m.currency }) : none;
+  };
+  const cpcInfo = t(usdPln ? "info.cpc" : "info.cpcUsd");
 
   const base = `/app/sites/${site.id}/keywords`;
   const href = (q) => {
@@ -93,6 +105,20 @@ async function Keywords({ params, searchParams }) {
     </WithInfo>
   );
 
+  const exportHref = (() => {
+    const sp = new URLSearchParams();
+    for (const [k, v] of Object.entries({ ...filters, sort: query.sort, dir: query.dir }))
+      if (v) sp.set(k, v);
+    const qs = sp.toString();
+    return `${base}/export${qs ? `?${qs}` : ""}`;
+  })();
+  const exportButton = (
+    <a href={exportHref} download className={ui.secondary} aria-label={t("exportLabel")}>
+      <Download className="size-4" aria-hidden="true" />
+      {t("export")}
+    </a>
+  );
+
   const sortProps = {
     query,
     sortHref: (sort, dir) => href({ ...filters, sort, dir }),
@@ -109,7 +135,7 @@ async function Keywords({ params, searchParams }) {
 
   return (
     <>
-      <PageHeader title={t("title")} sub={t("lead")} />
+      <PageHeader title={t("title")} sub={t("lead")} actions={exportButton} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <KeywordFilters
           search={{
@@ -232,7 +258,7 @@ async function Keywords({ params, searchParams }) {
                 col="cpc"
                 label={t("col.cpc")}
                 sortLabel={t("sortBy", { column: t("col.cpc") })}
-                info={t("info.cpc")}
+                info={cpcInfo}
                 infoLabel={t("info.label", { column: t("col.cpc") })}
                 className={th}
                 {...sortProps}
@@ -251,6 +277,20 @@ async function Keywords({ params, searchParams }) {
                     <span className="flex flex-wrap items-center gap-2">
                       <span className={skipped ? "" : "font-medium"}>{k.keyword}</span>
                       {ours.has(k.queryKey) ? <Pill tone="info">{t("plannedTag")}</Pill> : null}
+                      {shared.has(k.queryKey) ? (
+                        <HeadTag
+                          text={t("sharedTag", { count: shared.get(k.queryKey).topics.length })}
+                          label={t("sharedTagLabel")}
+                        >
+                          {t("info.shared")}{" "}
+                          {t("sharedIn", {
+                            titles: shared
+                              .get(k.queryKey)
+                              .topics.map((x) => `„${x.title}”`)
+                              .join(", "),
+                          })}
+                        </HeadTag>
+                      ) : null}
                       {!skipped && isHeadPhrase(k.searchVolume) ? (
                         <HeadTag text={t("headTag")} label={t("headTagLabel")}>
                           {t("info.head")}

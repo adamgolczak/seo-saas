@@ -2862,8 +2862,36 @@ Rules from the critique (apply on every page):
       on lifehousepoznan.pl (shown as "czeka na połączenie" at the time),
       Profil firmy, Artykuły panel, calendar confirm (submit intercepted
       and aborted: intent=skip sent, topic unchanged).
-- [ ] 7. Pro tools (F33): CSV export, "Fraza" column, CPC in PLN,
+- [x] 7. Pro tools (F33): CSV export, "Fraza" column, CPC in PLN,
       cannibalisation note.
+      Built 2026-12-08 (D151). CPC in złoty: `src/lib/fx.js`
+      (`refreshUsdPln`, `latestUsdPln`, `moneyFromUsd`), job `fx-rate`
+      (`src/jobs/handlers/fx-rate.js`), NBP table A USD mid rate (docs
+      checked 2026-12-08), 13:30 Mon-Fri Europe/Warsaw and once at worker
+      start when no rate is stored; stored in `fx_rates` (base USD, quote
+      PLN, source nbp), logged in `api_calls` (provider other, cost scope
+      internal, cost 0). Słowa kluczowe and the topic page show "4,09 zł";
+      without a rate they show USD with the old (i) text (`info.cpcUsd`).
+      CSV (`src/lib/csv.js`: ";", decimal comma, UTF-8 BOM, CRLF, formula
+      cells prefixed with '): `keywords/export` (the page's filters and
+      sort, skipped phrases included, CPC zł, "Też w tematach") and
+      `articles/export` (all tabs, tab as "Stan", local publish time,
+      ended rows only for admins); "Pobierz CSV" outline button in both
+      headers. Artykuły: "Fraza" column after the title (author and words
+      stay muted under it); title min 11rem, Fraza 9-12rem, volume header
+      wraps after "/", progress steps min 10rem: about 948 px for
+      customers at 1280 (admins 993 with the long ended state). Shared
+      phrases: `phraseOverlaps` in `overview.js` (main phrase of one live
+      topic that is the main or a secondary phrase of another; shared
+      secondary phrases only are not flagged): grey "w N tematach" tag
+      with (i) naming the topics in Słowa kluczowe, muted line under both
+      topics in Kalendarz. No overlaps on the real sites today, so only
+      tests show it. Tests: `tests/pro-tools.test.js`; 874 pass, `next
+      build` passes. Checked live at 1280 and 390 as `ui-audit`
+      (temporary session, deleted) on lifehousepoznan.pl: both CSVs,
+      złoty, Fraza column; logged out the export redirects to login.
+      Not done: Mapa tematów export, rank positions, internal-link view
+      (F33 extras left for later).
 - [ ] 8. Type (F43, F44, F45): 13px step in the DESIGN.md ramp, 15 and
       11px mapped, caption max 70ch, `text-wrap: pretty` (overlaps H.8,
       H.9).
@@ -3349,3 +3377,4 @@ All decided 2026-12-01.
 | D148 | Failed articles and what waits (J.1) | An article that ended for good (D70/D130: failed or duplicate, its topic back in reserve or its date taken) isn't shown to customers in Artykuły, and its skipped `write_failed` original isn't in Pominięte; admins see both. The topic shows once (Rezerwa); the date it left empty shows once, as a "Wolny termin" row in Kalendarz's schedule. Dziennik and the failed article page give the outcome; why our check failed is admin-only (a duplicate is still said). Replaces D130's amber Artykuły row. "Czeka na Ciebie" (Przegląd, sidebar) = articles in review + topics waiting for approval + materials waiting for a pick. Adam's call, 2026-12-08 |
 | D149 | Settings save themselves (J.3, F5) | Checkboxes, radios and selects in Ustawienia (publishing days and hour, approval, review links, "Tylko moje kategorie") and Zespół "Zmień strony" save on change, no Zapisz button; "Zapisywanie…" then "Zapisano" under the group, an error keeps the old value on the server. Publishing days wait 1.5 s after the last change (each save queues a calendar top-up). Typed forms (addresses, site password, Wytyczne, profile fields) keep an explicit outline Zapisz. Adam's call, 2026-12-08 |
 | D150 | Very general phrases and unknown difficulty (J.4, F13) | Phrases with 10 000+ searches/month are "bardzo ogólna": grey tag with (i), left out of the Przegląd demand figure (now "Popyt w Twoich tematach"). Keyword difficulty 0 from DataForSEO means no estimate: shown as a dash, off the scatter, sorted with empty values, never an "easy" reason. Adam chose this over flag-only or showing both sums (2026-12-08) |
+| D151 | Pro tools (J.7, F33) | CPC shown in złoty at the NBP table A average USD rate, fetched once a working day by the `fx-rate` job into `fx_rates` (USD shown until the first rate exists). CSV export on Słowa kluczowe (current filters) and Artykuły (all tabs), Polish Excel format. Target phrase as its own "Fraza" column in Artykuły only; Kalendarz keeps its row layout. Overlap note for a phrase that is the main phrase of one live topic and appears in another (grey tag in Słowa kluczowe, muted line in Kalendarz); no API cost. Adam chose all four recommended options (2026-12-08) |
