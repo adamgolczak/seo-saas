@@ -6,6 +6,7 @@ import { sendPublishStuck, sendReviewReminders } from "../../lib/notify/reminder
 import { closeSlowNotices, openSlowNotices } from "../../lib/notify/slow.js";
 import { alertFailedJobs, alertIncidents } from "../../lib/notify/admin.js";
 import { sendConsentLinks } from "../../lib/notify/consent.js";
+import { sendMonthlySummaries } from "../../lib/notify/monthly.js";
 import { reportSweepError } from "../../lib/incidents.js";
 
 export function notify(log, steps = defaultSteps()) {
@@ -30,6 +31,7 @@ function defaultSteps() {
     reviewReminders: () => sendReviewReminders(),
     consentLinks: () => sendConsentLinks(),
     publishStuck: () => sendPublishStuck(),
+    monthlySummaries: () => sendMonthlySummaries(),
     adminIncidents: () => alertIncidents(),
     adminFailedJobs: () => alertFailedJobs(),
   };

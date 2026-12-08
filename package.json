@@ -25,6 +25,7 @@
     "db:studio": "drizzle-kit studio",
     "bible:load": "node --env-file-if-exists=.env scripts/bible-load.mjs",
     "make-admin": "node --env-file-if-exists=.env scripts/make-admin.mjs",
+    "email:monthly": "node --env-file-if-exists=.env scripts/monthly-summary.mjs",
     "plugin:i18n": "node scripts/plugin-i18n.mjs",
     "plugin:build": "node --env-file-if-exists=.env scripts/build-plugin.mjs",
     "wp:up": "node scripts/wp-dev.mjs up",

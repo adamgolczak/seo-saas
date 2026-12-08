@@ -2669,10 +2669,29 @@ Decided: D12, D102 to D106 (2026-12-06). Prompt edits approved 2026-12-06.
 - [x] Customer e-mails: ready for review, revision ready, published,
       gaps to fill, WordPress held the post, indexing problem, review
       reminders on manual sites, "damy znać" for slow runs (D111 to D114)
-- [ ] Monthly email to the customer (Polish)
+- [x] Monthly email to the customer (Polish) (D146, built 2026-12-08,
+      `src/lib/notify/monthly.js`, step `monthlySummaries` of the `notify`
+      sweep; no migration; 839 tests pass, `next build` passes). Search
+      Console numbers join it when Search Console is connected (after M7)
 
 **You test:** disconnect a test site and get the alert, check the cost
 numbers against the Anthropic and DataForSEO consoles, receive the monthly email.
+
+**Monthly email: you test** (restart the worker first: new `notify` step).
+Nothing here costs money (Resend only).
+
+- [ ] `npm run email:monthly` sends the summary of the current month now
+      (as if it were 1 January, 10:00). The terminal says how many e-mails
+      were queued; the worker sends them (or prints them in its log
+      without `RESEND_API_KEY`; with `EMAIL_FROM=onboarding@resend.dev`
+      only to your own Resend login). One e-mail per site per member who
+      sees it. Note: a month summed up this way is skipped on the real 1st
+- [ ] Read it: subject "Podsumowanie miesiąca: grudzień 2026, <strona>",
+      published articles with links to the live pages, "Czeka na Ciebie"
+      only when something waits (approval or [TK], indexing problem,
+      site offline), "Plan na styczeń" with dates, "Otwórz Przegląd"
+- [ ] Running it again queues 0 (once per site and month). A site with
+      nothing to show gets nothing
 
 ## Planned features (not scheduled)
 
@@ -3030,3 +3049,4 @@ All decided 2026-12-01.
 | D143 | Plugin updates reach every site | Plugin 0.1.5+ adds itself once to WordPress's auto-update list (`auto_update_plugins`); turning it off in Wtyczki is respected. The app tells the customer about a newer plugin on Przegląd and Połączenia → WordPress: at once when a feature needs it or the plugin can't update itself, else after 2 days; the connection page explains the three ways to update and links the zip. Adam's call, 2026-12-08 |
 | D144 | Review links when adding an author | On Pro, "Dodaj nowego autora" asks for the e-mail for review links (kept on the author as `review_email`) and "Może akceptować artykuły"; the same e-mail goes to the WordPress account only with "Może logować się do WordPressa" (default off, since the Author role can publish in WordPress; without it the account gets the `@autor.invalid` address as in D47). On Starter the form is as before (e-mail = WordPress login) with one line saying review links are Pro. Autorzy's lead mentions review and approval. Rule: `newAuthorEmails` in `src/lib/brief/runs.js`. Adam's call, 2026-12-08 |
 | D145 | Author consent before publishing | Per author on Autorzy (and in "Dodaj nowego autora"): "Wymaga zgody autora na publikację" (`site_authors.consent_required`, Pro, needs the author's e-mail, implies "Może akceptować"). An article credited to such an author publishes only after that author approves that exact version through their own review link: the customer's "Zatwierdź" is refused (`author_consent`), auto-publish and earlier customer approvals are held at publish time (`consent_waiting` in Dziennik, once per version), nobody else's link approves for them, and a customer edit of an author-approved text sends it back to the author. The customer's way out is crediting another author in the editor. The app sends the link itself (`notify` step `consentLinks`, e-mail `review_consent`, Dziennik `consent_sent`) once the text passes the gate, and renews it 2 days after the last send, at most 3 sends; the customer's review reminders skip these articles. The author may also refuse, with a required reason ("Nie zgadzam się na publikację", `refuseByLink`): the reason is a review comment marked `refusal`, so "Poproś o poprawkę" turns it into a revision; the customer gets e-mail `consent_refused`, a Dziennik entry and a notice with the quote; the article stays held, a consent already given to that version is taken back, reminders stop, and a new version of the text gets the author a new link at once; the author may still approve the refused text later. Off on Starter (no review links). Rule in `src/lib/author-consent.js`. Adam's call, 2026-12-08 |
+| D146 | Monthly summary e-mail (M7) | One e-mail per site (not per account) to the members who see it (D139), on the 1st from 09:00 site time, or the 2nd or 3rd after a worker outage; once per site and month (`email_log` key `monthly_summary:<site>:<YYYY-MM>`). About the month that ended: articles first published in it (title, date, link to the live page, else the app; 10 listed, then "i jeszcze N"), "Czeka na Ciebie" only when something waits (in review on manual sites or without an approval window, i.e. [TK]; published with an indexing problem; site offline), and the new month's plan (titles and dates, 10 listed) with a note that Kalendarz can change it. Sent when any of the three has something; skipped for sites added in the month summed up. No plan-usage line. No switch to turn it off (D114). `npm run email:monthly [-- YYYY-MM]` sends one now for testing. Search Console numbers join it later. Adam: per site, send when there is a plan or something to do (2026-12-08); content agent's call |

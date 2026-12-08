@@ -54,6 +54,8 @@ export const EMAIL_KINDS = {
   review_comment: "ReviewComment",
   review_approved: "ReviewApproved",
   consent_refused: "ConsentRefused",
+  // Monthly summary per site (M7), src/lib/notify/monthly.js
+  monthly_summary: "MonthlySummary",
   // Admin alerts (D115)
   admin_incidents: "AdminIncidents",
   admin_failed_jobs: "AdminFailedJobs",
@@ -72,6 +74,10 @@ const escapeHtml = (s) =>
  * list (admin alerts), each rendered with the kind's `item` string.
  * Keys a kind may have: subject, body, detail, button, item, greeting,
  * footer; greeting and footer fall back to `Emails.Common`.
+ * `sections` (monthly summary): [{ key, items, more, ...values }], each
+ * rendered from `sections.<key>`: `heading`, one line per item from the
+ * item's own `key` (default `item`; an item with `href` becomes a link),
+ * `more` when `more` > 0 (items left out), and `note`.
  */
 export function renderEmail(kind, params = {}, locale = "pl") {
   const ns = EMAIL_KINDS[kind];
@@ -85,16 +91,28 @@ export function renderEmail(kind, params = {}, locale = "pl") {
   const subject = t("subject", params);
   const paragraphs = [pick("body"), t.has("detail") ? t("detail", params) : null].filter(Boolean);
   const lines = items.map((it) => t("item", it));
+  const sections = (params.sections ?? []).map((s) => renderSection(t, s));
   const button = url && t.has("button") ? t("button", params) : null;
   const footer = pick("footer");
 
   const p = (text, style = "") => `<p${style ? ` style="${style}"` : ""}>${escapeHtml(text)}</p>`;
   const small = "font-size:13px;color:#555";
+  const li = (l) =>
+    l.href
+      ? `<li><a href="${escapeHtml(l.href)}" style="color:#111">${escapeHtml(l.text)}</a></li>`
+      : `<li>${escapeHtml(l.text)}</li>`;
   const html = [
     `<!doctype html><html lang="${locale}"><body style="font-family:Arial,sans-serif;line-height:1.5;color:#111">`,
     p(greeting),
     ...paragraphs.map((x) => p(x)),
     lines.length ? `<ul>${lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>` : "",
+    ...sections.map((s) =>
+      [
+        s.heading ? p(s.heading, "margin-bottom:4px;font-weight:bold") : "",
+        s.lines.length ? `<ul style="margin-top:4px">${s.lines.map(li).join("")}</ul>` : "",
+        s.note ? p(s.note, small) : "",
+      ].join("\n"),
+    ),
     button
       ? `<p><a href="${escapeHtml(url)}" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;text-decoration:none;border-radius:6px">${escapeHtml(button)}</a></p>`
       : "",
@@ -108,6 +126,15 @@ export function renderEmail(kind, params = {}, locale = "pl") {
     greeting,
     ...paragraphs,
     lines.length ? lines.map((l) => `- ${l}`).join("\n") : null,
+    ...sections.map((s) =>
+      [
+        s.heading,
+        ...s.lines.map((l) => (l.href ? `- ${l.text}: ${l.href}` : `- ${l.text}`)),
+        s.note,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    ),
     button ? `${button}: ${url}` : url,
     footer,
   ]
@@ -115,6 +142,18 @@ export function renderEmail(kind, params = {}, locale = "pl") {
     .join("\n\n")
     .concat("\n");
   return { subject, html, text };
+}
+
+/** One `sections` entry: { heading, lines: [{ text, href }], note }. */
+function renderSection(t, { key, items = [], more = 0, ...values }) {
+  const k = (name) => `sections.${key}.${name}`;
+  const opt = (name, v = values) => (t.has(k(name)) ? t(k(name), v) : null);
+  const lines = items.map((it) => ({
+    text: t(k(it.key ?? "item"), { ...values, ...it }),
+    href: it.href ?? null,
+  }));
+  if (more > 0) lines.push({ text: t(k("more"), { ...values, count: more }), href: null });
+  return { heading: opt("heading"), lines, note: opt("note") };
 }
 
 export function emailSend(log) {

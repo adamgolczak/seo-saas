@@ -551,6 +551,30 @@
       "body": "{by} nie zgodził(a) się na publikację artykułu „{title}” ze swoim podpisem. Uzasadnienie: „{reason}”",
       "detail": "Artykuł nie zostanie opublikowany. W aplikacji możesz z uzasadnienia poprosić o poprawkę, poprawić tekst sam albo zmienić autora. Po zmianie tekstu wyślemy autorowi nowy link.",
       "button": "Zobacz artykuł"
+    },
+    "MonthlySummary": {
+      "subject": "Podsumowanie miesiąca: {month}, {site}",
+      "body": "{published, plural, =0 {W zeszłym miesiącu nie opublikowaliśmy nowych artykułów na stronie {site}.} one {W zeszłym miesiącu opublikowaliśmy na stronie {site} # nowy artykuł.} few {W zeszłym miesiącu opublikowaliśmy na stronie {site} # nowe artykuły.} many {W zeszłym miesiącu opublikowaliśmy na stronie {site} # nowych artykułów.} other {W zeszłym miesiącu opublikowaliśmy na stronie {site} # nowego artykułu.}}",
+      "sections": {
+        "published": {
+          "heading": "Opublikowane:",
+          "item": "{title} ({date})",
+          "more": "i jeszcze {count, plural, one {# artykuł} few {# artykuły} many {# artykułów} other {# artykułu}} (lista w aplikacji)"
+        },
+        "todo": {
+          "heading": "Czeka na Ciebie:",
+          "offline": "Strona przestała się z nami łączyć, więc nic nie publikujemy. Sprawdź, czy wtyczka Artykuły SEO jest włączona w WordPressie.",
+          "review": "{count, plural, one {# artykuł czeka} few {# artykuły czekają} many {# artykułów czeka} other {# artykułu czeka}} na Twoją akceptację lub uzupełnienie.",
+          "index": "{count, plural, one {# artykuł ma} few {# artykuły mają} many {# artykułów ma} other {# artykułu ma}} problem z indeksowaniem. Szczegóły są przy artykule w aplikacji."
+        },
+        "plan": {
+          "heading": "Plan na {next}:",
+          "item": "{date}: {title}",
+          "more": "i jeszcze {count, plural, one {# artykuł} few {# artykuły} many {# artykułów} other {# artykułu}}",
+          "note": "W Kalendarzu możesz zmienić tytuł lub datę albo pominąć temat, dopóki nie zaczęliśmy go pisać."
+        }
+      },
+      "button": "Otwórz Przegląd"
     }
   },
   "Sites": {

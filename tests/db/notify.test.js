@@ -7,6 +7,7 @@ import {
   articles,
   authUsers,
   briefRuns,
+  calendarItems,
   emailLog,
   incidents,
   siteEvents,
@@ -16,6 +17,9 @@ import {
 import { logEvent } from "@/lib/events.js";
 import { notifyEvents } from "@/lib/notify/events.js";
 import { sendPublishStuck, sendReviewReminders } from "@/lib/notify/reminders.js";
+import { sendMonthlySummaries } from "@/lib/notify/monthly.js";
+import { localDate, zonedTime } from "@/lib/planning/schedule.js";
+import { queryKey } from "@/lib/gates.js";
 import { closeSlowNotices, openSlowNotices } from "@/lib/notify/slow.js";
 import { alertFailedJobs, alertIncidents } from "@/lib/notify/admin.js";
 import { reportSweepError, resolveIncident, resolvePublishFailed } from "@/lib/incidents.js";
@@ -447,5 +451,89 @@ describe("incidents", () => {
       .from(emailLog)
       .where(and(eq(emailLog.kind, "site_online"), eq(emailLog.userId, other.user.id)));
     expect(rows).toHaveLength(0);
+  });
+});
+
+describe("monthly summary (D146)", () => {
+  const tz = "Europe/Warsaw";
+  /** 10:00 Warsaw on the 1st of next month: the summary of this month is due. */
+  function nextFirst() {
+    const [y, m] = localDate(new Date(), tz).split("-").map(Number);
+    const ny = m === 12 ? y + 1 : y;
+    const nm = m === 12 ? 1 : m + 1;
+    const first = `${ny}-${String(nm).padStart(2, "0")}-01`;
+    return { at: (hhmm) => zonedTime(first, hhmm, tz) };
+  }
+
+  it("sends one summary per site and month with what was published, waits and is planned", async () => {
+    const ctx = await reviewArticle();
+    const second = await reviewArticle();
+    // ctx: published this month; second: still waiting (no approval window: [TK]).
+    await getDb()
+      .update(articles)
+      .set({ status: "published", publishedVersionId: ctx.version.id })
+      .where(eq(articles.id, ctx.article.id));
+    await getDb()
+      .update(articles)
+      .set({ approvalDueAt: null })
+      .where(eq(articles.id, second.article.id));
+    await event(
+      ctx.site.id,
+      "article_published",
+      { title: ctx.version.title, url: "https://firma.pl/przeglad-pieca/" },
+      { articleId: ctx.article.id },
+    );
+    const next = nextFirst();
+    await getDb()
+      .insert(calendarItems)
+      .values({
+        siteId: ctx.site.id,
+        customerId: ctx.site.customerId,
+        origin: "customer",
+        primaryKeyword: "serwis pieca",
+        primaryQueryKey: queryKey("serwis pieca"),
+        customerTitle: "Serwis pieca krok po kroku",
+        status: "scheduled",
+        scheduledPublishAt: new Date(next.at("12:00").getTime() + 5 * DAY),
+        writeStartAt: new Date(next.at("12:00").getTime() + 3 * DAY),
+      });
+
+    // Too early on the 1st, and nothing on the last day of the month.
+    expect(await sendMonthlySummaries({ now: next.at("08:59"), send })).toBe(0);
+    expect(await sendMonthlySummaries({ now: next.at("10:00"), send })).toBe(2);
+    const mine = jobs.find((j) => j.data.userId === ctx.user.id);
+    expect(mine.data.kind).toBe("monthly_summary");
+    const { sections, published, url } = mine.data.params;
+    expect(published).toBe(1);
+    expect(url).toBe(`http://localhost:3100/app/sites/${ctx.site.id}`);
+    expect(sections.map((s) => s.key)).toEqual(["published", "plan"]);
+    expect(sections[0].items[0]).toMatchObject({
+      title: ctx.version.title,
+      href: "https://firma.pl/przeglad-pieca/",
+    });
+    expect(sections[1].items[0].title).toBe("Serwis pieca krok po kroku");
+
+    const other = jobs.find((j) => j.data.userId === second.user.id);
+    expect(other.data.params.sections).toEqual([
+      { key: "todo", items: [{ key: "review", count: 1 }], more: 0 },
+    ]);
+    // Once per month, also on the 2nd.
+    expect(
+      await sendMonthlySummaries({ now: new Date(next.at("10:00").getTime() + DAY), send }),
+    ).toBe(0);
+  });
+
+  it("skips sites with nothing to show and sites added this month", async () => {
+    const quiet = await plannedSite();
+    const next = nextFirst();
+    expect(await sendMonthlySummaries({ now: next.at("10:00"), send })).toBe(0);
+    // Offline is worth telling, but not for a site added in the month being summed up.
+    await getDb()
+      .update(sites)
+      .set({ connectionStatus: "disconnected" })
+      .where(eq(sites.id, quiet.site.id));
+    expect(await sendMonthlySummaries({ now: new Date(), send })).toBe(0);
+    expect(await sendMonthlySummaries({ now: next.at("10:00"), send })).toBe(1);
+    expect(jobs[0].data.params.sections[0].items).toEqual([{ key: "offline" }]);
   });
 });

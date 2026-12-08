@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { EMAIL_KINDS, renderEmail } from "@/jobs/handlers/email-send.js";
 import { emailForEvent } from "@/lib/notify/events.js";
 import { reminderCandidates } from "@/lib/notify/reminders.js";
+import { summaryParams, summaryWindow } from "@/lib/notify/monthly.js";
 import messages from "../messages/pl.json" with { type: "json" };
 
 const site = { name: "firma.pl", url: "https://firma.pl", timezone: "Europe/Warsaw" };
@@ -220,5 +221,60 @@ describe("reminderCandidates (D113)", () => {
     expect(reminderCandidates(r, new Date(now.getTime() + 20 * HOUR)).map((c) => c.kind)).toEqual([
       "review_reminder",
     ]);
+  });
+});
+
+describe("monthly summary (D146)", () => {
+  const tz = "Europe/Warsaw";
+  const w = summaryWindow(new Date("2026-12-01T08:30:00Z"), tz);
+
+  it("goes out from 09:00 site time on the 1st until the 3rd, about the month that ended", () => {
+    expect(summaryWindow(new Date("2026-12-01T07:59:00Z"), tz)).toBeNull(); // 08:59 in Warsaw
+    expect(w.month).toBe("2026-11");
+    expect(w.from.toISOString()).toBe("2026-10-31T23:00:00.000Z");
+    expect(w.to.toISOString()).toBe("2026-11-30T23:00:00.000Z");
+    expect(w.nextTo.toISOString()).toBe("2026-12-31T23:00:00.000Z");
+    expect(summaryWindow(new Date("2026-12-03T22:00:00Z"), tz).month).toBe("2026-11");
+    expect(summaryWindow(new Date("2026-12-03T23:00:00Z"), tz)).toBeNull(); // the 4th
+    expect(summaryWindow(new Date("2027-01-01T10:00:00Z"), tz).month).toBe("2026-12");
+  });
+
+  it("has nothing to say for a site without publications, plan or open matters", () => {
+    const empty = { published: [], plan: [], review: 0, indexProblems: 0, offline: false };
+    expect(summaryParams({ id: "s1", ...site }, w, empty)).toBeNull();
+    expect(summaryParams({ id: "s1", ...site }, w, { ...empty, offline: true })).not.toBeNull();
+  });
+
+  it("lists published articles with links, open matters and the new month's plan", () => {
+    const published = Array.from({ length: 12 }, (_, i) => ({
+      id: `a${i}`,
+      title: `Artykuł ${i + 1}`,
+      at: new Date(`2026-11-${String(i + 2).padStart(2, "0")}T09:00:00Z`),
+      url: i === 0 ? null : `https://firma.pl/artykul-${i + 1}/`,
+    }));
+    const params = summaryParams({ id: "s1", ...site }, w, {
+      published,
+      plan: [{ title: "Serwis pieca", at: new Date("2026-12-10T07:00:00Z") }],
+      review: 2,
+      indexProblems: 1,
+      offline: false,
+    });
+    const e = renderEmail("monthly_summary", { ...params, name: "Anna" });
+    expect(e.subject).toBe("Podsumowanie miesiąca: listopad 2026, firma.pl");
+    expect(e.text).toContain(
+      "W zeszłym miesiącu opublikowaliśmy na stronie firma.pl 12 nowych artykułów.",
+    );
+    expect(e.text).toContain("- Artykuł 2 (3 listopada): https://firma.pl/artykul-2/");
+    // No public address yet: the article in the app.
+    expect(e.text).toContain(
+      "- Artykuł 1 (2 listopada): http://localhost:3100/app/sites/s1/articles/a0",
+    );
+    expect(e.text).not.toContain("Artykuł 11 ");
+    expect(e.text).toContain("i jeszcze 2 artykuły (lista w aplikacji)");
+    expect(e.text).toContain("2 artykuły czekają na Twoją akceptację lub uzupełnienie.");
+    expect(e.text).toContain("1 artykuł ma problem z indeksowaniem.");
+    expect(e.text).toContain("Plan na grudzień:\n- 10 grudnia: Serwis pieca");
+    expect(e.text).toContain("Otwórz Przegląd: http://localhost:3100/app/sites/s1");
+    expect(e.html).toContain('<a href="https://firma.pl/artykul-2/"');
   });
 });
