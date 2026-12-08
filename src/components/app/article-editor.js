@@ -563,7 +563,7 @@ function LintList({ messages }) {
 export function ArticleEditor({
   siteId,
   articleId,
-  siteUrl,
+  urlPattern,
   status,
   editable,
   version,
@@ -736,7 +736,7 @@ export function ArticleEditor({
   };
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  const snippetUrl = `${siteUrl.replace(/\/+$/, "")}/${form.slug}`;
+  const snippetUrl = urlPattern.replace("{slug}", form.slug);
   const conflict = result && !result.ok && result.error === "conflict" ? result : null;
   const proposedCategory = initial.newCategoryName ?? version.newCategoryName;
 

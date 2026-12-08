@@ -34,6 +34,7 @@ import { lookupVersion } from "@/lib/bible/verses.js";
 import { getDb } from "@/db/index.js";
 import { previewHtml } from "@/lib/articles/wp-html.js";
 import { PREP_STEPS, prepStep, WORKING } from "@/lib/articles/status.js";
+import { postUrlPattern } from "@/lib/site-address.js";
 
 export default async function ReviewPage({ params, searchParams }) {
   const t = await getTranslations("Common");
@@ -165,7 +166,7 @@ async function Review({ params, searchParams }) {
       ?.field_or_section ?? null;
   const editable = EDITABLE.includes(article.status) && !showPending;
   const snippetTitle = shown.metaTitle || shown.title;
-  const snippetUrl = `${site.url.replace(/\/+$/, "")}/${shown.slug ?? ""}`;
+  const snippetUrl = postUrlPattern(site).replace("{slug}", shown.slug ?? "");
   const [year, month] = periodOf(site.timezone).split("-").map(Number);
   const renewsOn = format.dateTime(new Date(Date.UTC(year, month, 1, 12)), {
     day: "numeric",

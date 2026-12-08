@@ -10,9 +10,13 @@ import { ApprovalForm, ScheduleForm } from "@/components/app/settings-forms.js";
 import { ReviewLinkModeForm } from "@/components/app/review-link-forms.js";
 import { planLimits } from "@/lib/limits.js";
 import { requireCustomer } from "@/lib/session.js";
-import { getCustomerSite, siteHost } from "@/lib/sites.js";
-import { isHeadless, wpHomeUrl } from "@/lib/site-address.js";
-import { HeadlessCheckButton, PublicUrlForm } from "@/components/app/address-forms.js";
+import { getCustomerSite, newestPost, siteHost } from "@/lib/sites.js";
+import { isHeadless, postsFolder, postsSlash, toPublicUrl, wpHomeUrl } from "@/lib/site-address.js";
+import {
+  HeadlessCheckButton,
+  PostsFolderForm,
+  PublicUrlForm,
+} from "@/components/app/address-forms.js";
 import { SiteAuthForm } from "@/components/app/site-auth-forms.js";
 import { OnlyOwnCategoriesForm } from "@/components/app/category-forms.js";
 import { hasSiteAuth } from "@/lib/site-auth.js";
@@ -138,6 +142,7 @@ async function AddressPanel({ site }) {
         <>
           <p className="text-sm">{t("headless", { wp: siteHost(wp), pub: siteHost(site.url) })}</p>
           {fields}
+          <PostsFolder site={site} />
           <HeadlessResult site={site} />
           <p className="text-muted text-xs">{t("note")}</p>
         </>
@@ -149,6 +154,43 @@ async function AddressPanel({ site }) {
       )}
     </Panel>
   );
+}
+
+/** D156: where the public site serves articles, with a preview on a real slug. */
+async function PostsFolder({ site }) {
+  const t = await getTranslations("Settings.address.posts");
+  const post = await newestPost(site.id);
+  const slug = post?.slug ? safeDecode(post.slug) : t("exampleSlug");
+  const base = site.url.replace(/\/+$/, "");
+  const samePath = post?.permalink
+    ? toPublicUrl({ ...site, postsPath: "" }, post.permalink)
+    : `${base}/${slug}/`;
+  const detected = site.headlessCheck?.postsPathDetected?.postsPath;
+  const state =
+    site.postsPath == null ? "notSet" : detected === site.postsPath ? "detected" : "set";
+  const known = site.postsPath || detected;
+  return (
+    <div className="border-line grid gap-2 border-t pt-3">
+      <PostsFolderForm
+        key={site.postsPath ?? ""}
+        siteId={site.id}
+        base={base}
+        folder={postsFolder(site.postsPath)}
+        slash={postsSlash(known)}
+        slug={slug}
+        samePath={samePath}
+        state={state}
+      />
+    </div>
+  );
+}
+
+function safeDecode(s) {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
 }
 
 async function HeadlessResult({ site }) {

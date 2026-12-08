@@ -4,11 +4,19 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { CornerDownRight } from "lucide-react";
-import { PageHeader, PageSkeleton, Panel, Pill, TextLink, ui } from "@/components/ui.js";
+import { CornerDownRight, Plus } from "lucide-react";
+import {
+  ButtonLink,
+  PageHeader,
+  PageSkeleton,
+  Panel,
+  Pill,
+  TextLink,
+  ui,
+} from "@/components/ui.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import { ConnectFirstNotice } from "@/components/app/connection-notice.js";
-import { CategoryForm, CategoryRowActions } from "@/components/app/category-forms.js";
+import { CategoryRowActions } from "@/components/app/category-forms.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import {
@@ -51,10 +59,26 @@ async function Categories({ params }) {
   const errorText = (code) =>
     t.has(`wpErrors.${code}`) ? t(`wpErrors.${code}`) : t("wpErrors.other", { code });
 
+  const newHref = `/app/sites/${site.id}/categories/new`;
+  const empty = categories.length === 0 && creating.length === 0;
+  const addLabel = (
+    <>
+      <Plus className="size-4" aria-hidden="true" />
+      {t("addButton")}
+    </>
+  );
+
   return (
     <>
       <LiveRefresh active={pending.length > 0} />
-      <PageHeader title={t("title")} sub={t("lead")} />
+      <PageHeader
+        title={t("title")}
+        sub={t("lead")}
+        actions={
+          // Adding is its own page (D157, like authors D153).
+          editable && !empty ? <ButtonLink href={newHref}>{addLabel}</ButtonLink> : null
+        }
+      />
 
       {!connected ? (
         // What to do instead of a list that says "add one" with no form (F32).
@@ -86,8 +110,15 @@ async function Categories({ params }) {
         {!connected && categories.length === 0 && creating.length === 0 ? null : (
           // A flush list like Strony and the tables (direction A), no box.
           <section className="min-w-0" aria-label={t("listLabel")}>
-            {categories.length === 0 && creating.length === 0 ? (
-              <p className="text-muted text-sm">{t(editable ? "none" : "noneYet")}</p>
+            {empty ? (
+              <div className="grid justify-items-start gap-3">
+                <p className="text-muted text-sm">{t(editable ? "none" : "noneYet")}</p>
+                {editable ? (
+                  <ButtonLink href={newHref} variant="primary">
+                    {addLabel}
+                  </ButtonLink>
+                ) : null}
+              </div>
             ) : (
               <ul className="border-line divide-line-soft divide-y border-y">
                 {categories.map((c) => {
@@ -151,11 +182,6 @@ async function Categories({ params }) {
         )}
 
         <div className={ui.sections}>
-          {editable ? (
-            <Panel title={t("new")}>
-              <CategoryForm siteId={site.id} parents={parents} />
-            </Panel>
-          ) : null}
           <Panel title={t("aiTitle")}>
             <p className="text-muted text-sm">
               {site.onlyOwnCategories ? t("aiStrict") : t("aiDefault")}

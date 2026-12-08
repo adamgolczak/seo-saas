@@ -12,6 +12,11 @@
 // article (its WordPress and its public address), or the two home pages
 // when nothing is published yet.
 //
+// Article folder (D156): while `sites.posts_path` is unset, the check also
+// looks for where the frontend serves posts: the public sitemaps, then the
+// public home page's links, for an address ending in the slug of a recent
+// post. Found: stored as the site's folder (the customer can change it).
+//
 // When: once a day per headless site (maintenance queues the due ones), at
 // once after the public address changes, and on "Sprawdź teraz". Each check
 // is its own `site-headless-check` job; every request is an `api_calls` row
@@ -20,13 +25,14 @@
 import { and, desc, eq, isNotNull, isNull, lt, or } from "drizzle-orm";
 import { parse } from "node-html-parser";
 import { getDb } from "../db/index.js";
-import { articles, sites } from "../db/schema/index.js";
+import { articles, sites, wpPosts } from "../db/schema/index.js";
 import { fetchSiteUrl } from "./crawl/site.js";
 import { siteAuth } from "./site-auth.js";
 import { onSite } from "./crawl/select.js";
-import { headerNoindex, readPageHead } from "./articles/indexing.js";
+import { findInSitemaps, headerNoindex, readPageHead } from "./articles/indexing.js";
+import { extractPage } from "./crawl/extract.js";
 import { logEvent } from "./events.js";
-import { isHeadless, toPublicUrl, wpHomeUrl } from "./site-address.js";
+import { isHeadless, templateFromUrl, toPublicUrl, wpHomeUrl } from "./site-address.js";
 import { homeUrlKey } from "./plugin/url-key.js";
 import { sendJob } from "../jobs/producer.js";
 import { QUEUES } from "../jobs/queues.js";
@@ -147,8 +153,68 @@ export async function checkHeadless({ site, wpUrl, publicUrl, isArticle, meta = 
   return result;
 }
 
-/** The pages to check: the newest live article, or the home pages. */
-async function pagesFor(db, site) {
+/** Slugs and WordPress permalinks of the newest published posts. */
+async function recentPosts(db, siteId, limit = 20) {
+  const rows = await db
+    .select({ slug: wpPosts.slug, permalink: wpPosts.permalink })
+    .from(wpPosts)
+    .where(
+      and(
+        eq(wpPosts.siteId, siteId),
+        eq(wpPosts.postType, "post"),
+        eq(wpPosts.wpStatus, "publish"),
+        isNull(wpPosts.removedAt),
+        isNotNull(wpPosts.slug),
+        isNotNull(wpPosts.permalink),
+      ),
+    )
+    .orderBy(desc(wpPosts.modifiedGmt))
+    .limit(limit);
+  return rows.filter((r) => r.slug && /^https?:\/\//i.test(r.permalink));
+}
+
+/**
+ * Where the public site serves posts (D156): `{ postsPath, url }` from the
+ * first public address ending in a known slug (sitemaps, then the home
+ * page's links), `postsPath` '' when that is WordPress's own path; null when
+ * nothing matched.
+ */
+export async function detectPostsPath({ site, posts, meta = {}, request }) {
+  if (!posts.length) return null;
+  const home = new URL(site.url).toString();
+  const fetchOpts = {
+    homeUrl: home,
+    auth: siteAuth(site),
+    meta: { ...meta, purpose: "page_fetch", operation: "headless.posts_path" },
+    ...(request ? { request } : {}),
+  };
+  const found = (loc) => {
+    for (const p of posts) {
+      const tpl = templateFromUrl(site, loc, p.slug);
+      if (!tpl) continue;
+      // The same address WordPress's path gives: no folder needed.
+      const same = toPublicUrl({ ...site, postsPath: "" }, p.permalink) === loc;
+      return { postsPath: same ? "" : tpl, url: loc };
+    }
+    return null;
+  };
+  const sm = await findInSitemaps({ match: (loc) => !!found(loc), home, fetchOpts });
+  if (sm.loc) return found(sm.loc);
+  try {
+    const res = await fetchSiteUrl(home, fetchOpts);
+    if (res.status !== 200) return null;
+    for (const l of extractPage(res.body, { baseUrl: res.url, isHome: true }).links) {
+      const hit = found(l.url);
+      if (hit) return hit;
+    }
+  } catch {
+    // the site's own failure: nothing detected
+  }
+  return null;
+}
+
+/** The pages to check: the newest live article or post, or the home pages. */
+async function pagesFor(db, site, posts = []) {
   const [a] = await db
     .select({ wpPermalink: articles.wpPermalink })
     .from(articles)
@@ -164,6 +230,11 @@ async function pagesFor(db, site) {
   if (a && /^https?:\/\//i.test(a.wpPermalink) && homeUrlKey(a.wpPermalink)) {
     const pub = toPublicUrl(site, a.wpPermalink);
     if (pub !== a.wpPermalink) return { wpUrl: a.wpPermalink, publicUrl: pub, isArticle: true };
+  }
+  const p = posts.find((x) => homeUrlKey(x.permalink));
+  if (p) {
+    const pub = toPublicUrl(site, p.permalink);
+    if (pub !== p.permalink) return { wpUrl: p.permalink, publicUrl: pub, isArticle: true };
   }
   return {
     wpUrl: `${wpHomeUrl(site)}/`,
@@ -195,13 +266,15 @@ export async function runHeadlessCheck(
     }
     return { outcome: "not_headless" };
   }
-  const pages = await pagesFor(db, site);
-  const result = await checkHeadless({
-    site,
-    ...pages,
-    meta: { customerId: site.customerId, siteId: site.id, pgbossJobId: jobId },
-    request,
-  });
+  const meta = { customerId: site.customerId, siteId: site.id, pgbossJobId: jobId };
+  const posts = await recentPosts(db, site.id);
+  // D156: no folder set yet: look for it first, so the check reads the right page.
+  const detected =
+    site.postsPath == null ? await detectPostsPath({ site, posts, meta, request }) : null;
+  const checked = detected ? { ...site, postsPath: detected.postsPath } : site;
+  const pages = await pagesFor(db, checked, posts);
+  const result = await checkHeadless({ site: checked, ...pages, meta, request });
+  if (detected) result.postsPathDetected = detected;
 
   return db.transaction(async (tx) => {
     const [s] = await tx.select().from(sites).where(eq(sites.id, site.id)).for("update");
@@ -211,7 +284,12 @@ export async function runHeadlessCheck(
     const before = s.headlessCheck?.problems;
     await tx
       .update(sites)
-      .set({ headlessCheck: { ...result, checkedAt: at.toISOString() }, headlessCheckedAt: at })
+      .set({
+        headlessCheck: { ...result, checkedAt: at.toISOString() },
+        headlessCheckedAt: at,
+        // Never over a folder the customer set meanwhile.
+        ...(detected && s.postsPath == null ? { postsPath: detected.postsPath } : {}),
+      })
       .where(eq(sites.id, s.id));
     if (result.problems.length && !sameSet(before, result.problems)) {
       await logEvent(tx, {

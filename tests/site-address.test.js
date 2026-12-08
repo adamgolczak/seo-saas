@@ -2,7 +2,15 @@
 // the public address, the connect screen's join choices, and what the daily
 // check reads from a page.
 import { describe, expect, it } from "vitest";
-import { isHeadless, toPublicUrl, wpHomeUrl } from "@/lib/site-address.js";
+import {
+  isHeadless,
+  postsFolder,
+  postsPathFor,
+  postsSlash,
+  templateFromUrl,
+  toPublicUrl,
+  wpHomeUrl,
+} from "@/lib/site-address.js";
 import { joinChoices } from "@/lib/sites.js";
 import { headlessProblems, readSeoHead } from "@/lib/headless.js";
 
@@ -129,5 +137,79 @@ describe("the public page's head", () => {
     expect(
       headlessProblems({ wp: { state: "redirect" }, public: { state: "unreachable" } }),
     ).toEqual(["public_unreachable"]);
+  });
+});
+
+describe("article folder (D156)", () => {
+  const site = {
+    url: "https://lifehouse.com.pl",
+    homeUrlKey: "content.lifehouse.com.pl",
+    postsPath: "/czytelnia/{slug}",
+  };
+
+  it("puts posts under the folder, pages keep their path", () => {
+    expect(toPublicUrl(site, "https://content.lifehouse.com.pl/jak-czytac/")).toBe(
+      "https://lifehouse.com.pl/czytelnia/jak-czytac",
+    );
+    expect(toPublicUrl(site, "https://content.lifehouse.com.pl/2024/05/jak-czytac/")).toBe(
+      "https://lifehouse.com.pl/czytelnia/jak-czytac",
+    );
+    expect(toPublicUrl(site, "https://content.lifehouse.com.pl/o-nas/", { type: "page" })).toBe(
+      "https://lifehouse.com.pl/o-nas/",
+    );
+  });
+
+  it("keeps a trailing slash template and the public subfolder", () => {
+    const s = { ...site, url: "https://example.pl/pl", postsPath: "/blog/{slug}/" };
+    expect(toPublicUrl(s, "https://content.lifehouse.com.pl/x/")).toBe(
+      "https://example.pl/pl/blog/x/",
+    );
+  });
+
+  it("'' and null mean WordPress's own path; not headless: unchanged", () => {
+    for (const postsPath of ["", null]) {
+      expect(toPublicUrl({ ...site, postsPath }, "https://content.lifehouse.com.pl/x/")).toBe(
+        "https://lifehouse.com.pl/x/",
+      );
+    }
+    const plain = { ...site, homeUrlKey: "lifehouse.com.pl" };
+    expect(toPublicUrl(plain, "https://lifehouse.com.pl/x/")).toBe("https://lifehouse.com.pl/x/");
+  });
+
+  it("builds and reads the template from a folder", () => {
+    expect(postsPathFor("czytelnia")).toBe("/czytelnia/{slug}");
+    expect(postsPathFor("/blog/wpisy/", { slash: true })).toBe("/blog/wpisy/{slug}/");
+    expect(postsPathFor("  ")).toBe("");
+    expect(postsPathFor("czytelnia/../x")).toBeNull();
+    expect(postsPathFor("a b")).toBeNull();
+    expect(postsPathFor("blog?x=1")).toBeNull();
+    expect(postsPathFor("artykuły")).toBe("/artykuły/{slug}");
+    expect(postsFolder("/blog/wpisy/{slug}/")).toBe("blog/wpisy");
+    expect(postsFolder("")).toBe("");
+    expect(postsSlash("/blog/{slug}/")).toBe(true);
+    expect(postsSlash("/blog/{slug}")).toBe(false);
+  });
+
+  it("reads the template from a public address ending in the slug", () => {
+    expect(
+      templateFromUrl(site, "https://lifehouse.com.pl/czytelnia/jak-czytac", "jak-czytac"),
+    ).toBe("/czytelnia/{slug}");
+    expect(templateFromUrl(site, "https://www.lifehouse.com.pl/jak-czytac/", "jak-czytac")).toBe(
+      "/{slug}/",
+    );
+    expect(
+      templateFromUrl(site, "https://lifehouse.com.pl/czytelnia/inny", "jak-czytac"),
+    ).toBeNull();
+    expect(templateFromUrl(site, "https://other.pl/czytelnia/jak-czytac", "jak-czytac")).toBeNull();
+    const sub = { ...site, url: "https://example.pl/pl" };
+    expect(templateFromUrl(sub, "https://example.pl/pl/blog/x", "x")).toBe("/blog/{slug}");
+    expect(templateFromUrl(sub, "https://example.pl/en/blog/x", "x")).toBeNull();
+    expect(
+      templateFromUrl(
+        site,
+        "https://lifehouse.com.pl/czytelnia/za%C5%BC%C3%B3%C5%82%C4%87",
+        "zażółć",
+      ),
+    ).toBe("/czytelnia/{slug}");
   });
 });

@@ -260,7 +260,7 @@ export async function clashWarnings(tx, siteId, { keyword, exceptItemId = null }
     }
   }
   const posts = await tx
-    .select({ title: wpPosts.title, url: wpPosts.permalink })
+    .select({ title: wpPosts.title, url: wpPosts.permalink, postType: wpPosts.postType })
     .from(wpPosts)
     .where(
       and(
@@ -272,13 +272,17 @@ export async function clashWarnings(tx, siteId, { keyword, exceptItemId = null }
     );
   const [site] = posts.length
     ? await tx
-        .select({ url: sites.url, homeUrlKey: sites.homeUrlKey })
+        .select({ url: sites.url, homeUrlKey: sites.homeUrlKey, postsPath: sites.postsPath })
         .from(sites)
         .where(eq(sites.id, siteId))
     : [];
   for (const p of posts) {
     if (p.title && stemsCover(key, queryKey(p.title))) {
-      warnings.push({ code: "clash_post", title: p.title, url: toPublicUrl(site, p.url) });
+      warnings.push({
+        code: "clash_post",
+        title: p.title,
+        url: toPublicUrl(site, p.url, { type: p.postType }),
+      });
     }
   }
   return warnings.slice(0, 5);

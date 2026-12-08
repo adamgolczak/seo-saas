@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAccess } from "@/lib/session.js";
-import { SiteAddressError, getCustomerSite, setPublicUrl } from "@/lib/sites.js";
+import { SiteAddressError, getCustomerSite, setPostsFolder, setPublicUrl } from "@/lib/sites.js";
 import { isHeadless } from "@/lib/site-address.js";
 import { requestHeadlessCheck } from "@/lib/headless.js";
 import { sendJob } from "@/jobs/producer.js";
@@ -37,6 +37,32 @@ export async function publicUrlAction(_prev, formData) {
   } catch (err) {
     if (err instanceof SiteAddressError) return { ok: false, error: err.code };
     logger.error("public url change failed", { siteId: site.id, err: err.message });
+    return { ok: false, error: "generic" };
+  }
+}
+
+/** D156: the folder the public site serves articles under; the check runs again. */
+export async function postsFolderAction(_prev, formData) {
+  const { user, customerId, site } = await ownSite(formData);
+  try {
+    const { site: updated, changed } = await setPostsFolder({
+      customerId,
+      siteId: site.id,
+      folder: String(formData.get("folder") ?? ""),
+      userId: user.id,
+    });
+    if (changed && isHeadless(updated)) {
+      await sendJob(
+        QUEUES.SITE_HEADLESS_CHECK,
+        { siteId: updated.id },
+        { singletonKey: updated.id },
+      );
+    }
+    refresh();
+    return { ok: true, message: "folderSaved", at: Date.now() };
+  } catch (err) {
+    if (err instanceof SiteAddressError) return { ok: false, error: err.code };
+    logger.error("posts folder change failed", { siteId: site.id, err: err.message });
     return { ok: false, error: "generic" };
   }
 }

@@ -109,7 +109,7 @@ export async function listSiteArticles(siteId, { withEnded = false } = {}, db = 
     .orderBy(articles.publishAt);
 
   const [site] = await db
-    .select({ url: sites.url, homeUrlKey: sites.homeUrlKey })
+    .select({ url: sites.url, homeUrlKey: sites.homeUrlKey, postsPath: sites.postsPath })
     .from(sites)
     .where(eq(sites.id, siteId));
   const pendingTopics = rows.some((r) => r.status === "failed" || r.status === "rejected_duplicate")

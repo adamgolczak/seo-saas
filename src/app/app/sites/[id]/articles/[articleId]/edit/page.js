@@ -13,6 +13,7 @@ import { renderMarkdown } from "@/lib/articles/markdown.js";
 import { editorVerses, lookupVersion } from "@/lib/bible/verses.js";
 import { getDb } from "@/db/index.js";
 import { previewHtml } from "@/lib/articles/wp-html.js";
+import { postUrlPattern } from "@/lib/site-address.js";
 
 export default async function EditPage({ params, searchParams }) {
   const t = await getTranslations("Common");
@@ -177,7 +178,7 @@ async function Edit({ params, searchParams }) {
         key={article.id}
         siteId={site.id}
         articleId={article.id}
-        siteUrl={site.url}
+        urlPattern={postUrlPattern(site)}
         status={article.status}
         editable={editable}
         version={{

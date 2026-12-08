@@ -1,0 +1,1 @@
+ALTER TABLE "sites" ADD COLUMN "posts_path" text;

@@ -265,9 +265,10 @@ export async function checkIndexing({ url, homeUrl, meta = {}, request, auth = n
 /**
  * Look for the post in the site's sitemaps. `inSitemap`: true, false (no
  * sitemap: `sitemapUrl` null) or null (gave up before reading them all:
- * not a problem).
+ * not a problem). `match(loc)` replaces `keys` (the article folder
+ * detection, D156); `loc` is the address that matched.
  */
-async function findInSitemaps({ keys, home, fetchOpts }) {
+export async function findInSitemaps({ keys = [], match, home, fetchOpts }) {
   const origin = `${new URL(home).origin}/`;
   const base = home.replace(/\/+$/, "");
   const read = [];
@@ -293,7 +294,11 @@ async function findInSitemaps({ keys, home, fetchOpts }) {
       return null;
     }
   };
-  const matches = (loc) => keys.some((k) => samePage(loc, k));
+  const matches = match ?? ((loc) => keys.some((k) => samePage(loc, k)));
+  const hit = (locs, url) => {
+    const loc = locs.find(matches);
+    return loc ? { inSitemap: true, sitemapUrl: url, loc, read } : null;
+  };
 
   const robots = await get(`${origin}robots.txt`);
   const candidates = [
@@ -314,7 +319,8 @@ async function findInSitemaps({ keys, home, fetchOpts }) {
     if (!parsed) continue;
     firstSitemap ??= res.url;
     if (!parsed.isIndex) {
-      if (parsed.locs.some(matches)) return { inSitemap: true, sitemapUrl: res.url, read };
+      const found = hit(parsed.locs, res.url);
+      if (found) return found;
       continue;
     }
     const ordered = postSitemapOrder(parsed.locs.filter((u) => onSite(u, origin)));
@@ -325,7 +331,8 @@ async function findInSitemaps({ keys, home, fetchOpts }) {
       const sub = await get(child);
       const subParsed = sub && sitemapLocs(sub.body);
       if (!subParsed || subParsed.isIndex) continue;
-      if (subParsed.locs.some(matches)) return { inSitemap: true, sitemapUrl: sub.url, read };
+      const found = hit(subParsed.locs, sub.url);
+      if (found) return found;
     }
   }
   if (!firstSitemap) return { inSitemap: false, sitemapUrl: null, read };

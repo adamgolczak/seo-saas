@@ -1,7 +1,8 @@
 "use client";
 // "Kategorie" screen forms (D142): add / edit a category, delete it, and
 // the "Tylko moje kategorie" switch in Ustawienia.
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   deleteCategoryAction,
@@ -45,11 +46,25 @@ function Warnings({ warnings }) {
 /**
  * Add (no `category`) or edit form. `parents`: top-level categories a
  * category may be put under; `hasChildren`: this one has subcategories, so
- * it stays top level.
+ * it stays top level. `backHref` (the "Dodaj kategorię" page, D157): once a
+ * new category is queued without warnings, go back to the list.
  */
-export function CategoryForm({ siteId, category = null, parents, hasChildren = false, onDone }) {
+export function CategoryForm({
+  siteId,
+  category = null,
+  parents,
+  hasChildren = false,
+  onDone,
+  backHref,
+}) {
   const t = useTranslations("Categories");
+  const router = useRouter();
   const [state, action, pending] = useActionState(saveCategoryAction, null);
+  useEffect(() => {
+    if (backHref && state?.ok && state.message === "queued" && !state.warnings?.length) {
+      router.push(backHref);
+    }
+  }, [backHref, state, router]);
   const [name, setName] = useState(category?.name ?? "");
   const [slug, setSlug] = useState(category?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(category));

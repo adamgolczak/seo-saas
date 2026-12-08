@@ -4,9 +4,15 @@
 // addresses (noindex on WordPress's, SEO tags on the public one).
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { articles, auditLog, siteEvents, sites } from "@/db/schema/index.js";
+import { articles, auditLog, siteEvents, sites, wpPosts } from "@/db/schema/index.js";
 import { challengeFor, createConnectCode, exchangeConnectCode } from "@/lib/plugin/connect.js";
-import { createSite, findOtherCustomerSiteByKey, setPublicUrl } from "@/lib/sites.js";
+import {
+  SiteAddressError,
+  createSite,
+  findOtherCustomerSiteByKey,
+  setPostsFolder,
+  setPublicUrl,
+} from "@/lib/sites.js";
 import { isHeadless } from "@/lib/site-address.js";
 import { setSiteAuth } from "@/lib/site-auth.js";
 import { queueDueHeadlessChecks, requestHeadlessCheck, runHeadlessCheck } from "@/lib/headless.js";
@@ -22,7 +28,7 @@ import {
   pluginEnv,
 } from "../helpers/plugin.js";
 import { reviewArticle } from "../helpers/review.js";
-import { coreSite, fakeSite, page, POST } from "../helpers/fake-site.js";
+import { coreSite, fakeSite, page, POST, urlset } from "../helpers/fake-site.js";
 
 beforeEach(resetDb);
 afterAll(closeDb);
@@ -310,5 +316,87 @@ describe("the daily check of both addresses", () => {
         now: new Date(Date.now() + 3 * 60_000),
       }),
     ).toEqual({ outcome: "queued" });
+  });
+});
+
+describe("article folder (D156)", () => {
+  const goodPost = page({
+    canonical: "https://example.pl/czytelnia/jak-czytac",
+    head: '<meta name="description" content="Opis"><script type="application/ld+json">{}</script>',
+  });
+
+  async function withPost(site) {
+    await getDb().insert(wpPosts).values({
+      siteId: site.id,
+      wpPostId: 7,
+      postType: "post",
+      wpStatus: "publish",
+      title: "Jak czytać",
+      slug: "jak-czytac",
+      permalink: "https://wp.example.pl/jak-czytac/",
+      modifiedGmt: new Date(),
+    });
+  }
+
+  it("finds the folder in the public sitemap and checks that page", async () => {
+    const { site } = await headlessSite();
+    await withPost(site);
+    const fake = fakeSite({
+      "https://example.pl/sitemap.xml": urlset(
+        "https://example.pl/",
+        "https://example.pl/czytelnia/jak-czytac",
+      ),
+      "https://wp.example.pl/jak-czytac/": page({ robots: "noindex" }),
+      "https://example.pl/czytelnia/jak-czytac": goodPost,
+    });
+    const r = await runHeadlessCheck(site.id, { request: fake.request });
+    expect(r.outcome).toBe("ok");
+    const s = await reload(site.id);
+    expect(s.postsPath).toBe("/czytelnia/{slug}");
+    expect(s.headlessCheck.public.url).toBe("https://example.pl/czytelnia/jak-czytac");
+    expect(s.headlessCheck.postsPathDetected).toEqual({
+      postsPath: "/czytelnia/{slug}",
+      url: "https://example.pl/czytelnia/jak-czytac",
+    });
+  });
+
+  it("falls back to the home page's links; same path as WordPress stores ''", async () => {
+    const { site } = await headlessSite();
+    await withPost(site);
+    const fake = fakeSite({
+      "https://example.pl/": {
+        status: 200,
+        headers: { "content-type": "text/html" },
+        body: '<html><head><title>x</title></head><body><a href="/jak-czytac/">Jak</a></body></html>',
+      },
+    });
+    await runHeadlessCheck(site.id, { request: fake.request });
+    expect((await reload(site.id)).postsPath).toBe("");
+  });
+
+  it("nothing found: stays unset; the customer's folder is never replaced", async () => {
+    const { site, customerId, user } = await headlessSite();
+    await withPost(site);
+    await runHeadlessCheck(site.id, { request: fakeSite({}).request });
+    expect((await reload(site.id)).postsPath).toBeNull();
+
+    await expect(
+      setPostsFolder({ customerId, siteId: site.id, folder: "../x", userId: user.id }),
+    ).rejects.toBeInstanceOf(SiteAddressError);
+    const { changed } = await setPostsFolder({
+      customerId,
+      siteId: site.id,
+      folder: "/blog/",
+      userId: user.id,
+    });
+    expect(changed).toBe(true);
+    const fake = fakeSite({
+      "https://example.pl/sitemap.xml": urlset("https://example.pl/czytelnia/jak-czytac"),
+    });
+    await runHeadlessCheck(site.id, { request: fake.request });
+    const s = await reload(site.id);
+    expect(s.postsPath).toBe("/blog/{slug}");
+    expect(s.headlessCheck.public.url).toBe("https://example.pl/blog/jak-czytac");
+    expect(fake.calls).not.toContain("https://example.pl/sitemap.xml");
   });
 });

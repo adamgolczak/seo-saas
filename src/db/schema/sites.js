@@ -52,6 +52,10 @@ export const sites = pgTable(
     // (src/lib/headless.js), shown in Ustawienia; NULL when not headless.
     headlessCheck: jsonb("headless_check"),
     headlessCheckedAt: tstz("headless_checked_at"),
+    // Headless sites (D156): where the frontend serves posts, as a path
+    // template with `{slug}` (`/czytelnia/{slug}`). NULL: not set yet (the
+    // headless check may detect it); '': the same path as in WordPress.
+    postsPath: text("posts_path"),
     // HTTP password protection (.htaccess, D139): sent as Basic auth on
     // every request the app makes to the site's addresses. The password is
     // AES-256-GCM encrypted with SITE_SECRET_KEYS (src/lib/plugin/secrets.js).

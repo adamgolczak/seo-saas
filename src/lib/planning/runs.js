@@ -334,7 +334,7 @@ export async function queueFor(db, siteId) {
 /** `site_pages`: the plugin's synced posts and pages, or the onboarding crawl. */
 export async function sitePages(db, siteId) {
   const posts = await db
-    .select({ url: wpPosts.permalink, title: wpPosts.title })
+    .select({ url: wpPosts.permalink, title: wpPosts.title, postType: wpPosts.postType })
     .from(wpPosts)
     .where(
       and(
@@ -349,12 +349,12 @@ export async function sitePages(db, siteId) {
   if (posts.length) {
     // Headless sites (D137): WordPress's permalinks on the public address.
     const [site] = await db
-      .select({ url: sites.url, homeUrlKey: sites.homeUrlKey })
+      .select({ url: sites.url, homeUrlKey: sites.homeUrlKey, postsPath: sites.postsPath })
       .from(sites)
       .where(eq(sites.id, siteId));
     return posts
       .filter((p) => p.url)
-      .map((p) => ({ url: toPublicUrl(site, p.url), title: p.title }));
+      .map((p) => ({ url: toPublicUrl(site, p.url, { type: p.postType }), title: p.title }));
   }
   const [crawl] = await db
     .select({ crawl: briefRuns.crawl })

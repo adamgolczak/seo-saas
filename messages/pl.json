@@ -1206,7 +1206,7 @@
     "title": "Kategorie",
     "lead": "Kategorie porządkują wpisy na Twojej stronie. Zmiany zapisujemy od razu w WordPressie, bez logowania do panelu.",
     "listLabel": "Kategorie strony",
-    "none": "Strona nie ma jeszcze kategorii. Dodaj pierwszą obok.",
+    "none": "Strona nie ma jeszcze kategorii.",
     "noneYet": "Strona nie ma jeszcze kategorii.",
     "connectFirst": "Kategorie zapisujemy od razu w Twoim WordPressie, więc zarządzisz nimi po połączeniu strony.",
     "pluginOld": "Zarządzanie kategoriami wymaga wtyczki PodbijSEO w wersji {version} lub nowszej, a na stronie jest {current}.",
@@ -1285,6 +1285,11 @@
       "too_many_attempts": "strona nie odpowiedziała mimo kilku prób.",
       "bad_result": "nieczytelna odpowiedź wtyczki.",
       "other": "błąd WordPressa ({code})."
+    },
+    "addButton": "Dodaj kategorię",
+    "newPage": {
+      "title": "Nowa kategoria",
+      "lead": "Kategoria trafi do WordPressa przy najbliższym połączeniu wtyczki, zwykle w kilka minut. Potem możesz jej używać w artykułach."
     }
   },
   "Calendar": {
@@ -2272,7 +2277,8 @@
         "url_taken": "Ten adres ma strona na innym koncie. Napisz do nas.",
         "url_own": "Ten adres ma już inna Twoja strona.",
         "not_connected": "Najpierw połącz wtyczkę z WordPressem.",
-        "generic": "Coś poszło nie tak. Spróbuj ponownie."
+        "generic": "Coś poszło nie tak. Spróbuj ponownie.",
+        "invalid_folder": "Katalog może mieć litery, cyfry, myślniki i ukośniki, np. czytelnia albo blog/wpisy."
       },
       "check": {
         "title": "Sprawdzamy raz dziennie",
@@ -2294,7 +2300,21 @@
         }
       },
       "note": "Tytuł, opis, adres kanoniczny i dane strukturalne ustawiamy w WordPressie przez Yoast SEO albo Rank Math. Strona headless pokaże je tylko wtedy, gdy front je wyświetla, np. pole yoast_head_json z REST API WordPressa, z adresem publicznym zamiast adresu WordPressa w canonical i og:url.",
-      "save": "Zapisz adres"
+      "save": "Zapisz adres",
+      "posts": {
+        "label": "Adres artykułów na stronie publicznej",
+        "placeholder": "np. czytelnia",
+        "slug": "adres-artykulu",
+        "exampleSlug": "przykladowy-artykul",
+        "preview": "Artykuł będzie pod adresem:",
+        "hint": {
+          "notSet": "Jeszcze nie wiemy, gdzie Twój front pokazuje artykuły. Szukamy tego sami przy sprawdzaniu adresów. Możesz też wpisać katalog. Puste pole oznacza tę samą ścieżkę co w WordPressie.",
+          "detected": "Znaleźliśmy ten adres na Twojej stronie. Możesz go zmienić. Puste pole oznacza tę samą ścieżkę co w WordPressie.",
+          "set": "Tego adresu używamy w linkach w artykułach i przy sprawdzaniu, czy Google widzi artykuł. Puste pole oznacza tę samą ścieżkę co w WordPressie."
+        },
+        "save": "Zapisz adres artykułów",
+        "saved": "Zapisano. Za chwilę sprawdzimy stronę artykułu."
+      }
     },
     "siteAuth": {
       "title": "Hasło do strony",

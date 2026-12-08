@@ -12,6 +12,7 @@ import { PluginUpdateNotice } from "@/components/app/plugin-update-notice.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite, getSyncedData, siteHost } from "@/lib/sites.js";
 import { recentCommands } from "@/lib/plugin/outbox.js";
+import { toPublicUrl } from "@/lib/site-address.js";
 
 export default async function ConnectionPage({ params }) {
   const t = await getTranslations("Common");
@@ -164,7 +165,12 @@ async function Connection({ params }) {
                 {data.recentPosts.map((p) => (
                   <li key={p.id}>
                     {p.permalink ? (
-                      <a href={p.permalink} className={inlineLink} rel="noreferrer" target="_blank">
+                      <a
+                        href={toPublicUrl(site, p.permalink, { type: p.postType })}
+                        className={inlineLink}
+                        rel="noreferrer"
+                        target="_blank"
+                      >
                         {p.title || p.slug}
                       </a>
                     ) : (

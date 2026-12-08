@@ -3000,6 +3000,41 @@ F1 as D154. F numbers below are the second critique's.
         "⋯", finished fields on one line; Autorzy rows with edit in a side
         panel.
 
+### K. Article folder, category page, posts from WordPress (2026-12-09)
+
+Asked by Adam after testing lifehouse.com.pl (WordPress on
+content.lifehouse.com.pl, articles at lifehouse.com.pl/czytelnia/<slug>).
+Effort high. Decisions D156 (folder), D157 (category page), D158 (posts
+from WordPress).
+
+- [x] 1. Article folder (D156, migration 0036): `sites.posts_path` (e.g. `/czytelnia`),
+      headless only. Posts' public URL = public address + folder + slug
+      (WordPress pages keep their path). `toPublicUrl` takes the post type;
+      every call site passes it. Ustawienia → "Adres strony i WordPressa":
+      field `https://lifehouse.com.pl/ [czytelnia] /slug` with a live
+      preview on a real slug. Detection: the headless check reads the
+      public sitemap(s) for the slug of a known post and stores the folder
+      it finds (`sites.posts_path_detected`); Ustawienia offers it ("Użyj").
+      Połączenia → WordPress "Ostatnie wpisy" linked to the raw WordPress
+      URL: now the public one. Built: detection writes only while
+      `posts_path` is NULL (customer's value wins), checks the newest
+      synced post when no app article is live; slug previews in the
+      editor and the review screen use the folder (`postUrlPattern`);
+      tests in `tests/site-address.test.js`, `tests/db/headless.test.js`
+- [x] 2. Category page (D157): "+ Dodaj kategorię" opens
+      `/categories/new` (like authors, D153); list page shows only the list.
+      After adding it goes back to the list unless lint warnings show
+- [ ] 3. Posts from WordPress (D158): Artykuły tab "Z WordPressa": posts
+      (not pages) the app didn't write, public link, "Edytuj". Edytuj
+      adopts the post: plugin command `adopt_post` (plugin 0.1.7) marks it
+      ours and returns the full post; the app makes an article
+      (`origin = 'wordpress'`, no calendar item) with that text as its
+      first version (Markdown when it round-trips, else HTML locked, D29),
+      then the normal editor, history and WordPress change reports apply.
+      Adopted articles never count toward plan limits, writing stats,
+      calendar, monthly "published" list
+- [ ] 4. Tests, `next build`, live check on the test WordPress
+
 ## 6. Presets
 
 Decided: D12, D102 to D106 (2026-12-06). Prompt edits approved 2026-12-06.

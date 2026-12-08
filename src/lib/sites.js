@@ -15,6 +15,7 @@ import { getConfig } from "./config.js";
 import { resolveSiteOffline } from "./plugin/checkin.js";
 import { homeUrlKey, isIpHost, parseSiteUrl } from "./plugin/url-key.js";
 import { planLimits } from "./limits.js";
+import { postsPathFor, postsSlash } from "./site-address.js";
 
 export class SiteLimitError extends Error {
   constructor(max) {
@@ -267,6 +268,41 @@ export async function setPublicUrl(
 }
 
 /**
+ * Ustawienia → "Adres artykułów" (D156): the folder the frontend serves
+ * posts under (`czytelnia`; empty: the same path as in WordPress). The
+ * trailing slash follows the stored or detected template. Returns
+ * `{ site, changed }`; throws SiteAddressError `invalid_folder`.
+ */
+export async function setPostsFolder({ customerId, siteId, folder, userId }, db = getDb()) {
+  return db.transaction(async (tx) => {
+    const [site] = await tx
+      .select()
+      .from(sites)
+      .where(and(eq(sites.id, siteId), eq(sites.customerId, customerId), isNull(sites.archivedAt)))
+      .for("update");
+    if (!site) throw new SiteAddressError("not_found");
+    const known = site.postsPath || site.headlessCheck?.postsPathDetected?.postsPath;
+    const next = postsPathFor(folder, { slash: postsSlash(known) });
+    if (next == null) throw new SiteAddressError("invalid_folder");
+    if (site.postsPath === next) return { site, changed: false };
+    const [updated] = await tx
+      .update(sites)
+      .set({ postsPath: next })
+      .where(eq(sites.id, site.id))
+      .returning();
+    await tx.insert(auditLog).values({
+      actorKind: "user",
+      actorUserId: userId ?? null,
+      customerId,
+      siteId: site.id,
+      action: "site.posts_path_changed",
+      data: { before: site.postsPath, after: next },
+    });
+    return { site: updated, changed: true };
+  });
+}
+
+/**
  * Archive a site inside the caller's transaction (row already locked):
  * revoke its key, mark it archived and disconnected, close its
  * `site_offline` incident and write the audit row. Its data stays.
@@ -355,6 +391,25 @@ export async function disconnectSite(
     });
     return site;
   });
+}
+
+/** The newest published WordPress post (`{ slug, permalink }`), for address previews (D156). */
+export async function newestPost(siteId, db = getDb()) {
+  const [p] = await db
+    .select({ slug: wpPosts.slug, permalink: wpPosts.permalink })
+    .from(wpPosts)
+    .where(
+      and(
+        eq(wpPosts.siteId, siteId),
+        eq(wpPosts.postType, "post"),
+        eq(wpPosts.wpStatus, "publish"),
+        isNull(wpPosts.removedAt),
+        isNotNull(wpPosts.slug),
+      ),
+    )
+    .orderBy(desc(wpPosts.modifiedGmt))
+    .limit(1);
+  return p ?? null;
 }
 
 /** Synced WordPress data for the site page. */

@@ -1,9 +1,13 @@
 "use client";
 // Ustawienia → "Adres strony i WordPressa" (D137).
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { headlessCheckAction, publicUrlAction } from "@/app/app/sites/address-actions.js";
+import {
+  headlessCheckAction,
+  postsFolderAction,
+  publicUrlAction,
+} from "@/app/app/sites/address-actions.js";
 import { ui } from "@/components/ui.js";
 
 export function PublicUrlForm({ siteId, url }) {
@@ -37,6 +41,65 @@ export function PublicUrlForm({ siteId, url }) {
           ) : state?.message ? (
             <span role="status" className="text-ok text-sm">
               {t(state.message)}
+            </span>
+          ) : null}
+        </div>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * D156: the folder the public site serves articles under, with a preview of
+ * a real article's address. `base`: the public address without a trailing
+ * slash; `samePath`: that article's address with WordPress's own path.
+ */
+export function PostsFolderForm({ siteId, base, folder, slash, slug, samePath, state: known }) {
+  const t = useTranslations("Settings.address.posts");
+  const te = useTranslations("Settings.address");
+  const [value, setValue] = useState(folder);
+  const [state, action, pending] = useActionState(postsFolderAction, null);
+  const clean = value.trim().replace(/^\/+|\/+$/g, "");
+  const preview = clean ? `${base}/${clean}/${slug}${slash ? "/" : ""}` : samePath;
+  return (
+    <form action={action} className="grid gap-2">
+      <input type="hidden" name="siteId" value={siteId} />
+      <label className="grid gap-1 text-sm" htmlFor={`posts-folder-${siteId}`}>
+        <span className="font-medium">{t("label")}</span>
+      </label>
+      <div className="flex flex-wrap items-center gap-1 text-sm">
+        <span className="text-muted break-all">{base}/</span>
+        <input
+          id={`posts-folder-${siteId}`}
+          name="folder"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder={t("placeholder")}
+          className={`${ui.input} w-48`}
+          disabled={pending}
+          aria-invalid={state?.error ? true : undefined}
+          aria-describedby={`posts-folder-hint-${siteId}`}
+        />
+        <span className="text-muted">/{t("slug")}</span>
+      </div>
+      <p className="text-sm">
+        {t("preview")} {preview ? <span className="break-all">{preview}</span> : "—"}
+      </p>
+      <p id={`posts-folder-hint-${siteId}`} className="text-muted text-xs">
+        {t(`hint.${known}`)}
+      </p>
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <button className={ui.secondary} disabled={pending}>
+          {t("save")}
+        </button>
+        <div aria-live="polite">
+          {state?.error ? (
+            <span role="alert" className="text-bad text-sm">
+              {te.has(`errors.${state.error}`) ? te(`errors.${state.error}`) : te("errors.generic")}
+            </span>
+          ) : state?.message ? (
+            <span role="status" className="text-ok text-sm">
+              {t("saved")}
             </span>
           ) : null}
         </div>

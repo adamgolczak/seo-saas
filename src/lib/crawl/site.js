@@ -211,7 +211,7 @@ export async function crawlSite({
       if (!p.permalink) continue;
       candidates.push({
         // Headless sites (D137): read the public page, not WordPress's.
-        url: toPublicUrl(site, p.permalink),
+        url: toPublicUrl(site, p.permalink, { type: p.postType }),
         title: p.title ?? "",
         postType: p.postType,
         date: p.modifiedGmt ? p.modifiedGmt.getTime() : 0,

@@ -789,7 +789,7 @@ export async function onPublishFailed(tx, cmd, error, now = new Date()) {
 async function publicUrlOf(tx, siteId, url) {
   if (!url) return url;
   const [site] = await tx
-    .select({ url: sites.url, homeUrlKey: sites.homeUrlKey })
+    .select({ url: sites.url, homeUrlKey: sites.homeUrlKey, postsPath: sites.postsPath })
     .from(sites)
     .where(eq(sites.id, siteId));
   return toPublicUrl(site, url);

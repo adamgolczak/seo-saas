@@ -9,7 +9,8 @@
 //
 // The app stores WordPress's own permalinks (wp_posts.permalink,
 // articles.wp_permalink) unchanged and turns them into public addresses
-// where they are used: the same path on the public domain.
+// where they are used: the same path on the public domain, or for posts
+// the site's article folder (`sites.posts_path`, D156: `/czytelnia/{slug}`).
 import { homeUrlKey, parseSiteUrl } from "./plugin/url-key.js";
 
 const hostKey = (u) =>
@@ -38,10 +39,12 @@ export function wpHomeUrl(site) {
 /**
  * A WordPress URL on the public address: the part after WordPress's home
  * goes after the public address (`https://wp.example.pl/porady/x/` →
- * `https://example.pl/porady/x/`). URLs elsewhere, and every URL of a site
+ * `https://example.pl/porady/x/`). A post (`type` "post", the default) on a
+ * site with an article folder takes it instead (`https://example.pl/czytelnia/x`);
+ * a WordPress page keeps its path. URLs elsewhere, and every URL of a site
  * that isn't headless, come back unchanged.
  */
-export function toPublicUrl(site, url) {
+export function toPublicUrl(site, url, { type = "post" } = {}) {
   if (!url || !isHeadless(site)) return url ?? null;
   const u = parseSiteUrl(url);
   const pub = parseSiteUrl(site.url);
@@ -63,7 +66,79 @@ export function toPublicUrl(site, url) {
       .join("/")}`;
   }
   const base = `${pub.protocol}//${pub.host}${pub.pathname.replace(/\/+$/, "")}`;
+  if (type === "post" && site.postsPath) {
+    const slug = path.split("/").filter(Boolean).pop();
+    if (slug) path = site.postsPath.replace("{slug}", slug);
+  }
   return `${base}${path}${u.search}${u.hash}`;
+}
+
+// ---------------------------------------------------------------------------
+// The article folder (D156)
+
+/**
+ * A post's address pattern for previews (`https://example.pl/czytelnia/{slug}`):
+ * the article folder on a headless site that has one, else the public
+ * address followed by the slug.
+ */
+export function postUrlPattern(site) {
+  const base = String(site?.url ?? "").replace(/\/+$/, "");
+  return isHeadless(site) && site.postsPath ? `${base}${site.postsPath}` : `${base}/{slug}`;
+}
+
+/** Folder names: letters, digits, `-`, `_`, `.`, `%`, nested with `/`. */
+const FOLDER_RE = /^[\p{L}\p{N}._%-]+(?:\/[\p{L}\p{N}._%-]+)*$/u;
+
+/**
+ * The template stored in `sites.posts_path` for a folder the customer
+ * typed (`czytelnia`, `/blog/wpisy/`): `/czytelnia/{slug}`, with a trailing
+ * slash when `slash`. Empty folder: '' (same path as in WordPress). Null:
+ * not a valid folder.
+ */
+export function postsPathFor(folder, { slash = false } = {}) {
+  const f = String(folder ?? "")
+    .trim()
+    .replace(/^\/+|\/+$/g, "");
+  if (!f) return "";
+  if (f.length > 200 || !FOLDER_RE.test(f) || f.split("/").some((x) => x === "." || x === "..")) {
+    return null;
+  }
+  return `/${f}/{slug}${slash ? "/" : ""}`;
+}
+
+/** The folder part of a stored template (`/czytelnia/{slug}` → `czytelnia`), '' for none. */
+export function postsFolder(postsPath) {
+  return String(postsPath ?? "")
+    .replace(/\{slug\}\/?$/, "")
+    .replace(/^\/+|\/+$/g, "");
+}
+
+/** Does the template end with a slash (`/czytelnia/{slug}/`)? */
+export const postsSlash = (postsPath) => /\{slug\}\/$/.test(String(postsPath ?? ""));
+
+/**
+ * The template a public URL of a post with `slug` shows
+ * (`https://example.pl/czytelnia/x/` → `/czytelnia/{slug}/`), relative to
+ * the public address's own path. Null when the URL doesn't end in the slug
+ * or lies outside the public address.
+ */
+export function templateFromUrl(site, url, slug) {
+  const u = parseSiteUrl(url);
+  const pub = parseSiteUrl(site?.url);
+  if (!u || !pub || hostKey(u) !== hostKey(pub)) return null;
+  const pubPath = pub.pathname.replace(/\/+$/, "");
+  let path = u.pathname;
+  if (pubPath) {
+    if (path !== pubPath && !path.startsWith(`${pubPath}/`)) return null;
+    path = path.slice(pubPath.length) || "/";
+  }
+  const parts = path.split("/");
+  const slash = parts.at(-1) === "";
+  if (slash) parts.pop();
+  const last = parts.pop();
+  if (!last || decodeSafe(last).toLowerCase() !== decodeSafe(String(slug)).toLowerCase())
+    return null;
+  return `${parts.join("/")}/{slug}${slash ? "/" : ""}`;
 }
 
 function decodeSafe(s) {
