@@ -6,22 +6,29 @@
  * Light theme only in v1 (no dark mode).
  */
 @theme {
-  --color-shell: #0f1729;
-  --color-shell-raised: #1c2740;
-  --color-shell-muted: #aeb6c4;
-  --color-ground: #f5f6f8;
+  /* Direction A "Rejestr" (MILESTONES E, 2026-12-08): white page, light
+     sidebar, few boxes. `ground` is now only a hover and quiet fill. */
+  --color-sidebar: #fbfbfc;
+  --color-ground: #f3f4f6;
   --color-surface: #ffffff;
   --color-surface-subtle: #fafbfc;
-  --color-line: #e2e5ea;
+  --color-line: #e6e8eb;
+  /* Row dividers inside tables and lists (quieter than `line`). */
+  --color-line-soft: #eef0f2;
+  /* Borders of controls (buttons, inputs). */
+  --color-line-strong: #d9dce1;
   --color-ink: #111827;
   --color-muted: #5b6474;
-  --color-accent: #0b7a84;
-  --color-accent-hover: #08636b;
-  --color-accent-soft: #e2f2f3;
+  --color-accent: #0a6670;
+  --color-accent-hover: #074c53;
+  --color-accent-soft: #eef6f7;
   --color-ok: #1b7a47;
   --color-ok-soft: #e4f3ea;
   --color-warn: #9a5800;
   --color-warn-soft: #fcf0da;
+  /* Amber notices ("needs you" bars): lighter fill with a border. */
+  --color-warn-subtle: #fdf7ea;
+  --color-warn-line: #f0d9ab;
   --color-bad: #b42318;
   --color-bad-soft: #fcebe9;
   --color-neutral-soft: #edeff2;
@@ -30,14 +37,13 @@
   --color-kd-high: #b8321f;
   --color-status-published: #1b7a47;
   --color-status-review: #d08a11;
-  --color-status-scheduled: #0b7a84;
+  --color-status-scheduled: #0a6670;
   --color-status-reserve: #c9d3db;
   /* In progress (approved, being written, planned): light teal, not the
      accent, so it stays apart from "published" green (dataviz validator). */
   --color-status-upcoming: #5aaeb6;
   /* Recessive marks in charts (phrases that are not ours). */
   --color-chart-muted: #a3adbb;
-  --color-connected: #3ccb7f;
 
   --font-sans: var(--font-geist), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
@@ -67,7 +73,7 @@
 }
 
 body {
-  @apply bg-ground text-ink min-h-screen font-sans text-sm antialiased;
+  @apply bg-surface text-ink min-h-screen font-sans text-sm antialiased;
   font-variant-numeric: tabular-nums;
 }
 
@@ -82,12 +88,65 @@ body {
   outline: none;
 }
 
+/*
+ * Tables that turn into stacked rows below 640px (DESIGN.md Layout). Mark
+ * the table `table-stack`; cells: data-cell="main" (full width, first),
+ * "actions" (pushed right), "hide-sm" (not on phones); data-label="…"
+ * shows a small label before the value.
+ */
+@media (max-width: 639px) {
+  .table-stack {
+    display: block;
+    min-width: 0 !important;
+  }
+  .table-stack thead {
+    display: none;
+  }
+  .table-stack tbody {
+    display: block;
+  }
+  .table-stack tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--color-line-soft);
+  }
+  .table-stack td {
+    display: block;
+    border: 0 !important;
+    padding: 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    text-align: left !important;
+  }
+  .table-stack td[data-cell="main"] {
+    flex-basis: 100%;
+    order: -1;
+  }
+  .table-stack td[data-cell="actions"] {
+    flex-basis: 100%;
+  }
+  .table-stack td[data-cell="actions"] > * {
+    justify-items: start;
+  }
+  .table-stack td[data-cell="hide-sm"] {
+    display: none;
+  }
+  .table-stack td[data-label]::before {
+    content: attr(data-label) " ";
+    color: var(--color-muted);
+    font-size: 0.75rem;
+  }
+}
+
 @layer components {
   .page-title {
-    @apply text-[1.375rem] leading-[1.3] font-[650] tracking-[-0.01em];
+    @apply text-[1.5rem] leading-[1.25] font-semibold tracking-[-0.02em] sm:text-[1.75rem];
   }
   .panel-title {
-    @apply text-[0.9375rem] leading-[1.4] font-[650];
+    @apply text-[1.0625rem] leading-[1.4] font-semibold tracking-[-0.005em];
   }
 
   /* An article as it will read on the site (review preview, M5). */

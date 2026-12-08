@@ -2462,8 +2462,52 @@ from the env file with a script, never print them.
       removed (`Calendar.fromMaterial.lead`, `Material.lead`,
       `Material.form.linkDescriptionPlaceholder` now name "dokumenty";
       `MaterialForm` lost its `church` prop). Verse features stay.
-- [ ] 3. Shared component fixes
-- [ ] 4. Per-page fixes for the 5 pages
+- [x] 3. Shared component fixes (2026-12-08). Tokens in `globals.css`
+      (`sidebar`, `line-soft`, `line-strong`, `warn-subtle`, `warn-line`,
+      teal `#0a6670`, white body; shell tokens gone). `ui.js`: `Panel` is
+      an unboxed section (title, context, actions; `boxed` for the old
+      box), flush tables (`ui.th`/`ui.td`, first/last cell no side
+      padding), `Notice` with border, icon, `title`, `action`,
+      `bodyClassName`; new `Dash` (muted "—" + sr-only label), `KpiStrip`,
+      `EmptyState`, `PageHeader` `eyebrow`. New `ui-client.js`:
+      `ActionMenu` ("⋯", fixed position so table scroll boxes don't clip
+      it) and `SidePanel` (right `<dialog>`, `useCloseSidePanel`). Shell:
+      light 240px sidebar with brand, `SiteSwitcher` (new
+      `shell/site-switcher.js`), nav and plan meter; white top row with
+      search and avatar; no dark navy. `.table-stack` CSS: tables turn
+      into stacked rows under 640px (`data-cell=main|actions|hide-sm`,
+      `data-label`). `DESIGN.md` rewritten for direction A.
+- [x] 4. Per-page fixes for the 5 pages (2026-12-08). Przegląd: header
+      with host eyebrow, KPI strip (czeka, następna publikacja,
+      opublikowane z limitem + meter, wyszukiwania w tematach), topic map
+      as a table with a state column, Dziennik + "Pozycje w Google"
+      side by side, then chart + money phrases. Kalendarz rewritten: tabs
+      Zaplanowane / W rezerwie / Pominięte / Log (admin), header actions
+      (schedule link, "Z Twoich materiałów", "+ Dodaj temat" side panel),
+      amber bar with "Akceptuj wszystkie" (new `approveAllAction` in
+      `calendar-actions.js`), one row per topic with primary + "⋯"
+      (`RowActions`, edit in a side panel `EditDialog`), drag rows as
+      `<tr>`. Artykuły: tabs, flush stacked table, phrase under the title.
+      Article review: pending box as Notice, aside sections split by
+      rules, TK box amber. Bank słów: denser rows, sticky header (lg),
+      "—" for missing values, skipped phrases folded in `<details>`, CPC
+      hidden on phone. Mapa tematów: tabs, clusters split by rules.
+      Bugs fixed: raw key `Calendar.skipped.reason.write_failed` (keys
+      added + fallback), sidebar height, the console error on every page
+      (hydration mismatch in the keyword chart SVG: float `cy`, now
+      rounded in `logPos` and the scatter), missing row `key` in the
+      calendar. Also closes H.3 (articles stacked on phone).
+      - Not checked visually: article review page (no `in_review` article
+        reachable; `.env.local` with `REVIEW_*` still doesn't exist, so
+        screenshots used `ui-audit@example.test`, still to delete).
+      - Dev CSS keeps its file name and is cached 4 h (Cloudflare and
+        browser): after a CSS change hard reload (⌘⇧R).
+      - Left for step 5: Profil firmy keeps inner `px-4` indents meant
+        for the old boxes; KD column in the bank has a gap between number
+        and band word (`min-w-[3ch]`); dialog backdrops still literal
+        `#0f1729` (H.10).
+      - Seen in `/admin`, not in scope: `email-send` jobs fail with
+        "Resend: Missing `from` field" and "Invalid `to`" (example.com).
 - [ ] 5. Polish the rest: profil, połączenia, media, autorzy,
       ustawienia, aktywność, płatności, /admin
 

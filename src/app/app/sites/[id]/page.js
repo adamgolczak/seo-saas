@@ -7,8 +7,20 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Check, ChevronRight, Info } from "lucide-react";
-import { PageHeader, PageSkeleton, Panel, ProgressSteps, TextLink, ui } from "@/components/ui.js";
+import { Check, Info } from "lucide-react";
+import {
+  ButtonLink,
+  Dash,
+  EmptyState,
+  KpiStrip,
+  PageHeader,
+  PageSkeleton,
+  Panel,
+  ProgressSteps,
+  StateTag,
+  TextLink,
+  ui,
+} from "@/components/ui.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite, siteHost } from "@/lib/sites.js";
 import { getShellData } from "@/lib/shell.js";
@@ -30,7 +42,7 @@ import { listEvents } from "@/lib/events.js";
 import { briefProgress, planProgress, progressProps } from "@/lib/progress.js";
 import { queuedTopUpSince } from "@/jobs/live.js";
 
-// Topic states → the four colours of the map's segments (DESIGN.md).
+// Topic states → the four groups of the map (DESIGN.md status colours).
 const GROUP_OF = {
   published: "published",
   review: "review",
@@ -39,20 +51,16 @@ const GROUP_OF = {
   planned: "upcoming",
   reserve: "reserve",
 };
-const GROUPS = ["published", "review", "upcoming", "reserve"];
-const GROUP_BG = {
-  published: "bg-status-published",
-  review: "bg-status-review",
-  upcoming: "bg-status-upcoming",
-  reserve: "bg-status-reserve",
-};
+// A group's state in the overview table: the most urgent of its topics.
+const GROUP_ORDER = ["review", "upcoming", "published", "reserve"];
+const GROUP_DOT = { review: "check", upcoming: "progress", published: "ok", reserve: "empty" };
 const MAP_CLUSTERS = 6;
 const MONEY_ROWS = 5;
 
 export default async function SitePage({ params }) {
   const t = await getTranslations("Common");
   return (
-    <div className="max-w-page grid w-full content-start gap-5">
+    <div className="max-w-page grid w-full content-start gap-8">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Site params={params} />
       </Suspense>
@@ -100,10 +108,19 @@ async function Site({ params }) {
       <LiveRefresh active={briefBusy || planning} />
       <PageHeader
         title={t("overview.title")}
-        sub={t("overview.sub", {
-          host: siteHost(site.url) || site.name,
-          status: t(`status.${status}`),
-        })}
+        eyebrow={siteHost(site.url) || site.name}
+        actions={
+          setup ? null : (
+            <>
+              <ButtonLink href={`${base}/calendar`}>{to("actions.calendar")}</ButtonLink>
+              {status === "pending" ? (
+                <ButtonLink href={`${base}/connections/wordpress`} variant="primary">
+                  {to("actions.connect")}
+                </ButtonLink>
+              ) : null}
+            </>
+          )
+        }
       />
       {status === "stale" || status === "disconnected" || (status === "pending" && !setup) ? (
         <ConnectionNotice
@@ -137,26 +154,30 @@ async function Site({ params }) {
         />
       ) : (
         <>
-          <StatusStrip site={site} base={base} overview={overview} to={to} format={format} />
-          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
-            <div className="grid min-w-0 gap-4">
-              <ShortTopicMap map={map} base={base} planSteps={planSteps} to={to} format={format} />
-              <RecentActivity site={site} base={base} to={to} />
-            </div>
-            <div className="grid min-w-0 gap-4">
-              <Panel
-                title={to("chart.title")}
-                context={to("chart.context", { count: overview.chart.length })}
-              >
-                <KeywordChart rows={overview.chart} />
-                <TextLink href={`${base}/keywords`}>{to("chart.table")}</TextLink>
-              </Panel>
-              <MoneyPhrases site={site} base={base} to={to} format={format} />
-              <section className="border-line bg-surface grid gap-1.5 rounded-lg border p-4">
-                <h2 className="panel-title">{to("soon.title")}</h2>
-                <p className="text-muted text-[0.8125rem]">{to("soon.text")}</p>
-              </section>
-            </div>
+          <StatusStrip
+            site={site}
+            base={base}
+            overview={overview}
+            groups={map.filter((c) => c.id).length}
+            to={to}
+            format={format}
+          />
+          <ShortTopicMap map={map} base={base} planSteps={planSteps} to={to} format={format} />
+          <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <RecentActivity site={site} base={base} to={to} />
+            <Panel title={to("soon.title")}>
+              <EmptyState title={to("soon.empty")}>{to("soon.text")}</EmptyState>
+            </Panel>
+          </div>
+          <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <Panel
+              title={to("chart.title")}
+              context={to("chart.context", { count: overview.chart.length })}
+              actions={<TextLink href={`${base}/keywords`}>{to("chart.table")}</TextLink>}
+            >
+              <KeywordChart rows={overview.chart} />
+            </Panel>
+            <MoneyPhrases site={site} base={base} to={to} format={format} />
           </div>
         </>
       )}
@@ -164,214 +185,170 @@ async function Site({ params }) {
   );
 }
 
-async function StatusStrip({ site, base, overview, to, format }) {
+async function StatusStrip({ site, base, overview, groups, to, format }) {
   const shell = await getShellData();
   const usage = shell.sites.find((s) => s.id === site.id)?.usage;
-  const month = format.dateTime(new Date(), { month: "long", timeZone: site.timezone });
   const num = (v) => format.number(v, { useGrouping: "always" });
   const next = overview.next;
-  const cell = "grid content-start gap-0.5 px-4 py-3";
-  const plain = `${cell} bg-surface`;
-  const small = "text-muted text-xs";
-  return (
-    <section
-      aria-label={to("strip.label")}
-      className="border-line bg-line grid gap-px overflow-hidden rounded-lg border sm:grid-cols-2 lg:grid-cols-5 [&>*:last-child]:sm:col-span-2 [&>*:last-child]:lg:col-span-1"
-    >
-      {overview.waiting > 0 ? (
-        <Link
-          href={`${base}/articles?tab=review`}
-          className={`${cell} bg-warn-soft hover:brightness-[0.97]`}
-        >
-          <span className={small}>{to("strip.waiting")}</span>
-          <span className="text-warn inline-flex items-center gap-1 text-[0.9375rem] font-semibold">
-            {to("strip.waitingCount", { count: overview.waiting })}
-            <ChevronRight className="size-4" aria-hidden="true" />
-          </span>
-        </Link>
-      ) : (
-        <div className={plain}>
-          <span className={small}>{to("strip.waiting")}</span>
-          <span className="text-[0.9375rem] font-semibold">{to("strip.nothingWaiting")}</span>
-        </div>
-      )}
-      <div className={plain}>
-        <span className={small}>{to("strip.next")}</span>
-        {next ? (
-          <Link
-            href={`${base}/calendar/${next.itemId}`}
-            className="hover:text-accent-hover text-[0.9375rem] font-semibold underline-offset-2 hover:underline"
-            title={next.title}
-          >
-            {format.dateTime(next.at, {
-              weekday: "short",
-              day: "numeric",
-              month: "short",
-              hour: "2-digit",
-              minute: "2-digit",
-              timeZone: site.timezone,
-            })}
+  const valueLink = "underline-offset-4 hover:underline";
+  const items = [
+    {
+      key: "waiting",
+      label: to("strip.waiting"),
+      tone: overview.waiting > 0 ? "warn" : undefined,
+      value:
+        overview.waiting > 0 ? (
+          <Link href={`${base}/articles?tab=review`} className={valueLink}>
+            {num(overview.waiting)}
           </Link>
         ) : (
-          <span className="text-[0.9375rem] font-semibold">{to("strip.noNext")}</span>
-        )}
-      </div>
-      <div className={plain}>
-        <span className={`${small} first-letter:uppercase`}>{month}</span>
-        <span className="text-[0.9375rem] font-semibold">
-          {usage
-            ? to("strip.published", {
-                count: overview.publishedThisMonth,
-                allowed: usage.articlesAllowed,
-              })
-            : to("strip.publishedOnly", { count: overview.publishedThisMonth })}
-        </span>
-      </div>
-      <div className={plain}>
-        <span className={`${small} inline-flex items-center gap-1`}>
+          "0"
+        ),
+      sub:
+        overview.waiting > 0
+          ? to("strip.waitingSub", { count: overview.waiting })
+          : to("strip.nothingWaiting"),
+    },
+    {
+      key: "next",
+      label: to("strip.next"),
+      value: next ? (
+        <Link href={`${base}/calendar/${next.itemId}`} className={valueLink} title={next.title}>
+          {format.dateTime(next.at, { day: "numeric", month: "short", timeZone: site.timezone })}
+        </Link>
+      ) : (
+        <Dash />
+      ),
+      sub: next
+        ? format.dateTime(next.at, {
+            weekday: "long",
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZone: site.timezone,
+          })
+        : to("strip.noNext"),
+    },
+    {
+      key: "published",
+      label: to("strip.publishedLabel"),
+      value: num(overview.publishedThisMonth),
+      suffix: usage ? `/ ${num(usage.articlesAllowed)}` : null,
+      meter: usage?.articlesAllowed
+        ? (overview.publishedThisMonth / usage.articlesAllowed) * 100
+        : null,
+    },
+    {
+      key: "covered",
+      label: (
+        <span className="inline-flex items-center gap-1">
           {to("strip.covered")}
-          <span className="group relative inline-flex">
-            <span
-              tabIndex={0}
-              aria-describedby="covered-hint"
-              className="text-muted hover:text-ink focus-visible:text-ink inline-flex rounded-sm"
-            >
-              <Info className="size-3.5" aria-hidden="true" />
-              <span className="sr-only">{to("strip.coveredHelp")}</span>
-            </span>
-            <span
-              id="covered-hint"
-              role="tooltip"
-              className="border-line bg-surface text-ink shadow-float pointer-events-none absolute top-5 left-1/2 z-20 hidden w-60 -translate-x-1/2 rounded-md border px-3 py-2 text-xs font-normal group-focus-within:block group-hover:block"
-            >
-              {to("strip.coveredHint")}
-            </span>
-          </span>
+          <CoveredHint to={to} />
         </span>
-        <span className="text-[0.9375rem] font-semibold">
-          {to("strip.coveredValue", { volume: num(overview.coveredVolume) })}
-        </span>
-      </div>
-      <div className={plain}>
-        <span className={small}>{to("strip.revisions", { month })}</span>
-        <span className="text-[0.9375rem] font-semibold">
-          {usage
-            ? to("strip.revisionsValue", {
-                used: usage.revisions,
-                allowed: usage.revisionsAllowed,
-              })
-            : "—"}
-        </span>
-      </div>
-    </section>
+      ),
+      value: num(overview.coveredVolume),
+      sub: to("strip.coveredSub", { count: groups }),
+    },
+  ];
+  return <KpiStrip items={items} label={to("strip.label")} />;
+}
+
+function CoveredHint({ to }) {
+  return (
+    <span className="group relative inline-flex">
+      <span
+        tabIndex={0}
+        aria-describedby="covered-hint"
+        className="text-muted hover:text-ink focus-visible:text-ink inline-flex rounded-sm"
+      >
+        <Info className="size-3.5" aria-hidden="true" />
+        <span className="sr-only">{to("strip.coveredHelp")}</span>
+      </span>
+      <span
+        id="covered-hint"
+        role="tooltip"
+        className="border-line bg-surface text-ink shadow-float pointer-events-none absolute top-5 left-1/2 z-20 hidden w-60 -translate-x-1/2 rounded-md border px-3 py-2 text-xs font-normal group-focus-within:block group-hover:block"
+      >
+        {to("strip.coveredHint")}
+      </span>
+    </span>
   );
 }
 
 async function ShortTopicMap({ map, base, planSteps, to, format }) {
-  const tm = await getTranslations("TopicMap");
   const num = (v) => format.number(v ?? 0, { useGrouping: "always" });
   const clusters = map.filter((c) => c.id);
   const shown = clusters.slice(0, MAP_CLUSTERS);
-  const topicsOf = (c) => c.topics.filter((tp) => GROUP_OF[tp.state]);
-  const present = new Set(shown.flatMap((c) => topicsOf(c).map((tp) => GROUP_OF[tp.state])));
+  const groupOf = (c) => {
+    const present = new Set(c.topics.map((tp) => GROUP_OF[tp.state]).filter(Boolean));
+    return GROUP_ORDER.find((g) => present.has(g)) ?? null;
+  };
   return (
     <Panel
       title={to("map.title")}
       context={to("map.context", { count: clusters.length })}
-      actions={<TextLink href={`${base}/topics`}>{to("map.all")}</TextLink>}
+      actions={
+        <TextLink href={`${base}/topics`}>
+          {clusters.length > shown.length
+            ? to("map.allCount", { count: clusters.length })
+            : to("map.all")}
+        </TextLink>
+      }
       padded={false}
     >
-      {planSteps ? (
-        <div className="border-line border-b px-4 py-3">
-          <ProgressSteps {...planSteps} />
+      {planSteps ? <ProgressSteps className="max-w-md" {...planSteps} /> : null}
+      {!shown.length ? (
+        <EmptyState compact>{to("map.empty")}</EmptyState>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className={`${ui.table} table-stack`}>
+            <thead>
+              <tr>
+                <th className={ui.th}>{to("map.col.group")}</th>
+                <th className={ui.th}>{to("map.col.pillar")}</th>
+                <th className={`${ui.th} ${ui.num}`}>{to("map.col.volume")}</th>
+                <th className={`${ui.th} ${ui.num}`}>{to("map.col.articles")}</th>
+                <th className={ui.th}>{to("map.col.state")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((c) => {
+                const topics = c.topics.filter((tp) => GROUP_OF[tp.state]);
+                const published = topics.filter((tp) => tp.state === "published").length;
+                const g = groupOf(c);
+                return (
+                  <tr key={c.id}>
+                    <td className={`${ui.td} font-medium`} data-cell="main">
+                      {c.name}
+                    </td>
+                    <td className={`${ui.td} text-muted max-sm:basis-full`}>
+                      {c.pillarKeyword ?? <Dash />}
+                    </td>
+                    <td className={`${ui.td} ${ui.num}`} data-label={to("map.col.volume")}>
+                      {num(c.totalVolume)}
+                    </td>
+                    <td className={`${ui.td} ${ui.num}`} data-label={to("map.col.articles")}>
+                      {topics.length ? (
+                        to("map.articles", { published, count: topics.length })
+                      ) : (
+                        <Dash />
+                      )}
+                    </td>
+                    <td className={ui.td}>
+                      {g ? (
+                        <StateTag status={GROUP_DOT[g]}>{to(`map.state.${g}`)}</StateTag>
+                      ) : (
+                        <span className="text-muted text-[0.8125rem]">
+                          {to("map.state.planning")}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
-      ) : null}
-      {!shown.length ? <p className="text-muted px-4 py-3.5 text-sm">{to("map.empty")}</p> : null}
-      <ul>
-        {shown.map((c) => {
-          const topics = topicsOf(c);
-          const published = topics.filter((tp) => tp.state === "published").length;
-          return (
-            <li key={c.id} className="border-line grid gap-2 border-b px-4 py-3.5 last:border-b-0">
-              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                <h3 className="text-sm font-semibold">{c.name}</h3>
-                {c.pillarKeyword ? (
-                  <span className="text-muted text-xs">
-                    {to("map.pillar", {
-                      keyword: c.pillarKeyword,
-                      volume: c.pillarVolume == null ? "—" : num(c.pillarVolume),
-                    })}
-                  </span>
-                ) : null}
-                <span className="text-muted ml-auto text-xs tabular-nums">
-                  {to("map.group", {
-                    volume: num(c.totalVolume),
-                    published,
-                    count: topics.length,
-                  })}
-                </span>
-              </div>
-              {topics.length ? (
-                <>
-                  <div
-                    className="flex h-2 gap-0.5"
-                    role="img"
-                    aria-label={GROUPS.map((g) => {
-                      const n = topics.filter((tp) => GROUP_OF[tp.state] === g).length;
-                      return n ? `${to(`map.legend.${g}`)}: ${n}` : null;
-                    })
-                      .filter(Boolean)
-                      .join(", ")}
-                  >
-                    {topics.map((tp) => (
-                      <span
-                        key={tp.id}
-                        className={`min-w-1.5 flex-1 rounded-full ${GROUP_BG[GROUP_OF[tp.state]]}`}
-                      />
-                    ))}
-                  </div>
-                  <ul className="flex flex-wrap gap-1.5">
-                    {topics.map((tp) => (
-                      <li key={tp.id}>
-                        <Link
-                          href={`${base}/calendar/${tp.id}`}
-                          className="border-line hover:bg-ground inline-flex max-w-72 items-center gap-1.5 rounded-[5px] border px-2 py-0.5 text-xs"
-                        >
-                          <span
-                            className={`size-2 shrink-0 rounded-full ${GROUP_BG[GROUP_OF[tp.state]]}`}
-                            aria-hidden="true"
-                          />
-                          <span className="truncate">{tp.title}</span>
-                          <span className="sr-only">({tm(`state.${tp.state}`)})</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : (
-                <p className="text-muted text-sm">{to("map.planning")}</p>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {clusters.length > shown.length ? (
-        <p className="border-line border-t px-4 py-2.5 text-sm">
-          <TextLink href={`${base}/topics`}>
-            {to("map.more", { count: clusters.length - shown.length })}
-          </TextLink>
-        </p>
-      ) : null}
-      {present.size ? (
-        <ul className="border-line text-muted flex flex-wrap gap-x-4 gap-y-1 border-t px-4 py-2.5 text-xs">
-          {GROUPS.filter((g) => present.has(g)).map((g) => (
-            <li key={g} className="flex items-center gap-1.5">
-              <span className={`size-2 rounded-sm ${GROUP_BG[g]}`} aria-hidden="true" />
-              {to(`map.legend.${g}`)}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      )}
     </Panel>
   );
 }
@@ -399,7 +376,8 @@ async function MoneyPhrases({ site, base, to, format }) {
   if (!phrases.length) return null;
   const tm = await getTranslations("TopicMap");
   const tk = await getTranslations("Keywords");
-  const num = (v) => (v == null ? tk("noData") : format.number(v, { useGrouping: "always" }));
+  const num = (v) =>
+    v == null ? <Dash label={tk("noData")} /> : format.number(v, { useGrouping: "always" });
   return (
     <Panel title={tm("money.title")} context={to("money.context")} padded={false}>
       <table className={ui.table}>
@@ -430,7 +408,7 @@ async function MoneyPhrases({ site, base, to, format }) {
         </tbody>
       </table>
       {phrases.length > MONEY_ROWS ? (
-        <p className="border-line border-t px-4 py-2.5 text-sm">
+        <p className="text-sm">
           <TextLink href={`${base}/topics`}>
             {to("money.more", { count: phrases.length - MONEY_ROWS })}
           </TextLink>

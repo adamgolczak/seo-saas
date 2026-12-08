@@ -43,7 +43,10 @@ export function logScale(volumes) {
 /** Value → 0..1 position on the log axis (0 = bottom). */
 export function logPos(value, lo, hi) {
   const v = Math.max(lo, Math.min(hi, Number(value) || lo));
-  return (Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo));
+  const pos = (Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo));
+  // Rounded: Math.log10 may differ in the last digit between the server
+  // and the browser, which broke hydration of the chart's SVG.
+  return Math.round(pos * 1e6) / 1e6;
 }
 
 /**

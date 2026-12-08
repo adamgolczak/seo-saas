@@ -90,7 +90,7 @@ function Subprocessors({ sp, fill }) {
           </li>
         ))}
       </ul>
-      <div className={`${ui.panel} overflow-x-auto max-sm:hidden`}>
+      <div className={`${ui.panel} ${ui.tableBox} max-sm:hidden`}>
         <table className={ui.table}>
           <thead>
             <tr>

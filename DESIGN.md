@@ -2,22 +2,24 @@
 name: Artykuły SEO (working name)
 description: Customer panel of a done-for-you SEO service. A professional SEO tool in plain Polish.
 colors:
-  shell: "#0F1729"
-  shell-raised: "#1C2740"
-  shell-text-muted: "#AEB6C4"
-  ground: "#F5F6F8"
+  sidebar: "#FBFBFC"
+  ground: "#F3F4F6"
   surface: "#FFFFFF"
   surface-subtle: "#FAFBFC"
-  line: "#E2E5EA"
+  line: "#E6E8EB"
+  line-soft: "#EEF0F2"
+  line-strong: "#D9DCE1"
   ink: "#111827"
   ink-muted: "#5B6474"
-  accent: "#0B7A84"
-  accent-hover: "#08636B"
-  accent-soft: "#E2F2F3"
+  accent: "#0A6670"
+  accent-hover: "#074C53"
+  accent-soft: "#EEF6F7"
   ok: "#1B7A47"
   ok-soft: "#E4F3EA"
   warn: "#9A5800"
   warn-soft: "#FCF0DA"
+  warn-subtle: "#FDF7EA"
+  warn-line: "#F0D9AB"
   bad: "#B42318"
   bad-soft: "#FCEBE9"
   neutral-soft: "#EDEFF2"
@@ -26,21 +28,21 @@ colors:
   kd-high: "#B8321F"
   status-published: "#1B7A47"
   status-review: "#D08A11"
-  status-scheduled: "#0B7A84"
+  status-scheduled: "#0A6670"
   status-reserve: "#C9D3DB"
   status-upcoming: "#5AAEB6"
   chart-muted: "#A3ADBB"
 typography:
   page-title:
     fontFamily: "Geist, system-ui, sans-serif"
-    fontSize: "1.375rem"
-    fontWeight: 650
-    lineHeight: 1.3
-    letterSpacing: "-0.01em"
+    fontSize: "1.75rem"
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: "-0.02em"
   panel-title:
     fontFamily: "Geist, system-ui, sans-serif"
-    fontSize: "0.9375rem"
-    fontWeight: 650
+    fontSize: "1.0625rem"
+    fontWeight: 600
     lineHeight: 1.4
   body:
     fontFamily: "Geist, system-ui, sans-serif"
@@ -81,7 +83,7 @@ components:
   button-primary:
     backgroundColor: "{colors.accent}"
     textColor: "{colors.surface}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.lg}"
     height: "36px"
     padding: "0 14px"
   button-primary-hover:
@@ -89,7 +91,7 @@ components:
   button-secondary:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.lg}"
     height: "36px"
     padding: "0 14px"
   status-pill-warn:
@@ -107,18 +109,20 @@ components:
     backgroundColor: "{colors.accent-soft}"
     textColor: "{colors.accent-hover}"
     rounded: "{rounded.md}"
-    height: "36px"
-  panel:
+    height: "32px"
+  box:
     backgroundColor: "{colors.surface}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.xl}"
 ---
 
 # Design System: Artykuły SEO (working name)
 
-Status: direction agreed with Adam on 2026-12-06 from the sketches in
-`.impeccable/mocks/pro/` (dark navy shell, grouped icon sidebar, avatar
-menu). Written before the build (D56); refresh it from the real components
-after the M5 screens exist. Screens and flows: `docs/ux-plan.md`.
+Status: direction A "Rejestr" (Stripe Dashboard as reference), chosen by
+Adam on 2026-12-08 from the mock-ups on the design canvas (MILESTONES E
+step 2), built in E steps 3 and 4. It replaced the 2026-12-06 dark navy
+shell. Light sidebar, white page, few boxes: headings sit on the page and
+tables are flush with a rule under the header. Screens and flows:
+`docs/ux-plan.md`.
 
 ## Overview
 
@@ -129,9 +133,7 @@ lives, calm where reading happens. The customer should see real SEO work
 every decision, without needing to know SEO.
 
 Physical scene: a business owner at a desk in daylight, or on the phone
-between clients after an email. Light theme. No dark mode in v1 (the old
-`prefers-color-scheme` block in `globals.css` goes; the dark navy shell
-carries the contrast).
+between clients after an email. Light theme. No dark mode in v1.
 
 Mode: Operate. Familiar patterns, standard controls, brand only in details.
 
@@ -148,10 +150,11 @@ Mode: Operate. Familiar patterns, standard controls, brand only in details.
 
 ### Neutral
 
-- **Shell `#0F1729`**: the top bar only. Raised elements on it `#1C2740`,
-  muted text `#AEB6C4`.
-- **Ground `#F5F6F8`** behind panels; **surface `#FFFFFF`** for panels,
-  sidebar, tables; **line `#E2E5EA`** for every divider and border.
+- **Surface `#FFFFFF`**: the page. **Sidebar `#FBFBFC`** with a `line`
+  rule on its right. **Ground `#F3F4F6`**: hovers and quiet fills only.
+- **Line `#E6E8EB`** for rules under table headers, section rules and box
+  borders; **line-soft `#EEF0F2`** between table rows and list items;
+  **line-strong `#D9DCE1`** for the borders of buttons and inputs.
 - **Ink `#111827`** text, **muted `#5B6474`** secondary text (5.5:1 on the
   ground).
 
@@ -181,8 +184,9 @@ Mode: Operate. Familiar patterns, standard controls, brand only in details.
 - **One accent.** Teal means "ours / active / do this". Nothing decorative is
   teal.
 - **Warn means "you".** Amber marks exactly what needs the customer
-  (to approve, one fact to check). If amber is everywhere, nothing is
-  urgent.
+  (to approve, one fact to check, a site to connect). If amber is
+  everywhere, nothing is urgent. Amber notices: ink text on `warn-subtle`
+  with a `warn-line` border, the icon in `warn`.
 
 ## Typography
 
@@ -194,18 +198,21 @@ next-intl's number formatter.
 
 ### Hierarchy
 
-- Page title 22px / 650. Panel title 15px / 650. Body and tables 14px.
-  Labels and table headers 12px / 600 muted. No uppercase, no letter-spaced
-  labels.
+- Page title 28px / 600, -0.02em (24px on phones). Section title 17px /
+  600. Body and tables 14px. Labels and table headers 12px / 500 muted. No
+  uppercase, no letter-spaced labels.
 - Article preview and editor: 16px / 1.7, measure ~70 characters, title
   30px / 700 (phone 19–26px). Headings inside the article follow the
   customer's site only in the plain preview, never in the panel chrome.
 
 ## Layout
 
-- Desktop shell: 52px dark top bar (product name, site switcher, avatar
-  menu) + 240px white sidebar + content on the ground colour, padding
-  24px / 32px. Content width (D86, D107, D128): `max-w-page`
+- Desktop shell: 240px light sidebar (product mark and name, site
+  switcher, navigation, plan usage at the bottom; its content sticks to the
+  viewport) + content column on white with a 56px top row (search left,
+  avatar menu right), padding 40px at the sides. Below 1024px the top row
+  carries the menu button and the product name; the sidebar is a drawer.
+  /admin has no sidebar: the site switcher sits in the top row. Content width (D86, D107, D128): `max-w-page`
   for data pages (overview, articles, calendar, keywords, topic map,
   admin) and `max-w-form` for forms and detail pages are both full width
   (no max); forms and detail pages put a right
@@ -222,22 +229,29 @@ next-intl's number formatter.
 
 ## Elevation & Depth
 
-Flat. Panels use a 1px `line` border, no shadow. Only floating layers get a
+Flat. Few boxes (direction A): sections are headings on the page, not
+cards. Boxes (1px `line`, 10px radius, no shadow) only for the article
+preview, empty states (dashed), notices, and the amber card at the top of
+the review rail. Only floating layers get a
 shadow: dropdowns and popovers `0 12px 32px rgba(15,23,41,.16)`, the phone's
 sticky decision bar `0 -4px 12px rgba(15,23,41,.06)`. Never border and wide
 shadow together on the same element.
 
 ## Shapes
 
-Buttons and inputs 6px, panels and tables 8px, menus 10px, pills (status)
-fully rounded, small badges 4–5px. No card radius above 12px.
+Buttons and inputs 8px, boxes and menus 10px, pills (status) fully
+rounded, small badges 4–5px. No card radius above 12px.
 
 ## Components
 
 ### Buttons
 
-Height 36px (40–46px on the phone). Primary: teal fill, white 600 text.
-Secondary: white with a `line` border. Only one primary per view. Every
+Height 36px (40–46px on the phone), 500 text. Primary: teal fill, white
+text. Secondary: white with a `line-strong` border. Only one primary per
+view; in a table row at most one visible action (32px, teal only when it
+is what the customer should do, e.g. "Akceptuj") and the rest in a "⋯"
+menu (`ActionMenu`: fixed to the viewport so scroll boxes don't clip it,
+destructive items last in red after a rule). Every
 button has hover, focus (2px teal ring, 2px offset), active, disabled
 (50% opacity, no hover) and loading (label stays, small spinner replaces the
 icon, button disabled).
@@ -272,13 +286,28 @@ question inside the card on amber soft; value, evidence, "Edytuj" (or
 `surface-subtle` "Szczegóły" group, indented, never folded. A field
 reached by its `#f-` link is tinted accent soft.
 
-### Panels and tables
+### Sections and tables
 
-White panel, 1px border, 8px radius, header row (title left, small muted
-context right) divided by a line. Tables: 12px muted header on
-`surface-subtle`, 12–14px row padding, numbers right-aligned, no zebra
-stripes, single-line cells except the title column. No panels inside
-panels.
+`Panel` is a section on the page: title 17px left, small muted context
+next to it, actions or a "Cały …" link right, content below, no box
+(`boxed` for the rare exception). Tables sit flush: 12px muted header with
+a `line` rule under it, `line-soft` between rows, 12px row padding, the
+first and last column aligned with the text around (a table inside a box
+uses `ui.tableBox` for side padding), numbers right-aligned, no zebra.
+The title cell holds the title and one muted line under it ("fraza ·
+grupa"), not grey sentences in several cells. Missing values are a muted
+"—" (`Dash`, read as words by screen readers), never "brak danych" in
+cells. Long tables get a sticky header (keyword bank, from 1024px).
+Below 640px tables marked `table-stack` turn into stacked rows: the
+`data-cell="main"` cell first at full width, the rest in one wrapping
+line, `data-label` cells with a small label before the value.
+
+Key numbers: `KpiStrip`, one row of up to 4 values at 28px split by thin
+rules with a rule above and below (no cards); 2 × 2 on phones.
+
+Side panel (`SidePanel`): a 480px panel from the right for a form that
+would otherwise sit on the page ("+ Dodaj temat", editing a topic). Esc,
+the backdrop and navigation close it.
 
 ### Inputs
 
@@ -298,14 +327,17 @@ the field (no placeholder-only labels).
   WordPress) open under their item while it is active: 32px rows, 13px
   text, indented to the label, a status dot on the right. Closed, the
   parent shows its dot only when it isn't green.
-- Search in the top bar, left of the avatar (also on phones, where the
+- Search in the top row (left on desktop, an icon on phones) (also on phones, where the
   sidebar is a drawer): "Szukaj" with a ⌘K / Ctrl K hint, an icon only
   below 640px. Opens a command list over the page (640px wide, 12vh from
   the top): groups Strony panelu, Artykuły, Tematy, Słowa kluczowe; the
   active row in teal soft; the matched word in 600.
 - Plan usage at the sidebar bottom: plan name, a thin teal meter, "3 z 8
   artykułów · 2 z 8 poprawek".
-- Avatar menu (top right): initials in a circle (no Gravatar: it would send
+- Site switcher at the top of the sidebar: a bordered white button with
+  the connection dot (green connected, amber waiting or not connecting,
+  red disconnected) and the address.
+- Avatar menu (top right): initials in a teal-soft circle (no Gravatar: it would send
   the e-mail hash to an outside service), name, chevron. Menu: name and
   e-mail, Moje konto, Płatności i plan, Pomoc i kontakt, Wyloguj.
   Admins also see "Panel administratora".

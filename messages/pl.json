@@ -1230,8 +1230,8 @@
     }
   },
   "Calendar": {
-    "title": "Kalendarz artykułów",
-    "lead": "Tu widzisz, o czym i kiedy napiszemy. Możesz zmienić kolejność, pominąć temat, poprosić o inny albo dodać własny. Zmiany są możliwe, dopóki nie zaczniemy pisać artykułu (około tygodnia przed publikacją).",
+    "title": "Kalendarz",
+    "lead": "Tematy możesz zmieniać, dopóki nie zaczniemy pisać artykułu (około tygodnia przed publikacją).",
     "keywordsLink": "Bank słów kluczowych",
     "needsBrief": "Najpierw zatwierdź profil firmy. Na jego podstawie dobieramy tematy.",
     "openBrief": "Otwórz profil firmy",
@@ -1252,7 +1252,8 @@
     "reserve": {
       "title": "Tematy w rezerwie",
       "lead": "Gotowe tematy bez daty. Trafiają do kalendarza, gdy zwolni się termin.",
-      "schedule": "Zaplanuj"
+      "schedule": "Zaplanuj",
+      "empty": "W rezerwie nie ma teraz żadnych tematów."
     },
     "skipped": {
       "title": "Pominięte (ostatnie 30 dni)",
@@ -1261,8 +1262,11 @@
         "skipped": "pominięty",
         "swapped": "zamieniony",
         "rejected": "odrzucony",
-        "season_passed": "święto już minęło"
-      }
+        "season_passed": "święto już minęło",
+        "write_failed": "nie udało się napisać",
+        "archived": "zarchiwizowany"
+      },
+      "empty": "Nic nie pominięto w ostatnich 30 dniach."
     },
     "item": {
       "keyword": "Fraza: {keyword}",
@@ -1289,7 +1293,10 @@
       "replan": "Przygotuj ponownie",
       "volume": "{volume} wyszukiwań/mies.",
       "kd": "trudność",
-      "open": "Dlaczego ten temat"
+      "open": "Dlaczego ten temat",
+      "approveShort": "Akceptuj",
+      "groupShort": "grupa: {cluster}",
+      "writeStartShort": "pisanie od {date}"
     },
     "warnings": {
       "clash_item": "Podobny temat jest już w kalendarzu: „{title}”. Dwa artykuły o tym samym mogą ze sobą konkurować w Google.",
@@ -1308,7 +1315,8 @@
       "notes": "Uwagi dla autora (opcjonalnie)",
       "notesHint": "Np. o czym wspomnieć, czego unikać, jaki przykład podać.",
       "save": "Zapisz zmiany",
-      "cancel": "Anuluj"
+      "cancel": "Anuluj",
+      "heading": "Edytuj temat"
     },
     "add": {
       "title": "Dodaj własny temat",
@@ -1318,7 +1326,8 @@
       "date": "Data publikacji (opcjonalnie)",
       "dateHint": "Bez daty wstawimy temat w najbliższy wolny termin.",
       "notes": "Uwagi dla autora (opcjonalnie)",
-      "submit": "Dodaj temat"
+      "submit": "Dodaj temat",
+      "button": "Dodaj temat"
     },
     "admin": {
       "title": "Planowanie (administrator)",
@@ -1343,7 +1352,8 @@
       "replan": "Przygotowujemy temat ponownie.",
       "sourceAdded": "Dodano źródło.",
       "sourceRemoved": "Usunięto źródło.",
-      "reorder": "Przesunięto. Daty pozostałych tematów przesunęły się o jeden termin."
+      "reorder": "Przesunięto. Daty pozostałych tematów przesunęły się o jeden termin.",
+      "approveAll": "Zaakceptowano."
     },
     "errors": {
       "generic": "Coś poszło nie tak. Spróbuj ponownie.",
@@ -1383,7 +1393,9 @@
       "start": "Przenosisz temat „{title}”.",
       "over": "Nad terminem: {date}.",
       "end": "Temat „{title}” przeniesiony na termin: {date}.",
-      "canceled": "Przenoszenie anulowane."
+      "canceled": "Przenoszenie anulowane.",
+      "column": "Przenieś",
+      "leadShort": "Przeciągnij temat za uchwyt na inny termin albo użyj „Przesuń wyżej / niżej” w menu „⋯”."
     },
     "settingsLink": "Dni i godzina publikacji",
     "fromMaterial": {
@@ -1395,13 +1407,52 @@
         "suggesting": "Szukamy tematów",
         "ready": "Wybierz temat",
         "failed": "Nie udało się"
-      }
+      },
+      "button": "Z Twoich materiałów"
     },
     "writeNow": {
       "button": "Napisz teraz",
       "pending": "Zaczynamy…",
       "confirm": "Napisać ten artykuł od razu? Będzie gotowy do przeczytania w ciągu kilkunastu minut. Data publikacji się nie zmienia.",
       "locked": "w planie Pro"
+    },
+    "tabs": {
+      "label": "Widok kalendarza",
+      "scheduled": "Zaplanowane",
+      "reserve": "W rezerwie",
+      "skipped": "Pominięte",
+      "log": "Log planowania"
+    },
+    "col": {
+      "date": "Publikacja",
+      "topic": "Temat",
+      "volume": "Wyszukiwania",
+      "kd": "Trudność",
+      "state": "Stan",
+      "reason": "Powód",
+      "actions": "Akcje"
+    },
+    "state": {
+      "pending": "Do akceptacji",
+      "preparing": "Przygotowujemy",
+      "locked": "W trakcie pisania",
+      "planned": "Zaplanowany",
+      "reserve": "W rezerwie"
+    },
+    "approveAll": {
+      "title": "{count, plural, one {# temat czeka na Twoją akceptację.} few {# tematy czekają na Twoją akceptację.} many {# tematów czeka na Twoją akceptację.} other {# tematu czeka na Twoją akceptację.}}",
+      "firstWrite": "Pierwszy zaczynamy pisać {date}.",
+      "lead": "Zaakceptuj je, zanim zaczniemy pisać.",
+      "button": "Akceptuj wszystkie"
+    },
+    "menu": {
+      "label": "Więcej akcji: {title}",
+      "edit": "Edytuj tytuł i uwagi",
+      "up": "Przesuń wyżej",
+      "down": "Przesuń niżej",
+      "swap": "Poproś o inny temat",
+      "skip": "Pomiń",
+      "reject": "Odrzuć temat"
     }
   },
   "Keywords": {
@@ -1460,7 +1511,8 @@
       "volume": "Szacowana średnia miesięczna liczba wyszukiwań tej frazy w Google w całej Polsce (nie tylko w Twoim mieście). Źródło: DataForSEO.",
       "kd": "Trudność od 0 do 100: jak trudno wejść z tą frazą do pierwszej dziesiątki wyników Google. DataForSEO liczy ją między innymi z linków prowadzących do 10 stron, które są tam teraz. Do 29 niska, 30–59 średnia, od 60 wysoka.",
       "cpc": "Średni koszt kliknięcia w reklamę Google na tę frazę, w dolarach (szacunek DataForSEO). Im wyższy, tym bardziej firmy walczą o ten ruch."
-    }
+    },
+    "skippedTitle": "{count, plural, one {Pokaż # wykluczoną frazę} few {Pokaż # wykluczone frazy} many {Pokaż # wykluczonych fraz} other {Pokaż # wykluczonej frazy}}"
   },
   "Progress": {
     "brief": {
@@ -2382,33 +2434,36 @@
     "strip": {
       "label": "Stan strony",
       "waiting": "Czeka na Ciebie",
-      "waitingCount": "{count, plural, one {# artykuł do akceptacji} few {# artykuły do akceptacji} many {# artykułów do akceptacji} other {# artykułu do akceptacji}}",
-      "nothingWaiting": "Nic nie czeka",
+      "nothingWaiting": "Nic do sprawdzenia",
       "next": "Następna publikacja",
       "noNext": "Brak zaplanowanych",
-      "published": "{count} z {allowed} opublikowanych",
-      "publishedOnly": "{count, plural, one {# opublikowany} few {# opublikowane} many {# opublikowanych} other {# opublikowanego}}",
-      "covered": "Tematy pokrywają",
-      "coveredValue": "{volume} wyszukiwań / mies.",
+      "covered": "Wyszukiwania w Twoich tematach",
       "coveredHelp": "Co to znaczy?",
       "coveredHint": "Suma miesięcznych wyszukiwań w Google fraz głównych i pobocznych z tematów zaplanowanych, napisanych i opublikowanych. To popyt, nie ruch na Twojej stronie.",
-      "revisions": "Poprawki AI w tym miesiącu",
-      "revisionsValue": "{used} z {allowed}"
+      "waitingSub": "{count, plural, one {artykuł do akceptacji} few {artykuły do akceptacji} many {artykułów do akceptacji} other {artykułu do akceptacji}}",
+      "publishedLabel": "Opublikowane w tym miesiącu",
+      "coveredSub": "{count, plural, one {miesięcznie, w # grupie} other {miesięcznie, w # grupach}}"
     },
     "map": {
       "title": "Mapa tematów",
       "context": "{count, plural, one {# grupa} few {# grupy} many {# grup} other {# grupy}}",
       "all": "Cała mapa",
       "empty": "Grupy tematów pojawią się po pierwszym planowaniu.",
-      "pillar": "filar: „{keyword}” · {volume}/mies.",
-      "group": "{volume} wyszukiwań/mies. w grupie · {published} z {count} opublikowanych",
-      "planning": "Planujemy tematy dla tej grupy.",
-      "more": "{count, plural, one {Jeszcze # grupa} few {Jeszcze # grupy} many {Jeszcze # grup} other {Jeszcze # grupy}}",
-      "legend": {
-        "published": "opublikowany",
-        "review": "czeka na Ciebie",
-        "upcoming": "w przygotowaniu lub zaplanowany",
-        "reserve": "w rezerwie"
+      "allCount": "Cała mapa ({count})",
+      "col": {
+        "group": "Grupa tematów",
+        "pillar": "Główna fraza",
+        "volume": "Wyszukiwania / mies.",
+        "articles": "Artykuły",
+        "state": "Stan"
+      },
+      "articles": "{published} z {count}",
+      "state": {
+        "review": "Czeka na Ciebie",
+        "upcoming": "Zaplanowane",
+        "published": "Opublikowane",
+        "reserve": "W rezerwie",
+        "planning": "Szukamy tematów"
       }
     },
     "chart": {
@@ -2427,7 +2482,8 @@
     },
     "soon": {
       "title": "Pozycje w Google i ruch",
-      "text": "Wkrótce: pozycje Twoich artykułów i dane z Google Search Console. Nowe artykuły zwykle potrzebują kilku tygodni, zanim pojawią się w wynikach."
+      "text": "Pokażemy tu pozycje i ruch Twoich artykułów z Google Search Console. Nowe teksty zwykle potrzebują kilku tygodni, zanim pojawią się w wynikach.",
+      "empty": "Jeszcze nie ma danych"
     },
     "setup": {
       "title": "Pierwsze kroki",
@@ -2448,6 +2504,10 @@
         "lead": "Sprawdzamy frazy w Google i układamy kalendarz artykułów.",
         "waiting": "Zaczniemy zaraz po zatwierdzeniu profilu."
       }
+    },
+    "actions": {
+      "calendar": "Kalendarz",
+      "connect": "Połącz WordPress"
     }
   },
   "Search": {

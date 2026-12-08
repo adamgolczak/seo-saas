@@ -1,27 +1,32 @@
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { Plus } from "lucide-react";
 import {
+  ButtonLink,
+  Dash,
+  EmptyState,
   KdBadge,
-  kdBand,
   Notice,
   PageHeader,
   PageSkeleton,
   Panel,
+  Pill,
   StateTag,
   ProgressSteps,
+  TabNav,
   TextLink,
   WorkProgress,
   ui,
 } from "@/components/ui.js";
+import { SidePanel } from "@/components/ui-client.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import {
   AddTitleForm,
-  EditItem,
-  ItemButtons,
+  ApproveAllButton,
   PlanNowButton,
-  WriteNowButton,
+  RowActions,
 } from "@/components/app/calendar-forms.js";
 import { SortableSchedule } from "@/components/app/sortable-schedule.js";
 import { requireCustomer } from "@/lib/session.js";
@@ -37,19 +42,34 @@ import { canWriteNow } from "@/lib/articles/handoff.js";
 import { planLimits } from "@/lib/limits.js";
 import { getConfig } from "@/lib/config.js";
 
-export default async function CalendarPage({ params }) {
+const TABS = ["scheduled", "reserve", "skipped", "log"];
+
+export default async function CalendarPage({ params, searchParams }) {
   const t = await getTranslations("Common");
   return (
-    <div className="max-w-page grid w-full content-start gap-5">
+    <div className="max-w-page grid w-full content-start gap-6">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
-        <Calendar params={params} />
+        <Calendar params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Calendar({ params }) {
+/** Publishing days and hour in a few words, e.g. "czwartek, 09:00" or "wt., czw. · 09:00". */
+function scheduleLabel(site, format) {
+  const days = [...(site.publishDays ?? [])].sort((a, b) => a - b);
+  // 2024-01-01 was a Monday, so day d (1 = Monday) is 2024-01-0d.
+  const name = (d, weekday) =>
+    format.dateTime(new Date(Date.UTC(2024, 0, d, 12)), { weekday, timeZone: "UTC" });
+  const time = String(site.publishTime ?? "").slice(0, 5);
+  if (!days.length) return time;
+  if (days.length === 1) return `${name(days[0], "long")}, ${time}`;
+  return `${days.map((d) => name(d, "short")).join(", ")} · ${time}`;
+}
+
+async function Calendar({ params, searchParams }) {
   const { id } = await params;
+  const sp = (await searchParams) ?? {};
   const { user, customerId, scope } = await requireCustomer();
   const site = await getCustomerSite(scope, id);
   if (!site) notFound();
@@ -81,6 +101,13 @@ async function Calendar({ params }) {
   const preparing = new Map(
     runs.filter((r) => r.mode === "manual" && isActive(r)).map((r) => [r.calendarItemId, r]),
   );
+  const rowDate = (d) =>
+    format.dateTime(d, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      timeZone: site.timezone,
+    });
   const date = (d) =>
     format.dateTime(d, {
       weekday: "long",
@@ -92,41 +119,41 @@ async function Calendar({ params }) {
     });
   const shortDate = (d) =>
     format.dateTime(d, { day: "numeric", month: "short", timeZone: site.timezone });
+  const num = (v) => format.number(v, { useGrouping: "always" });
   const hasBrief = Boolean(site.activeBriefVersionId);
   // "Napisz teraz" (D109): Pro writes at once; Starter sees it locked.
   const writeNowOn = hasBrief && Boolean(access?.hasAccess) && getConfig().articlePipeline;
   const busy = planWorking || preparing.size > 0 || (noFit && !noFitCapped);
+  const tabs = TABS.filter((k) => k !== "log" || isAdmin);
+  const tab = tabs.includes(sp.tab) ? sp.tab : "scheduled";
+  const base = `/app/sites/${site.id}/calendar`;
+  const pendingIn = (list) => list.filter((it) => it.topicApproval === "pending");
+  const readyMaterials = materials.filter((m) => m.status === "ready").length;
 
   const warningText = (w) =>
     t.has(`warnings.${w.code}`)
       ? t(`warnings.${w.code}`, { title: w.title ?? "", text: w.text ?? "" })
       : null;
 
-  function Item({ it, actions }) {
+  /** Topic cell: title, phrase · group, quiet tags, progress, notes, warnings. */
+  function TopicCell({ it }) {
     const customer = it.origin === "customer";
-    // From 1280px the actions sit right of the topic, not under it, so the
-    // full-width list stays short; the edit form opens in that column.
     return (
-      <div className="grid gap-x-8 gap-y-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]">
-        <div className="grid min-w-0 content-start gap-2">
-          {it.scheduledPublishAt ? (
-            <p className="text-muted text-xs">{date(it.scheduledPublishAt)}</p>
-          ) : null}
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href={`/app/sites/${site.id}/calendar/${it.id}`}
-              className="hover:text-accent-hover text-[0.9375rem] font-semibold underline-offset-4 hover:underline"
-            >
-              {it.title}
-            </Link>
-            {it.topicApproval === "pending" ? (
-              <StateTag status="check">{t("item.badge.pending")}</StateTag>
-            ) : null}
-            {it.status === "scheduled" && !it.editable ? (
-              <StateTag status="progress">{t("item.badge.locked")}</StateTag>
-            ) : null}
+      <td className={`${ui.td} min-w-[18rem]`} data-cell="main">
+        <div className="grid gap-1">
+          <Link
+            href={`/app/sites/${site.id}/calendar/${it.id}`}
+            className="hover:text-accent-hover font-medium underline-offset-4 hover:underline"
+          >
+            {it.title}
+          </Link>
+          <p className="text-muted text-[0.8125rem]">
+            {[it.primaryKeyword, it.cluster ? t("item.groupShort", { cluster: it.cluster }) : null]
+              .filter(Boolean)
+              .join(" · ")}
             {customer || it.customerEditedAt ? (
-              <span className="text-muted text-xs">
+              <>
+                {" · "}
                 {t(
                   it.fromMaterial
                     ? "item.badge.material"
@@ -134,37 +161,12 @@ async function Calendar({ params }) {
                       ? "item.badge.customer"
                       : "item.badge.edited",
                 )}
-              </span>
-            ) : null}
-          </div>
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span>{t("item.keyword", { keyword: it.primaryKeyword })}</span>
-            <span className="text-muted" aria-hidden="true">
-              ·
-            </span>
-            <span className="text-muted">
-              {it.searchVolume == null
-                ? t("item.noData")
-                : t("item.volume", {
-                    volume: format.number(it.searchVolume, { useGrouping: "always" }),
-                  })}
-            </span>
-            {kdBand(it.keywordDifficulty) ? (
-              <>
-                <span className="text-muted" aria-hidden="true">
-                  ·
-                </span>
-                <span className="text-muted">{t("item.kd")}</span>
-                <KdBadge
-                  value={it.keywordDifficulty}
-                  label={tk(`kdBand.${kdBand(it.keywordDifficulty)}`)}
-                />
               </>
             ) : null}
           </p>
           {preparing.has(it.id) ? (
             <ProgressSteps
-              className="max-w-sm"
+              className="mt-1 max-w-sm"
               {...progressProps(
                 tp,
                 manualProgress(preparing.get(it.id)),
@@ -172,52 +174,61 @@ async function Calendar({ params }) {
               )}
             />
           ) : null}
-          {it.cluster ? (
-            <p className="text-muted text-sm">{t("item.cluster", { cluster: it.cluster })}</p>
-          ) : null}
-          {it.notes ? <p className="text-sm">{t("item.notes", { notes: it.notes })}</p> : null}
-          {it.status === "scheduled" ? (
-            <p className="text-muted text-xs">
-              {t("item.writeStart", { date: shortDate(it.writeStartAt) })}
+          {it.notes ? (
+            <p className="text-muted line-clamp-2 text-[0.8125rem]">
+              {t("item.notes", { notes: it.notes })}
             </p>
           ) : null}
           {(it.warnings ?? []).map((w, i) => {
             const text = warningText(w);
             return text ? (
-              <p key={i} className="text-warn text-sm">
+              <p key={i} className="text-warn text-[0.8125rem]">
                 {text}
               </p>
             ) : null;
           })}
         </div>
-        <div className="flex flex-wrap items-start gap-2 xl:content-start xl:justify-end">
-          {actions.length ? (
-            <ItemButtons
-              siteId={site.id}
-              itemId={it.id}
-              actions={actions}
-              className="xl:justify-end"
-            />
-          ) : null}
-          {it.editable && it.status === "scheduled" ? (
-            <EditItem siteId={site.id} item={it} customer={customer} />
-          ) : null}
-          {writeNowOn && canWriteNow(it) && !preparing.has(it.id) ? (
-            <WriteNowButton siteId={site.id} itemId={it.id} locked={!limits.instantWriting} />
-          ) : null}
-        </div>
-      </div>
+      </td>
     );
   }
-  const row = "border-line border-t py-3.5 first:border-t-0 first:pt-0 last:pb-0";
 
-  const scheduledActions = (it, i, list) => {
+  function MetricCells({ it }) {
+    return (
+      <>
+        <td className={`${ui.td} ${ui.num}`} data-label={t("col.volume")}>
+          {it.searchVolume == null ? <Dash label={t("item.noData")} /> : num(it.searchVolume)}
+        </td>
+        <td className={ui.td}>
+          <KdBadge
+            value={it.keywordDifficulty}
+            label={
+              it.keywordDifficulty == null ? null : tk(`kdBand.${kdBandOf(it.keywordDifficulty)}`)
+            }
+          />
+        </td>
+      </>
+    );
+  }
+
+  function StateCell({ it }) {
+    let tag;
+    if (it.topicApproval === "pending") tag = <Pill tone="warn">{t("state.pending")}</Pill>;
+    else if (preparing.has(it.id))
+      tag = <StateTag status="progress">{t("state.preparing")}</StateTag>;
+    else if (it.status === "scheduled" && !it.editable)
+      tag = <StateTag status="progress">{t("state.locked")}</StateTag>;
+    else if (it.status === "reserve")
+      tag = <StateTag status="empty">{t("state.reserve")}</StateTag>;
+    else tag = <StateTag status="progress">{t("state.planned")}</StateTag>;
+    return <td className={ui.td}>{tag}</td>;
+  }
+
+  const scheduledMenu = (it, i, list) => {
     if (!it.editable) return [];
     const a = [];
     if (i > 0 && list[i - 1].editable) a.push("up");
     if (i < list.length - 1 && list[i + 1].editable) a.push("down");
-    if (it.topicApproval === "pending") a.push("approve", "reject");
-    else a.push("swap");
+    if (it.topicApproval !== "pending") a.push("swap");
     a.push("skip");
     if (
       it.origin === "customer" &&
@@ -226,8 +237,38 @@ async function Calendar({ params }) {
     ) {
       a.push("replan");
     }
+    if (it.topicApproval === "pending") a.push("reject");
     return a;
   };
+
+  const th = (key, extra = "") => (
+    <th key={key} className={`${ui.th} ${extra}`}>
+      {t(`col.${key}`)}
+    </th>
+  );
+  const actionsTh = (
+    <th key="actions" className={`${ui.th} text-right`}>
+      <span className="sr-only">{t("col.actions")}</span>
+    </th>
+  );
+
+  function ApprovalBar({ list }) {
+    const pending = pendingIn(list);
+    if (!pending.length) return null;
+    const first = pending
+      .filter((it) => it.writeStartAt)
+      .map((it) => new Date(it.writeStartAt))
+      .sort((a, b) => a - b)[0];
+    return (
+      <Notice
+        tone="warn"
+        title={t("approveAll.title", { count: pending.length })}
+        action={<ApproveAllButton siteId={site.id} itemIds={pending.map((it) => it.id)} />}
+      >
+        {first ? t("approveAll.firstWrite", { date: shortDate(first) }) : t("approveAll.lead")}
+      </Notice>
+    );
+  }
 
   return (
     <>
@@ -235,13 +276,51 @@ async function Calendar({ params }) {
       <PageHeader
         title={t("title")}
         sub={t("lead")}
-        actions={<TextLink href={`/app/sites/${site.id}/settings`}>{t("settingsLink")}</TextLink>}
+        actions={
+          <>
+            <ButtonLink
+              href={`/app/sites/${site.id}/settings`}
+              title={t("settingsLink")}
+              aria-label={`${t("settingsLink")}: ${scheduleLabel(site, format)}`}
+              className="first-letter:uppercase"
+            >
+              <span className="first-letter:uppercase">{scheduleLabel(site, format)}</span>
+            </ButtonLink>
+            {hasBrief && access?.hasAccess ? (
+              <ButtonLink href={`${base}/material`}>
+                {t("fromMaterial.button")}
+                {readyMaterials ? (
+                  <span className="bg-warn-soft text-warn rounded-full px-1.5 text-xs font-semibold tabular-nums">
+                    {readyMaterials}
+                  </span>
+                ) : null}
+              </ButtonLink>
+            ) : null}
+            {hasBrief ? (
+              <SidePanel
+                trigger={
+                  <>
+                    <Plus size={16} strokeWidth={2} aria-hidden="true" />
+                    {t("add.button")}
+                  </>
+                }
+                title={t("add.title")}
+                description={t("add.lead")}
+                closeLabel={t("edit.cancel")}
+              >
+                <AddTitleForm siteId={site.id} minDate={minCustomerDate(site)} />
+              </SidePanel>
+            ) : null}
+          </>
+        }
       />
 
       {!hasBrief ? (
-        <Notice tone="warn">
-          {t("needsBrief")}{" "}
-          <TextLink href={`/app/sites/${site.id}/brief`}>{t("openBrief")}</TextLink>
+        <Notice
+          tone="warn"
+          action={<TextLink href={`/app/sites/${site.id}/brief`}>{t("openBrief")}</TextLink>}
+        >
+          {t("needsBrief")}
         </Notice>
       ) : null}
       {hasBrief && !access?.hasAccess ? <Notice tone="warn">{t("noAccess")}</Notice> : null}
@@ -263,161 +342,270 @@ async function Calendar({ params }) {
       ) : null}
       {noFit ? <Notice>{noFitCapped ? t("run.noFitLater") : t("run.noFit")}</Notice> : null}
 
-      {hasBrief ? (
-        <Panel
-          title={t("scheduled.title")}
-          actions={
+      {hasBrief || cal.reserve.length || cal.skipped.length ? (
+        <div className="grid min-w-0 gap-5">
+          <TabNav
+            label={t("tabs.label")}
+            current={tab}
+            items={tabs.map((k) => ({
+              key: k,
+              href: k === "scheduled" ? base : `${base}?tab=${k}`,
+              label: t(`tabs.${k}`),
+              count:
+                k === "scheduled"
+                  ? cal.scheduled.length
+                  : k === "reserve"
+                    ? cal.reserve.length
+                    : k === "skipped"
+                      ? cal.skipped.length
+                      : null,
+              attention: k === "reserve" && pendingIn(cal.reserve).length > 0,
+            }))}
+          />
+
+          {tab === "scheduled" ? (
             <>
-              <TextLink href={`/app/sites/${site.id}/keywords`}>{t("keywordsLink")}</TextLink>
-              {!planWorking && access?.hasAccess ? <PlanNowButton siteId={site.id} /> : null}
-            </>
-          }
-        >
-          {cal.scheduled.length ? (
-            <SortableSchedule
-              siteId={site.id}
-              items={cal.scheduled.map((it) => ({
-                id: it.id,
-                title: it.title,
-                date: date(it.scheduledPublishAt),
-                editable: it.editable,
-              }))}
-              rows={cal.scheduled.map((it, i, list) => (
-                <Item key={it.id} it={it} actions={scheduledActions(it, i, list)} />
-              ))}
-            />
-          ) : (
-            <p className="text-muted text-sm">{t("empty")}</p>
-          )}
-        </Panel>
-      ) : null}
-
-      {cal.reserve.length ? (
-        <Panel title={t("reserve.title")}>
-          <p className="text-muted text-sm">{t("reserve.lead")}</p>
-          <ul className="grid gap-3">
-            {cal.reserve.map((it) => (
-              <li key={it.id} className={row}>
-                <Item
-                  it={it}
-                  actions={
-                    it.topicApproval === "pending"
-                      ? ["schedule", "approve", "reject"]
-                      : ["schedule", "skip"]
-                  }
+              <ApprovalBar list={cal.scheduled} />
+              {cal.scheduled.length ? (
+                <SortableSchedule
+                  siteId={site.id}
+                  items={cal.scheduled.map((it) => ({
+                    id: it.id,
+                    title: it.title,
+                    date: date(it.scheduledPublishAt),
+                    editable: it.editable,
+                  }))}
+                  head={[
+                    th("date"),
+                    th("topic"),
+                    th("volume", ui.num),
+                    th("kd"),
+                    th("state"),
+                    actionsTh,
+                  ]}
+                  rows={cal.scheduled.map((it, i, list) => (
+                    <Fragment key={it.id}>
+                      <td className={`${ui.td} whitespace-nowrap`}>
+                        <p className="font-medium first-letter:uppercase">
+                          {rowDate(it.scheduledPublishAt)}
+                        </p>
+                        {it.status === "scheduled" && it.writeStartAt ? (
+                          <p className="text-muted text-xs">
+                            {t("item.writeStartShort", { date: shortDate(it.writeStartAt) })}
+                          </p>
+                        ) : null}
+                      </td>
+                      <TopicCell it={it} />
+                      <MetricCells it={it} />
+                      <StateCell it={it} />
+                      <td className={`${ui.td} text-right`} data-cell="actions">
+                        <RowActions
+                          siteId={site.id}
+                          item={{
+                            id: it.id,
+                            title: it.title,
+                            notes: it.notes,
+                            customerKeyword: it.customerKeyword,
+                          }}
+                          primary={it.editable && it.topicApproval === "pending" ? "approve" : null}
+                          menu={scheduledMenu(it, i, list)}
+                          edit={
+                            it.editable && it.status === "scheduled"
+                              ? { customer: it.origin === "customer" }
+                              : null
+                          }
+                          writeNow={
+                            writeNowOn && canWriteNow(it) && !preparing.has(it.id)
+                              ? { locked: !limits.instantWriting }
+                              : null
+                          }
+                        />
+                      </td>
+                    </Fragment>
+                  ))}
                 />
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      ) : null}
+              ) : hasBrief ? (
+                <EmptyState>{t("empty")}</EmptyState>
+              ) : null}
+              {hasBrief ? (
+                <div className="text-muted flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.8125rem]">
+                  {cal.scheduled.some((it) => it.editable) ? (
+                    <span className="flex-[1_1_20rem]">{t("drag.leadShort")}</span>
+                  ) : null}
+                  <TextLink href={`/app/sites/${site.id}/keywords`}>{t("keywordsLink")}</TextLink>
+                  {!planWorking && access?.hasAccess ? <PlanNowButton siteId={site.id} /> : null}
+                </div>
+              ) : null}
+              {materials.length ? (
+                <Panel title={t("fromMaterial.waiting")} padded={false}>
+                  <table className={ui.table}>
+                    <tbody>
+                      {materials.map((m) => (
+                        <tr key={m.id}>
+                          <td className={`${ui.td} w-44`}>
+                            <StateTag
+                              status={
+                                m.status === "failed"
+                                  ? "bad"
+                                  : m.status === "ready"
+                                    ? "check"
+                                    : "progress"
+                              }
+                            >
+                              {t(`fromMaterial.state.${m.status}`)}
+                            </StateTag>
+                          </td>
+                          <td className={`${ui.td} max-w-0 truncate`}>
+                            <Link
+                              href={`${base}/material/${m.id}`}
+                              className="hover:text-accent-hover underline-offset-4 hover:underline"
+                            >
+                              {m.text}
+                            </Link>
+                          </td>
+                          <td className={`${ui.td} text-muted w-24 text-right text-xs`}>
+                            {shortDate(m.createdAt)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </Panel>
+              ) : null}
+            </>
+          ) : null}
 
-      {hasBrief ? (
-        <Panel title={t("add.title")}>
-          <p className="text-muted text-sm">{t("add.lead")}</p>
-          <AddTitleForm siteId={site.id} minDate={minCustomerDate(site)} />
-        </Panel>
-      ) : null}
+          {tab === "reserve" ? (
+            <>
+              <p className="text-muted text-sm">{t("reserve.lead")}</p>
+              <ApprovalBar list={cal.reserve} />
+              {cal.reserve.length ? (
+                <div className="overflow-x-auto">
+                  <table className={`${ui.table} table-stack min-w-[48rem]`}>
+                    <thead>
+                      <tr>
+                        {th("topic")}
+                        {th("volume", ui.num)}
+                        {th("kd")}
+                        {th("state")}
+                        {actionsTh}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {cal.reserve.map((it) => {
+                        const pending = it.topicApproval === "pending";
+                        return (
+                          <tr key={it.id}>
+                            <TopicCell it={it} />
+                            <MetricCells it={it} />
+                            <StateCell it={it} />
+                            <td className={`${ui.td} text-right`} data-cell="actions">
+                              <RowActions
+                                siteId={site.id}
+                                item={{ id: it.id, title: it.title }}
+                                primary={pending ? "approve" : "schedule"}
+                                primaryTone={pending ? "primary" : "secondary"}
+                                menu={pending ? ["schedule", "reject"] : ["skip"]}
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <EmptyState>{t("reserve.empty")}</EmptyState>
+              )}
+            </>
+          ) : null}
 
-      {hasBrief ? (
-        <Panel
-          title={t("fromMaterial.title")}
-          actions={
-            access?.hasAccess ? (
-              <Link href={`/app/sites/${site.id}/calendar/material`} className={ui.primary}>
-                {t("fromMaterial.open")}
-              </Link>
-            ) : null
-          }
-        >
-          <p className="text-muted text-sm">{t("fromMaterial.lead")}</p>
-          {materials.length ? (
-            <div className="grid gap-2">
-              <p className="text-sm font-medium">{t("fromMaterial.waiting")}</p>
-              <ul className="grid gap-2">
-                {materials.map((m) => (
-                  <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                    <StateTag
-                      status={
-                        m.status === "failed" ? "bad" : m.status === "ready" ? "check" : "progress"
-                      }
-                    >
-                      {t(`fromMaterial.state.${m.status}`)}
-                    </StateTag>
-                    <Link
-                      href={`/app/sites/${site.id}/calendar/material/${m.id}`}
-                      className="hover:text-accent-hover min-w-0 flex-1 truncate underline-offset-4 hover:underline"
-                    >
-                      {m.text}
-                    </Link>
-                    <span className="text-muted text-xs">{shortDate(m.createdAt)}</span>
+          {tab === "skipped" ? (
+            cal.skipped.length ? (
+              <div className="overflow-x-auto">
+                <table className={`${ui.table} table-stack min-w-[36rem]`}>
+                  <thead>
+                    <tr>
+                      {th("topic")}
+                      {th("reason")}
+                      {actionsTh}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {cal.skipped.map((it) => (
+                      <tr key={it.id}>
+                        <td className={ui.td} data-cell="main">
+                          {it.title}
+                        </td>
+                        <td className={`${ui.td} text-muted`}>
+                          {t.has(`skipped.reason.${it.skipReason ?? "skipped"}`)
+                            ? t(`skipped.reason.${it.skipReason ?? "skipped"}`)
+                            : t("skipped.reason.skipped")}
+                        </td>
+                        <td className={`${ui.td} text-right`} data-cell="actions">
+                          <RowActions
+                            siteId={site.id}
+                            item={{ id: it.id, title: it.title }}
+                            primary="restore"
+                            primaryTone="secondary"
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <EmptyState>{t("skipped.empty")}</EmptyState>
+            )
+          ) : null}
+
+          {tab === "log" && isAdmin ? (
+            runs.length ? (
+              <ul className="divide-line-soft grid divide-y text-sm">
+                {runs.map((r) => (
+                  <li key={r.id} className="grid gap-0.5 py-3">
+                    <p>
+                      {t("admin.run", {
+                        when: format.dateTime(r.createdAt, {
+                          dateStyle: "short",
+                          timeStyle: "short",
+                        }),
+                        mode: r.mode,
+                        seed: r.seed ? `„${r.seed}”` : "",
+                        status: r.status,
+                      })}
+                    </p>
+                    {r.error ? <p className="text-muted">{r.error}</p> : null}
+                    {attempts
+                      .filter((a) => a.planRunId === r.id)
+                      .map((a) => (
+                        <p key={a.attemptNo} className="text-muted">
+                          {t("admin.attempt", {
+                            no: a.attemptNo,
+                            model: a.model,
+                            result: a.checkOk ? t("admin.ok") : t("admin.failed"),
+                          })}
+                          {a.checkFailures?.length
+                            ? `: ${a.checkFailures.slice(0, 3).join("; ")}`
+                            : ""}
+                          {a.summary?.note ? ` · ${a.summary.note}` : ""}
+                        </p>
+                      ))}
                   </li>
                 ))}
               </ul>
-            </div>
+            ) : (
+              <EmptyState>{t("admin.none")}</EmptyState>
+            )
           ) : null}
-        </Panel>
-      ) : null}
-
-      {cal.skipped.length ? (
-        <Panel title={t("skipped.title")}>
-          <ul className="grid gap-3">
-            {cal.skipped.map((it) => (
-              <li key={it.id} className="grid gap-1">
-                <p>
-                  {it.title}{" "}
-                  <span className="text-muted text-sm">
-                    ({t(`skipped.reason.${it.skipReason ?? "skipped"}`)})
-                  </span>
-                </p>
-                <ItemButtons siteId={site.id} itemId={it.id} actions={["restore"]} />
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      ) : null}
-
-      {isAdmin ? (
-        <Panel title={t("admin.title")}>
-          {runs.length ? (
-            <ul className="grid gap-2 text-sm">
-              {runs.map((r) => (
-                <li key={r.id}>
-                  <p>
-                    {t("admin.run", {
-                      when: format.dateTime(r.createdAt, {
-                        dateStyle: "short",
-                        timeStyle: "short",
-                      }),
-                      mode: r.mode,
-                      seed: r.seed ? `„${r.seed}”` : "",
-                      status: r.status,
-                    })}
-                  </p>
-                  {r.error ? <p className="text-muted">{r.error}</p> : null}
-                  {attempts
-                    .filter((a) => a.planRunId === r.id)
-                    .map((a) => (
-                      <p key={a.attemptNo} className="text-muted">
-                        {t("admin.attempt", {
-                          no: a.attemptNo,
-                          model: a.model,
-                          result: a.checkOk ? t("admin.ok") : t("admin.failed"),
-                        })}
-                        {a.checkFailures?.length
-                          ? `: ${a.checkFailures.slice(0, 3).join("; ")}`
-                          : ""}
-                        {a.summary?.note ? ` · ${a.summary.note}` : ""}
-                      </p>
-                    ))}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-muted text-sm">{t("admin.none")}</p>
-          )}
-        </Panel>
+        </div>
       ) : null}
     </>
   );
+}
+
+function kdBandOf(v) {
+  const n = Number(v);
+  return n < 30 ? "low" : n < 60 ? "mid" : "high";
 }

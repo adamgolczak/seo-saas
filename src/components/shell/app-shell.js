@@ -1,6 +1,8 @@
-// Panel shell (DESIGN.md Layout): 52px dark top bar, 240px sidebar from
-// 1024px up (a drawer below), content on the ground colour. The shell's data
-// streams in its own Suspense boundaries so the page never waits for it.
+// Panel shell (direction A "Rejestr", MILESTONES E): a light 240px sidebar
+// (brand, site switcher, navigation, plan usage) from 1024px up, a drawer
+// below; a white top row in the content column with search and the avatar
+// menu; the page on white. The shell's data streams in its own Suspense
+// boundaries so the page never waits for it.
 import { Suspense } from "react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -19,27 +21,56 @@ export async function AppShell({ withSidebar = true, children }) {
       >
         {t("skip")}
       </a>
-      <header className="bg-shell sticky top-0 z-30 flex h-[52px] items-center gap-3 px-4 text-white sm:gap-5 sm:px-5">
-        <Link href="/app" className="flex-none font-bold tracking-[-0.01em] max-lg:hidden">
-          {t("brand")}
-        </Link>
-        <Suspense fallback={<TopBarSkeleton />}>
-          <ShellTop withSidebar={withSidebar} />
-        </Suspense>
-      </header>
       <div className={withSidebar ? "lg:grid lg:grid-cols-[240px_minmax(0,1fr)]" : ""}>
         {withSidebar ? (
-          <aside className="border-line bg-surface sticky top-[52px] hidden h-[calc(100dvh-52px)] overflow-y-auto border-r lg:block">
-            <Suspense fallback={<SidebarSkeleton />}>
-              <ShellSidebar />
-            </Suspense>
+          // The aside fills the whole row (background and rule on long
+          // pages); its content sticks to the viewport.
+          <aside className="border-line bg-sidebar hidden border-r lg:block">
+            <div className="sticky top-0 flex h-dvh flex-col overflow-y-auto">
+              <Brand label={t("brand")} />
+              <Suspense fallback={<SidebarSkeleton />}>
+                <ShellSidebar />
+              </Suspense>
+            </div>
           </aside>
         ) : null}
-        <main id="main" tabIndex={-1} className="min-w-0 px-4 py-6 sm:px-6 lg:px-8">
-          {children}
-        </main>
+        <div className="min-w-0">
+          <header
+            className={`bg-surface/95 border-line sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4 backdrop-blur-sm sm:px-6 ${
+              withSidebar ? "lg:border-b-transparent lg:px-10" : "lg:px-10"
+            }`}
+          >
+            {withSidebar ? null : <Brand label={t("brand")} compact />}
+            <Suspense fallback={<TopBarSkeleton />}>
+              <ShellTop withSidebar={withSidebar} brand={t("brand")} />
+            </Suspense>
+          </header>
+          <main id="main" tabIndex={-1} className="min-w-0 px-4 pt-5 pb-14 sm:px-6 lg:px-10">
+            {children}
+          </main>
+        </div>
       </div>
     </div>
+  );
+}
+
+/** Product mark and name. */
+export function Brand({ label, compact = false }) {
+  return (
+    <Link
+      href="/app"
+      className={`flex flex-none items-center gap-2.5 font-semibold tracking-[-0.01em] ${
+        compact ? "" : "px-[1.375rem] pt-5 pb-4 text-[0.9375rem]"
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className="bg-accent inline-grid size-6 place-items-center rounded-md text-[0.8125rem] font-semibold text-white"
+      >
+        {label.slice(0, 1)}
+      </span>
+      <span>{label}</span>
+    </Link>
   );
 }
 
@@ -49,10 +80,12 @@ async function monthName() {
 }
 
 // The month needs the clock, so read it after the request data (session).
-async function ShellTop({ withSidebar }) {
+async function ShellTop({ withSidebar, brand }) {
   const data = await getShellData();
   const monthLabel = await monthName();
-  return <TopBarContent data={data} monthLabel={monthLabel} withSidebar={withSidebar} />;
+  return (
+    <TopBarContent data={data} monthLabel={monthLabel} withSidebar={withSidebar} brand={brand} />
+  );
 }
 
 async function ShellSidebar() {
@@ -64,17 +97,18 @@ async function ShellSidebar() {
 function TopBarSkeleton() {
   return (
     <>
-      <span className="bg-shell-raised h-8 w-40 animate-pulse rounded-md" />
-      <span className="bg-shell-raised ml-auto size-8 animate-pulse rounded-full" />
+      <Skeleton className="h-8 w-56 max-sm:w-9" />
+      <Skeleton className="ml-auto size-8 rounded-full" />
     </>
   );
 }
 
 function SidebarSkeleton() {
   return (
-    <div className="grid gap-2 px-3 py-3.5" aria-hidden="true">
+    <div className="grid gap-2 px-3 py-2" aria-hidden="true">
+      <Skeleton className="mb-3 h-9 w-full" />
       {Array.from({ length: 9 }, (_, i) => (
-        <Skeleton key={i} className="h-8 w-full" />
+        <Skeleton key={i} className="h-7 w-full" />
       ))}
     </div>
   );

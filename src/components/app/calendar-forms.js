@@ -1,15 +1,18 @@
 "use client";
 // Client pieces of the content calendar (M4).
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { X } from "lucide-react";
 import {
   addTitleAction,
+  approveAllAction,
   editItemAction,
   itemAction,
   planNowAction,
   writeNowAction,
 } from "@/app/app/sites/calendar-actions.js";
 import { ui } from "@/components/ui.js";
+import { ActionMenu, MenuSeparator, useCloseSidePanel } from "@/components/ui-client.js";
 
 const input = ui.input;
 const primary = ui.primary;
@@ -112,33 +115,19 @@ export function WriteNowButton({ siteId, itemId, locked = false }) {
   );
 }
 
-/** "Edytuj": title, keyword (own titles), notes for the writer. */
-export function EditItem({ siteId, item, customer }) {
+/** The edit form: title, keyword (own titles), notes for the writer. */
+function EditForm({ siteId, item, customer, onDone }) {
   const t = useTranslations("Calendar");
-  const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(async (prev, fd) => {
     const res = await editItemAction(prev, fd);
-    if (res?.ok) setOpen(false);
+    if (res?.ok) onDone?.();
     return res;
   }, null);
-  if (!open) {
-    return (
-      <div className="flex items-center gap-2">
-        <button type="button" className={small} onClick={() => setOpen(true)}>
-          {t("item.edit")}
-        </button>
-        <CalendarResult state={state} />
-      </div>
-    );
-  }
   return (
-    <form
-      action={action}
-      className="border-line bg-surface-subtle grid basis-full gap-3 rounded-md border p-3"
-    >
+    <form action={action} className="grid gap-4">
       <input type="hidden" name="siteId" value={siteId} />
       <input type="hidden" name="itemId" value={item.id} />
-      <label className="grid gap-1 text-sm">
+      <label className="grid gap-1.5 text-sm">
         <span className="font-medium">{t("edit.title")}</span>
         <input
           name="title"
@@ -150,7 +139,7 @@ export function EditItem({ siteId, item, customer }) {
         <span className="text-muted text-xs">{t("edit.titleHint")}</span>
       </label>
       {customer ? (
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1.5 text-sm">
           <span className="font-medium">{t("edit.keyword")}</span>
           <input
             name="keyword"
@@ -161,13 +150,13 @@ export function EditItem({ siteId, item, customer }) {
           <span className="text-muted text-xs">{t("edit.keywordHint")}</span>
         </label>
       ) : null}
-      <label className="grid gap-1 text-sm">
+      <label className="grid gap-1.5 text-sm">
         <span className="font-medium">{t("edit.notes")}</span>
         <textarea
           name="notes"
           defaultValue={item.notes ?? ""}
           className={ui.textarea}
-          rows={3}
+          rows={4}
           maxLength={2000}
         />
         <span className="text-muted text-xs">{t("edit.notesHint")}</span>
@@ -176,11 +165,245 @@ export function EditItem({ siteId, item, customer }) {
         <button className={primary} disabled={pending}>
           {t("edit.save")}
         </button>
-        <button type="button" className="text-sm underline" onClick={() => setOpen(false)}>
-          {t("edit.cancel")}
-        </button>
         <CalendarResult state={state} />
       </div>
+    </form>
+  );
+}
+
+/** Side panel with the edit form, opened from a row's "⋯" menu. */
+function EditDialog({ open, onClose, siteId, item, customer }) {
+  const t = useTranslations("Calendar");
+  const ref = useRef(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={t("edit.heading")}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === ref.current) ref.current.close();
+      }}
+      className="bg-surface text-ink shadow-float m-0 ml-auto h-dvh max-h-none w-[min(30rem,100vw)] max-w-none p-0 text-left backdrop:bg-[#0f1729]/30"
+    >
+      <div className="flex h-full flex-col">
+        <div className="border-line flex flex-none items-start gap-3 border-b px-5 py-4">
+          <div className="grid min-w-0 flex-1 gap-1">
+            <h2 className="panel-title">{t("edit.heading")}</h2>
+            <p className="text-muted truncate text-[0.8125rem]">{item.title}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => ref.current?.close()}
+            aria-label={t("edit.cancel")}
+            className="hover:bg-ground -mt-1 -mr-2 inline-grid size-9 flex-none place-items-center rounded-lg"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+          {open ? (
+            <EditForm
+              siteId={siteId}
+              item={item}
+              customer={customer}
+              onDone={() => ref.current?.close()}
+            />
+          ) : null}
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+/** "Edytuj" as a button that opens the edit side panel (topic page). */
+export function EditItem({ siteId, item, customer }) {
+  const t = useTranslations("Calendar");
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={small} onClick={() => setOpen(true)}>
+        {t("item.edit")}
+      </button>
+      <EditDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        siteId={siteId}
+        item={item}
+        customer={customer}
+      />
+    </>
+  );
+}
+
+const MENU_LABEL = {
+  up: "menu.up",
+  down: "menu.down",
+  swap: "menu.swap",
+  skip: "menu.skip",
+  reject: "menu.reject",
+  replan: "item.replan",
+  schedule: "reserve.schedule",
+  approve: "item.approve",
+  restore: "skipped.restore",
+};
+const DANGER = new Set(["reject"]);
+const CONFIRM = { skip: "item.skipConfirm", swap: "item.swapConfirm" };
+
+/**
+ * Actions of one calendar row (direction A): at most one visible button
+ * (`primary`: an intent, shown teal when `primaryTone` is "primary", else
+ * as a small secondary button) and the rest in a "⋯" menu. `menu` lists
+ * the intents for the menu; `edit` ({ customer }) adds "Edytuj" (a side
+ * panel); `writeNow` ({ locked }) adds "Napisz teraz".
+ */
+export function RowActions({
+  siteId,
+  item,
+  primary: main = null,
+  primaryTone = "primary",
+  menu = [],
+  edit = null,
+  writeNow = null,
+}) {
+  const t = useTranslations("Calendar");
+  const [state, action, pending] = useActionState(itemAction, null);
+  const [wnState, wnAction, wnPending] = useActionState(writeNowAction, null);
+  const [editing, setEditing] = useState(false);
+  const formId = `row-${item.id}`;
+  const wnId = `wn-${item.id}`;
+  const plain = menu.filter((a) => !DANGER.has(a));
+  const danger = menu.filter((a) => DANGER.has(a));
+  const hasMenu = menu.length > 0 || edit || writeNow;
+  const confirm = (a) => (e) => {
+    if (CONFIRM[a] && !window.confirm(t(CONFIRM[a]))) e.preventDefault();
+  };
+  const busy = pending || wnPending;
+
+  return (
+    <div className="grid justify-items-end gap-1">
+      <form id={formId} action={action} className="flex items-center justify-end gap-1.5">
+        <input type="hidden" name="siteId" value={siteId} />
+        <input type="hidden" name="itemId" value={item.id} />
+        {main ? (
+          <button
+            name="intent"
+            value={main}
+            disabled={busy}
+            onClick={confirm(main)}
+            className={primaryTone === "primary" ? ui.smallPrimary : small}
+          >
+            {t(main === "approve" ? "item.approveShort" : (MENU_LABEL[main] ?? `item.${main}`))}
+          </button>
+        ) : null}
+        {hasMenu ? (
+          <ActionMenu label={t("menu.label", { title: item.title })}>
+            {edit ? (
+              <button
+                type="button"
+                role="menuitem"
+                className={ui.menuItem}
+                onClick={() => setEditing(true)}
+              >
+                {t("menu.edit")}
+              </button>
+            ) : null}
+            {writeNow ? (
+              <button
+                type="submit"
+                role="menuitem"
+                form={wnId}
+                disabled={writeNow.locked || busy}
+                className={ui.menuItem}
+                onClick={(e) => {
+                  if (!window.confirm(t("writeNow.confirm"))) e.preventDefault();
+                }}
+              >
+                {t("writeNow.button")}
+                {writeNow.locked ? (
+                  <span className="text-muted ml-auto text-xs">{t("writeNow.locked")}</span>
+                ) : null}
+              </button>
+            ) : null}
+            {plain.map((a) => (
+              <button
+                key={a}
+                type="submit"
+                role="menuitem"
+                name="intent"
+                value={a}
+                disabled={busy}
+                onClick={confirm(a)}
+                className={ui.menuItem}
+              >
+                {t(MENU_LABEL[a])}
+              </button>
+            ))}
+            {danger.length && (plain.length || edit || writeNow) ? <MenuSeparator /> : null}
+            {danger.map((a) => (
+              <button
+                key={a}
+                type="submit"
+                role="menuitem"
+                name="intent"
+                value={a}
+                disabled={busy}
+                onClick={confirm(a)}
+                className={ui.menuItemDanger}
+              >
+                {t(MENU_LABEL[a])}
+              </button>
+            ))}
+          </ActionMenu>
+        ) : null}
+      </form>
+      {writeNow && !writeNow.locked ? (
+        <form id={wnId} action={wnAction} hidden>
+          <input type="hidden" name="siteId" value={siteId} />
+          <input type="hidden" name="itemId" value={item.id} />
+        </form>
+      ) : null}
+      {wnPending ? (
+        <span role="status" className="text-muted text-xs">
+          {t("writeNow.pending")}
+        </span>
+      ) : null}
+      <span className="text-right text-xs">
+        <CalendarResult state={state} />
+        <CalendarResult state={wnState} />
+      </span>
+      {edit ? (
+        <EditDialog
+          open={editing}
+          onClose={() => setEditing(false)}
+          siteId={siteId}
+          item={item}
+          customer={edit.customer}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** "Akceptuj wszystkie": approves the topics listed in `itemIds`. */
+export function ApproveAllButton({ siteId, itemIds }) {
+  const t = useTranslations("Calendar");
+  const [state, action, pending] = useActionState(approveAllAction, null);
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-3">
+      <input type="hidden" name="siteId" value={siteId} />
+      {itemIds.map((id) => (
+        <input key={id} type="hidden" name="itemId" value={id} />
+      ))}
+      <CalendarResult state={state} />
+      <button className={small} disabled={pending}>
+        {t("approveAll.button")}
+      </button>
     </form>
   );
 }
@@ -188,25 +411,28 @@ export function EditItem({ siteId, item, customer }) {
 /** "Dodaj własny temat" (D17). */
 export function AddTitleForm({ siteId, minDate }) {
   const t = useTranslations("Calendar");
-  const [state, action, pending] = useActionState(addTitleAction, null);
+  const closePanel = useCloseSidePanel();
+  const [state, action, pending] = useActionState(async (prev, fd) => {
+    const res = await addTitleAction(prev, fd);
+    if (res?.ok) setTimeout(closePanel, 1200);
+    return res;
+  }, null);
   return (
-    <form action={action} className="grid gap-3" key={state?.at ?? "form"}>
+    <form action={action} className="grid gap-4" key={state?.at ?? "form"}>
       <input type="hidden" name="siteId" value={siteId} />
       <label className="grid gap-1 text-sm">
         <span className="font-medium">{t("add.titleLabel")}</span>
         <input name="title" className={input} maxLength={200} required minLength={3} />
       </label>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1 text-sm">
-          <span className="font-medium">{t("add.keyword")}</span>
-          <input name="keyword" className={input} maxLength={100} />
-        </label>
-        <label className="grid gap-1 text-sm">
-          <span className="font-medium">{t("add.date")}</span>
-          <input name="date" type="date" min={minDate} className={input} />
-          <span className="text-muted text-xs">{t("add.dateHint")}</span>
-        </label>
-      </div>
+      <label className="grid gap-1 text-sm">
+        <span className="font-medium">{t("add.keyword")}</span>
+        <input name="keyword" className={input} maxLength={100} />
+      </label>
+      <label className="grid gap-1 text-sm">
+        <span className="font-medium">{t("add.date")}</span>
+        <input name="date" type="date" min={minDate} className={input} />
+        <span className="text-muted text-xs">{t("add.dateHint")}</span>
+      </label>
       <label className="grid gap-1 text-sm">
         <span className="font-medium">{t("add.notes")}</span>
         <textarea name="notes" className={ui.textarea} rows={3} maxLength={2000} />

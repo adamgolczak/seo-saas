@@ -47,7 +47,7 @@ function Entry({ r, time }) {
         {time}
       </time>
       <div className="grid min-w-0 gap-0.5">
-        <p className="text-sm font-semibold">{r.title}</p>
+        <p className="text-sm font-medium">{r.title}</p>
         {r.detail ? <p className="text-muted text-[0.8125rem]">{r.detail}</p> : null}
       </div>
     </>
@@ -98,7 +98,7 @@ export async function ActivityList({ site, events, now = new Date(), pin = true 
     dayKey(r.at, tz) === today
       ? time(r)
       : format.dateTime(r.at, { day: "numeric", month: "short", timeZone: tz });
-  const heading = "text-muted text-xs font-semibold tracking-wide uppercase";
+  const heading = "text-muted text-xs font-medium first-letter:uppercase";
 
   return (
     <div className="grid gap-5">
@@ -115,7 +115,7 @@ export async function ActivityList({ site, events, now = new Date(), pin = true 
           <h3 className={heading}>{dayLabel(d)}</h3>
           <ol className="-mx-2 grid">
             {d.rows.map((r) => (
-              <li key={r.id} className="border-line border-t first:border-t-0">
+              <li key={r.id} className="border-line-soft border-t first:border-t-0">
                 <Entry r={r} time={time(r)} />
               </li>
             ))}

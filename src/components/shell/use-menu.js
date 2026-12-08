@@ -21,7 +21,7 @@ export function useMenu() {
     };
     document.addEventListener("pointerdown", onPointer);
     // Focus the first item when the menu opens.
-    rootRef.current?.querySelector('[role="menuitem"]')?.focus();
+    rootRef.current?.querySelector('[role="menuitem"]')?.focus({ preventScroll: true });
     return () => document.removeEventListener("pointerdown", onPointer);
   }, [open]);
 

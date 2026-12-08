@@ -121,9 +121,10 @@ export function currentSite(sites, paramId) {
   return sites.find((s) => s.id === paramId) ?? sites[0] ?? null;
 }
 
+// Amber while it waits for the customer (to connect or to fix it).
 export const CONNECTION_DOT = {
-  connected: "bg-connected",
+  connected: "bg-ok",
   stale: "bg-status-review",
   disconnected: "bg-bad",
-  pending: "bg-shell-muted",
+  pending: "bg-status-review",
 };

@@ -3,7 +3,8 @@
 // Only topics whose writing hasn't started can be dragged or dropped on
 // (D24). On drop one server action moves the topic onto the target's date
 // and shifts the topics in between by one slot. "Wyżej" / "Niżej" stay on
-// every item as the keyboard, screen-reader and touch way.
+// every item (in its "⋯" menu) as the keyboard, screen-reader and touch
+// way. Direction A: the topics are table rows; the first cell is the handle.
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { DragDropProvider } from "@dnd-kit/react";
@@ -12,8 +13,7 @@ import { Accessibility } from "@dnd-kit/dom";
 import { GripVertical } from "lucide-react";
 import { reorderAction } from "@/app/app/sites/calendar-actions.js";
 import { CalendarResult } from "@/components/app/calendar-forms.js";
-
-const row = "border-line border-t py-3.5 first:border-t-0 first:pt-0 last:pb-0";
+import { ui } from "@/components/ui.js";
 
 function Row({ item, index, children }) {
   const t = useTranslations("Calendar");
@@ -24,35 +24,36 @@ function Row({ item, index, children }) {
     data: { title: item.title, date: item.date },
   });
   return (
-    <li
+    <tr
       ref={ref}
-      className={`${row} bg-surface relative flex items-start gap-2 ${
-        isDragging ? "z-10 rounded-md shadow-lg" : ""
-      } ${isDropTarget ? "ring-accent rounded-md ring-2" : ""}`}
+      className={`bg-surface relative ${isDragging ? "z-10 shadow-lg" : ""} ${
+        isDropTarget ? "outline-accent outline-2 -outline-offset-2" : ""
+      }`}
     >
-      {item.editable ? (
-        <button
-          ref={handleRef}
-          type="button"
-          className="text-muted hover:text-ink -ml-1 inline-flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md active:cursor-grabbing"
-          aria-label={t("drag.label", { title: item.title })}
-          title={t("drag.hint")}
-        >
-          <GripVertical className="size-4" aria-hidden="true" />
-        </button>
-      ) : (
-        <span className="size-8 shrink-0" aria-hidden="true" />
-      )}
-      <div className="min-w-0 flex-1">{children}</div>
-    </li>
+      <td className={`${ui.td} w-8 pr-0`} data-cell="hide-sm">
+        {item.editable ? (
+          <button
+            ref={handleRef}
+            type="button"
+            className="text-muted/70 hover:text-ink -ml-1.5 inline-flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md active:cursor-grabbing"
+            aria-label={t("drag.label", { title: item.title })}
+            title={t("drag.hint")}
+          >
+            <GripVertical className="size-4" aria-hidden="true" />
+          </button>
+        ) : null}
+      </td>
+      {children}
+    </tr>
   );
 }
 
 /**
  * `items`: [{ id, title, date, editable }] in calendar order; `rows`: the
- * server-rendered body of each item, same order.
+ * server-rendered cells (<td>s) of each item, same order; `head`: the
+ * header cells after the handle column.
  */
-export function SortableSchedule({ siteId, items, rows }) {
+export function SortableSchedule({ siteId, items, rows, head }) {
   const t = useTranslations("Calendar");
   const ids = items.map((i) => i.id);
   const [order, setOrder] = useState(ids);
@@ -123,7 +124,6 @@ export function SortableSchedule({ siteId, items, rows }) {
 
   return (
     <div className="grid gap-2">
-      <p className="text-muted text-xs">{t("drag.lead")}</p>
       <DragDropProvider
         plugins={plugins}
         onDragStart={() => {
@@ -131,19 +131,31 @@ export function SortableSchedule({ siteId, items, rows }) {
         }}
         onDragEnd={onDragEnd}
       >
-        <ol
-          className={`grid gap-3 transition-opacity ${pending ? "opacity-60" : ""}`}
-          aria-busy={pending}
-        >
-          {order.map((id, i) => {
-            const entry = byId.get(id);
-            return entry ? (
-              <Row key={id} item={entry.it} index={i}>
-                {entry.body}
-              </Row>
-            ) : null;
-          })}
-        </ol>
+        <div className="overflow-x-auto">
+          <table
+            className={`${ui.table} table-stack min-w-[52rem] transition-opacity ${pending ? "opacity-60" : ""}`}
+            aria-busy={pending}
+          >
+            <thead>
+              <tr>
+                <th className={`${ui.th} w-8`}>
+                  <span className="sr-only">{t("drag.column")}</span>
+                </th>
+                {head}
+              </tr>
+            </thead>
+            <tbody>
+              {order.map((id, i) => {
+                const entry = byId.get(id);
+                return entry ? (
+                  <Row key={id} item={entry.it} index={i}>
+                    {entry.body}
+                  </Row>
+                ) : null;
+              })}
+            </tbody>
+          </table>
+        </div>
       </DragDropProvider>
       <div aria-live="polite">
         <CalendarResult state={state} />

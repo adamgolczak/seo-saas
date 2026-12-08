@@ -7,6 +7,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import {
+  Dash,
+  EmptyState,
   kdBand,
   KdBadge,
   PageHeader,
@@ -14,6 +16,7 @@ import {
   Panel,
   Pill,
   StateTag,
+  TabNav,
   ui,
 } from "@/components/ui.js";
 import { requireCustomer } from "@/lib/session.js";
@@ -53,8 +56,10 @@ async function Topics({ params, searchParams }) {
   const t = await getTranslations("TopicMap");
   const tk = await getTranslations("Keywords");
   const format = await getFormatter();
-  const none = tk("noData");
+  const none = <Dash label={tk("noData")} />;
   const num = (v) => (v == null ? none : format.number(v, { useGrouping: "always" }));
+  // Inside a sentence (a message argument) the value must be text.
+  const numText = (v) => (v == null ? "—" : format.number(v, { useGrouping: "always" }));
   const date = (d) =>
     format.dateTime(d, { day: "numeric", month: "short", timeZone: site.timezone });
   const base = `/app/sites/${site.id}`;
@@ -66,31 +71,26 @@ async function Topics({ params, searchParams }) {
     <>
       <PageHeader title={t("title")} sub={t("lead")} />
       {map.length ? (
-        <nav className="border-line flex gap-1 overflow-x-auto border-b" aria-label={t("filter")}>
-          {FILTERS.map((k) => (
-            <Link
-              key={k}
-              href={k === "all" ? `${base}/topics` : `${base}/topics?filter=${k}`}
-              aria-current={k === filter ? "page" : undefined}
-              className={`-mb-px border-b-2 px-3.5 py-2.5 text-sm whitespace-nowrap ${
-                k === filter
-                  ? "border-accent text-ink font-semibold"
-                  : "text-muted hover:text-ink border-transparent font-medium"
-              }`}
-            >
-              {t(`filters.${k}`)}
-              <span className="text-muted ml-1.5 text-xs tabular-nums">{counts[k]}</span>
-            </Link>
-          ))}
-        </nav>
+        <TabNav
+          label={t("filter")}
+          current={filter}
+          items={FILTERS.map((k) => ({
+            key: k,
+            href: k === "all" ? `${base}/topics` : `${base}/topics?filter=${k}`,
+            label: t(`filters.${k}`),
+            count: counts[k],
+            attention: k === "gaps",
+          }))}
+        />
       ) : null}
 
-      {!map.length ? <p className="text-muted">{t("empty")}</p> : null}
-      {map.length && !shown.length ? <p className="text-muted">{t("noGaps")}</p> : null}
+      {!map.length ? <EmptyState>{t("empty")}</EmptyState> : null}
+      {map.length && !shown.length ? <EmptyState>{t("noGaps")}</EmptyState> : null}
 
       {shown.map((c) => (
         <Panel
           key={c.id ?? "other"}
+          className="border-line border-t pt-6 first-of-type:border-t-0 first-of-type:pt-0"
           title={c.name ?? t("other")}
           context={
             c.id
@@ -98,10 +98,10 @@ async function Topics({ params, searchParams }) {
                   c.pillarKeyword
                     ? t("pillar", {
                         keyword: c.pillarKeyword,
-                        volume: num(c.pillarVolume),
+                        volume: numText(c.pillarVolume),
                       })
                     : null,
-                  t("total", { volume: num(c.totalVolume) }),
+                  t("total", { volume: numText(c.totalVolume) }),
                 ]
                   .filter(Boolean)
                   .join(" · ")
@@ -130,11 +130,11 @@ async function Topics({ params, searchParams }) {
                 {c.topics.map((tp) => (
                   <li
                     key={tp.id}
-                    className="border-line flex flex-wrap items-center gap-x-3 gap-y-1 border-t py-2 first:border-t-0"
+                    className="border-line-soft flex flex-wrap items-center gap-x-3 gap-y-1 border-t py-2.5 first:border-t-0"
                   >
                     <Link
                       href={`${base}/calendar/${tp.id}`}
-                      className="hover:text-accent-hover min-w-0 flex-1 text-sm font-semibold underline-offset-2 hover:underline"
+                      className="hover:text-accent-hover min-w-0 flex-1 text-sm font-medium underline-offset-2 hover:underline"
                     >
                       {tp.title}
                     </Link>
@@ -151,7 +151,7 @@ async function Topics({ params, searchParams }) {
           </div>
 
           {c.keywords.length ? (
-            <div className="-mx-4 -mb-4 overflow-x-auto">
+            <div className="overflow-x-auto">
               {/* Fixed widths so every cluster box lines up its columns. */}
               <table className={`${ui.table} min-w-[40rem] table-fixed`}>
                 <caption className="sr-only">
@@ -198,11 +198,11 @@ async function Topics({ params, searchParams }) {
                           {band ? (
                             <KdBadge value={k.keywordDifficulty} label={tk(`kdBand.${band}`)} />
                           ) : (
-                            <span className="text-muted text-xs">{none}</span>
+                            none
                           )}
                         </td>
                         <td className={`${ui.td} whitespace-nowrap`}>
-                          {k.role ? tk(`role.${k.role}`) : "—"}
+                          {k.role ? tk(`role.${k.role}`) : <Dash />}
                         </td>
                       </tr>
                     );
@@ -215,7 +215,12 @@ async function Topics({ params, searchParams }) {
       ))}
 
       {phrases.length ? (
-        <Panel title={t("money.title")} context={t("money.lead")} padded={false}>
+        <Panel
+          title={t("money.title")}
+          context={t("money.lead")}
+          padded={false}
+          className="border-line border-t pt-6"
+        >
           <div className="overflow-x-auto">
             <table className={ui.table}>
               <thead>

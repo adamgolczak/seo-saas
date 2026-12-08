@@ -28,7 +28,7 @@ export function KeywordScatter({ points, scale, threshold, tickLabels, text, hei
   const pw = width - M.l - M.r;
   const ph = height - M.t - M.b;
   const x = (kd) => M.l + (kd / 100) * pw;
-  const y = (v) => M.t + (1 - logPos(v, scale.lo, scale.hi)) * ph;
+  const y = (v) => Math.round((M.t + (1 - logPos(v, scale.lo, scale.hi)) * ph) * 100) / 100;
 
   // Grey first, ours on top; keyboard order runs left to right.
   const drawn = useMemo(

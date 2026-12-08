@@ -3,12 +3,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import {
+  ButtonLink,
+  Dash,
+  EmptyState,
   KdBadge,
   kdBand,
   PageHeader,
   PageSkeleton,
   StateTag,
   ProgressSteps,
+  TabNav,
   ui,
 } from "@/components/ui.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
@@ -21,7 +25,7 @@ import { PREP_STEPS, prepStep, TABS, WORKING } from "@/lib/articles/status.js";
 export default async function ArticlesPage({ params, searchParams }) {
   const t = await getTranslations("Common");
   return (
-    <div className="max-w-page grid w-full content-start gap-5">
+    <div className="max-w-page grid w-full content-start gap-6">
       <Suspense fallback={<PageSkeleton label={t("loading")} />}>
         <Articles params={params} searchParams={searchParams} />
       </Suspense>
@@ -129,38 +133,27 @@ async function Articles({ params, searchParams }) {
       <PageHeader
         title={t("title")}
         sub={usage ? t("sub", { used: usage.revisions, allowed: usage.revisionsAllowed }) : null}
-        actions={
-          <Link href={href("/calendar")} className={ui.secondary}>
-            {t("addTopic")}
-          </Link>
-        }
+        actions={<ButtonLink href={href("/calendar")}>{t("addTopic")}</ButtonLink>}
       />
-      <nav className="border-line flex gap-1 overflow-x-auto border-b" aria-label={t("title")}>
-        {TABS.map((k) => (
-          <Link
-            key={k}
-            href={href(`/articles?tab=${k}`)}
-            aria-current={k === tab ? "page" : undefined}
-            className={`-mb-px border-b-2 px-3.5 py-2.5 text-sm whitespace-nowrap ${
-              k === tab
-                ? "border-accent text-ink font-semibold"
-                : "text-muted hover:text-ink border-transparent font-medium"
-            }`}
-          >
-            {t(`tabs.${k}`)}
-            <span className="text-muted ml-1.5 text-xs tabular-nums">{lists[k].length}</span>
-          </Link>
-        ))}
-      </nav>
+      <TabNav
+        label={t("title")}
+        current={tab}
+        items={TABS.map((k) => ({
+          key: k,
+          href: href(`/articles?tab=${k}`),
+          label: t(`tabs.${k}`),
+          count: lists[k].length,
+          attention: k === "review",
+        }))}
+      />
       {rows.length === 0 ? (
-        <p className="text-muted">{t(`empty.${tab}`)}</p>
+        <EmptyState>{t(`empty.${tab}`)}</EmptyState>
       ) : (
-        <div className={`${ui.panel} overflow-x-auto`}>
-          <table className={ui.table}>
+        <div className="overflow-x-auto">
+          <table className={`${ui.table} table-stack min-w-[56rem]`}>
             <thead>
               <tr>
-                <th className={`${ui.th} w-[38%]`}>{t("col.article")}</th>
-                <th className={ui.th}>{t("col.keyword")}</th>
+                <th className={ui.th}>{t("col.article")}</th>
                 <th className={`${ui.th} ${ui.num}`}>{t("col.volume")}</th>
                 <th className={ui.th}>{t("col.kd")}</th>
                 <th className={ui.th}>{t("col.state")}</th>
@@ -173,24 +166,33 @@ async function Articles({ params, searchParams }) {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td className={ui.td}>
-                    <Link
-                      href={href(`/articles/${r.id}`)}
-                      className="hover:text-accent-hover font-semibold"
-                    >
-                      {r.title}
-                    </Link>
-                    {r.authorName || r.wordCount ? (
-                      <div className="text-muted text-xs">
-                        {[r.authorName, r.wordCount ? t("words", { count: r.wordCount }) : null]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </div>
-                    ) : null}
+                  <td className={`${ui.td} min-w-[18rem]`} data-cell="main">
+                    <div className="grid gap-1">
+                      <Link
+                        href={href(`/articles/${r.id}`)}
+                        className="hover:text-accent-hover font-medium underline-offset-4 hover:underline"
+                      >
+                        {r.title}
+                      </Link>
+                      {r.keyword || r.authorName || r.wordCount ? (
+                        <p className="text-muted text-[0.8125rem]">
+                          {[
+                            r.keyword,
+                            r.authorName,
+                            r.wordCount ? t("words", { count: r.wordCount }) : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      ) : null}
+                    </div>
                   </td>
-                  <td className={ui.td}>{r.keyword ?? "—"}</td>
-                  <td className={`${ui.td} ${ui.num}`}>
-                    {r.volume != null ? format.number(r.volume) : "—"}
+                  <td className={`${ui.td} ${ui.num}`} data-label={t("col.volume")}>
+                    {r.volume != null ? (
+                      format.number(r.volume, { useGrouping: "always" })
+                    ) : (
+                      <Dash />
+                    )}
                   </td>
                   <td className={ui.td}>
                     <KdBadge
@@ -201,21 +203,21 @@ async function Articles({ params, searchParams }) {
                   <td className={ui.td}>
                     <State r={r} />
                   </td>
-                  <td className={`${ui.td} whitespace-nowrap`}>
-                    {date(r.publishAt)}
+                  <td className={`${ui.td} whitespace-nowrap max-sm:basis-full`}>
+                    <span className="inline-block first-letter:uppercase">{date(r.publishAt)}</span>
                     {r.status === "in_review" && r.autoPublishAt ? (
                       <div className="text-muted max-w-56 text-xs whitespace-normal">
                         {t("autoPublish", { date: date(r.autoPublishAt) })}
                       </div>
                     ) : null}
                   </td>
-                  <td className={`${ui.td} text-right`}>
+                  <td className={`${ui.td} text-right`} data-cell="actions">
                     {r.status === "published" && r.permalink ? (
                       <a href={r.permalink} target="_blank" rel="noreferrer" className={ui.small}>
                         {t("onSite")}
                       </a>
                     ) : r.status === "in_review" ? (
-                      <Link href={href(`/articles/${r.id}`)} className={ui.primary}>
+                      <Link href={href(`/articles/${r.id}`)} className={ui.smallPrimary}>
                         {t("open")}
                       </Link>
                     ) : (

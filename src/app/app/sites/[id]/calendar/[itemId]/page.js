@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ChevronLeft } from "lucide-react";
 import {
+  Dash,
   KdBadge,
   kdBand,
   Notice,
@@ -132,7 +133,7 @@ async function Topic({ params }) {
       <dd className="flex items-center gap-1.5 text-[0.9375rem] font-semibold">{children}</dd>
     </div>
   );
-  const noData = <span className="text-muted font-normal">{t("metrics.noData")}</span>;
+  const noData = <Dash label={t("metrics.noData")} />;
 
   return (
     <>

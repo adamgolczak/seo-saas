@@ -203,12 +203,15 @@ function CommandSearch({ siteId }) {
         onClick={open}
         aria-label={t("open")}
         aria-keyshortcuts="Meta+K Control+K"
-        className="bg-shell-raised hover:bg-shell-raised/70 text-shell-muted flex h-8 items-center gap-2 rounded-md px-2.5 text-[0.8125rem] max-sm:size-9 max-sm:justify-center max-sm:px-0 sm:w-56"
+        className="border-line bg-surface hover:bg-ground text-muted flex h-9 items-center gap-2 rounded-lg border px-3 text-[0.8125rem] max-sm:size-9 max-sm:justify-center max-sm:border-0 max-sm:px-0 sm:w-64 lg:w-80"
       >
         <Search size={16} className="flex-none" />
         <span className="max-sm:hidden">{t("open")}</span>
         {mac != null ? (
-          <kbd className="ml-auto font-sans text-xs max-sm:hidden" aria-hidden="true">
+          <kbd
+            className="border-line bg-surface-subtle ml-auto rounded border px-1.5 font-sans text-[0.6875rem] max-sm:hidden"
+            aria-hidden="true"
+          >
             {mac ? "⌘K" : "Ctrl K"}
           </kbd>
         ) : null}

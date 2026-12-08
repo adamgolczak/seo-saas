@@ -256,8 +256,8 @@ async function Review({ params, searchParams }) {
       ) : null}
 
       {rev.pending && !revising ? (
-        <div className="bg-warn-soft grid gap-2 rounded-md px-4 py-3 text-sm" role="status">
-          <p className="text-ink">{showPending ? t("pending.viewing") : t("pending.text")}</p>
+        <Notice tone="warn" bodyClassName="grid gap-2">
+          <p>{showPending ? t("pending.viewing") : t("pending.text")}</p>
           <div className="flex flex-wrap items-center gap-3">
             {showPending ? (
               <Link href={reviewHref} className={`${ui.link} text-xs`}>
@@ -274,7 +274,7 @@ async function Review({ params, searchParams }) {
               versionId={rev.pending.id}
             />
           </div>
-        </div>
+        </Notice>
       ) : null}
 
       {rev.failed && article.status === "in_review" && !rev.pending ? (
@@ -284,7 +284,7 @@ async function Review({ params, searchParams }) {
       ) : null}
       {revisionNote ? <Notice>{t("revision.note", { note: revisionNote })}</Notice> : null}
       {consentWaiting ? (
-        <Notice tone="warn" className="grid gap-1 px-4 py-3">
+        <Notice tone="warn" bodyClassName="grid gap-1">
           {data.consent.refusal ? (
             <>
               <p className="font-semibold">
@@ -326,8 +326,8 @@ async function Review({ params, searchParams }) {
         </Notice>
       ) : null}
 
-      <div className="3xl:grid-cols-[minmax(0,1fr)_41rem] grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <article className={`${ui.panel} grid gap-5 p-5 sm:p-8`}>
+      <div className="3xl:grid-cols-[minmax(0,1fr)_41rem] grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <article className={`${ui.panel} grid gap-5 p-5 sm:p-10`}>
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element -- private, auth-checked file
             <img
@@ -375,10 +375,14 @@ async function Review({ params, searchParams }) {
         </article>
 
         {/* Ultrawide: the rail flows into two columns. */}
-        <aside className="3xl:block 3xl:columns-2 3xl:gap-4 3xl:[&>*]:mb-4 grid gap-4 [&>*]:break-inside-avoid">
+        <aside className="3xl:block 3xl:columns-2 3xl:gap-8 3xl:[&>*]:mb-6 [&>section:not(:first-child)]:border-line-soft grid gap-5 lg:pt-1 [&>*]:break-inside-avoid [&>section:not(:first-child)]:border-t [&>section:not(:first-child)]:pt-5">
           {data.tk.length && !showPending ? (
-            <Panel title={t("rail.quality")} className="border-warn/40">
-              <p className="text-warn text-sm">{t("rail.tkIntro", { count: data.tk.length })}</p>
+            <Panel
+              title={t("rail.quality")}
+              boxed
+              className="border-warn-line bg-warn-subtle !border-t"
+            >
+              <p className="text-sm">{t("rail.tkIntro", { count: data.tk.length })}</p>
               <ul className="grid gap-3">
                 {data.tk.map((m) => (
                   <TkItem

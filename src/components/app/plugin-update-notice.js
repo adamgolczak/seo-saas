@@ -30,7 +30,7 @@ export async function PluginUpdateNotice({ site, where, detailsHref }) {
   const wpHref = where === "connection" ? pluginsHref(site) : null;
 
   return (
-    <Notice tone={state.missing.length ? "warn" : "info"} className="grid gap-1 px-4 py-3">
+    <Notice tone={state.missing.length ? "warn" : "info"} bodyClassName="grid gap-1">
       <p className="font-semibold">
         {t("title", { latest: state.latest, current: state.current })}
       </p>

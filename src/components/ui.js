@@ -1,39 +1,56 @@
 // Shared UI pieces and class strings (DESIGN.md). Text always comes from
 // i18n callers. No hooks here, so these work in server and client components.
 import Link from "next/link";
-import { Clock } from "lucide-react";
+import { AlertTriangle, Clock, Info } from "lucide-react";
 
 const cx = (...parts) => parts.filter(Boolean).join(" ");
 
 // Class strings for plain elements in forms (client components that need
 // their own <button> or <input>). Prefer the components below.
 const btnBase =
-  "inline-flex h-9 max-sm:h-10 items-center justify-center gap-1.5 rounded-md px-3.5 text-sm whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex h-9 max-sm:h-10 items-center justify-center gap-1.5 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50";
 export const ui = {
   input:
-    "h-9 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/25 focus-visible:outline-none aria-invalid:border-bad",
+    "h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/25 focus-visible:outline-none aria-invalid:border-bad",
   textarea:
-    "w-full rounded-md border border-line bg-surface px-3 py-2 text-sm leading-relaxed text-ink outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/25 focus-visible:outline-none",
+    "w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm leading-relaxed text-ink outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/25 focus-visible:outline-none",
   select:
-    "h-9 rounded-md border border-line bg-surface px-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 focus-visible:outline-none",
+    "h-9 rounded-lg border border-line-strong bg-surface px-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 focus-visible:outline-none",
   checkbox: "size-4 accent-accent",
-  primary: cx(btnBase, "bg-accent font-semibold text-white hover:bg-accent-hover"),
-  secondary: cx(btnBase, "border border-line bg-surface font-medium text-ink hover:bg-ground"),
-  danger: cx(btnBase, "border border-line bg-surface font-medium text-bad hover:bg-bad-soft"),
+  primary: cx(btnBase, "bg-accent text-white hover:bg-accent-hover"),
+  secondary: cx(btnBase, "border border-line-strong bg-surface text-ink hover:bg-ground"),
+  danger: cx(btnBase, "border border-line-strong bg-surface text-bad hover:bg-bad-soft"),
   small:
-    "inline-flex h-8 max-sm:h-10 items-center justify-center gap-1 rounded-md border border-line bg-surface px-2.5 text-[0.8125rem] font-medium text-ink whitespace-nowrap hover:bg-ground disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex h-8 max-sm:h-10 items-center justify-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 text-[0.8125rem] font-medium text-ink whitespace-nowrap hover:bg-ground disabled:pointer-events-none disabled:opacity-50",
+  // The one primary action of a table row ("Akceptuj"), next to a "⋯" menu.
+  smallPrimary:
+    "inline-flex h-8 max-sm:h-10 items-center justify-center gap-1 rounded-lg bg-accent px-3 text-[0.8125rem] font-medium text-white whitespace-nowrap hover:bg-accent-hover disabled:pointer-events-none disabled:opacity-50",
+  // Square icon-only button (pass an aria-label), e.g. the "⋯" row menu.
+  icon: "inline-flex size-8 max-sm:size-10 flex-none items-center justify-center rounded-lg border border-line-strong bg-surface text-ink hover:bg-ground aria-expanded:bg-ground disabled:pointer-events-none disabled:opacity-50",
   // Text-style action (quiet), e.g. "Edytuj", "Pokaż więcej".
   link: "inline-flex items-center gap-1 text-sm font-medium text-accent-hover underline-offset-4 hover:underline disabled:pointer-events-none disabled:opacity-50",
   linkDanger:
     "inline-flex items-center gap-1 text-sm font-medium text-bad underline-offset-4 hover:underline disabled:pointer-events-none disabled:opacity-50",
-  panel: "rounded-lg border border-line bg-surface",
-  // A panel with its content padded (the common "section box").
-  box: "grid gap-3 rounded-lg border border-line bg-surface p-4",
-  label: "text-xs font-semibold text-muted",
-  table: "w-full border-collapse text-left text-sm [&_tbody_tr:last-child_td]:border-b-0",
-  th: "border-b border-line bg-surface-subtle px-4 py-2.5 text-xs font-semibold text-muted",
-  td: "border-b border-line px-4 py-3 align-top",
+  // A box, for the few places that still need one (direction A: sections
+  // sit on the page; boxes only for floating layers, previews and rails).
+  panel: "rounded-xl border border-line bg-surface",
+  box: "grid gap-3 rounded-xl border border-line bg-surface p-4",
+  label: "text-xs font-medium text-muted",
+  // Tables sit flush on the page: a 1px rule under the header, soft rules
+  // between rows, the first and last column aligned with the text around.
+  // Inside a box, wrap the table in `ui.tableBox` to get the side padding.
+  table: "w-full border-collapse text-left text-sm",
+  th: "border-b border-line bg-surface px-3 py-2 text-xs font-medium whitespace-nowrap text-muted first:pl-0 last:pr-0",
+  td: "border-b border-line-soft px-3 py-3 align-middle first:pl-0 last:pr-0",
+  tableBox: "overflow-x-auto px-4",
   num: "text-right tabular-nums",
+  // Items of a dropdown menu (ActionMenu, avatar menu).
+  menuItem:
+    "flex min-h-9 w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm text-ink hover:bg-ground focus-visible:bg-ground focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50",
+  menuItemDanger:
+    "flex min-h-9 w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm text-bad hover:bg-bad-soft focus-visible:bg-bad-soft focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50",
+  menuPanel:
+    "absolute right-0 top-full z-40 mt-1 grid w-60 rounded-xl border border-line bg-surface p-1.5 text-ink shadow-float",
 };
 
 export function Spinner({ className = "size-3.5" }) {
@@ -84,26 +101,59 @@ export function Field({ label, hint, error, ...input }) {
 }
 
 const noticeTones = {
-  info: "bg-neutral-soft text-ink",
-  error: "bg-bad-soft text-bad",
+  info: "border-line bg-surface-subtle text-ink",
+  error: "border-bad/25 bg-bad-soft text-bad",
   // Same look as error, but a state shown on load (role status, not alert).
-  bad: "bg-bad-soft text-bad",
-  warn: "bg-warn-soft text-warn",
-  ok: "bg-ok-soft text-ok",
+  bad: "border-bad/25 bg-bad-soft text-bad",
+  // Amber = something needs the customer (DESIGN.md "Warn means you"):
+  // ink text on a light amber fill, the icon carries the colour.
+  warn: "border-warn-line bg-warn-subtle text-ink",
+  ok: "border-ok/20 bg-ok-soft text-ok",
+};
+const noticeIcons = { warn: AlertTriangle, error: AlertTriangle, bad: AlertTriangle, info: Info };
+const noticeIconTone = {
+  warn: "text-warn",
+  error: "text-bad",
+  bad: "text-bad",
+  info: "text-muted",
 };
 
-// A <div>, not a <p>: notices may hold a button or a small form (F4).
-export function Notice({ tone = "info", children, className }) {
+/**
+ * Inline notice. A <div>, not a <p>: notices may hold a button or a small
+ * form (F4). `title` is the bold lead sentence; `action` sits on the right
+ * (a link or a small button); `icon` (default on for warn) shows the tone's
+ * icon in front. `bodyClassName` styles the text block (e.g. "grid gap-1").
+ */
+export function Notice({ tone = "info", title, action, icon, children, className, bodyClassName }) {
+  const Icon = (icon ?? (title || action ? true : tone === "warn")) ? noticeIcons[tone] : null;
+  const rich = Icon || title || action;
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
       className={cx(
-        "rounded-md px-3 py-2 text-sm",
+        "rounded-xl border text-sm",
+        rich ? "flex flex-wrap items-start gap-x-3 gap-y-2 px-4 py-3" : "px-3.5 py-2.5",
         noticeTones[tone] ?? noticeTones.info,
         className,
       )}
     >
-      {children}
+      {Icon ? (
+        <Icon
+          size={18}
+          strokeWidth={1.9}
+          aria-hidden="true"
+          className={cx("mt-px flex-none", noticeIconTone[tone])}
+        />
+      ) : null}
+      {rich ? (
+        <div className={cx("min-w-0 flex-[1_1_18rem] leading-normal", bodyClassName)}>
+          {title ? <p className="font-semibold">{title}</p> : null}
+          {children}
+        </div>
+      ) : (
+        children
+      )}
+      {action ? <div className="flex flex-none items-center gap-3">{action}</div> : null}
     </div>
   );
 }
@@ -119,7 +169,7 @@ export function TextLink({ href, children, className }) {
 /** Narrow centred card: sign-in pages and one-question screens (connect). */
 export function Card({ title, children }) {
   return (
-    <div className="border-line bg-surface mx-auto grid w-full max-w-md gap-5 rounded-lg border p-6 sm:p-8">
+    <div className="border-line bg-surface mx-auto grid w-full max-w-md gap-5 rounded-xl border p-6 sm:p-8">
       <h1 className="page-title">{title}</h1>
       {children}
     </div>
@@ -135,38 +185,150 @@ export function Card({ title, children }) {
 export function Page({ width = "wide", children }) {
   const max =
     { full: "max-w-page", wide: "max-w-form", narrow: "max-w-3xl" }[width] ?? "max-w-form";
-  return <div className={cx("grid w-full content-start gap-5", max)}>{children}</div>;
+  return <div className={cx("grid w-full content-start gap-8", max)}>{children}</div>;
 }
 
-/** Page title, an optional muted line under it, and actions on the right. */
-export function PageHeader({ title, sub, actions, children }) {
+/**
+ * Page title, an optional muted line under it, and actions on the right
+ * (direction A: one primary at most, the rest secondary). `eyebrow` is a
+ * small muted line above the title (e.g. the site's address).
+ */
+export function PageHeader({ title, eyebrow, sub, actions, children }) {
   return (
-    <header className="flex flex-wrap items-start gap-x-4 gap-y-3">
-      <div className="grid min-w-0 flex-1 gap-1">
+    <header className="flex flex-wrap items-end gap-x-4 gap-y-3">
+      <div className="grid min-w-0 flex-[1_1_20rem] gap-1.5">
+        {eyebrow ? <p className="text-muted text-[0.8125rem]">{eyebrow}</p> : null}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="page-title">{title}</h1>
           {children}
         </div>
-        {sub ? <p className="text-muted text-[0.8125rem]">{sub}</p> : null}
+        {sub ? <p className="text-muted max-w-[46rem] text-sm leading-normal">{sub}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
   );
 }
 
-/** White panel; with `title` it gets a header row (title left, context right). */
-export function Panel({ title, context, actions, padded = true, className, children, ...props }) {
+/**
+ * A section of a page (direction A): the heading sits on the page (title
+ * left, small muted context, actions or a "Cały …" link right), content
+ * below, no box. Tables go straight under the heading (`padded={false}`
+ * kept for old callers; it no longer changes anything but the gap).
+ * `boxed` puts the section in a bordered box, for the rare place that
+ * needs one (a floating or side card).
+ */
+export function Panel({
+  title,
+  context,
+  actions,
+  padded = true,
+  boxed = false,
+  className,
+  children,
+  ...props
+}) {
   return (
-    <section className={cx(ui.panel, className)} {...props}>
+    <section
+      className={cx("grid min-w-0 content-start", boxed ? cx(ui.box, "gap-3") : "gap-3", className)}
+      {...props}
+    >
       {title ? (
-        <div className="border-line flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b px-4 py-3.5">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 className="panel-title">{title}</h2>
-          {context ? <span className="text-muted text-xs">{context}</span> : null}
-          {actions ? <div className="ml-auto flex items-center gap-2">{actions}</div> : null}
+          {context ? <span className="text-muted text-[0.8125rem]">{context}</span> : null}
+          {actions ? (
+            <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>
+          ) : null}
         </div>
       ) : null}
-      {padded ? <div className="grid gap-3 p-4">{children}</div> : children}
+      {padded ? <div className="grid min-w-0 gap-3">{children}</div> : children}
     </section>
+  );
+}
+
+/** A missing value in a table or list: a muted dash, read as words by screen readers. */
+export function Dash({ label }) {
+  return (
+    <span className="text-muted">
+      <span aria-hidden="true">—</span>
+      {label ? <span className="sr-only">{label}</span> : null}
+    </span>
+  );
+}
+
+/**
+ * Key numbers in one row (direction A): no cards, values at 28px split by
+ * thin rules, a rule above and below. items: { key, label, value, sub?,
+ * suffix?, meter? (0–100), tone? ("warn" when it needs the customer) }.
+ */
+export function KpiStrip({ items, label, className }) {
+  return (
+    <section
+      aria-label={label}
+      className={cx(
+        "border-line grid grid-cols-2 border-y lg:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]",
+        className,
+      )}
+    >
+      {items.map((it, i) => (
+        <div
+          key={it.key}
+          className={cx(
+            "border-line grid content-start gap-1.5 py-4 pr-4",
+            i % 2 === 1 && "max-lg:border-l max-lg:pl-4",
+            i > 1 && "max-lg:border-t",
+            i > 0 && "lg:border-l lg:pl-5",
+          )}
+        >
+          <span className="text-muted text-[0.8125rem]">{it.label}</span>
+          <span
+            className={cx(
+              "text-[1.5rem] leading-tight font-semibold tracking-[-0.01em] tabular-nums sm:text-[1.75rem]",
+              it.tone === "warn" ? "text-warn" : "text-ink",
+            )}
+          >
+            {it.value}
+            {it.suffix ? (
+              <span className="text-muted ml-1 text-base font-medium">{it.suffix}</span>
+            ) : null}
+          </span>
+          {it.meter != null ? (
+            <span
+              className="bg-line mt-1 block h-1 overflow-hidden rounded-full"
+              aria-hidden="true"
+            >
+              <span
+                className="bg-accent block h-full rounded-full"
+                style={{ width: `${Math.max(2, Math.min(100, it.meter))}%` }}
+              />
+            </span>
+          ) : null}
+          {it.sub ? <span className="text-muted text-[0.8125rem]">{it.sub}</span> : null}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/**
+ * Empty state: what will appear here and when, and the one thing to do
+ * (dashed outline, no illustration). Pass `compact` inside tables or rails.
+ */
+export function EmptyState({ title, children, action, compact = false, className }) {
+  return (
+    <div
+      className={cx(
+        "border-line-strong grid justify-items-start gap-2 rounded-xl border border-dashed",
+        compact ? "px-4 py-4" : "px-6 py-6",
+        className,
+      )}
+    >
+      {title ? <p className="font-medium">{title}</p> : null}
+      {children ? (
+        <div className="text-muted max-w-[40rem] text-[0.8125rem] leading-relaxed">{children}</div>
+      ) : null}
+      {action ? <div className="mt-1 flex flex-wrap gap-2">{action}</div> : null}
+    </div>
   );
 }
 
@@ -178,7 +340,7 @@ export function Panel({ title, context, actions, padded = true, className, child
 export function TabNav({ items, current, label, className }) {
   return (
     <nav
-      className={cx("border-line flex gap-1 overflow-x-auto border-b", className)}
+      className={cx("border-line flex gap-6 overflow-x-auto border-b", className)}
       aria-label={label}
     >
       {items.map((it) => {
@@ -189,15 +351,13 @@ export function TabNav({ items, current, label, className }) {
             href={it.href}
             aria-current={active ? "page" : undefined}
             className={cx(
-              "-mb-px inline-flex items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-sm whitespace-nowrap",
-              active
-                ? "border-accent text-ink font-semibold"
-                : "text-muted hover:text-ink border-transparent font-medium",
+              "-mb-px inline-flex items-center gap-1.5 border-b-2 py-2.5 text-sm font-medium whitespace-nowrap",
+              active ? "border-accent text-ink" : "text-muted hover:text-ink border-transparent",
             )}
           >
             {it.label}
             {it.count == null ? null : it.attention && it.count > 0 ? (
-              <span className="bg-warn-soft text-warn rounded px-1.5 text-xs font-semibold tabular-nums">
+              <span className="bg-warn-soft text-warn rounded-full px-1.5 text-xs font-semibold tabular-nums">
                 {it.count}
               </span>
             ) : (
@@ -223,7 +383,7 @@ export function Pill({ tone = "neutral", children, className }) {
   return (
     <span
       className={cx(
-        "inline-flex h-[22px] items-center gap-1.5 rounded-full px-2 text-xs font-semibold whitespace-nowrap",
+        "inline-flex h-[22px] items-center gap-1.5 rounded-full px-2 text-xs font-medium whitespace-nowrap",
         pillTones[tone] ?? pillTones.neutral,
         className,
       )}
@@ -377,7 +537,7 @@ export function ProgressSteps({ steps, current, note, stuck = false, className }
  */
 export function WorkProgress({ title, away, className, ...steps }) {
   return (
-    <section className={cx("border-line bg-surface grid gap-3 rounded-lg border p-4", className)}>
+    <section className={cx("border-line bg-surface grid gap-3 rounded-xl border p-4", className)}>
       <div className="grid gap-0.5">
         <p className="font-semibold">{title}</p>
         {away && !steps.stuck ? <p className="text-muted text-[0.8125rem]">{away}</p> : null}
@@ -404,7 +564,7 @@ export function PageSkeleton({ label }) {
       <span className="sr-only">{label}</span>
       <Skeleton className="h-7 w-64" />
       <Skeleton className="h-4 w-96 max-w-full" />
-      <Skeleton className="h-40 w-full rounded-lg" />
+      <Skeleton className="h-24 w-full rounded-lg" />
       <Skeleton className="h-64 w-full rounded-lg" />
     </div>
   );

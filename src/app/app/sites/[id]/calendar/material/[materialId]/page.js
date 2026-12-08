@@ -90,7 +90,7 @@ async function Material({ params }) {
             />
           ) : null}
           {material.status === "failed" ? (
-            <Notice tone="warn" className="grid gap-2">
+            <Notice tone="warn" bodyClassName="grid gap-2">
               <p className="font-semibold">{t("failed.title")}</p>
               <p>{t("failed.lead")}</p>
               <RetryMaterialButton siteId={site.id} materialId={material.id} />

@@ -79,6 +79,42 @@ export async function itemAction(_prev, formData) {
 }
 
 /** Drag and drop on the calendar: put an item on another item's date. */
+/**
+ * "Akceptuj wszystkie" (direction A): approve every topic the page listed
+ * as waiting (`itemId` repeated). Each goes through approveTopic, which
+ * checks the site and that the topic still waits; one that no longer
+ * waits is skipped, not an error.
+ */
+export async function approveAllAction(_prev, formData) {
+  const { user, site } = await ownSite(formData);
+  const ids = [...new Set(formData.getAll("itemId").map(String))].slice(0, 100);
+  let approved = 0;
+  try {
+    for (const itemId of ids) {
+      try {
+        const { filled } = await approveTopic({ siteId: site.id, itemId, userId: user.id });
+        approved += 1;
+        if (filled) {
+          await handOffItem(itemId).catch((err) =>
+            logger.warn("vacant date handoff failed", { err: err.message }),
+          );
+        }
+      } catch (err) {
+        if (!(err instanceof CalendarError && err.code === "bad_request")) throw err;
+      }
+    }
+    if (approved) {
+      await writeFirstArticles({ customerId: site.customerId }).catch((err) =>
+        logger.warn("first article check failed", { err: err.message }),
+      );
+    }
+  } catch (err) {
+    return fail(err, "approveAll");
+  }
+  refresh();
+  return { ok: true, message: "approveAll" };
+}
+
 export async function reorderAction(_prev, formData) {
   const { user, site } = await ownSite(formData);
   try {
