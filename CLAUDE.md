@@ -55,6 +55,12 @@ the vehicle.
     failing signing test`.
   - Don't suggest either in the middle of a change that isn't saved or
     committed yet.
+- Dev server (`npm run dev`, port 3100) and worker (`npm run worker`): you
+  may restart them yourself when a change needs it, without asking. The
+  worker doesn't reload code, so restart it after changing anything it runs
+  (`src/lib`, `src/worker`, `src/jobs`, skills). Restart the dev server only
+  after changes to `next.config.mjs`, `.env` or dependencies. Check it came
+  back up (worker log "worker started").
 - Before using any external API (Anthropic, DataForSEO, Polar, Pixabay,
   WordPress, Google Search Console), read its current official docs. Never
   write request shapes, model names or prices from memory.

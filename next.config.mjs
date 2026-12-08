@@ -8,8 +8,12 @@ const nextConfig = {
   partialPrefetching: true,
   // Don't let `next dev` rewrite AGENTS.md; project rules live in CLAUDE.md.
   agentRules: false,
-  // Lets phones and other computers on the home network open `next dev`.
-  allowedDevOrigins: ["192.168.*.*"],
+  // Lets phones and other computers on the home network open `next dev`,
+  // and the public APP_URL host when it points at this machine (a tunnel).
+  allowedDevOrigins: [
+    "192.168.*.*",
+    ...(process.env.APP_URL ? [new URL(process.env.APP_URL).hostname] : []),
+  ],
   async redirects() {
     return [
       // The WordPress connection page moved under "Połączenia" (D81).

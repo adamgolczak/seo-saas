@@ -1647,7 +1647,7 @@ articles are only tested after step 3.
        properly (Adam's call 2026-12-07). 3 sessions, effort high. All
        three built 2026-12-07 (D119 to D121); your checks are under each
        session in D below; the P3 list waits until after testers
-11. [ ] Collaboration (D108, D122), moved before testers by your call
+11. [x] Collaboration (D108, D122), moved before testers by your call
        2026-12-07, so testers (complimentary Pro) can try it. Two
        sessions, effort high: (a) team members, (b) review link. Plan
        limits only as data (`plans` flags); Polar side of D110 stays later.
@@ -1683,6 +1683,15 @@ articles are only tested after step 3.
        industry, "(Zalecane)" by industry, churches default to manual but
        may go automatic. Built 2026-12-08 (migration 0033); your checks
        are in "Step 15: you test" below
+
+16. [x] Optional HTTP Basic Auth in front of the whole app
+       (`SITE_BASIC_AUTH="login:password"`, `src/lib/basic-auth.js`, in
+       `src/proxy.js`, matcher now every path), for a test instance on a
+       public address (tunnel). `/api/plugin/*` and `/api/webhooks/*` stay
+       open (they sign their own requests). `allowedDevOrigins` also takes
+       the `APP_URL` host. Built 2026-12-08, tests in
+       `tests/basic-auth.test.js`. Note: review links (D126) also ask for
+       the login while it's on
 
 **Step 13: you test** (restart `npm run dev` and the worker: migration
 0031). Nothing here costs money. Easiest on lifehouse.com.pl, or locally:
