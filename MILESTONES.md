@@ -1702,8 +1702,11 @@ articles are only tested after step 3.
        (a) [x] DataForSEO baseline at purchase, weekly position checks, the
            "Wyniki" tab and the Przegląd numbers with that data (works
            without the customer doing anything). Built 2026-12-09 (D166,
-           D167, migrations 0038 and 0039); your checks are in "Step 17a:
-           you test" under "Progress reporting". The /admin switch is OFF
+           D167, migrations 0038 and 0039), then cut down the same day by
+           D168: Search Console is the main source, DataForSEO only the
+           baseline and a monthly snapshot (for the e-mail) on sites
+           without it, no weekly checks. Your checks are in "Step 17a: you
+           test" under "Progress reporting". The /admin switch is OFF
        (b) "Połącz z Google": OAuth, Search Console property, verification
            through the plugin, history import, Połączenia → Google card,
            clicks and impressions in Wyniki and the monthly e-mail.
@@ -3304,7 +3307,9 @@ measuring frequency.
 - [x] Regular measurement (weekly proposed) of the phrases we write for and
       the money pages; a pg-boss job with cost per customer, like every call
       (built 2026-12-09, D166: weekly, Standard queue, top 30, up to 30
-      phrases; on/off in /admin → Koszty, D167)
+      phrases; on/off in /admin → Koszty, D167). D168 the same day: not
+      scheduled any more; positions come from Search Console (17b),
+      DataForSEO only snapshots for sites without it
 - [ ] "Połącz z Google" in onboarding (marked "Zalecane") and in
       Ustawienia: OAuth, pick the property. Without a property: the app gets
       a verification token (Site Verification API, META method), the plugin
@@ -3328,7 +3333,9 @@ measuring frequency.
       17a: "Wyniki w Google" under the status strip with the DataForSEO
       numbers (phrases the site shows for, top 10, our phrases in the top
       30, each against the start); impressions and clicks join in 17b
-- [ ] Monthly e-mail (D146): add the same numbers
+- [ ] Monthly e-mail (D146): add the same numbers. 17a (D168): "W
+      Google:" section with the newest DataForSEO snapshot against the
+      start; Search Console numbers in 17b
 - [ ] Action for Adam, early: Google Cloud project and OAuth consent
       screen verification (Search Console scopes are sensitive; review
       takes days to weeks)
@@ -3347,33 +3354,32 @@ Google" on Przegląd, the switch in `/admin` → Koszty (`app_settings`),
 group" #4), weekly check of 8 phrases in Poznań $0.0144; the switch stays
 OFF (DataForSEO balance was about $0.60).
 
-**Step 17a: you test** (nothing here costs money unless you switch it on)
+**Step 17a: you test** (nothing here costs money unless you switch it on;
+restart nothing, the worker was restarted after D168)
 
 - [ ] Sidebar: "Wyniki" right under Przegląd. lifehousepoznan.pl → Wyniki:
-      lead with the start date, two numbers ("Frazy, na które strona jest
-      w Google" 2, "Frazy w pierwszej dziesiątce" 2) plus our phrases in
-      the top 30 / top 10 once the check is collected, "Frazy, które
-      śledzimy" with 8 phrases, "Na co strona już pojawia się w Google".
-      Read the Polish, also on the phone
+      lead with the start date, three numbers (phrases in Google 2, top 10
+      2, top 3 1), "Pomiar startowy z 9 grudnia 2026 …", the table "Na co
+      strona już pojawia się w Google" and "Jak mierzymy". Read the
+      Polish, also on the phone
 - [ ] Przegląd of lifehousepoznan.pl: "Wyniki w Google" under the topic
-      map (Adam 2026-12-09) with "Wszystkie wyniki". A site without measurements shows no
-      such section; its Wyniki page says "Pierwszy pomiar zrobimy wkrótce"
-- [ ] `/admin` → Koszty: "Pomiar pozycji w Google · Wyłączony", the cost
-      estimate for your sites, an iOS-style on/off switch (Adam 2026-12-09) that asks to
-      confirm. Switch on
-      only when DataForSEO has credit (about $0.28 a month per site;
-      a new site's baseline about $0.06): within 10 minutes every site
-      with access and a public domain gets its snapshot and, with phrases,
-      its check. Switch off again if you don't want it running yet
-- [ ] In a week (switch on): the second check draws the chart (top 10
-      solid, top 30 dashed, "Start" line) and the "Od startu" / "Od
-      zeszłego tygodnia" columns fill in
-- Open points for later: the 30-phrase cap means older published articles
-  push upcoming topics out once a site has 30+ published (raise the cap or
-  rotate, costs grow linearly); money-page positions come from the
-  snapshot rows by URL only through the phrase list; a task_post that
-  succeeds but whose DB update fails would be posted again on retry
-  (double charge of a few cents, rare)
+      map (Adam 2026-12-09) with two numbers and "Wszystkie wyniki". A site
+      without a measurement shows no such section; its Wyniki page says
+      "Pierwszy pomiar zrobimy wkrótce"
+- [ ] `/admin` → Koszty: "Pomiar startowy i miesięczny (DataForSEO)" with
+      an iOS-style switch (Adam 2026-12-09) that asks to confirm, and the
+      estimate (up to $0.024 a month per site). Switch on only when
+      DataForSEO has credit: within 10 minutes every site with access and
+      a public domain without a snapshot gets its baseline (about
+      $0.012–0.024 each); then one snapshot a month from the 25th
+- [ ] `npm run email:monthly` (prints the e-mails in the worker output
+      without `RESEND_API_KEY`): lifehousepoznan.pl's summary has "W
+      Google:" with "Strona pojawia się w Google na 2 frazy."
+- Kept but not scheduled (D168): the weekly SERP check code (`postCheck`,
+  `collectChecks`, queues `rank-check` and `rank-collect`, tables
+  `rank_checks` / `rank_positions`), for a possible local-position option
+  for local businesses later. The 8 positions from the test run stay in
+  the dev database, unused
 
 ### Collaboration (D108)
 
@@ -3727,3 +3733,4 @@ All decided 2026-12-01.
 | D165 | Progress reporting in the MVP | Customer sees progress from the start of the subscription: DataForSEO baseline at purchase and regular position checks (no customer work), plus "Połącz z Google" (Search Console) in onboarding with automatic verification through the plugin, history imported. Traffic = Search Console clicks. Shown in a new "Wyniki" tab under Przegląd; "Połącz z Google" both there and in Połączenia → Google. GA4 and an own plugin counter later. Plan in "Planned features" → "Progress reporting". Adam's call 2026-12-09 |
 | D166 | How positions are measured (17a) | Adam's call 2026-12-09 ("weekly top 30"): every week a DataForSEO Standard-queue SERP check (task_post, then tasks_ready/task_get; $0.0006 per 10 results, charged at posting) of up to 30 phrases per site, depth 30, at the site's SERP location (city for local businesses): up to 10 money-page phrases by volume, then main phrases of published articles (oldest first), then upcoming topics. Position = best organic `rank_group` of the site's host (www ignored, other subdomains not counted); NULL = "poza top 30". Every 30 days (and at the start) a Labs `ranked_keywords` snapshot, 300 rows ($0.012 + $0.00012 a row). About $0.28 a month per site. The sweep (maintenance, every 10 min) queues the baseline as soon as a site with access exists; sites on an IP, localhost or .local/.test are skipped. Start of subscription = first `subscriptions.started_at`, else account creation. Prices and shapes read in the DataForSEO docs 2026-12-09 |
 | D167 | Rank tracking switch in /admin | Adam 2026-12-09: rank tracking is switched on and off in `/admin` → Koszty ("Pomiar pozycji w Google"), stored in a new `app_settings` table (key `rank_tracking`, default off), not an env variable. Off stops new snapshots and checks; checks already posted are still collected. Off for now (DataForSEO balance about $0.60) |
+| D168 | Search Console first, DataForSEO as a fallback | Adam 2026-12-09, after comparing what each source adds: with Search Console connected, DataForSEO mostly repeats it (phrases the site shows for, positions), and Search Console is free and more complete. So Wyniki is built on Search Console (17b; without it the page shows the DataForSEO start and monthly snapshot until "Połącz z Google" lands). DataForSEO is used only on sites without Search Console: the baseline snapshot at the start and one snapshot a month from the 25th (site time) for the monthly e-mail ("W Google:" section). Labs `ranked_keywords`, 100 rows, at most about $0.024 each. The weekly SERP checks of D166 are not scheduled (code kept for a possible local-position option). 17b: skip snapshots for sites with Search Console connected |

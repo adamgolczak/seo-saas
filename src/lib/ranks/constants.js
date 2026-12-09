@@ -4,7 +4,6 @@ export const MAX_PHRASES = 30;
 export const MAX_MONEY_PHRASES = 10;
 // Weekly checks read Google's first 30 organic results (3 SERP pages).
 export const CHECK_DEPTH = 30;
-// Rows kept from the "ranked keywords" snapshot.
-export const SNAPSHOT_ROWS = 300;
-export const CHECK_EVERY_DAYS = 7;
-export const SNAPSHOT_EVERY_DAYS = 30;
+// Rows kept from the "ranked keywords" snapshot (D168: 100 is plenty for
+// the 20-row table; the totals come from `metrics` whatever the limit).
+export const SNAPSHOT_ROWS = 100;

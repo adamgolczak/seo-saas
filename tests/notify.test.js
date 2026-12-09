@@ -277,4 +277,26 @@ describe("monthly summary (D146)", () => {
     expect(e.text).toContain("Otwórz Przegląd: http://localhost:3100/app/sites/s1");
     expect(e.html).toContain('<a href="https://firma.pl/artykul-2/"');
   });
+
+  it("adds the Google numbers from the DataForSEO snapshots (D168)", () => {
+    const empty = { published: [], plan: [], review: 0, indexProblems: 0, offline: false };
+    const baseline = { id: "b1", totalCount: 2, top10: 1 };
+    const latest = { id: "b2", totalCount: 14, top10: 3 };
+    const e = renderEmail("monthly_summary", {
+      ...summaryParams({ id: "s1", ...site }, w, { ...empty, google: { baseline, latest } }),
+      name: "Anna",
+    });
+    expect(e.text).toContain("W Google:");
+    expect(e.text).toContain("- Strona pojawia się w Google na 14 fraz (na starcie: 2).");
+    expect(e.text).toContain("- W pierwszej dziesiątce wyników: 3 frazy (na starcie: 1).");
+    // Only the start so far: no comparison.
+    const first = renderEmail(
+      "monthly_summary",
+      summaryParams({ id: "s1", ...site }, w, {
+        ...empty,
+        google: { baseline, latest: baseline },
+      }),
+    );
+    expect(first.text).toContain("- Strona pojawia się w Google na 2 frazy.");
+  });
 });

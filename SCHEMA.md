@@ -856,8 +856,10 @@ Prices entered by hand from the providers' docs; never hard-coded.
   `location_code`, `language_code`, `total_count`, `top3`, `top10`,
   `top30`, `metrics` (Labs `metrics`), `items` (jsonb, up to 300 rows
   `{ keyword, queryKey, position, url, volume }`), `error`, `finished_at`.
-  DataForSEO Labs `ranked_keywords`, at the start and every 30 days
-- `rank_checks`: one weekly SERP check of a site: `kind`, `status`
+  DataForSEO Labs `ranked_keywords`, at the start and once a month from
+  the 25th, only on sites without Search Console (D168); 100 rows
+- `rank_checks`: one weekly SERP check of a site (not scheduled since
+  D168, kept for a possible local-position option): `kind`, `status`
   (`posting` → `queued` → `done` | `failed`), `target`, `location_code`
   (SERP: city for local sites), `language_code`, `depth` (30),
   `phrase_count`, `posted_at`, `finished_at`, `error`

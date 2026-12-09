@@ -1,13 +1,17 @@
-// Progress reporting, data side (D165, step 17a). No customer work needed:
+// Progress reporting, data side (D165, D168). No customer work needed:
 //
 //   Snapshot  DataForSEO Labs "ranked keywords" of the domain: every phrase
 //             the site already shows for, with positions. At the start
-//             (baseline) and every 30 days. $0.012 + $0.00012 a row, at
-//             most SNAPSHOT_ROWS rows (about $0.05).
+//             (baseline) and once a month from the 25th, so the monthly
+//             e-mail on the 1st has fresh numbers. $0.012 + $0.00012 a row,
+//             at most SNAPSHOT_ROWS rows (at most about $0.024).
+//             Search Console is the main source (17b); these snapshots are
+//             for sites without it.
 //   Check     Weekly Standard-queue SERP check (top CHECK_DEPTH) of up to
-//             MAX_PHRASES phrases: money-page phrases, then the phrases of
-//             published articles, then upcoming topics. $0.0006 per 10
-//             results, so about $0.054 a week for 30 phrases.
+//             MAX_PHRASES phrases. NOT SCHEDULED since D168 (Adam
+//             2026-12-09: Search Console gives positions for free); kept
+//             for a possible local-position option later. postCheck and
+//             collectChecks still work when a check job is sent by hand.
 //
 // Prices and request shapes from docs.dataforseo.com and dataforseo.com/
 // pricing, read 2026-12-09. Every call goes through the DataForSEO client,
@@ -29,18 +33,12 @@ import { COUNTRIES, marketFromBrief } from "../dataforseo/market.js";
 import { dfsGet, dfsLive, dfsTaskPost } from "../dataforseo/client.js";
 import { renderBrief } from "../brief/runs.js";
 import { LIVE_STATUSES } from "../planning/calendar.js";
+import { localDate, zonedTime } from "../planning/schedule.js";
 import { sendJob } from "../../jobs/producer.js";
 import { QUEUES } from "../../jobs/queues.js";
 import { logger } from "../logger.js";
 import { getSetting } from "../app-settings.js";
-import {
-  CHECK_DEPTH,
-  CHECK_EVERY_DAYS,
-  MAX_MONEY_PHRASES,
-  MAX_PHRASES,
-  SNAPSHOT_EVERY_DAYS,
-  SNAPSHOT_ROWS,
-} from "./constants.js";
+import { CHECK_DEPTH, MAX_MONEY_PHRASES, MAX_PHRASES, SNAPSHOT_ROWS } from "./constants.js";
 
 export const PATHS = Object.freeze({
   ranked: "dataforseo_labs/google/ranked_keywords/live",
@@ -49,14 +47,7 @@ export const PATHS = Object.freeze({
   get: (id) => `serp/google/organic/task_get/advanced/${id}`,
 });
 
-export {
-  CHECK_DEPTH,
-  CHECK_EVERY_DAYS,
-  MAX_MONEY_PHRASES,
-  MAX_PHRASES,
-  SNAPSHOT_EVERY_DAYS,
-  SNAPSHOT_ROWS,
-};
+export { CHECK_DEPTH, MAX_MONEY_PHRASES, MAX_PHRASES, SNAPSHOT_ROWS };
 const DAY = 86_400_000;
 // A failed snapshot or check is tried again the next day, not every sweep.
 const RETRY_FAILED_DAYS = 1;
@@ -190,22 +181,27 @@ export function pickPhrases({ money, topics, volumes = new Map() }, max = MAX_PH
   return out;
 }
 
+// The monthly snapshot is taken from this day of the month (site time),
+// so the summary e-mail on the 1st has numbers from the last week.
+export const MONTHLY_FROM_DAY = 25;
+const TZ = "Europe/Warsaw";
+
 /**
- * What a site needs now, from its newest snapshot and check:
- * `{ snapshot: bool, check: bool }`. `latest*` = { status, createdAt } or null.
+ * Is a snapshot due? The baseline as soon as the site has none, then one
+ * a month from the MONTHLY_FROM_DAY on. Never two at once; a failed one
+ * waits a day. `latest` / `latestDone` = { status, createdAt } or null.
  */
-export function dueWork({ latestSnapshot, latestCheck, hasPhrases }, now = new Date()) {
-  const age = (row) => now.getTime() - new Date(row.createdAt).getTime();
-  const due = (row, everyDays, busy) => {
-    if (!row) return true;
-    if (busy.includes(row.status)) return false;
-    if (row.status === "failed") return age(row) >= RETRY_FAILED_DAYS * DAY;
-    return age(row) >= everyDays * DAY - 3600_000; // an hour early: same weekday
-  };
-  return {
-    snapshot: due(latestSnapshot, SNAPSHOT_EVERY_DAYS, ["pending"]),
-    check: hasPhrases && due(latestCheck, CHECK_EVERY_DAYS, ["posting", "queued"]),
-  };
+export function dueSnapshot({ latest, latestDone }, now = new Date(), timeZone = TZ) {
+  if (latest?.status === "pending") return false;
+  if (latest?.status === "failed") {
+    const age = now.getTime() - new Date(latest.createdAt).getTime();
+    if (age < RETRY_FAILED_DAYS * DAY) return false;
+  }
+  if (!latestDone) return true; // the baseline (or its retry)
+  const today = localDate(now, timeZone);
+  if (Number(today.slice(8, 10)) < MONTHLY_FROM_DAY) return false;
+  const windowStart = zonedTime(`${today.slice(0, 7)}-${MONTHLY_FROM_DAY}`, "00:00", timeZone);
+  return new Date(latestDone.createdAt) < windowStart;
 }
 
 // ---------------------------------------------------------------------------
@@ -566,10 +562,9 @@ export async function hasQueuedChecks(db = getDb()) {
 
 /**
  * Maintenance sweep (every 10 minutes): crash leftovers fail, then sites
- * with access get the snapshot and the check they are due. A new site gets
- * its baseline snapshot right away and its baseline check once it has
- * phrases (after the first plan), so the start is measured without the
- * customer doing anything.
+ * with access get the snapshot they are due: the baseline right away, so
+ * the start is measured without the customer doing anything, then monthly.
+ * 17b: skip sites with Search Console connected (D168).
  */
 export async function queueDueRankWork({
   db = getDb(),
@@ -595,10 +590,9 @@ export async function queueDueRankWork({
       (SELECT json_build_object('status', status, 'createdAt', created_at)
          FROM rank_snapshots WHERE site_id = s.id ORDER BY created_at DESC LIMIT 1) AS snap,
       (SELECT json_build_object('status', status, 'createdAt', created_at)
-         FROM rank_checks WHERE site_id = s.id ORDER BY created_at DESC LIMIT 1) AS chk,
-      (EXISTS (SELECT 1 FROM money_page_phrases m WHERE m.site_id = s.id)
-       OR EXISTS (SELECT 1 FROM calendar_items ci WHERE ci.site_id = s.id
-                  AND ci.status IN ('scheduled', 'handed_off'))) AS has_phrases
+         FROM rank_snapshots WHERE site_id = s.id AND status = 'done'
+         ORDER BY created_at DESC LIMIT 1) AS done_snap,
+      s.timezone
     FROM sites s
     JOIN customer_access a ON a.customer_id = s.customer_id
     WHERE s.archived_at IS NULL
@@ -610,16 +604,8 @@ export async function queueDueRankWork({
   for (const r of rows) {
     if (queued >= SWEEP_LIMIT) break;
     if (!siteDomain(r.url)) continue;
-    const due = dueWork(
-      { latestSnapshot: r.snap, latestCheck: r.chk, hasPhrases: Boolean(r.has_phrases) },
-      now,
-    );
-    if (due.snapshot) {
+    if (dueSnapshot({ latest: r.snap, latestDone: r.done_snap }, now, r.timezone || TZ)) {
       await send(QUEUES.RANK_SNAPSHOT, r.id);
-      queued += 1;
-    }
-    if (due.check) {
-      await send(QUEUES.RANK_CHECK, r.id);
       queued += 1;
     }
   }

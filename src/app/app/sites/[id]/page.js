@@ -39,8 +39,7 @@ import {
 import { ACTIVE_STATUSES as PLAN_ACTIVE, latestRuns } from "@/lib/planning/runs.js";
 import { clusterAnchor, getTopicMap, listMoneyPagePhrases } from "@/lib/planning/topic-map.js";
 import { getOverview } from "@/lib/overview.js";
-import { overviewResults } from "@/lib/ranks/results.js";
-import { CHECK_DEPTH } from "@/lib/ranks/constants.js";
+import { overviewResults, startText, vsStart } from "@/lib/ranks/results.js";
 import { listEvents } from "@/lib/events.js";
 import { firstWaiting } from "@/lib/waiting.js";
 import { briefProgress, planProgress, progressProps } from "@/lib/progress.js";
@@ -265,58 +264,29 @@ function StatusStrip({ site, base, overview, usage, waiting, todo, groups, to, f
 }
 
 /**
- * "Wyniki w Google" (D165), under the topic map: the few progress numbers, each against the
- * start, and a link to Wyniki. Phrases the site shows for lead (they move
- * first), then the top 10, then our tracked phrases in the top 30.
+ * "Wyniki w Google" (D165, D168), under the topic map: phrases the site
+ * shows for (they move first) and those in the top 10, each against the
+ * start, and a link to Wyniki. Search Console numbers join in 17b.
  */
 async function ResultsSummary({ results, base, format }) {
   const t = await getTranslations("Results");
   const num = (v) => format.number(v ?? 0, { useGrouping: "always" });
-  const { baseline, latest, firstCheck, latestCheck } = results;
-  const vs = (now, then, same) => {
-    if (same || now == null || then == null) return null;
-    const d = now - then;
-    return d === 0
-      ? t("kpi.sameAsStart")
-      : t("kpi.vsStart", {
-          start: num(then),
-          delta: format.number(d, { signDisplay: "always", useGrouping: "always" }),
-        });
-  };
-  const snapSame = !baseline || !latest || baseline.at.getTime() === latest.at.getTime();
-  const checkSame = !firstCheck || !latestCheck || firstCheck.id === latestCheck.id;
-  const items = [
-    latest && {
-      key: "shows",
-      label: t("kpi.shows"),
-      value: num(latest.totalCount),
-      sub: vs(latest.totalCount, baseline?.totalCount, snapSame),
-    },
-    latest && {
-      key: "top10",
-      label: t("kpi.top10"),
-      value: num(latest.top10),
-      sub: vs(latest.top10, baseline?.top10, snapSame),
-    },
-    latestCheck && {
-      key: "tracked30",
-      label: t("kpi.tracked30", { depth: CHECK_DEPTH }),
-      value: num(latestCheck.top30),
-      suffix: t("kpi.of", { total: num(latestCheck.total) }),
-      sub: vs(latestCheck.top30, firstCheck?.top30, checkSame),
-    },
-  ].filter(Boolean);
-  const lastAt = [latest?.at, latestCheck?.at].filter(Boolean).sort((a, b) => b - a)[0];
+  const items = ["totalCount", "top10"]
+    .map((field) => [field, vsStart(results, field)])
+    .filter(([, v]) => v)
+    .map(([field, v]) => ({
+      key: field,
+      label: t(`kpi.${field}`),
+      value: num(v.now),
+      sub: startText(v, t, format),
+    }));
+  const at = results.latest.finishedAt ?? results.latest.createdAt;
   return (
     <Panel
       title={t("overview.title")}
-      context={
-        lastAt
-          ? t("overview.context", {
-              date: format.dateTime(lastAt, { day: "numeric", month: "long" }),
-            })
-          : null
-      }
+      context={t("overview.context", {
+        date: format.dateTime(at, { day: "numeric", month: "long" }),
+      })}
       actions={<TextLink href={`${base}/results`}>{t("overview.all")}</TextLink>}
       padded={false}
     >

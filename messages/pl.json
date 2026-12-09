@@ -414,15 +414,15 @@
     },
     "qualityNav": "Jakość",
     "restartColumn": "Planowanie",
-    "rankTitle": "Pomiar pozycji w Google",
+    "rankTitle": "Pomiar startowy i miesięczny (DataForSEO)",
     "rankOn": "Włączony",
     "rankOff": "Wyłączony",
-    "rankLead": "Gdy włączony, co tydzień sprawdzamy w DataForSEO do 30 fraz każdej strony (pierwsze 30 wyników), a raz w miesiącu wszystkie frazy jej domeny. Nowa strona dostaje pomiar startowy od razu. Około {perSite} miesięcznie na stronę; teraz {sites, plural, one {# strona} few {# strony} many {# stron} other {# strony}}, razem około {total} miesięcznie. Wyłączenie zatrzymuje nowe pomiary; wysłane już sprawdzenia i tak dojdą.",
+    "rankLead": "Gdy włączony, każda strona dostaje od razu pomiar startowy, a potem raz w miesiącu (od {day}. dnia) pomiar do e-maila z podsumowaniem: na jakie frazy pojawia się w Google i na których miejscach. Cotygodniowe sprawdzanie fraz jest wyłączone (D168). Do {perSite} miesięcznie na stronę; teraz {sites, plural, one {# strona} few {# strony} many {# stron} other {# strony}}, razem do {total} miesięcznie. Po połączeniu Search Console (17b) strona przestaje korzystać z DataForSEO. Wyłączenie zatrzymuje nowe pomiary.",
     "rankChanged": "Zmieniono {date}.",
     "rankTurnOn": "Włącz pomiar",
     "rankTurnOff": "Wyłącz pomiar",
-    "rankOnConfirm": "Włączyć pomiar pozycji dla wszystkich stron? To kosztuje środki w DataForSEO.",
-    "rankOffConfirm": "Wyłączyć pomiar pozycji? Klienci zobaczą w Wynikach ostatnie pomiary, nowych nie będzie."
+    "rankOnConfirm": "Włączyć pomiar startowy i miesięczny dla wszystkich stron? To kosztuje środki w DataForSEO.",
+    "rankOffConfirm": "Wyłączyć pomiar? Klienci zobaczą w Wynikach ostatnie pomiary, nowych nie będzie."
   },
   "Emails": {
     "VerifyEmail": {
@@ -633,6 +633,11 @@
           "heading": "Opublikowane:",
           "item": "{title} ({date})",
           "more": "i jeszcze {count, plural, one {# artykuł} few {# artykuły} many {# artykułów} other {# artykułu}} (lista w aplikacji)"
+        },
+        "google": {
+          "heading": "W Google:",
+          "shows": "Strona pojawia się w Google na {count, plural, one {# frazę} few {# frazy} many {# fraz} other {# frazy}}{start, select, none {} other { (na starcie: {start})}}.",
+          "top10": "W pierwszej dziesiątce wyników: {count, plural, one {# fraza} few {# frazy} many {# fraz} other {# frazy}}{start, select, none {} other { (na starcie: {start})}}."
         },
         "todo": {
           "heading": "Czeka na Ciebie:",
@@ -3531,68 +3536,34 @@
   },
   "Results": {
     "title": "Wyniki",
-    "lead": "Jak Twoja strona radzi sobie w Google. Mierzymy to sami co tydzień, nic nie musisz robić.",
-    "leadSince": "Jak Twoja strona radzi sobie w Google od początku współpracy ({date}). Mierzymy to sami co tydzień, nic nie musisz robić.",
+    "lead": "Jak Twoja strona radzi sobie w Google. Mierzymy to sami, nic nie musisz robić.",
+    "leadSince": "Jak Twoja strona radzi sobie w Google od początku współpracy ({date}). Mierzymy to sami, nic nie musisz robić.",
     "empty": {
       "runningTitle": "Trwa pierwszy pomiar",
-      "running": "Sprawdzamy, na jakie frazy Twoja strona już pojawia się w Google i na których miejscach. Pierwsze wyniki zobaczysz tu w ciągu kilku godzin. To punkt startowy, do którego będziemy porównywać kolejne tygodnie.",
+      "running": "Sprawdzamy, na jakie frazy Twoja strona już pojawia się w Google i na których miejscach. Wyniki zobaczysz tu za kilka minut. To punkt startowy, do którego będziemy porównywać kolejne miesiące.",
       "waitingTitle": "Pierwszy pomiar zrobimy wkrótce",
-      "waiting": "Sprawdzimy, na jakie frazy Twoja strona już pojawia się w Google, a po zaplanowaniu pierwszych tematów zaczniemy co tydzień mierzyć pozycje fraz, pod które piszemy. Nic nie musisz robić."
+      "waiting": "Sprawdzimy, na jakie frazy Twoja strona już pojawia się w Google. To będzie punkt startowy, do którego porównamy kolejne miesiące. Nic nie musisz robić."
     },
     "kpi": {
       "label": "Wyniki w Google",
-      "shows": "Frazy, na które strona jest w Google",
+      "totalCount": "Frazy, na które strona jest w Google",
       "top10": "Frazy w pierwszej dziesiątce",
-      "tracked30": "Nasze frazy w top {depth}",
-      "tracked10": "Nasze frazy w top 10",
-      "of": "z {total}",
+      "top3": "Frazy w pierwszej trójce",
       "vsStart": "{delta} od startu (na starcie {start})",
-      "sameAsStart": "tyle samo co na starcie"
-    },
-    "chart": {
-      "title": "Śledzone frazy tydzień po tygodniu",
-      "context": "ostatni pomiar {date}",
-      "legend10": "W top 10",
-      "legend30": "W top {depth}",
-      "end10": "{count} w top 10",
-      "end30": "{count} w top {depth}",
-      "start": "Start",
-      "tip": "{top10} w top 10 · {top30} w top {depth} (z {total})",
-      "hint": "Strzałki w lewo i w prawo przechodzą między tygodniami.",
-      "summary": "Wykres z {weeks} tygodni. Ostatnio {top10} śledzonych fraz w top 10 i {top30} w top {depth}.",
-      "asTable": "Pokaż jako tabelę",
-      "colDate": "Pomiar",
-      "onlyFirst": "To pierwszy pomiar, nasz punkt startowy. Wykres pojawi się po kolejnym, za tydzień.",
-      "running": "Trwa pierwszy pomiar fraz, pod które piszemy. Wyniki pojawią się tu w ciągu godziny.",
-      "noCheck": "Pozycje fraz, pod które piszemy, zaczniemy mierzyć po zaplanowaniu pierwszych tematów."
-    },
-    "phrases": {
-      "title": "Frazy, które śledzimy",
-      "context": "miejsce w Google, pierwsze {depth} wyników",
-      "colPhrase": "Fraza",
-      "colPosition": "Miejsce",
-      "colStart": "Od startu",
-      "colWeek": "Od zeszłego tygodnia",
-      "colPage": "Strona w wynikach",
-      "moneyTag": "Twoja strona ofertowa",
-      "outside": "poza top {depth}",
-      "noPage": "brak strony w wynikach"
-    },
-    "change": {
-      "up": "{count, plural, one {# miejsce wyżej} few {# miejsca wyżej} many {# miejsc wyżej} other {# miejsca wyżej}}",
-      "down": "{count, plural, one {# miejsce niżej} few {# miejsca niżej} many {# miejsc niżej} other {# miejsca niżej}}",
-      "same": "bez zmian",
-      "new": "nowa w wynikach",
-      "lost": "wypadła z wyników",
-      "none": "brak porównania"
+      "sameAsStart": "tyle samo co na starcie",
+      "onlyStart": "Pomiar startowy z {date}. Kolejny zrobimy pod koniec miesiąca i porównamy go z tym.",
+      "dates": "Start: {start}. Ostatni pomiar: {date}. Mierzymy raz w miesiącu."
     },
     "shows": {
       "title": "Na co strona już pojawia się w Google",
       "context": "najlepsze miejsca, pomiar {date}",
+      "colPhrase": "Fraza",
+      "colPosition": "Miejsce",
       "colVolume": "Wyszukiwania / mies.",
+      "colPage": "Strona w wynikach",
       "none": "Na razie strona nie pojawia się w Google na żadną frazę, którą znamy. To częste u nowych stron i dobry punkt startowy."
     },
-    "howMeasured": "Jak mierzymy: co tydzień sprawdzamy w Google pierwsze {depth} wyników dla fraz Twoich artykułów i stron ofertowych, w Twojej okolicy, jeśli działasz lokalnie. Raz w miesiącu sprawdzamy też wszystkie frazy, na które strona się pojawia. Dane pochodzą z DataForSEO. Pozycje w Google zmieniają się z dnia na dzień, więc liczy się kierunek z tygodni, a nie pojedynczy pomiar.",
+    "howMeasured": "Jak mierzymy: raz w miesiącu sprawdzamy w DataForSEO, na jakie frazy strona pojawia się w pierwszej setce wyników Google, i porównujemy to z pomiarem startowym. Pozycje zmieniają się z dnia na dzień, więc liczy się kierunek z miesięcy, a nie pojedynczy pomiar.",
     "overview": {
       "title": "Wyniki w Google",
       "all": "Wszystkie wyniki",

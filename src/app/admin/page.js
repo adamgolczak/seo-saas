@@ -11,7 +11,7 @@ import { failedArticles, qualityStats } from "@/lib/articles/stats.js";
 import { ResolveIncidentForm } from "@/components/app/resolve-incident-form.js";
 import { RankTrackingForm } from "@/components/app/rank-tracking-form.js";
 import { getSettingRow } from "@/lib/app-settings.js";
-import { trackableSiteCount } from "@/lib/ranks/tracking.js";
+import { MONTHLY_FROM_DAY, trackableSiteCount } from "@/lib/ranks/tracking.js";
 import {
   incidentError,
   jobError,
@@ -104,11 +104,11 @@ async function Admin({ searchParams }) {
   );
 }
 
-// About $0.28 a month per site (D165): a weekly check of 30 phrases at
-// depth 30 ($0.054) and a monthly snapshot of 300 rows ($0.048).
-const RANK_USD_PER_SITE_MONTH = 0.28;
+// At most about $0.024 a month per site (D168): one snapshot of up to 100
+// rows ($0.012 + 100 × $0.00012); the baseline costs the same once.
+const RANK_USD_PER_SITE_MONTH = 0.024;
 
-/** D165: rank tracking on/off for every site, with what it costs a month. */
+/** D165, D168: DataForSEO snapshots on/off for every site, with what they cost a month. */
 async function RankTracking() {
   const t = await getTranslations("Admin");
   const format = await getFormatter();
@@ -119,6 +119,7 @@ async function RankTracking() {
     <Panel title={t("rankTitle")} actions={<RankTrackingForm enabled={enabled} />}>
       <p className="text-muted text-small max-w-[46rem] leading-relaxed">
         {t("rankLead", {
+          day: MONTHLY_FROM_DAY,
           sites,
           perSite: usd(RANK_USD_PER_SITE_MONTH),
           total: usd(RANK_USD_PER_SITE_MONTH * sites),

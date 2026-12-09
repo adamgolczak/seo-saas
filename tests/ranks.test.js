@@ -1,14 +1,14 @@
 // Progress reporting (D165, step 17a): the pure parts of rank tracking.
 import { describe, expect, it } from "vitest";
 import {
-  dueWork,
+  dueSnapshot,
   pickPhrases,
   positionInSerp,
   sameDomain,
   siteDomain,
   snapshotFromLabs,
 } from "../src/lib/ranks/tracking.js";
-import { checkCounts, positionChange } from "../src/lib/ranks/results.js";
+import { vsStart } from "../src/lib/ranks/results.js";
 
 describe("siteDomain / sameDomain", () => {
   it("strips scheme, www and path", () => {
@@ -123,68 +123,64 @@ describe("pickPhrases", () => {
   });
 });
 
-describe("dueWork", () => {
-  const now = new Date("2026-12-09T12:00:00Z");
-  const ago = (days) => new Date(now.getTime() - days * 86_400_000);
-  it("starts with a baseline: snapshot at once, check once there are phrases", () => {
-    expect(dueWork({ latestSnapshot: null, latestCheck: null, hasPhrases: false }, now)).toEqual({
-      snapshot: true,
-      check: false,
-    });
-    expect(dueWork({ latestSnapshot: null, latestCheck: null, hasPhrases: true }, now).check).toBe(
+describe("dueSnapshot", () => {
+  const tz = "Europe/Warsaw";
+  const at = (iso) => new Date(iso);
+  const done = (iso) => ({ status: "done", createdAt: at(iso) });
+  it("takes the baseline at once, whatever the day", () => {
+    expect(dueSnapshot({ latest: null, latestDone: null }, at("2026-12-09T12:00:00Z"), tz)).toBe(
       true,
     );
   });
-  it("checks weekly and snapshots every 30 days", () => {
-    const state = (snapDays, checkDays) => ({
-      latestSnapshot: { status: "done", createdAt: ago(snapDays) },
-      latestCheck: { status: "done", createdAt: ago(checkDays) },
-      hasPhrases: true,
-    });
-    expect(dueWork(state(10, 3), now)).toEqual({ snapshot: false, check: false });
-    expect(dueWork(state(10, 7), now)).toEqual({ snapshot: false, check: true });
-    expect(dueWork(state(30, 1), now)).toEqual({ snapshot: true, check: false });
+  it("then once a month, from the 25th (site time)", () => {
+    const base = done("2026-12-09T12:00:00Z");
+    const check = (now) => dueSnapshot({ latest: base, latestDone: base }, at(now), tz);
+    expect(check("2026-12-24T12:00:00Z")).toBe(false);
+    // 25 December 00:30 in Warsaw is still the 24th in UTC.
+    expect(check("2026-12-24T23:30:00Z")).toBe(true);
+    const fresh = done("2026-12-25T08:00:00Z");
+    expect(dueSnapshot({ latest: fresh, latestDone: fresh }, at("2026-12-28T12:00:00Z"), tz)).toBe(
+      false,
+    );
+    expect(dueSnapshot({ latest: fresh, latestDone: fresh }, at("2027-01-20T12:00:00Z"), tz)).toBe(
+      false,
+    );
+    expect(dueSnapshot({ latest: fresh, latestDone: fresh }, at("2027-01-25T12:00:00Z"), tz)).toBe(
+      true,
+    );
   });
-  it("never doubles a running one; retries a failed one the next day", () => {
+  it("never doubles a running one; retries a failed one after a day", () => {
+    const now = at("2026-12-27T12:00:00Z");
+    const base = done("2026-11-02T12:00:00Z");
     expect(
-      dueWork(
-        {
-          latestSnapshot: { status: "pending", createdAt: ago(40) },
-          latestCheck: { status: "queued", createdAt: ago(9) },
-          hasPhrases: true,
-        },
-        now,
-      ),
-    ).toEqual({ snapshot: false, check: false });
-    expect(
-      dueWork(
-        {
-          latestSnapshot: { status: "failed", createdAt: ago(0.5) },
-          latestCheck: { status: "failed", createdAt: ago(1) },
-          hasPhrases: true,
-        },
-        now,
-      ),
-    ).toEqual({ snapshot: false, check: true });
+      dueSnapshot({ latest: { status: "pending", createdAt: now }, latestDone: base }, now, tz),
+    ).toBe(false);
+    const failed = (iso) => ({ status: "failed", createdAt: at(iso) });
+    expect(dueSnapshot({ latest: failed("2026-12-27T06:00:00Z"), latestDone: base }, now, tz)).toBe(
+      false,
+    );
+    expect(dueSnapshot({ latest: failed("2026-12-26T06:00:00Z"), latestDone: base }, now, tz)).toBe(
+      true,
+    );
   });
 });
 
-describe("positionChange / checkCounts", () => {
-  it("reads lower numbers as better", () => {
-    expect(positionChange(12, 5)).toEqual({ kind: "up", places: 7 });
-    expect(positionChange(5, 8)).toEqual({ kind: "down", places: 3 });
-    expect(positionChange(5, 5)).toEqual({ kind: "same", places: 0 });
-    expect(positionChange(null, 20).kind).toBe("new");
-    expect(positionChange(20, null).kind).toBe("lost");
-    expect(positionChange(null, null).kind).toBe("none");
-    expect(positionChange(9, 3, { measuredBefore: false }).kind).toBe("none");
+describe("vsStart", () => {
+  const baseline = { id: "a", totalCount: 2, top10: 1 };
+  it("compares the newest snapshot with the start", () => {
+    expect(
+      vsStart({ baseline, latest: { id: "b", totalCount: 9, top10: 1 } }, "totalCount"),
+    ).toEqual({ now: 9, start: 2, delta: 7 });
+    expect(vsStart({ baseline, latest: { id: "b", totalCount: 9, top10: 1 } }, "top10").delta).toBe(
+      0,
+    );
   });
-  it("counts the top 3, 10 and 30", () => {
-    expect(checkCounts([1, 3, 9, 25, null, null])).toEqual({
-      total: 6,
-      top3: 2,
-      top10: 3,
-      top30: 4,
+  it("has no change while the start is the only measurement", () => {
+    expect(vsStart({ baseline, latest: baseline }, "totalCount")).toEqual({
+      now: 2,
+      start: null,
+      delta: null,
     });
+    expect(vsStart({ baseline: null, latest: null }, "totalCount")).toBeNull();
   });
 });
