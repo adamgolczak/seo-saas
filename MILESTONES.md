@@ -3169,19 +3169,26 @@ names: `screenPageViews`, `activeUsers`, `userEngagementDuration`,
 
 **Analityka page: mock-ups 2026-12-09** (Adam asked before L.2): canvas
 https://claude.ai/artifact/LM6LsKCmFas8Nab87jQw2V. Artboards: the page
-with GA4 (KPI strip, weekly chart ours vs the rest of the site, "Rosną" /
+with GA4 (period switch 28 dni / 3 miesiące / Od startu over KPI strip
+and chart; 28 days = daily line with the previous 28 days dashed,
+weekends shaded, publication dots; longer = bars of complete Mon–Sun
+weeks, running week light; revised 2026-12-09 after Adam asked why the
+chart was weekly while the KPIs said 28 days; "Rosną" /
 "Tracą czytelników" / "Prowadzą do kontaktu", sources bar, every article
 with GA4 and Search Console columns, topic groups), one article (chart
 since publication, Search Console phrases for that page, sources, reader
-cities), without GA4 (connect panel + the Search Console columns we
-already have; Starter variant), phone. Waiting for Adam's choice; open
-points in the reply: whether Analityka is for everyone with the GA4
-parts Pro, and the extra sync data it needs (weekly per-page views,
+cities), without GA4 (connect panel only, larger, with an example and
+3 steps; the Search Console table was dropped at Adam's request), phone.
+Revised again 2026-12-09 (D179): Analityka expands into subpages
+(Podsumowanie, Artykuły, Źródła ruchu, Czytelnicy, Zaangażowanie,
+Kontakt), one blurred "Funkcja Pro" panel each. Still open: the Pro split, and the extra sync data it needs (daily per-page views,
+GA4 `date` × `pagePath`, from which weeks and table sparklines are summed;
 city, key events by name, per-page Search Console phrases).
 
 **L.1: plan** (decisions D177, D178)
-- [ ] Action for Adam: Cloud console → enable "Google Analytics Admin
-      API" and "Google Analytics Data API"; consent screen → add scope
+- [x] Action for Adam: Cloud console → enable "Google Analytics Admin
+      API" and "Google Analytics Data API" (both on 2026-12-10; Lifehouse
+      GA4 connected and readable); consent screen → add scope
       `.../auth/analytics.readonly`; say whether the console marks it
       sensitive (if so: fine in Testing, production needs verification)
 - [x] Schema + migration 0042: `plans.analytics` (Pro true, D176);
@@ -3211,6 +3218,38 @@ city, key events by name, per-page Search Console phrases).
       account
 - [x] Połączenia → Google: GA4 section (Pro lock for Starter, "Dodaj
       Google Analytics", choose property, connected, reconnect, Odłącz)
+- [ ] D179: GA4 for Starter too: migration `plans.analytics` true for
+      Starter, drop the Pro lock here and on the article "Statystyki" box;
+      Pro split not decided yet (D179)
+- [ ] Bug: `syncGa` treats every Data API 403 as `no_access` and relocates
+      the property; a 403 with "API has not been used in project … or it
+      is disabled" (seen 2026-12-10 on Lifehouse) is our setup, not the
+      customer's access: log it as our error, keep the connection, retry
+- [ ] Konwersje (D179) per article by the session's landing page
+      (`landingPage` × `keyEvents`), not by the page where the event fired:
+      on Lifehouse (2026-12-10, 28 days) all 28 `generate_lead` fired on
+      /kontakt/. Skip key events with no page or source: Lifehouse has 115
+      `purchase` with pagePath "(not set)" and source "(unassigned imported)",
+      i.e. imported, not from the site. Enhanced measurement works there
+      (scroll, click, form_start, file_download). Adam 2026-12-10, mock-up
+      done: two layers, the customer's key events (with a "Liczymy?"
+      column) and actions detected without setup, grouped from the click's
+      link URL (tel: Telefon, mailto: E-mail, Google Maps Dojazd, social,
+      external forms Zapis) plus form_start and file_download; per-article
+      table only for articles with at least 20 sessions; no list of single
+      conversions and no path view (GA4 gives totals only); an empty state
+      when there's nothing. Most customers install GA4 with Site Kit and
+      configure nothing, so detected actions are the main layer. Later,
+      separate step: our plugin sends phone, e-mail and form events
+      through the page's existing tag. Unverified: whether enhanced
+      measurement sends `click` for tel: and mailto: links (Google's docs
+      only say "a link that leads away from the current domain"; Lifehouse
+      has no such links). Test in GA4 Realtime/DebugView before relying on it
+- [ ] Połączenia: Search Console and Google Analytics 4 as two separate
+      entries in the Połączenia submenu (like WordPress, Google), each
+      with its own page and status, instead of one "Google" page where
+      Search Console has a large heading and GA4 a small one (Adam
+      2026-12-09/10)
 - [x] Article screen (review and editor): "Statystyki" box (views,
       users, average engagement time, Google / direct / other, key events
       when the property has any); Artykuły tab "Statystyki" ranking our
@@ -3412,6 +3451,48 @@ Nothing here costs money (Resend only).
 Planned 2026-12-06, not before the manual testers. Both are Pro features
 (D110) and need e-mail sending (step 6 of "Road to manual testers"), so
 they come after it.
+
+### L.2 Analityka subpages (D179, mock-ups on the canvas, 2026-12-10)
+
+Build from the canvas https://claude.ai/artifact/LM6LsKCmFas8Nab87jQw2V
+(Main = Podsumowanie, second row = subpages, Jeden artykuł, Bez GA4,
+Telefon). Real data to test with: Lifehouse (lifehousepoznan.pl, GA4
+property 474658608, connected 2026-12-10). Do the open L.1 items above
+first (D179 Starter unlock, 403 bug). Suggested effort: high.
+
+- [ ] Data: replace the period rows with a daily store per site and page
+      (`date` × `pagePath`: views, users, engagement, sessions, key
+      events), kept 13 months, so 28 days / 3 months / Od startu, weeks
+      and sparklines are sums. Plus per-site reports for the subpages,
+      refreshed with the daily sync (or read live and cached for a day;
+      propose which): `sessionSource` + channel, `deviceCategory`,
+      `newVsReturning`, `city`, `scroll` and `click` (with `linkUrl`),
+      `file_download`, `form_start`, key events by name, and
+      `landingPage` × key events for Konwersje. Only our articles' paths,
+      except site totals and "Udział w ruchu strony"
+- [ ] Menu: "Analityka" in the SEO group, no Pro badge, expands like
+      Połączenia into Podsumowanie, Źródła ruchu, Czytelnicy,
+      Zaangażowanie, Konwersje, Artykuły (last). Replaces Artykuły →
+      Statystyki (`ga-stats.js`)
+- [ ] Podsumowanie: period switch (28 dni = daily line with the previous
+      28 days dashed, weekends shaded, publication dots; 3 miesiące and
+      Od startu = bars of complete Mon–Sun weeks, running week light;
+      Od startu only after 90 days), KPI strip, Co się zmieniło (min. 50
+      views for "Tracą"), sources, share of site traffic, top 7 articles
+- [ ] Artykuły: every article, filters, CSV, topic groups; click → the
+      article page (chart of weeks since publication, Search Console
+      phrases for that page, sources, cities)
+- [ ] Źródła ruchu, Czytelnicy, Zaangażowanie: as on the canvas. Hide
+      bots-looking cities? Ask (Lifehouse shows Kashgar, Boardman)
+- [ ] Konwersje: see the Konwersje item above (landing page, two layers,
+      hide zero rows, 20-session threshold, skip imported key events,
+      empty state)
+- [ ] Bez GA4: the connect page only (example + 3 steps)
+- [ ] Pro: which panels are Pro is undecided (D179). The canvas blurs one
+      panel per subpage as a placeholder; ask before gating anything
+- [ ] Phone layout of every subpage; i18n keys for all copy
+- [ ] Tests: daily store sums (weeks, periods, sparklines), landing-page
+      attribution, imported key event filter, link-URL grouping
 
 ### Starter and Pro plans (D110)
 
@@ -4141,3 +4222,4 @@ All decided 2026-12-01.
 | D176 | Google Analytics 4 for Pro (planned) | Adam 2026-12-09: per-article statistics in the panel from the customer's GA4 (views, users, engagement time, sources, key events), a Pro feature. Both parts: read an existing GA4 found by domain (the plugin reports the `G-…` ID on the page), and "Załóż GA4 za mnie" (the app creates the property, the plugin inserts the tag with Consent Mode, never next to an existing tag). Whether to turn GA4 on is the customer's choice. The console marks none of the current Google scopes (Search Console, Site Verification) as sensitive, so no OAuth verification was needed (corrects D170); check the GA4 scopes the same way before building. Plan under "Planned features" → "Google Analytics 4" |
 | D177 | GA4 has its own Google token (L.1) | Adam 2026-12-09: "Dodaj Google Analytics" stores a separate grant in `ga_connections`, so GA4 may sit in another Google account than Search Console (agencies). Same OAuth client and routes; Search Console keeps working without it. Revoking ends Google's whole grant for an account, so a disconnect revokes only when no other live connection uses that account |
 | D178 | The app finds the GA4 measurement ID on the page (L.1) | Adam 2026-12-09, instead of the plugin reporting it (D176): the app reads the public home page for `G-…` IDs. No plugin release, works on headless sites; IDs added through Google Tag Manager aren't visible, then the customer picks the property |
+| D179 | GA4 analytics in every plan (supersedes the Pro-only part of D176) | Adam 2026-12-09: Analityka is in Starter and Pro, no Pro badge on the menu item. It should be detailed enough that a customer never needs to open Google Analytics. The menu item expands into subpages like Połączenia: Podsumowanie, Artykuły, Źródła ruchu, Czytelnicy, Zaangażowanie, Kontakt. Which parts are Pro is not decided yet; the mock-ups blur one panel per subpage with "Funkcja Pro" as a placeholder. GA4 costs us nothing (Data API free, no manual work). Code to change: `plans.analytics` true for Starter, the Pro lock in Połączenia → Google and on the article Statystyki box removed |
