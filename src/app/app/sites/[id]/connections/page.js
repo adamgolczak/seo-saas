@@ -95,9 +95,7 @@ async function Connections({ params }) {
               </span>
               <div className="grid min-w-0 flex-1 gap-0.5">
                 <p className="panel-title">{t("google.name")}</p>
-                <p className="text-muted text-small truncate">
-                  {google?.googleEmail ?? ""}
-                </p>
+                <p className="text-muted text-small truncate">{google?.googleEmail ?? ""}</p>
               </div>
               <ChevronRight
                 size={18}
