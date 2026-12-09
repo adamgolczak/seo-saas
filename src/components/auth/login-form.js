@@ -31,25 +31,28 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-4">
-      <Field label={t("email")} name="email" type="email" autoComplete="email" required />
-      <Field
-        label={t("password")}
-        name="password"
-        type="password"
-        autoComplete="current-password"
-        required
-      />
+    <form onSubmit={onSubmit} className="short:gap-4 grid gap-5">
+      <Field label={t("email")} name="email" type="email" autoComplete="email" size="lg" required />
+      <div className="grid gap-2">
+        <Field
+          label={t("password")}
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          size="lg"
+          required
+        />
+        <TextLink href="/forgot-password" className="text-small justify-self-end">
+          {t("login.forgot")}
+        </TextLink>
+      </div>
       {error ? <Notice tone="error">{t(`errors.${error}`)}</Notice> : null}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" size="lg" loading={pending}>
         {t("login.submit")}
       </Button>
-      <div className="flex flex-wrap justify-between gap-x-4 gap-y-2 text-sm">
-        <TextLink href="/forgot-password">{t("login.forgot")}</TextLink>
-        <p>
-          {t("login.noAccount")} <TextLink href="/signup">{t("login.signupLink")}</TextLink>
-        </p>
-      </div>
+      <p className="border-line text-muted border-t pt-5 text-center text-sm">
+        {t("login.noAccount")} <TextLink href="/signup">{t("login.signupLink")}</TextLink>
+      </p>
     </form>
   );
 }

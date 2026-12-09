@@ -6,7 +6,7 @@ import { MIN_PASSWORD_LENGTH } from "@/lib/auth-constants.js";
 export default async function SignupPage() {
   const t = await getTranslations("Auth.signup");
   return (
-    <Card title={t("title")}>
+    <Card title={t("title")} lead={t("lead")}>
       <SignupForm minPasswordLength={MIN_PASSWORD_LENGTH} />
     </Card>
   );

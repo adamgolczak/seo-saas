@@ -154,13 +154,15 @@
       "submit": "Zaloguj się",
       "forgot": "Nie pamiętasz hasła?",
       "noAccount": "Nie masz konta?",
-      "signupLink": "Załóż konto"
+      "signupLink": "Załóż konto",
+      "lead": "Wpisz adres e-mail i hasło, którego używasz w panelu."
     },
     "signup": {
       "title": "Załóż konto",
       "submit": "Załóż konto",
       "haveAccount": "Masz już konto?",
-      "loginLink": "Zaloguj się"
+      "loginLink": "Zaloguj się",
+      "lead": "Potem podłączysz swoją stronę WordPress, a my zaplanujemy pierwsze artykuły."
     },
     "checkEmail": {
       "title": "Sprawdź skrzynkę",

@@ -39,14 +39,15 @@ export function SignupForm({ minPasswordLength }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-4">
-      <Field label={t("name")} name="name" autoComplete="name" required maxLength={200} />
-      <Field label={t("email")} name="email" type="email" autoComplete="email" required />
+    <form onSubmit={onSubmit} className="short:gap-4 grid gap-5">
+      <Field label={t("name")} name="name" autoComplete="name" size="lg" required maxLength={200} />
+      <Field label={t("email")} name="email" type="email" autoComplete="email" size="lg" required />
       <Field
         label={t("password")}
         name="password"
         type="password"
         autoComplete="new-password"
+        size="lg"
         minLength={minPasswordLength}
         hint={t("passwordHint", { min: minPasswordLength })}
         required
@@ -58,10 +59,10 @@ export function SignupForm({ minPasswordLength }) {
         onChange={(e) => e.target.checked && setLegalMissing(false)}
       />
       {error ? <Notice tone="error">{t(`errors.${error}`)}</Notice> : null}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" size="lg" loading={pending}>
         {t("signup.submit")}
       </Button>
-      <p className="text-sm">
+      <p className="border-line text-muted border-t pt-5 text-center text-sm">
         {t("signup.haveAccount")} <TextLink href="/login">{t("signup.loginLink")}</TextLink>
       </p>
     </form>

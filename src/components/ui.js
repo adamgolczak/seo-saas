@@ -6,17 +6,20 @@ import { knownKd } from "../lib/keyword-metrics.js";
 
 const cx = (...parts) => parts.filter(Boolean).join(" ");
 
+// Large size for the sign-in pages (44px controls, D164).
+const large = (cls) => cls.replace("h-9", "h-11").replace("max-sm:h-10 ", "");
+
 // Class strings for plain elements in forms (client components that need
 // their own <button> or <input>). Prefer the components below.
 const btnBase =
   "inline-flex h-9 max-sm:h-10 items-center justify-center gap-1.5 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50";
 export const ui = {
   input:
-    "h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/25 focus-visible:outline-none aria-invalid:border-bad",
+    "h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm max-sm:text-base text-ink outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/25 focus-visible:outline-none aria-invalid:border-bad",
   textarea:
-    "w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm leading-relaxed text-ink outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/25 focus-visible:outline-none",
+    "w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm max-sm:text-base leading-relaxed text-ink outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/25 focus-visible:outline-none",
   select:
-    "h-9 rounded-lg border border-line-strong bg-surface px-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 focus-visible:outline-none",
+    "h-9 rounded-lg border border-line-strong bg-surface px-2.5 text-sm max-sm:text-base text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 focus-visible:outline-none",
   // flex-none: next to a long label in a flex row it must not shrink (J.9).
   checkbox: "size-4 flex-none accent-accent",
   primary: cx(btnBase, "bg-accent text-white hover:bg-accent-hover"),
@@ -84,10 +87,18 @@ export function Spinner({ className = "size-3.5" }) {
 }
 
 /** Button. variant: primary | secondary | danger | small | link. */
-export function Button({ variant = "primary", loading = false, className, children, ...props }) {
+export function Button({
+  variant = "primary",
+  size,
+  loading = false,
+  className,
+  children,
+  ...props
+}) {
+  const base = ui[variant] ?? ui.primary;
   return (
     <button
-      className={cx(ui[variant] ?? ui.primary, className)}
+      className={cx(size === "lg" ? large(base) : base, className)}
       disabled={loading || props.disabled}
       aria-busy={loading || undefined}
       {...props}
@@ -107,11 +118,15 @@ export function ButtonLink({ variant = "secondary", className, children, ...prop
   );
 }
 
-export function Field({ label, hint, error, ...input }) {
+export function Field({ label, hint, error, size, ...input }) {
   return (
     <label className="grid gap-1.5">
       <span className="text-small font-semibold">{label}</span>
-      <input className={ui.input} aria-invalid={error ? true : undefined} {...input} />
+      <input
+        className={size === "lg" ? large(ui.input) : ui.input}
+        aria-invalid={error ? true : undefined}
+        {...input}
+      />
       {error ? <span className="text-bad text-xs">{error}</span> : null}
       {hint ? <span className="text-muted text-xs">{hint}</span> : null}
     </label>
@@ -184,11 +199,17 @@ export function TextLink({ href, children, className, ...props }) {
   );
 }
 
-/** Narrow centred card: sign-in pages and one-question screens (connect). */
-export function Card({ title, children }) {
+/**
+ * Narrow centred card: sign-in pages and one-question screens (connect).
+ * `lead` is a muted line under the title.
+ */
+export function Card({ title, lead, children }) {
   return (
-    <div className="border-line bg-surface short:gap-4 short:sm:p-6 mx-auto grid w-full max-w-md gap-5 rounded-xl border p-6 sm:p-8">
-      <h1 className="page-title">{title}</h1>
+    <div className="border-line bg-surface short:gap-5 short:sm:p-7 mx-auto grid w-full max-w-md gap-6 rounded-2xl border p-6 shadow-[0_1px_2px_rgb(16_24_40/0.04),0_12px_32px_-12px_rgb(16_24_40/0.1)] sm:p-9">
+      <div className="grid gap-1.5">
+        <h1 className="page-title">{title}</h1>
+        {lead ? <p className="text-muted">{lead}</p> : null}
+      </div>
       {children}
     </div>
   );
