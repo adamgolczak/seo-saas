@@ -1,6 +1,6 @@
 // PodbijSEO logo (option E from the logo canvas, 2026-12-09): "PODBIJ" in
-// Outfit at 70% of the label, then a teal label holding "SEO" and the rising
-// chart mark. Sized by font-size (pass a text-[..] class); every part is in
+// Outfit, the same size as "SEO" and on its baseline, then a teal label
+// holding "SEO" and the rising chart mark. Sized by font-size (pass a text-[..] class); every part is in
 // em. No hooks, so server and client components can both use it.
 
 /** The rising chart mark alone (also the favicon, src/app/icon.svg). */
@@ -26,18 +26,18 @@ export function LogoMark({ className = "" }) {
 export function Logo({ label, className = "" }) {
   return (
     <span
-      className={`font-logo inline-flex items-center leading-none whitespace-nowrap ${className}`}
+      className={`font-logo inline-flex items-baseline leading-none whitespace-nowrap ${className}`}
     >
       <span className="sr-only">{label}</span>
-      <span aria-hidden="true" className="text-ink text-[0.7em] font-bold tracking-[0.02em]">
+      <span aria-hidden="true" className="text-ink text-[0.78em] font-bold tracking-[0.03em]">
         PODBIJ
       </span>
       <span
         aria-hidden="true"
-        className="bg-accent ml-[0.1em] inline-flex items-center gap-[0.12em] rounded-[0.16em] py-[0.1em] pr-[0.2em] pl-[0.22em] text-[0.78em] text-white"
+        className="bg-accent ml-[0.1em] inline-flex items-baseline gap-[0.12em] rounded-[0.16em] py-[0.1em] pr-[0.2em] pl-[0.22em] text-[0.78em] text-white"
       >
         <span className="font-bold tracking-[0.03em]">SEO</span>
-        <LogoMark className="h-[0.62em] w-[0.8em]" />
+        <LogoMark className="h-[0.7em] w-[0.9em]" />
       </span>
     </span>
   );
