@@ -3348,12 +3348,12 @@ measuring frequency.
       Google:" section with the newest DataForSEO snapshot against the
       start; Search Console numbers in 17b (built: "W Google (dane z
       Google Search Console):", last 4 weeks against the 4 before)
-- [ ] Action for Adam, early: Google Cloud project and OAuth consent
-      screen verification (Search Console scopes are sensitive; review
-      takes days to weeks)
-- Later, not MVP: GA4 through the same Google connection; own visit
-  counter in the plugin as a fallback for sites without Search Console
-  (cache and GDPR questions)
+- [x] Action for Adam, early: Google Cloud project and OAuth consent
+      screen (2026-12-09: the console marks none of our scopes as
+      sensitive, so no verification was needed, D176)
+- GA4 moved to its own plan: "Google Analytics 4" below (D176). Still
+  later: own visit counter in the plugin as a fallback for sites without
+  Search Console or GA4 (cache and GDPR questions)
 
 Adam's brief for Wyniki (2026-12-09, before 17b; mock-ups first):
 - A strong nudge to connect Google in Wyniki: "more detailed and more
@@ -3435,8 +3435,8 @@ a real connection), tests `tests/google.test.js` and
       authorized redirect URI `<APP_URL>/api/google/callback` (dev:
       the https APP_URL from `.env`). Put `GOOGLE_CLIENT_ID` and
       `GOOGLE_CLIENT_SECRET` in `.env`, then restart the dev server and the
-      worker (I can do it). For production: submit the consent screen for
-      verification (sensitive scopes, about 10 business days)
+      worker (I can do it). For production: publish the app (the console
+      marks none of these scopes as sensitive, so no verification, D176)
 - [ ] Before that, the look: `node --env-file=.env scripts/gsc-demo.mjs
       <siteId>` fills one site with demo data; open its Wyniki (tiles
       switch the chart, range buttons, hover and arrow keys on the chart,
@@ -3585,6 +3585,57 @@ restart nothing, the worker was restarted after D168)
   `rank_checks` / `rank_positions`), for a possible local-position option
   for local businesses later. The 8 positions from the test run stay in
   the dev database, unused
+
+### Google Analytics 4 (D176)
+
+Planned 2026-12-09 (Adam: "kozacka opcja dla pro-userów"), not scheduled
+yet; two sessions, effort high. Pro feature (D110: Pro sells more than
+volume). Before building: read the current GA4 Data API, Analytics Admin
+API and OAuth scope docs; check in the Cloud console whether
+`analytics.readonly` and `analytics.edit` are marked sensitive (if one is,
+verification is needed before customers can use it, D176). API calls have
+no price, only quotas (checked 2026-12-09, developers.google.com/analytics/
+devguides/reporting/data/v1/quotas): per customer property 200,000 tokens a
+day and 40,000 an hour, plus 14,000 an hour per our project per property;
+most requests cost 10 tokens or fewer, so a daily sync of a dozen reports
+is about 100 to 200 tokens. Customers don't share one pool.
+
+Part 1: read the GA4 the customer already has
+- [ ] Same Google connection per site (D171), plus `analytics.readonly`,
+      asked only when the customer clicks "Dodaj Google Analytics"
+      (incremental consent); Search Console keeps working without it
+- [ ] Find the property: account summaries, then each property's web
+      data streams matched to the site's domain (like the Search Console
+      match, D170); the plugin reports the `G-…` measurement ID it sees on
+      the page, which settles it when several match; several left → the
+      customer picks in Połączenia → Google
+- [ ] Daily sync job (pg-boss, logged with cost 0 like Search Console):
+      per page path of our articles and the site, last 28 days and since
+      publication: views, users, average engagement time, source split
+      (Google / direct / other), key events when the property has them
+- [ ] Article page (review and editor): a "Statystyki" box with those
+      numbers; a tab with every article ranked (which topics work)
+- [ ] Without GA4: one line with a link to the setup help, no nagging;
+      headless sites work the same (we only read)
+
+Part 2: "Załóż GA4 za mnie" (Adam's call: build with part 1)
+- [ ] Only on the customer's explicit click. The app creates the GA4
+      property and web stream in the customer's own Google account
+      (`analytics.edit`; the account itself may need the customer to
+      accept Google's terms, check the Admin API docs)
+- [ ] The plugin prints the tag in `<head>` (like `set_site_verification`)
+      with Consent Mode: storage denied by default, so GA4 runs without
+      cookies until the site's cookie banner grants them. Warn when the
+      site has no banner (numbers will be low and the customer is
+      responsible for consent)
+- [ ] Never a second tag: before inserting, the plugin checks the page for
+      an existing `G-…` / `gtag` / Google Tag Manager; when found, it
+      doesn't insert and the app uses part 1 instead. Headless sites: show
+      the snippet to paste (like the meta tag in 17b)
+- [ ] Removing it: "Usuń kod GA4" in Połączenia; disconnecting Google
+      doesn't delete the customer's property
+- [ ] Lawyer review (GDPR to-do in PLAN.md): we add tracking to the
+      customer's site, so the DPA and terms must say so
 
 ### Collaboration (D108)
 
@@ -3940,9 +3991,10 @@ All decided 2026-12-01.
 | D167 | Rank tracking switch in /admin | Adam 2026-12-09: rank tracking is switched on and off in `/admin` → Koszty ("Pomiar pozycji w Google"), stored in a new `app_settings` table (key `rank_tracking`, default off), not an env variable. Off stops new snapshots and checks; checks already posted are still collected. Off for now (DataForSEO balance about $0.60) |
 | D168 | Search Console first, DataForSEO as a fallback | Adam 2026-12-09, after comparing what each source adds: with Search Console connected, DataForSEO mostly repeats it (phrases the site shows for, positions), and Search Console is free and more complete. So Wyniki is built on Search Console (17b; without it the page shows the DataForSEO start and monthly snapshot until "Połącz z Google" lands). DataForSEO is used only on sites without Search Console: the baseline snapshot at the start and one snapshot a month from the 25th (site time) for the monthly e-mail ("W Google:" section). Labs `ranked_keywords`, 100 rows, at most about $0.024 each. The weekly SERP checks of D166 are not scheduled (code kept for a possible local-position option). 17b: skip snapshots for sites with Search Console connected |
 | D169 | Wyniki layout: direction A "Wykres" | Adam 2026-12-09, from the canvas (link under "Adam's brief for Wyniki"). With Google: 4 KPI tiles for the last week vs the week before (wyświetlenia, frazy, wejścia z Google, średnia pozycja, each with "przed startem"); the selected tile drives one weekly chart (grey before the start, accent from the start, dashed start line, hover tooltip, "Pokaż jako tabelę"), range 3/6/12/16 mies.; tabs Frazy / Strony / Nasze artykuły (last 28 days); "Blisko pierwszej strony" and "Od startu współpracy" side by side; "Jak liczymy". Without Google: "Połącz z Google" panel marked "Zalecane" with what the customer gains and a sample chart labelled "Przykład", then the monthly DataForSEO numbers and phrase table. Phone: tiles 2×2, lists instead of tables |
-| D170 | Google scopes for "Połącz z Google" (17b) | Adam 2026-12-09: full set, so the app adds and verifies the property itself: `webmasters` (sites.add needs the full scope), `siteverification.verify_only`, plus `openid email` (which Google account is connected). Google starts collecting Search Console data only once someone adds the property (Search Console Help, "Add a website property"), so a site with no property has no history; adding it for the customer starts the clock. Verification: META method, token printed by the plugin in `<head>` (command `set_site_verification`). Testing publishing status: 100 test users, authorizations expire after 7 days; production needs sensitive-scope verification (about 10 business days, no CASA) |
+| D170 | Google scopes for "Połącz z Google" (17b) | Adam 2026-12-09: full set, so the app adds and verifies the property itself: `webmasters` (sites.add needs the full scope), `siteverification.verify_only`, plus `openid email` (which Google account is connected). Google starts collecting Search Console data only once someone adds the property (Search Console Help, "Add a website property"), so a site with no property has no history; adding it for the customer starts the clock. Verification: META method, token printed by the plugin in `<head>` (command `set_site_verification`). Testing publishing status: 100 test users, authorizations expire after 7 days; production needs sensitive-scope verification (about 10 business days, no CASA). Corrected by D176: the console marks none of these scopes as sensitive |
 | D171 | One Google connection per site (17b) | Adam 2026-12-09: each site stores its own Google grant (refresh token encrypted with SITE_SECRET_KEYS) and property. Agency sites often sit in different Google accounts. Google returns a refresh token only on consent, so every connection asks with `prompt=consent` (a second site on the same Google account shows the consent screen again, prefilled with `login_hint`) |
 | D172 | Search Console data kept weekly (17b) | Weeks Monday–Sunday in Google's dates (Pacific time). Per site and week: clicks, impressions, average position (weighted by impressions) and the number of phrases with impressions; per site: the last 28 days (and the 28 before) by phrase and by page as JSON lists, replaced on each sync. Import on connection: up to 16 months. Daily sync job refreshes the last weeks. Search Console calls are free; each is still logged in `api_calls` (provider `google`, cost 0) |
 | D173 | Planner uses Search Console phrases near the first page (17c) | Adam 2026-12-09: the phrases at positions 11–20 in the last 28 days go to the keyword planner as a new input, so "Blisko pierwszej strony" can say we write for them. Often the page ranking for them is the customer's own page, which we don't edit, so the planner writes supporting articles that link to it. Search Console is free; the prompt grows a little |
 | D174 | Wyniki tiles compare 28 days with the 28 before (17c) | Adam 2026-12-09: single weeks are noisy (a red arrow on a growing month hurts retention). The tiles and Przegląd numbers show the last 28 days against the 28 before, the same period as the tables and Search Console's default, refreshed with every sync; the chart keeps the week-by-week detail |
 | D175 | Google status dot in the sidebar (17c) | Adam 2026-12-09: like WordPress. Green when connected, amber when it needs the customer (reconnect, verification failed), no dot when Google was never connected, so customers who chose not to connect aren't nagged. Grants in Testing status expire after 7 days, so breaks will happen |
+| D176 | Google Analytics 4 for Pro (planned) | Adam 2026-12-09: per-article statistics in the panel from the customer's GA4 (views, users, engagement time, sources, key events), a Pro feature. Both parts: read an existing GA4 found by domain (the plugin reports the `G-…` ID on the page), and "Załóż GA4 za mnie" (the app creates the property, the plugin inserts the tag with Consent Mode, never next to an existing tag). Whether to turn GA4 on is the customer's choice. The console marks none of the current Google scopes (Search Console, Site Verification) as sensitive, so no OAuth verification was needed (corrects D170); check the GA4 scopes the same way before building. Plan under "Planned features" → "Google Analytics 4" |
