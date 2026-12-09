@@ -3249,7 +3249,13 @@ rail and the editor's rail (published only), Artykuły tab "Statystyki"
       enable "Google Analytics Admin API" and "Google Analytics Data
       API"; OAuth consent screen → Data access → add scope
       `.../auth/analytics.readonly`; tell me whether the console lists it
-      under "sensitive scopes". No restart needed
+      under "sensitive scopes". No restart needed (2026-12-09: Adam
+      added it; the console marks it **sensitive**, verification needed
+      before customers outside the test users can connect GA4. Testing
+      status works for test users meanwhile. Needed for the submission:
+      a privacy policy section on Google user data, an unlisted English
+      demo video of the consent screen and the "Statystyki" box, the scope
+      justification; review up to 10 days)
 - [ ] Before that, the look: `node --env-file=.env scripts/ga-demo.mjs
       01a2534c-0ac3-76ca-a7b9-6bf91b20932d` (lifehouse.com.pl). An
       article's rail and editor: "Statystyki" (views with "vs poprzednie
