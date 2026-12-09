@@ -36,7 +36,7 @@ customers without VAT pay the number they see. Monthly, through Polar.
 - Beta testers get complimentary Pro (D21), so we learn which Pro features
   are used before charging for them.
 - Revisions are done by the AI at the customer's request. Extra revisions are paid (usage-based billing through Polar), later.
-- Later: reports (Search Console) and add-ons, possibly in Pro.
+- Search Console reports and rank tracking are in the MVP (D165); other add-ons later, possibly in Pro.
 - Rough cost per customer: about $1 a month (around 4 zł) for AI and keyword data on Starter, about $1.5 to 2 on Pro, plus Polar fees (about 7%).
 
 ## Tech stack
@@ -83,7 +83,7 @@ Also in version one:
 
 Later:
 
-1. Rank tracking: keyword positions via DataForSEO SERP data, shown alongside Search Console reports.
+1. Rank tracking: moved to the MVP (D165).
 2. Content refresh: update older articles that are losing rankings.
 3. Local SEO: location pages and Google Business Profile tie-ins.
 4. AI search visibility (GEO): structure articles so ChatGPT and Google AI Overviews cite them. Competitors already sell this.
@@ -205,6 +205,7 @@ Bible translation decisions:
 ## Search Console reporting
 
 - The customer connects Google once. The app reads clicks, impressions and queries through the free Search Console API.
+- In the MVP (D165): baseline at purchase from DataForSEO, then "Połącz z Google" in onboarding with verification through the plugin.
 - Simple monthly report in Polish.
 - Feed the data back into planning, for example by targeting phrases that rank on page two.
 
@@ -222,7 +223,6 @@ Also in version one: the SEO features listed above under "Version one" (topic cl
 ## Later (don't forget)
 
 - Paid extra revisions: wait to see whether customers use up the included ones.
-- Search Console reports: new articles take a couple of months to rank.
 - pgvector internal linking: more useful once there are more articles.
 - LanguageTool: add if real Polish errors show up.
 - Extra plans and add-ons (SEO audits, image optimisation, traffic reports in the dashboard, AI images).

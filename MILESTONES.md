@@ -3272,6 +3272,38 @@ and downgrades mid-period).
       it; no old prices to keep. Price text in the app is 99 zł since
       2026-12-09 (D160); the Polar sandbox product still says 100 zł
 
+### Progress reporting: positions and Search Console (D165)
+
+Planned 2026-12-09, part of the MVP. Goal: from the first month the
+customer sees where the site started and that something moves. Read the
+current DataForSEO, Google Search Console API, Site Verification API and
+Google OAuth docs before building; check prices before choosing the
+measuring frequency.
+
+- [ ] Baseline at purchase, no customer work: DataForSEO snapshot of the
+      phrases the domain already ranks for (a "ranked keywords" type
+      endpoint) plus positions of the plan's phrases and money pages. Small
+      new sites may start near zero; that is still a valid starting point
+- [ ] Regular measurement (weekly proposed) of the phrases we write for and
+      the money pages; a pg-boss job with cost per customer, like every call
+- [ ] "Połącz z Google" in onboarding (marked "Zalecane") and in
+      Ustawienia: OAuth, pick the property. Without a property: the app gets
+      a verification token (Site Verification API, META method), the plugin
+      prints the meta tag in `<head>`, the app verifies and adds the site
+- [ ] Import Search Console history (up to 16 months) so even a late
+      connection shows the state before the subscription. To check: what
+      Google shows for a property verified only now
+- [ ] Przegląd: replace the "Wkrótce" box. Lead with impressions and the
+      number of phrases the site shows for (they move first), then clicks
+      ("Wejścia z Google") and positions; start of subscription marked
+- [ ] Monthly e-mail (D146): add the same numbers
+- [ ] Action for Adam, early: Google Cloud project and OAuth consent
+      screen verification (Search Console scopes are sensitive; review
+      takes days to weeks)
+- Later, not MVP: GA4 through the same Google connection; own visit
+  counter in the plugin as a fallback for sites without Search Console
+  (cache and GDPR questions)
+
 ### Collaboration (D108)
 
 Moved before testers (step 11 of "Road to manual testers", D122). Plan
@@ -3621,3 +3653,4 @@ All decided 2026-12-01.
 | D162 | Undeliverable e-mail addresses | With Resend on, an address on a reserved test domain (example.com/.net/.org, .test, .example, .invalid, .localhost) is not sent: `email_log` row `failed` with the reason, no retries (`undeliverableAddress` in `email-send.js`). The hourly failed-jobs alert leaves out failed sends of admin alert e-mails (`admin_*`) so it can't feed itself; `/admin` still lists them. Agent's call 2026-12-09 |
 | D163 | Logo and fitting entry pages | Logo: "PODBIJ" in Outfit 700, the same size as "SEO" and on its baseline, then a teal (`accent`) label with "SEO" and a white rising chart mark; one `Logo` component (`src/components/brand/logo.js`) everywhere the brand shows; favicon `src/app/icon.svg` (the label alone), `favicon.ico` removed. Outfit is loaded for the logo only. Home and sign-in pages tighten on screens up to 800 px tall (`short:` variant) so they fit without scrolling on laptops; phones still scroll on home. Chosen on the logo canvas (option E). Adam's call, 2026-12-09 |
 | D164 | Sign-in pages and phone inputs | Inputs, textareas and selects use 16px text below 640px, so iOS Safari doesn't zoom in on tap (it looked like the form widening). Logowanie and Załóż konto: light grey page, white card with a soft shadow and a muted lead line, 44px fields and button (`size="lg"` on `Field` and `Button`), "Nie pamiętasz hasła?" under the password field, the switch link under a rule. Terms checkbox: the documents are linked inside its sentence, the separate "Przeczytaj…" line is gone (replaces F28). The global focus outline lives in `@layer base`, so inputs' own focus style wins (it drew a second ring that looked like the field widening). Focused fields show a teal border thickened inward (1px inset ring) and no outer glow, so the box never changes size. Adam's call, 2026-12-09 |
+| D165 | Progress reporting in the MVP | Customer sees progress from the start of the subscription: DataForSEO baseline at purchase and regular position checks (no customer work), plus "Połącz z Google" (Search Console) in onboarding with automatic verification through the plugin, history imported. Traffic = Search Console clicks. GA4 and an own plugin counter later. Plan in "Planned features" → "Progress reporting". Adam's call 2026-12-09 |
