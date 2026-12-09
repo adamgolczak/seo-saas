@@ -1,13 +1,14 @@
 // Search Console, read side (D169, D172): what Wyniki, Przegląd and the
 // monthly e-mail show for a connected site. Stored data only, no Google
-// calls. The tiles compare the last complete week with the week before;
+// calls. The tiles compare the last 28 days with the 28 before (D174);
 // "przed startem" is the average week of the 13 weeks before the
-// subscription started (when Search Console has them).
+// subscription started, times 4 (when Search Console has them), and for
+// phrases the count of the 28 days before the start.
 import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
 import { articles, gscLists, gscWeeks } from "../../db/schema/index.js";
 import { subscriptionStart } from "../ranks/results.js";
-import { toPublicUrl } from "../site-address.js";
+import { publicKey, toPublicUrl } from "../site-address.js";
 import { localDate } from "../planning/schedule.js";
 import { getConnection } from "./connection.js";
 import { GOOGLE_TZ, addDays } from "./weeks.js";
@@ -15,6 +16,8 @@ import { GOOGLE_TZ, addDays } from "./weeks.js";
 export const BEFORE_WEEKS = 13;
 export const METRICS = ["impressions", "queries", "clicks", "position"];
 const NEAR_FIRST_PAGE = { from: 10.5, to: 20.5, rows: 8 };
+// D173: how many of them the keyword planner gets.
+export const PLANNER_NEAR_ROWS = 15;
 
 /** "https://www.Firma.pl/blog/a/" → "firma.pl/blog/a" for comparing addresses. */
 export function urlKey(url) {
@@ -29,8 +32,13 @@ export function urlKey(url) {
 
 const num = (v) => (v == null ? null : Number(v));
 
-/** Average of the weeks' metric (position weighted by impressions). */
-export function averageWeek(weeks, metric) {
+export const PERIOD_WEEKS = 4;
+
+/**
+ * Average of the weeks' metric (position weighted by impressions), times
+ * `scale` (4 = a 28-day period; never for position).
+ */
+export function averageWeek(weeks, metric, scale = 1) {
   if (!weeks.length) return null;
   if (metric === "position") {
     let imp = 0;
@@ -43,7 +51,7 @@ export function averageWeek(weeks, metric) {
     return imp ? Math.round((sum / imp) * 10) / 10 : null;
   }
   const vals = weeks.map((w) => w[metric]).filter((v) => v != null);
-  return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+  return vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * scale) : null;
 }
 
 /**
@@ -58,19 +66,26 @@ export function beforeWeeks(weeks, startDate) {
 }
 
 /**
- * The four tiles: `{ metric, now, prev, before }` for the last complete
- * week, the week before, and the average week before the start.
- * `weeks` ascending; `startDate` "YYYY-MM-DD" (Google's dates).
+ * The four tiles (D174): `{ metric, now, prev, before }` for the last 28
+ * days, the 28 before, and the 28 days before the start: impressions and
+ * clicks the average week ×4, position the average week, phrases the
+ * stored count. `weeks` ascending; `startDate` "YYYY-MM-DD" (Google's
+ * dates); `totals` from gsc_lists (null until the first sync with them).
  */
-export function kpis(weeks, startDate) {
-  const last = weeks.at(-1) ?? null;
-  const prev = weeks.at(-2) ?? null;
+export function kpis(weeks, startDate, totals) {
   const before = beforeWeeks(weeks, startDate);
+  const beforeQueries =
+    before.length && totals?.before?.startDate === startDate
+      ? (totals.before.queries ?? null)
+      : null;
   return METRICS.map((metric) => ({
     metric,
-    now: last ? last[metric] : null,
-    prev: prev ? prev[metric] : null,
-    before: averageWeek(before, metric),
+    now: totals?.current?.[metric] ?? null,
+    prev: totals?.previous?.[metric] ?? null,
+    before:
+      metric === "queries"
+        ? beforeQueries
+        : averageWeek(before, metric, metric === "position" ? 1 : PERIOD_WEEKS),
   }));
 }
 
@@ -80,6 +95,41 @@ export function nearFirstPage(queries) {
     .filter((q) => q.position > NEAR_FIRST_PAGE.from && q.position <= NEAR_FIRST_PAGE.to)
     .sort((a, b) => b.impressions - a.impressions)
     .slice(0, NEAR_FIRST_PAGE.rows);
+}
+
+/**
+ * D173, the keyword planner's `near_first_page`: phrases at positions 11–20
+ * whose page Google names, on the site's own public address, the most seen
+ * first. `page` is the site's own URL for it when `pages` (sitePages) has
+ * the same address, else Google's. Pure.
+ */
+export function plannerNearPhrases(queries, site, pages = []) {
+  const key = publicKey(site);
+  if (!key) return [];
+  const own = new Map(pages.map((p) => [urlKey(p.url), p.url]));
+  return (queries ?? [])
+    .filter((q) => q.page && q.position > NEAR_FIRST_PAGE.from && q.position <= NEAR_FIRST_PAGE.to)
+    .map((q) => ({ q, k: urlKey(q.page) }))
+    .filter(({ k }) => k && (k.toLowerCase() === key || k.toLowerCase().startsWith(`${key}/`)))
+    .sort((a, b) => b.q.impressions - a.q.impressions)
+    .slice(0, PLANNER_NEAR_ROWS)
+    .map(({ q, k }) => ({
+      query: q.query,
+      position: q.position,
+      impressions: q.impressions,
+      page: own.get(k) ?? q.page,
+    }));
+}
+
+/** plannerNearPhrases for a site connected to Search Console, else []. */
+export async function nearPhrasesInput(site, pages, db = getDb()) {
+  const conn = await getConnection(site.id, db);
+  if (!conn || conn.status !== "connected") return [];
+  const [list] = await db
+    .select({ queries: gscLists.queries })
+    .from(gscLists)
+    .where(eq(gscLists.siteId, site.id));
+  return plannerNearPhrases(list?.queries, site, pages);
 }
 
 /** Public addresses of the site's published articles (keys of urlKey). */
@@ -127,7 +177,7 @@ export async function googleResults(site, db = getDb()) {
     start,
     startDate,
     weeks,
-    kpis: kpis(weeks, startDate),
+    kpis: kpis(weeks, startDate, list?.totals ?? null),
     hasBefore: beforeWeeks(weeks, startDate).length > 0,
     list: list
       ? {
@@ -151,10 +201,9 @@ export async function googleResults(site, db = getDb()) {
 export async function googleSummary(site, db = getDb()) {
   const r = await googleResults(site, db);
   if (!r.connected || r.collecting) return r.connected ? { collecting: true } : null;
-  const last = r.weeks.at(-1);
   return {
     collecting: false,
-    weekStart: last.weekStart,
+    period: r.list ? { start: r.list.periodStart, end: r.list.periodEnd } : null,
     kpis: r.kpis,
     hasBefore: r.hasBefore,
     startDate: r.startDate,

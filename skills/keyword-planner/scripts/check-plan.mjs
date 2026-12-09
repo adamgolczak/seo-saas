@@ -64,6 +64,10 @@ export function checkPlan(plan, input = {}) {
   const seen = new Map();
   const primaries = new Set((plan.clusters ?? []).flatMap((c) => c.keywords ?? [])
     .filter((k) => k.role === "primary").map((k) => fold(k.keyword)));
+  // Phrases at positions 11 to 20 (Search Console): their page already ranks.
+  const near = input.near_first_page ?? [];
+  const nearKeys = new Map(near.map((n) => [queryKey(n.query), n.query]));
+  const nearExact = new Set(near.map((n) => `${fold(n.query)}\n${n.page}`));
 
   for (const it of items) {
     const name = it.primary_keyword ?? "(missing)";
@@ -75,6 +79,21 @@ export function checkPlan(plan, input = {}) {
     if (!["informational", "commercial"].includes(it.intent)) failures.push(`"${name}" intent "${it.intent}" is not a blog intent`);
     if (!SLUG.test(it.id ?? "") || !SLUG.test(it.suggested_slug ?? "")) failures.push(`"${name}" id/slug must be lowercase ASCII with hyphens`);
     if (queueIds.has(it.id)) failures.push(`"${name}" id "${it.id}" already in queue`);
+    for (const kw of [name, ...(it.secondary_keywords ?? [])]) {
+      const hit = nearKeys.get(queryKey(kw));
+      if (hit) failures.push(`"${name}" uses "${kw}", the same query as near-first-page phrase "${hit}" (its page already ranks)`);
+    }
+    if (it.supports !== undefined) {
+      if (!Array.isArray(it.supports) || it.supports.length < 1 || it.supports.length > 2) {
+        failures.push(`"${name}" supports must be 1 or 2 entries from near_first_page`);
+      } else {
+        for (const sp of it.supports) {
+          if (!nearExact.has(`${fold(sp?.query)}\n${sp?.page}`)) {
+            failures.push(`"${name}" supports "${sp?.query}" (${sp?.page}) not copied from near_first_page`);
+          }
+        }
+      }
+    }
     const sec = it.secondary_keywords?.length ?? 0;
     const fan = it.fan_out_cluster?.length ?? 0;
     const paa = it.paa_questions?.length ?? 0;

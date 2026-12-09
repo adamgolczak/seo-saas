@@ -8,6 +8,8 @@ import {
   auditLog,
   briefVersions,
   calendarItems,
+  googleConnections,
+  gscLists,
   keywords,
   moneyPagePhrases,
   planAttempts,
@@ -125,6 +127,36 @@ describe("top-up, seeds and plan runs", () => {
         p.system.indexOf('<file path="references/output-format.md">'),
       );
     }
+  });
+
+  it("sends phrases near the first page to seeds and plan mode when Google is connected (D173)", async () => {
+    const { site } = await plannedSite();
+    const page = `${site.url.replace(/\/+$/, "")}/uslugi/`;
+    await db().insert(googleConnections).values({
+      siteId: site.id,
+      customerId: site.customerId,
+      status: "connected",
+      property: "sc-domain:example.pl",
+    });
+    await db()
+      .insert(gscLists)
+      .values({
+        siteId: site.id,
+        periodStart: "2026-11-09",
+        periodEnd: "2026-12-06",
+        queries: [
+          { query: "serwis pieca", clicks: 1, impressions: 80, position: 13.5, page },
+          { query: "piec gazowy", clicks: 9, impressions: 300, position: 4, page },
+        ],
+        queryCount: 2,
+        pages: [],
+        pageCount: 0,
+      });
+    const res = await planOnce(site, ["przegląd pieca gazowego"]);
+    const inputs = res.planner.sent.map((p) => JSON.parse(p.messages[0].content));
+    const near = [{ query: "serwis pieca", position: 13.5, impressions: 80, page }];
+    expect(inputs.find((i) => i.mode === "seeds").near_first_page).toEqual(near);
+    expect(inputs.find((i) => i.mode === "plan").near_first_page).toEqual(near);
   });
 
   it("plans a fresh site: seeds, DataForSEO data, gate, bank and calendar", async () => {
@@ -747,6 +779,17 @@ describe("gatePlan", () => {
     expect(g.warnings.join("\n")).toMatch(/cannibalises/);
     plan.new_items[0].search_volume = 1;
     expect(gatePlan(plan, input).ok).toBe(false);
+  });
+  it("only warns in manual mode when the customer's topic is a phrase near the first page (D173)", () => {
+    const near = [
+      { query: "awaria pieca gazowego", position: 13, impressions: 50, page: "https://x.pl/" },
+    ];
+    const plan = validPlan(input, ["awaria pieca gazowego"], { title: "Inny tytuł" });
+    const manual = { ...input, queue: [], near_first_page: near };
+    const g = gatePlan(plan, manual);
+    expect(g.ok).toBe(true);
+    expect(g.warnings.join("\n")).toMatch(/near-first-page/);
+    expect(gatePlan(plan, { ...manual, mode: "plan" }).ok).toBe(false);
   });
   it("fails clashes in plan mode", () => {
     const plan = validPlan(input, ["awaria pieca gazowego"]);

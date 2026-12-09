@@ -9,7 +9,7 @@ import {
   groupStatus,
   pageOfField,
 } from "@/lib/brief/status.js";
-import { PROFILE_PAGE_KEYS, navDot, navPages } from "@/components/shell/nav.js";
+import { PROFILE_PAGE_KEYS, navDot, navDotLabel, navPages } from "@/components/shell/nav.js";
 
 const F = (value, source = "site", confidence = "high") => ({ value, source, confidence });
 
@@ -110,6 +110,26 @@ describe("sidebar dots", () => {
     expect(navDot("connection", { connectionStatus: "stale" })).toBe("check");
     expect(navDot("connection", { connectionStatus: "disconnected" })).toBe("bad");
     expect(navDot("connection", { connectionStatus: "pending" })).toBe("check");
+    // D175: Google green when connected, amber when it waits for the
+    // customer, no dot when never connected, disconnected or in progress.
+    expect(navDot("google", { googleStatus: "connected" })).toBe("ok");
+    expect(navDot("google", { googleStatus: "reconnect" })).toBe("check");
+    expect(navDot("google", { googleStatus: "failed" })).toBe("check");
+    for (const s of [null, "authorizing", "locating", "verifying", "disconnected"]) {
+      expect(navDot("google", { googleStatus: s })).toBe(null);
+    }
+    // Połączenia shows the worse of the two, with the label of its cause.
+    const both = (connectionStatus, googleStatus) => ({ connectionStatus, googleStatus });
+    expect(navDot("connections", both("connected", "reconnect"))).toBe("check");
+    expect(navDotLabel("connections", both("connected", "reconnect"), "check")).toBe(
+      "googleDot.check",
+    );
+    expect(navDot("connections", both("disconnected", "reconnect"))).toBe("bad");
+    expect(navDot("connections", both("connected", null))).toBe("ok");
+    expect(navDot("connections", both("stale", "failed"))).toBe("check");
+    expect(navDotLabel("connections", both("stale", "failed"), "check")).toBe(
+      "connectionDot.check",
+    );
     expect(navDot("profile", { profile: null })).toBe("empty");
     expect(navDot("profile", { profile: { draft: true, status: "ok" } })).toBe("check");
     // Approved: done, even with optional fields left (F4).

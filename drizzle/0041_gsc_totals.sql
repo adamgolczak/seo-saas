@@ -1,0 +1,1 @@
+ALTER TABLE "gsc_lists" ADD COLUMN "totals" jsonb;

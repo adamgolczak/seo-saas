@@ -133,5 +133,10 @@ export const gscLists = pgTable("gsc_lists", {
   // [{ page, clicks, impressions, position, prevClicks, prevImpressions }].
   pages: jsonb("pages").notNull(),
   pageCount: integer("page_count").notNull(),
+  // D174, the tiles: { current, previous: { clicks, impressions, position,
+  // queries } | null, before: { startDate, queries } | null }. `previous`
+  // is null when Search Console has no data for all of it; `before` is the
+  // number of phrases in the 28 days before the subscription started.
+  totals: jsonb("totals"),
   fetchedAt: tstz("fetched_at").notNull().defaultNow(),
 });

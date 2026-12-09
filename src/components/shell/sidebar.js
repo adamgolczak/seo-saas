@@ -4,12 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ChevronRight, Plug } from "lucide-react";
-import { NAV_GROUPS, badgeCount, navDot, siteHref } from "./nav.js";
+import { NAV_GROUPS, badgeCount, navDot, navDotLabel, siteHref } from "./nav.js";
 import { useCurrentSite } from "./use-current-site.js";
 import { StatusDot } from "@/components/ui.js";
 import { SiteSwitcher } from "./site-switcher.js";
-
-const dotLabel = (dot) => (dot === "connection" ? "connectionDot" : "profileDot");
 
 const itemBase = "flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors";
 
@@ -166,7 +164,7 @@ function NavItem({ item, site, pathname, onNavigate }) {
         ) : dot && dot !== "ok" && !open ? (
           <StatusDot
             status={dot}
-            label={t(`nav.${dotLabel(item.dot)}.${dot}`)}
+            label={t(`nav.${navDotLabel(item.dot, site, dot)}`)}
             className="mr-1 ml-auto"
           />
         ) : null}
@@ -193,7 +191,7 @@ function NavItem({ item, site, pathname, onNavigate }) {
                   {cDot ? (
                     <StatusDot
                       status={cDot}
-                      label={t(`nav.${dotLabel(c.dot)}.${cDot}`)}
+                      label={t(`nav.${navDotLabel(c.dot, site, cDot)}`)}
                       className="mr-1 ml-auto"
                     />
                   ) : null}

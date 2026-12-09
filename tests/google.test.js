@@ -16,15 +16,23 @@ import {
   propertyScore,
   verifyIdentifier,
 } from "../src/lib/google/match.js";
-import { kpis, monthlyNumbers, nearFirstPage, urlKey } from "../src/lib/google/results.js";
+import {
+  kpis,
+  monthlyNumbers,
+  nearFirstPage,
+  plannerNearPhrases,
+  urlKey,
+} from "../src/lib/google/results.js";
 import {
   addDays,
+  beforePeriod,
   completeWeeks,
   dateSpan,
   historyStart,
   listPeriods,
   mergeList,
   mondayOf,
+  periodTotals,
   topPages,
   weeklyTotals,
 } from "../src/lib/google/weeks.js";
@@ -176,6 +184,24 @@ describe("weeks", () => {
       previous: { startDate: "2026-10-12", endDate: "2026-11-08" },
     });
   });
+  it("sums a 28-day period from daily totals (D174)", () => {
+    const rows = [
+      { keys: ["2026-11-08"], clicks: 50, impressions: 500, position: 1 }, // day before
+      { keys: ["2026-11-09"], clicks: 2, impressions: 100, position: 10 },
+      { keys: ["2026-12-06"], clicks: 1, impressions: 300, position: 20 },
+    ];
+    expect(periodTotals(rows, listPeriods("2026-12-06").current)).toEqual({
+      clicks: 3,
+      impressions: 400,
+      position: 17.5,
+    });
+    expect(periodTotals([], listPeriods("2026-12-06").current)).toEqual({
+      clicks: 0,
+      impressions: 0,
+      position: null,
+    });
+    expect(beforePeriod("2026-09-08")).toEqual({ startDate: "2026-08-11", endDate: "2026-09-07" });
+  });
 });
 
 describe("results", () => {
@@ -192,27 +218,41 @@ describe("results", () => {
     week("2026-09-07", 500, 8, 40, 15), // the start (2026-09-08) falls in this week
     week("2026-09-14", 800, 10, 60, 12),
   ];
-  it("compares the last week with the one before and the average week before the start", () => {
-    expect(kpis(weeks, "2026-09-08")).toEqual([
-      { metric: "impressions", now: 800, prev: 500, before: 200 },
-      { metric: "queries", now: 60, prev: 40, before: 15 },
-      { metric: "clicks", now: 10, prev: 8, before: 3 },
-      // (100 × 30 + 300 × 20) / 400 = 22.5
-      { metric: "position", now: 12, prev: 15, before: 22.5 },
+  const totals = {
+    current: { impressions: 3000, queries: 90, clicks: 40, position: 11.5 },
+    previous: { impressions: 2000, queries: 70, clicks: 30, position: 13 },
+    before: { startDate: "2026-09-08", queries: 25 },
+  };
+  it("compares the last 28 days with the 28 before and the 28 days before the start (D174)", () => {
+    expect(kpis(weeks, "2026-09-08", totals)).toEqual([
+      // average week before the start × 4: (100 + 300) / 2 × 4
+      { metric: "impressions", now: 3000, prev: 2000, before: 800 },
+      // the stored count of the 28 days before the start
+      { metric: "queries", now: 90, prev: 70, before: 25 },
+      { metric: "clicks", now: 40, prev: 30, before: 12 },
+      // (100 × 30 + 300 × 20) / 400 = 22.5, not scaled
+      { metric: "position", now: 11.5, prev: 13, before: 22.5 },
     ]);
-    expect(kpis([], null)[0]).toEqual({
+    expect(kpis([], null, null)[0]).toEqual({
       metric: "impressions",
       now: null,
       prev: null,
       before: null,
     });
+    // No previous period (Search Console has no data for all of it).
+    expect(kpis(weeks, "2026-09-08", { ...totals, previous: null })[0].prev).toBe(null);
+    // A phrase count stored for another start date isn't used.
+    expect(kpis(weeks, "2026-09-09", totals)[1].before).toBe(null);
   });
   it("shows no 'before the start' while the last week is still before the start", () => {
     // Connected a few days after starting: every complete week is pre-start.
-    expect(kpis(weeks, "2026-09-25").map((k) => k.before)).toEqual([null, null, null, null]);
+    const t = { ...totals, before: { startDate: "2026-09-25", queries: 25 } };
+    expect(kpis(weeks, "2026-09-25", t).map((k) => k.before)).toEqual([null, null, null, null]);
     expect(monthlyNumbers(weeks, "2026-09-25").queries.before).toBe(null);
     // Once a week ending on or after the start is in, the comparison appears.
-    expect(kpis(weeks, "2026-09-20")[0].before).toBe(Math.round((100 + 300 + 500) / 3));
+    expect(kpis(weeks, "2026-09-20", totals)[0].before).toBe(
+      Math.round(((100 + 300 + 500) / 3) * 4),
+    );
   });
   it("sums 4 weeks for the e-mail, against the 4 before once there are 8", () => {
     expect(monthlyNumbers(weeks, "2026-09-08")).toEqual({
@@ -221,6 +261,25 @@ describe("results", () => {
       queries: { now: 60, before: 15 },
     });
     expect(monthlyNumbers([], null)).toBe(null);
+  });
+  it("gives the planner phrases at positions 11–20 with a page on the site (D173)", () => {
+    const q = (query, position, impressions, page) => ({ query, position, impressions, page });
+    const site = { url: "https://firma.pl" };
+    const rows = [
+      q("a", 9, 900, "https://firma.pl/a/"), // first page already
+      q("b", 12, 50, "https://www.firma.pl/uslugi/"),
+      q("c", 18, 400, "https://firma.pl/blog/c/"),
+      q("d", 15, 999, null), // no page
+      q("e", 14, 500, "https://inna.pl/e/"), // another site
+    ];
+    const pages = [{ url: "https://firma.pl/uslugi/", title: "Usługi" }];
+    expect(plannerNearPhrases(rows, site, pages)).toEqual([
+      { query: "c", position: 18, impressions: 400, page: "https://firma.pl/blog/c/" },
+      // the site's own address for the page (no www)
+      { query: "b", position: 12, impressions: 50, page: "https://firma.pl/uslugi/" },
+    ]);
+    expect(plannerNearPhrases(rows, { url: "https://firma.pl/blog" })).toHaveLength(1);
+    expect(plannerNearPhrases(null, site)).toEqual([]);
   });
   it("lists phrases at positions 11–20, the most seen first", () => {
     const q = (query, position, impressions) => ({ query, position, impressions });

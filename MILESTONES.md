@@ -1707,9 +1707,13 @@ articles are only tested after step 3.
            baseline and a monthly snapshot (for the e-mail) on sites
            without it, no weekly checks. Your checks are in "Step 17a: you
            test" under "Progress reporting". The /admin switch is OFF
-       (b) "Połącz z Google": OAuth, Search Console property, verification
+       (b) [x] "Połącz z Google": OAuth, Search Console property, verification
            through the plugin, history import, Połączenia → Google card,
-           clicks and impressions in Wyniki and the monthly e-mail.
+           clicks and impressions in Wyniki and the monthly e-mail
+           (built 2026-12-09, see "Step 17b")
+       (c) [x] D173 to D175: phrases near the first page in the planner,
+           28-day tiles, Google dot in the sidebar (built 2026-12-09, see
+           "Step 17c"; your checks are in "Step 17c: you test")
        Start the Google Cloud project and OAuth verification now (Adam),
        so (b) isn't blocked by Google's review
 
@@ -3463,24 +3467,86 @@ a real connection), tests `tests/google.test.js` and
   without Google, the plugin verification path, Odłącz Google, Koszty
   listing, monthly e-mail section. Revisit before testers if needed
 
-**Step 17c: to build** (decided 2026-12-09, D173 to D175)
+**Step 17c: to build** (decided 2026-12-09, D173 to D175; effort high)
 
-- [ ] D173: phrases near the first page (positions 11–20, last 28 days)
+- [x] D173: phrases near the first page (positions 11–20, last 28 days)
       as a new keyword-planner input; update `skills/keyword-planner/`
       (SKILL.md input section and rules: a supporting article that links
       to the page already ranking, never a duplicate of it) and
       `check-plan.mjs` if needed; the line under "Blisko pierwszej strony"
       says these phrases go into the plan; tests
-- [ ] D174: Wyniki tiles and Przegląd numbers: last 28 days against the
+- [x] D174: Wyniki tiles and Przegląd numbers: last 28 days against the
       28 before (sum for impressions and clicks, phrases with impressions
       in the period, position weighted by impressions), recomputed on each
       weekly sync; "przed startem" stays the average week (×4 for 28
       days). Needs daily totals for both periods from the sync (the weekly
       table alone can't give 28 days ending on the last data day)
-- [ ] D175: status dot on Połączenia → Google: ok when connected, check
+- [x] D175: status dot on Połączenia → Google: ok when connected, check
       when reconnect / failed / verification waiting on the customer, none
       when never connected or disconnected; shell data gains the Google
       status per site
+
+**Step 17c: built 2026-12-09** (migration 0041 is in the dev database; the
+worker was restarted and lifehousepoznan.pl re-synced: 28 days to 7.12
+against the 28 before, 2,438 vs 2,310 impressions, 182 vs 191 clicks, 150
+vs 154 phrases, 152 phrases in the 28 days before the start).
+
+- D174: `gsc_lists.totals` (migration 0041): `current` and `previous`
+  28-day totals (clicks, impressions, position weighted by impressions,
+  phrases), and `before` = phrases in the 28 days before the start. The
+  sync's daily `date` call now reaches back 60 days, so the totals cost no
+  extra call; one more `query` call counts the pre-start phrases, once per
+  start date. `previous` is null when Search Console has no data for all of
+  it (no comparison with zeros). "Przed startem": impressions and clicks
+  are the average week ×4, position the average week. Phrases are a real
+  28-day count, not ×4: a phrase seen in 3 weeks would count 3 times, so
+  the start would look bigger than it was (agent's call within D174). Wyniki:
+  "Ostatnie 28 dni", "vs poprzednie 28 dni", "Od startu współpracy" per
+  28 days, "Jak liczymy" names both periods; Przegląd: "ostatnie 28 dni
+  (…), dane z Google". The chart stays weekly; the monthly e-mail is
+  unchanged (4 weeks against the 4 before)
+- D175: `navDot("google")` from `googleStatus` in the shell data (green
+  connected, amber reconnect / failed, which includes "paste the tag
+  yourself"; no dot otherwise, also while locating or verifying). The
+  folded "Połączenia" shows the worse of WordPress and Google, with the
+  label of its cause
+- D173 (your choice 2026-12-09: planner + writer rule): `near_first_page`
+  ([{query, position, impressions, page}], up to 15, page on the site's own
+  address, the site page's URL when known) goes to seeds and plan mode for
+  sites connected to Google (not manual mode). Prompt edits: keyword-planner
+  SKILL.md (what the input is, 1–2 seeds may come from it, never a primary
+  or secondary on the same query, `supports` on jobs, prefer jobs that
+  support a phrase), output-format.md (`supports`), content-writer SKILL.md
+  (each `job.supports` page linked once with the phrase as link text).
+  `check-plan.mjs`: same query as a near phrase fails (manual mode: warning
+  via gatePlan); `supports` must be 1–2 entries copied from the input. App:
+  `src/lib/articles/support-links.js` puts supported pages first in the
+  link targets and fails a draft that doesn't link each once (like
+  material links; the D70 fix pass gets the failure). Wyniki's "Blisko
+  pierwszej strony" says they go into the plan
+- Tests: `tests/google.test.js` (tiles, period totals, planner phrases),
+  `tests/db/google.test.js` (stored totals, pending and moved start),
+  `tests/brief-status.test.js` (dots), `tests/gates.test.js` (check-plan),
+  `tests/db/planning.test.js` (input, manual warning),
+  `tests/support-links.test.js`. 942 pass
+
+**Step 17c: you test**
+
+- [ ] Wyniki on lifehousepoznan.pl: tiles headed "Ostatnie 28 dni" with
+      "vs poprzednie 28 dni" (impressions up, clicks and phrases slightly
+      down) and "przed startem …" under each; "Od startu współpracy" table
+      in 28-day units; "Jak liczymy" names both dates; the chart is still
+      weekly
+- [ ] Przegląd: "Wyniki w Google" says "ostatnie 28 dni (10 listopada – 7
+      grudnia), dane z Google" with the same four numbers
+- [ ] Sidebar: Połączenia → Google shows a green dot (connected). To see
+      amber, set the connection to `reconnect` in the database (or wait for
+      the 7-day Testing grant to expire); the folded Połączenia then shows
+      amber too
+- [ ] "Blisko pierwszej strony": the new second sentence
+- [ ] Next planning run on lifehousepoznan.pl (costs as usual): `/admin` or
+      the run's stored input has `near_first_page`; a job may carry
+      `supports`, and its article links that page once
 
 **Step 17a: built 2026-12-09** (D166, D167; migrations 0038 and 0039 are in
 the dev database; the worker was restarted). New: `src/lib/ranks/`

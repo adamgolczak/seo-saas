@@ -104,6 +104,48 @@ describe("checkPlan", () => {
     expect(result.failures.some((f) => f.includes("cannibalises"))).toBe(true);
   });
 
+  it("keeps phrases near the first page out of new jobs and checks supports (D173)", () => {
+    const near = [
+      { query: "serwis pieca", position: 14.2, impressions: 90, page: "https://hydro.pl/serwis/" },
+      {
+        query: "jak często przegląd pieca",
+        position: 12,
+        impressions: 40,
+        page: "https://hydro.pl/",
+      },
+    ];
+    // Without near_first_page, nothing changes.
+    const ok = fixture("plan-ok.json");
+    ok.plan.new_items[0].supports = [{ query: "serwis pieca", page: "https://hydro.pl/serwis/" }];
+    ok.input.near_first_page = [near[0]];
+    expect(checkPlan(ok.plan, ok.input).failures).toEqual([]);
+
+    // A secondary that is the same query as a phrase near the first page.
+    const sec = fixture("plan-ok.json");
+    sec.input.near_first_page = near;
+    expect(checkPlan(sec.plan, sec.input).failures).toContain(
+      '"przegląd pieca gazowego" uses "jak często przegląd pieca", the same query as near-first-page phrase "jak często przegląd pieca" (its page already ranks)',
+    );
+    // The primary, in another word order.
+    const pri = fixture("plan-ok.json");
+    pri.input.near_first_page = [{ ...near[0], query: "gazowego pieca przegląd" }];
+    expect(checkPlan(pri.plan, pri.input).failures.some((f) => f.includes("near-first-page"))).toBe(
+      true,
+    );
+
+    // supports: copied from the input, 1 or 2 entries.
+    const bad = fixture("plan-ok.json");
+    bad.input.near_first_page = [near[0]];
+    bad.plan.new_items[0].supports = [{ query: "serwis pieca", page: "https://hydro.pl/inna/" }];
+    expect(checkPlan(bad.plan, bad.input).failures).toContain(
+      '"przegląd pieca gazowego" supports "serwis pieca" (https://hydro.pl/inna/) not copied from near_first_page',
+    );
+    bad.plan.new_items[0].supports = [];
+    expect(checkPlan(bad.plan, bad.input).failures).toContain(
+      '"przegląd pieca gazowego" supports must be 1 or 2 entries from near_first_page',
+    );
+  });
+
   it("queryKey ignores word order and diacritics", () => {
     expect(queryKey("przegląd pieca gazowego")).toBe(queryKey("gazowego pieca przeglad"));
   });

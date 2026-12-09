@@ -75,7 +75,7 @@ export function Delta({ c, className }) {
   );
 }
 
-export function ResultsChart({ weeks, kpis, startDate, startLabel, lastWeekRange }) {
+export function ResultsChart({ weeks, kpis, startDate, startLabel, periodRange }) {
   const t = useTranslations("Results.gsc");
   const fmt = useFormatter();
   const [metric, setMetric] = useState("impressions");
@@ -207,10 +207,10 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, lastWeekRange
       <section aria-labelledby={`${hintId}-week`} className="grid gap-2.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id={`${hintId}-week`} className="panel-title">
-            {t("lastWeek")}
+            {t("lastPeriod")}
           </h2>
           <span className="text-muted text-small">
-            {t("lastWeekRange", { range: lastWeekRange })}
+            {t("lastPeriodRange", { range: periodRange })}
           </span>
         </div>
         <div className="border-line grid grid-cols-2 border-y lg:grid-cols-4">
@@ -252,14 +252,7 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, lastWeekRange
                 </span>
                 {k.before != null ? (
                   <span className="text-muted text-small">
-                    {t(
-                      k.metric === "impressions" || k.metric === "clicks"
-                        ? "beforeWeekly"
-                        : "before",
-                      {
-                        value: value(k.metric, k.before),
-                      },
-                    )}
+                    {t("before", { value: value(k.metric, k.before) })}
                   </span>
                 ) : null}
               </button>

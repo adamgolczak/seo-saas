@@ -78,5 +78,8 @@ whose `suggested_title` is `manual.title` unchanged.
   `paa_questions`: 0 to 6, taken from the input, not invented.
 - `publish_before` (optional, `new_items` only): a `feasts` date, see
   SKILL.md. Leave the key out otherwise.
+- `supports` (optional, `new_items` only): `[{query, page}]`, 1 or 2
+  entries copied exactly from `near_first_page`, see SKILL.md. Leave the
+  key out otherwise.
 - Each `new_items` entry is passed unchanged to `content-writer` as `job`,
   after the customer's calendar approves it.

@@ -5,6 +5,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   apiCalls,
+  customers,
   googleConnections,
   gscLists,
   gscWeeks,
@@ -154,6 +155,14 @@ describe("locate", () => {
     const events = await getDb().select().from(siteEvents).where(eq(siteEvents.siteId, site.id));
     expect(events.map((e) => e.code)).toContain("google_connected");
 
+    // No subscription: the start is the account's creation, 2026-12-08 in
+    // Google's dates, so the 28 days before it end past the data (pending).
+    const setStart = (at) =>
+      getDb()
+        .update(customers)
+        .set({ createdAt: new Date(at) })
+        .where(eq(customers.id, site.customerId));
+    await setStart("2026-12-08T20:00:00Z");
     const sync = await syncSite(site.id, {
       opts: { fetchImpl: g.fetchImpl },
       now: new Date("2026-12-09T12:00:00Z"),
@@ -174,6 +183,12 @@ describe("locate", () => {
     const [list] = await getDb().select().from(gscLists).where(eq(gscLists.siteId, site.id));
     expect(list).toMatchObject({ periodEnd: "2026-12-06", queryCount: 2, pageCount: 1 });
     expect(list.queries[0]).toMatchObject({ query: "pompa ciepła", prevPosition: 8 });
+    // D174: 28 days to 2026-12-06 and the 28 before, from the daily totals.
+    expect(list.totals).toEqual({
+      current: { clicks: 28, impressions: 280, position: 12, queries: 2 },
+      previous: { clicks: 28, impressions: 280, position: 12, queries: 2 },
+      before: { startDate: "2026-12-08", queries: null, pending: true },
+    });
 
     // Next day: nothing new from Google, so only the daily totals call.
     g.calls.length = 0;
@@ -182,6 +197,20 @@ describe("locate", () => {
       now: new Date("2026-12-10T12:00:00Z"),
     });
     expect(g.calls.filter((c) => c.includes("searchAnalytics"))).toHaveLength(1);
+
+    // The start moves back (e.g. a subscription row): the 28 days before it
+    // (2026-10-23 – 2026-11-19) have data, so the lists are refreshed and
+    // that period's phrases counted.
+    await setStart("2026-11-20T20:00:00Z");
+    g.calls.length = 0;
+    const again = await syncSite(site.id, {
+      opts: { fetchImpl: g.fetchImpl },
+      now: new Date("2026-12-11T12:00:00Z"),
+    });
+    expect(again.lists).toBe(true);
+    expect(g.calls.filter((c) => c.includes("searchAnalytics"))).toHaveLength(7);
+    const [list2] = await getDb().select().from(gscLists).where(eq(gscLists.siteId, site.id));
+    expect(list2.totals.before).toEqual({ startDate: "2026-11-20", queries: 2 });
     // Every call is in the cost ledger, at no cost.
     const logged = await getDb().select().from(apiCalls).where(eq(apiCalls.siteId, site.id));
     expect(logged.filter((c) => c.provider === "google").length).toBeGreaterThan(5);

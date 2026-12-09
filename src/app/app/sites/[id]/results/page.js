@@ -181,7 +181,7 @@ async function GscResults({ site, g, sp }) {
         kpis={g.kpis}
         startDate={g.startDate}
         startLabel={startShort}
-        lastWeekRange={rangeText(format, last.weekStart, lastEnd)}
+        periodRange={period}
       />
 
       <section id="szczegoly" className="grid scroll-mt-6 gap-3.5">
@@ -385,6 +385,13 @@ async function GscResults({ site, g, sp }) {
 
       <p className="text-muted text-small max-w-[46rem] leading-relaxed">
         {tg("howCounted", {
+          day: g.list
+            ? format.dateTime(utc(g.list.periodEnd), {
+                day: "numeric",
+                month: "long",
+                timeZone: "UTC",
+              })
+            : "—",
           date: format.dateTime(utc(lastEnd), { day: "numeric", month: "long", timeZone: "UTC" }),
         })}
       </p>

@@ -74,6 +74,35 @@ export function weeklyTotals(rows, weeks) {
   });
 }
 
+/**
+ * Totals of a period (D174) from a `date` query's rows:
+ * `{ clicks, impressions, position }`, position weighted by impressions.
+ * Days without a row count as zero.
+ */
+export function periodTotals(rows, { startDate, endDate }) {
+  let clicks = 0;
+  let impressions = 0;
+  let posSum = 0;
+  for (const r of rows ?? []) {
+    const day = r.keys?.[0];
+    if (!day || day < startDate || day > endDate) continue;
+    const imp = Number(r.impressions) || 0;
+    clicks += Number(r.clicks) || 0;
+    impressions += imp;
+    posSum += (Number(r.position) || 0) * imp;
+  }
+  return {
+    clicks: Math.round(clicks),
+    impressions: Math.round(impressions),
+    position: impressions > 0 ? round2(posSum / impressions) : null,
+  };
+}
+
+/** The 28 days before the subscription started (`startDate` "YYYY-MM-DD"). */
+export function beforePeriod(startDate) {
+  return { startDate: addDays(startDate, -28), endDate: addDays(startDate, -1) };
+}
+
 /** The oldest and newest day in a `date` query's rows (null when empty). */
 export function dateSpan(rows) {
   let first = null;

@@ -6,7 +6,14 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { and, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { getDb } from "../db/index.js";
-import { articles, briefVersions, plans, revisionQuota, sites } from "../db/schema/index.js";
+import {
+  articles,
+  briefVersions,
+  googleConnections,
+  plans,
+  revisionQuota,
+  sites,
+} from "../db/schema/index.js";
 import { briefView } from "./brief/status.js";
 import { getConfig } from "./config.js";
 import { LAST_SITE_COOKIE } from "./last-site.js";
@@ -35,62 +42,70 @@ export const getShellData = cache(async () => {
     .orderBy(sites.createdAt);
   const ids = siteRows.map((s) => s.id);
 
-  const [limits, planRow, articleCounts, revisionRows, waiting, briefRows] = await Promise.all([
-    planLimits(customerId, db),
-    access?.planCode
-      ? db
-          .select({ name: plans.name })
-          .from(plans)
-          .where(eq(plans.code, access.planCode))
-          .then((r) => r[0] ?? null)
-      : null,
-    ids.length
-      ? db
-          .select({ siteId: articles.siteId, n: sql`count(*)::int` })
-          .from(articles)
-          .innerJoin(sites, eq(sites.id, articles.siteId))
-          .where(
-            and(
-              inArray(articles.siteId, ids),
-              eq(articles.origin, "app"), // posts taken over from WordPress (D158)
-              notInArray(articles.status, NOT_COUNTED),
-              sql`date_trunc('month', ${articles.publishAt} AT TIME ZONE ${sites.timezone})
+  const [limits, planRow, articleCounts, revisionRows, waiting, briefRows, googleRows] =
+    await Promise.all([
+      planLimits(customerId, db),
+      access?.planCode
+        ? db
+            .select({ name: plans.name })
+            .from(plans)
+            .where(eq(plans.code, access.planCode))
+            .then((r) => r[0] ?? null)
+        : null,
+      ids.length
+        ? db
+            .select({ siteId: articles.siteId, n: sql`count(*)::int` })
+            .from(articles)
+            .innerJoin(sites, eq(sites.id, articles.siteId))
+            .where(
+              and(
+                inArray(articles.siteId, ids),
+                eq(articles.origin, "app"), // posts taken over from WordPress (D158)
+                notInArray(articles.status, NOT_COUNTED),
+                sql`date_trunc('month', ${articles.publishAt} AT TIME ZONE ${sites.timezone})
                 = date_trunc('month', now() AT TIME ZONE ${sites.timezone})`,
-            ),
-          )
-          .groupBy(articles.siteId)
-      : [],
-    ids.length
-      ? db
-          .select({
-            siteId: revisionQuota.siteId,
-            used: revisionQuota.used,
-            allowed: revisionQuota.allowed,
-          })
-          .from(revisionQuota)
-          .innerJoin(sites, eq(sites.id, revisionQuota.siteId))
-          .where(
-            and(
-              inArray(revisionQuota.siteId, ids),
-              sql`${revisionQuota.periodMonth} = date_trunc('month', now() AT TIME ZONE ${sites.timezone})::date`,
-            ),
-          )
-      : [],
-    // What waits for the customer (J.1): sidebar badges and Przegląd.
-    waitingBySite(db, ids),
-    // Newest profile version per site, for the profile dots in the sidebar.
-    ids.length
-      ? db
-          .selectDistinctOn([briefVersions.siteId], {
-            siteId: briefVersions.siteId,
-            status: briefVersions.status,
-            content: briefVersions.content,
-          })
-          .from(briefVersions)
-          .where(inArray(briefVersions.siteId, ids))
-          .orderBy(briefVersions.siteId, sql`${briefVersions.versionNo} DESC`)
-      : [],
-  ]);
+              ),
+            )
+            .groupBy(articles.siteId)
+        : [],
+      ids.length
+        ? db
+            .select({
+              siteId: revisionQuota.siteId,
+              used: revisionQuota.used,
+              allowed: revisionQuota.allowed,
+            })
+            .from(revisionQuota)
+            .innerJoin(sites, eq(sites.id, revisionQuota.siteId))
+            .where(
+              and(
+                inArray(revisionQuota.siteId, ids),
+                sql`${revisionQuota.periodMonth} = date_trunc('month', now() AT TIME ZONE ${sites.timezone})::date`,
+              ),
+            )
+        : [],
+      // What waits for the customer (J.1): sidebar badges and Przegląd.
+      waitingBySite(db, ids),
+      // Newest profile version per site, for the profile dots in the sidebar.
+      ids.length
+        ? db
+            .selectDistinctOn([briefVersions.siteId], {
+              siteId: briefVersions.siteId,
+              status: briefVersions.status,
+              content: briefVersions.content,
+            })
+            .from(briefVersions)
+            .where(inArray(briefVersions.siteId, ids))
+            .orderBy(briefVersions.siteId, sql`${briefVersions.versionNo} DESC`)
+        : [],
+      // Google connection per site, for the Połączenia → Google dot (D175).
+      ids.length
+        ? db
+            .select({ siteId: googleConnections.siteId, status: googleConnections.status })
+            .from(googleConnections)
+            .where(inArray(googleConnections.siteId, ids))
+        : [],
+    ]);
 
   // The site opened last (F11), for pages outside a site.
   const lastSiteId = (await cookies()).get(LAST_SITE_COOKIE)?.value ?? null;
@@ -99,6 +114,7 @@ export const getShellData = cache(async () => {
   const revised = byId(revisionRows, "used");
   const revisedAllowed = byId(revisionRows, "allowed");
   const briefs = Object.fromEntries(briefRows.map((r) => [r.siteId, r]));
+  const google = byId(googleRows, "status");
   const profileOf = (s) => {
     const v = briefs[s.id];
     if (!v?.content) return null;
@@ -126,6 +142,7 @@ export const getShellData = cache(async () => {
       name: s.name,
       url: s.url,
       connectionStatus: s.connectionStatus,
+      googleStatus: google[s.id] ?? null,
       usage: {
         articles: written[s.id] ?? 0,
         articlesAllowed: limits.articlesPerMonth,

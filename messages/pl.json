@@ -120,6 +120,10 @@
         "empty": "czeka na połączenie",
         "bad": "rozłączona"
       },
+      "googleDot": {
+        "ok": "połączone",
+        "check": "wymaga Twojej uwagi"
+      },
       "badge": {
         "articles": "{count, plural, one {artykuł czeka na Ciebie} few {artykuły czekają na Ciebie} other {artykułów czeka na Ciebie}}",
         "calendar": "{count, plural, one {temat lub materiał czeka na Ciebie} other {tematów lub materiałów czeka na Ciebie}}"
@@ -3674,9 +3678,10 @@
       "title": "Wyniki w Google",
       "all": "Wszystkie wyniki",
       "context": "pomiar {date}",
-      "contextGsc": "tydzień {range}, dane z Google",
-      "vsPrev": "{change} vs poprzedni tydzień",
-      "collecting": "Google zbiera dane o stronie. Pierwsze liczby pojawią się za kilka dni."
+      "contextGsc": "ostatnie 28 dni ({range}), dane z Google",
+      "vsPrev": "{change} vs poprzednie 28 dni",
+      "collecting": "Google zbiera dane o stronie. Pierwsze liczby pojawią się za kilka dni.",
+      "contextGscNoRange": "ostatnie 28 dni, dane z Google"
     },
     "gsc": {
       "lead": "Jak Twoja strona radzi sobie w Google, tydzień po tygodniu.",
@@ -3686,8 +3691,8 @@
       "collecting": "Strona jest w Google Search Console od niedawna. Google zaczyna liczyć wyświetlenia i wejścia od dnia dodania strony, a pierwsze dane podaje po 2–3 dniach. Wyniki uzupełnią się same.",
       "syncingTitle": "Pobieramy dane z Google",
       "syncing": "To potrwa kilka minut. Strona odświeży się sama.",
-      "lastWeek": "Ostatni tydzień",
-      "lastWeekRange": "{range}, w porównaniu z tygodniem wcześniej",
+      "lastPeriod": "Ostatnie 28 dni",
+      "lastPeriodRange": "{range}, w porównaniu z 28 dniami wcześniej",
       "metric": {
         "impressions": "Wyświetlenia w Google",
         "queries": "Frazy w Google",
@@ -3700,10 +3705,9 @@
         "clicks": "Wejścia z Google, tydzień po tygodniu",
         "position": "Średnia pozycja, tydzień po tygodniu (wyżej znaczy lepiej)"
       },
-      "vsPrev": "vs poprzedni tydzień",
+      "vsPrev": "vs poprzednie 28 dni",
       "noChange": "bez zmian",
       "before": "przed startem {value}",
-      "beforeWeekly": "przed startem {value} / tydz.",
       "legendBefore": "przed startem",
       "legendAfter": "od startu współpracy",
       "startLine": "Start współpracy, {date}",
@@ -3742,21 +3746,21 @@
       "emptyOurs": "Żaden z naszych opublikowanych artykułów nie pojawił się jeszcze w Google w ostatnich 28 dniach. Nowe artykuły potrzebują zwykle kilku tygodni.",
       "near": {
         "title": "Blisko pierwszej strony",
-        "lead": "Te frazy są na pozycjach 11–20, tuż za pierwszą stroną Google.",
+        "lead": "Te frazy są na pozycjach 11–20, tuż za pierwszą stroną Google. Uwzględniamy je w planie: piszemy artykuły, które linkują do tych stron i pomagają im wejść na pierwszą stronę.",
         "empty": "Teraz żadna fraza nie jest na pozycjach 11–20."
       },
       "sinceStart": {
         "title": "Od startu współpracy",
-        "lead": "Średni tydzień przed {date} w porównaniu z ostatnim tygodniem.",
+        "lead": "Przeciętne 28 dni przed {date} w porównaniu z ostatnimi 28 dniami.",
         "colBefore": "Przed startem",
         "colNow": "Teraz",
         "colChange": "Zmiana",
-        "impressions": "Wyświetlenia / tydz.",
-        "clicks": "Wejścia z Google / tydz.",
+        "impressions": "Wyświetlenia / 28 dni",
+        "clicks": "Wejścia z Google / 28 dni",
         "queries": "Frazy, na które strona się pokazuje",
         "position": "Średnia pozycja"
       },
-      "howCounted": "Jak liczymy: dane pochodzą z Google Search Console, czyli od samego Google. Wyświetlenie to pokazanie strony w wynikach wyszukiwania, wejście to kliknięcie w wynik. Google podaje dane z 2–3 dniowym opóźnieniem, dlatego ostatni pełny tydzień kończy się {date}. Pojedynczy tydzień potrafi skoczyć w górę albo w dół, liczy się kierunek z kilku tygodni.",
+      "howCounted": "Jak liczymy: dane pochodzą z Google Search Console, czyli od samego Google. Wyświetlenie to pokazanie strony w wynikach wyszukiwania, wejście to kliknięcie w wynik. Google podaje dane z 2–3 dniowym opóźnieniem. Liczby na górze to ostatnie 28 dni (do {day}) w porównaniu z 28 dniami wcześniej, tak jak w Search Console. Wykres pokazuje pełne tygodnie, ostatni kończy się {date}. Pojedynczy tydzień potrafi skoczyć w górę albo w dół, liczy się kierunek z kilku tygodni.",
       "problem": "Połączenie z Google wymaga Twojej uwagi, dlatego pokazujemy comiesięczny pomiar.",
       "working": "Łączymy z Google Search Console. Gdy skończymy, zobaczysz tu dane od Google.",
       "openConnection": "Przejdź do połączenia"

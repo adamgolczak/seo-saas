@@ -62,11 +62,12 @@ export const NAV_GROUPS = [
         key: "connections",
         icon: Plug,
         path: "/connections",
-        dot: "connection",
+        // The worse of WordPress and Google, so a folded menu still shows it.
+        dot: "connections",
         children: [
           { key: "connectionsOverview", path: "/connections", exact: true },
           { key: "connectionsWordpress", path: "/connections/wordpress", dot: "connection" },
-          { key: "connectionsGoogle", path: "/connections/google" },
+          { key: "connectionsGoogle", path: "/connections/google", dot: "google" },
         ],
       },
       { key: "settings", icon: SlidersHorizontal, path: "/settings" },
@@ -82,9 +83,25 @@ export const NAV_GROUPS = [
   },
 ];
 
+const DOT_RANK = { bad: 3, check: 2, empty: 1, ok: 0 };
+
 /** Status of a nav item's `dot` for a site: ok | check | empty | bad | null. */
 export function navDot(dot, site) {
   if (!dot || !site) return null;
+  if (dot === "connections") {
+    const wp = navDot("connection", site);
+    const google = navDot("google", site);
+    return google && DOT_RANK[google] > DOT_RANK[wp] ? google : wp;
+  }
+  if (dot === "google") {
+    // D175: green when connected, amber when it waits for the customer
+    // (connect again, or verification failed or needs the tag pasted by
+    // hand), no dot when never connected, disconnected or still in
+    // progress, so customers who chose not to connect aren't nagged.
+    if (site.googleStatus === "connected") return "ok";
+    if (site.googleStatus === "reconnect" || site.googleStatus === "failed") return "check";
+    return null;
+  }
   if (dot === "connection") {
     // Amber while it waits for the customer to connect, as in the site
     // switcher, Strony and the notice (F10).
@@ -98,6 +115,18 @@ export function navDot(dot, site) {
   }
   if (dot.startsWith("profile.")) return site.profile?.pages?.[dot.slice(8)] ?? "empty";
   return null;
+}
+
+/** Message key (under Shell.nav) for a nav item's dot in `status`. */
+export function navDotLabel(dot, site, status) {
+  if (dot === "google") return `googleDot.${status}`;
+  if (dot === "connections") {
+    return navDot("connection", site) === status
+      ? `connectionDot.${status}`
+      : `googleDot.${status}`;
+  }
+  if (dot === "connection") return `connectionDot.${status}`;
+  return `profileDot.${status}`;
 }
 
 /**

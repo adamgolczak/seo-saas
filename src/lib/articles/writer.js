@@ -47,6 +47,7 @@ import {
   withMaterialLinks,
   writerMaterial,
 } from "../planning/material.js";
+import { supportLinkFailures, withSupportLinks } from "./support-links.js";
 import { scheduleOf } from "../planning/schedule.js";
 import { sendJob } from "../../jobs/producer.js";
 import { QUEUES } from "../../jobs/queues.js";
@@ -160,7 +161,11 @@ async function writerInput(db, { article, site }) {
   const material = await materialForItem(db, article.calendarItemId);
   let targets = article.internalLinkTargets;
   if (!targets) {
-    targets = withMaterialLinks(await linkTargets(db, site, article.job), material, LINK_TARGETS);
+    targets = withSupportLinks(
+      withMaterialLinks(await linkTargets(db, site, article.job), material, LINK_TARGETS),
+      article.job,
+      LINK_TARGETS,
+    );
     // Frozen with the article: revisions and re-checks see the same list.
     await db
       .update(articles)
@@ -526,6 +531,15 @@ export async function storeReply(tx, row, run, reply, writer, extra = {}, { warn
   // the writer's drafts and fixes. A customer's revision may move them.
   if (writer.material?.links?.length && !writer.revision) {
     const missing = materialLinkFailures(fixed, writer.material);
+    if (missing.length) {
+      lint.failures = [...lint.failures, ...missing];
+      lint.ok = false;
+    }
+  }
+  // Supported pages (D173): the same kind of check, for the planner's
+  // `supports`. A customer's revision may move them too.
+  if (writer.job?.supports?.length && !writer.revision) {
+    const missing = supportLinkFailures(fixed, writer.job);
     if (missing.length) {
       lint.failures = [...lint.failures, ...missing];
       lint.ok = false;

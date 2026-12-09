@@ -4,15 +4,18 @@
 // refreshes the 28-day lists when Google has a newer day.
 //
 // Calls per run: one `date` query for the newest final day (and daily
-// totals), one `query` query per missing week (phrase count), and five for
-// the lists (phrases and pages, this period and the one before, and each
-// phrase's best page). An import
-// is about 75 calls; a daily run 1 to 6. Quotas: 1,200 a minute per site
-// and per user (developers.google.com/webmaster-tools/limits).
+// totals, at least the last 60 days, so the tiles' two 28-day periods come
+// from it, D174), one `query` query per missing week (phrase count), and
+// five for the lists (phrases and pages, this period and the one before,
+// and each phrase's best page), plus one for the phrases of the 28 days
+// before the subscription started (once per start date). An import is
+// about 75 calls; a daily run 1 to 7. Quotas: 1,200 a minute per site and
+// per user (developers.google.com/webmaster-tools/limits).
 import { and, eq, lt, or, isNull, sql } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
 import { googleConnections, gscLists, gscWeeks } from "../../db/schema/index.js";
 import { localDate } from "../planning/schedule.js";
+import { subscriptionStart } from "../ranks/results.js";
 import { sendJob } from "../../jobs/producer.js";
 import { QUEUES } from "../../jobs/queues.js";
 import { searchAnalytics } from "./client.js";
@@ -21,11 +24,13 @@ import {
   GOOGLE_TZ,
   PAGE_ROWS,
   addDays,
+  beforePeriod,
   completeWeeks,
   dateSpan,
   historyStart,
   listPeriods,
   mergeList,
+  periodTotals,
   topPages,
   weeklyTotals,
 } from "./weeks.js";
@@ -35,6 +40,9 @@ import {
 const MAX_PAGES = 4;
 const SYNC_EVERY_MS = 20 * 3600_000;
 const SWEEP_LIMIT = 100;
+// Daily totals reach back at least this far: both 28-day periods ending on
+// the newest day Google has (2–3 days behind), with room to spare.
+const DAILY_DAYS = 60;
 
 /** Every row of a query, page by page (capped). */
 async function allRows(token, property, request, m, opts) {
@@ -72,12 +80,13 @@ export async function syncSite(siteId, { pgbossJobId, db = getDb(), now = new Da
   const earliest = [...stored].sort()[0] ?? null;
   const from = earliest ?? historyStart(today);
 
-  // Daily totals from the oldest missing week (or the last fortnight): gives
-  // the newest final day and the weeks' numbers in one call.
+  // Daily totals from the oldest missing week (or the last 60 days): gives
+  // the newest final day, the weeks' numbers and the tiles' totals in one
+  // call.
   const allWeeks = completeWeeks(from, addDays(today, -1));
   const firstMissing = allWeeks.find((w) => !stored.has(w));
-  const start =
-    firstMissing && firstMissing < addDays(today, -14) ? firstMissing : addDays(today, -14);
+  const recent = addDays(today, -DAILY_DAYS);
+  const start = firstMissing && firstMissing < recent ? firstMissing : recent;
   const daily = await searchAnalytics(
     token,
     property,
@@ -125,16 +134,30 @@ export async function syncSite(siteId, { pgbossJobId, db = getDb(), now = new Da
       .onConflictDoNothing();
   }
 
-  // The 28-day lists, when Google has a newer day than the stored lists.
+  // The 28-day lists and the tiles' totals, when Google has a newer day
+  // than the stored lists (or the subscription start moved).
   const [list] = await db
-    .select({ periodEnd: gscLists.periodEnd })
+    .select({ periodEnd: gscLists.periodEnd, totals: gscLists.totals })
     .from(gscLists)
     .where(eq(gscLists.siteId, siteId));
+  const started = await subscriptionStart(conn.customerId, db);
+  const startDate = started ? localDate(new Date(started), GOOGLE_TZ) : null;
+  // `before.pending`: the 28 days before the start reach past the newest
+  // day Google has (a start in the last few days); counted once they don't.
+  const storedBefore = list?.totals?.before ?? null;
+  const beforeStale =
+    startDate != null &&
+    (storedBefore?.startDate !== startDate ||
+      (storedBefore.pending === true && beforePeriod(startDate).endDate <= lastDate));
   let lists = false;
-  if (!list || String(list.periodEnd) < lastDate) {
+  if (!list || String(list.periodEnd) < lastDate || !list.totals || beforeStale) {
     const { current, previous } = listPeriods(lastDate);
     const q = (period, dims) =>
       allRows(token, property, { ...period, dimensions: dims, type: "web" }, m, opts);
+    // Search Console has data from the first stored week on (a day or a few
+    // earlier); a period that starts before that would compare with zeros.
+    const firstWeek = [...stored, ...weeks.map((w) => w.weekStart)].sort()[0] ?? null;
+    const known = (period) => firstWeek != null && firstWeek <= period.startDate;
     const [qNow, qPrev, pNow, pPrev, qpNow] = [
       await q(current, ["query"]),
       await q(previous, ["query"]),
@@ -142,9 +165,26 @@ export async function syncSite(siteId, { pgbossJobId, db = getDb(), now = new Da
       await q(previous, ["page"]),
       await q(current, ["query", "page"]),
     ];
+    let before = startDate ? storedBefore : null;
+    if (beforeStale) {
+      const period = beforePeriod(startDate);
+      before =
+        period.endDate > lastDate
+          ? { startDate, queries: null, pending: true }
+          : known(period)
+            ? { startDate, queries: (await q(period, ["query"])).length }
+            : { startDate, queries: null };
+    }
     const values = {
       periodStart: current.startDate,
       periodEnd: current.endDate,
+      totals: {
+        current: { ...periodTotals(daily, current), queries: qNow.length },
+        previous: known(previous)
+          ? { ...periodTotals(daily, previous), queries: qPrev.length }
+          : null,
+        before,
+      },
       queries: mergeList("query", qNow, qPrev, undefined, topPages(qpNow)),
       queryCount: qNow.length,
       pages: mergeList("page", pNow, pPrev),

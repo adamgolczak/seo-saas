@@ -24,7 +24,7 @@ Read `references/polish-writing.md` before every Polish article and
 The app sends one JSON object:
 
 - `brief`: the site brief from `site-brief-builder`
-- `job`: the queue item from `keyword-planner`: `{id, primary_keyword, intent, secondary_keywords[], fan_out_cluster[], paa_questions[], target_word_count, suggested_title, suggested_slug, cluster, notes}`
+- `job`: the queue item from `keyword-planner`: `{id, primary_keyword, intent, secondary_keywords[], fan_out_cluster[], paa_questions[], target_word_count, suggested_title, suggested_slug, cluster, notes, supports[]}` (`supports` may be missing: `[{query, page}]`, pages of the site close to Google's first page for `query`)
 - `research`: `{serp_notes, sources[]}` where each source is `{id, url, title, summary, key_facts[]}`, already fetched and summarised by the app from the top-ranking pages and other reputable pages
 - `internal_link_targets`: `[{url, title, topic}]` existing posts and pages on the site, most related first
 - `site_terms`: `{categories[], tags[], only_existing_categories?}` the
@@ -65,6 +65,10 @@ Note `industry.preset_flags`. They change the rules (see "Presets").
 - Choose 3 to 5 internal links from `internal_link_targets`, only where they
   genuinely help the reader, and at least one link to a page in
   `brief.business.money_pages` that fits the topic. Never invent URLs.
+- Every `job.supports` page is linked exactly once, with its `query` (or a
+  natural inflection of it) as the link text, in the section it fits best.
+  These URLs are also in `internal_link_targets` and count towards the 3 to
+  5 internal links.
 - Pick the category and tags from `site_terms`, copying names exactly. The
   category is the existing one that best fits the topic cluster (`job.cluster`);
   the customer's description, when present, decides what fits, so follow it

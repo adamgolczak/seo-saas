@@ -47,6 +47,7 @@ import { localDate, topicApprovalRequired } from "./schedule.js";
 import { requestTopUp } from "./topup.js";
 import { checkIntent } from "./intent.js";
 import { manualExtras, materialForItem } from "./material.js";
+import { nearPhrasesInput } from "../google/results.js";
 
 export { requestTopUp };
 
@@ -410,6 +411,7 @@ export async function runSeeds(runId, { pgbossJobId, sdk, db = getDb() } = {}) {
     .where(and(eq(seeds.siteId, site.id), sql`${seeds.lastResearchedAt} IS NOT NULL`))
     .orderBy(desc(seeds.lastResearchedAt))
     .limit(200);
+  const near = await nearPhrasesInput(site, await sitePages(db, site.id), db);
   const input = {
     mode: "seeds",
     ...seasonalInput(site, brief),
@@ -419,6 +421,8 @@ export async function runSeeds(runId, { pgbossJobId, sdk, db = getDb() } = {}) {
       last_researched: s.last.toISOString().slice(0, 10),
       result: seedResult(s),
     })),
+    // D173: phrases at positions 11–20 (Search Console), only when there are some.
+    ...(near.length ? { near_first_page: near } : {}),
   };
   await db
     .update(planRuns)
@@ -503,7 +507,7 @@ export function gatePlan(plan, input) {
     const n = plan.new_items?.length ?? 0;
     if (n !== 1) failures.push(`manual mode needs exactly 1 new item, got ${n}`);
     const customerChoice =
-      /cannibalises|keyword missing from suggested_title|is not a blog intent|already in queue/;
+      /cannibalises|keyword missing from suggested_title|is not a blog intent|already in queue|near-first-page phrase/;
     return {
       ok: failures.every((f) => customerChoice.test(f)),
       failures: failures.filter((f) => !customerChoice.test(f)),
@@ -559,6 +563,9 @@ async function prepareInput(row, { pgbossJobId, db, research = researchSeed }) {
       meta: { customerId: site.customerId, siteId: site.id, planRunId: run.id, pgbossJobId },
     }));
   const settings = siteSettings(site);
+  const pages = await sitePages(db, site.id);
+  // D173: plan mode only (a manual job keeps the customer's own topic).
+  const near = run.mode === "plan" ? await nearPhrasesInput(site, pages, db) : [];
   const input = {
     mode: run.mode,
     brief,
@@ -569,9 +576,10 @@ async function prepareInput(row, { pgbossJobId, db, research = researchSeed }) {
     serp_top: data.serp_top,
     keyword_bank: await bankFor(db, site.id),
     queue: (await queueFor(db, site.id)).filter((q) => q.id !== run.calendarItemId),
-    site_pages: await sitePages(db, site.id),
+    site_pages: pages,
     settings: run.mode === "manual" ? { ...settings, max_new_items: 1 } : settings,
     ...(run.mode === "plan" ? seasonalInput(site, brief) : {}),
+    ...(near.length ? { near_first_page: near } : {}),
   };
   if (manual) input.manual = manual;
   await db.update(planRuns).set({ input }).where(eq(planRuns.id, run.id));

@@ -41,6 +41,15 @@ mode. People search for a feast in the weeks before it, so:
   celebrate it), at most 1 per plan. Never set `publish_before` without
   `feasts` or with a date that is not in it.
 
+Sites connected to Google Search Console also get `near_first_page` in
+`seeds` and `plan` mode: `[{query, position, impressions, page}]`, phrases
+the site already shows for at positions 11 to 20 over the last 28 days, the
+most seen first. `page` is the site's page Google shows for the phrase.
+These pages are close to Google's first page; an article that links to them
+with fitting words helps them up. They are often pages we don't edit (the
+home page, a service page), so never plan a new article on the same query:
+it would compete with the page that already ranks.
+
 ### `mode: "seeds"`
 
 Input: `brief`, `seeds_researched` (`[{seed, last_researched, result}]`).
@@ -68,6 +77,9 @@ phrase and gets back related searches, so:
   and Bible questions without a city ("jak się modlić", "jak zacząć czytać
   Biblię", "co Biblia mówi o lęku", "chrzest dorosłych"), in line with
   `industry.preset_inputs.statement_of_faith` when given.
+- When `near_first_page` is given, 1 or 2 seeds may come from its phrases
+  (the phrase itself or the subject around it), so the research finds
+  topics that can link to those pages.
 - Never propose out-of-scope topics.
 
 Return `{ "seeds": [{seed, reason}] }`.
@@ -89,6 +101,7 @@ Input from the app:
 - `queue`: planned, written and published articles (`[{id, primary_keyword, status, cluster, title, secondary_keywords}]`)
 - `site_pages`: `[{url, title}]` from the site's sitemap or plugin sync
 - `settings`: `{max_new_items, min_volume, max_kd}` (defaults 4, 20, 35)
+- `near_first_page` (may be missing): see "Four modes" above
 
 ### `mode: "manual"`
 
@@ -182,6 +195,10 @@ their volumes together.
   (cannibalisation).
 - If an existing page in `site_pages` already targets the keyword (title or
   slug clearly matches), set `covered_by` to its URL and priority 3.
+- A keyword that is the same query as a `near_first_page` phrase (other
+  inflection or word order) never becomes the primary or a secondary of a
+  new job: its `page` already ranks for it. Set `covered_by` to that `page`
+  and priority 3.
 - One search intent, one article. Two keywords belong in one article when
   the same Google results would answer both ("serwis pieca gazowego" and
   "przegląd pieca gazowego"): the smaller becomes a secondary of the
@@ -243,6 +260,13 @@ keyword (natural inflection is fine), an ASCII slug, and a
 1,800 for a guide, up to 2,500 for a pillar).
 
 Prefer to schedule a cluster's pillar first, then its supporting articles.
+
+**Supporting pages near the first page.** When a job's topic is close to a
+`near_first_page` phrase (the same cluster, a narrower question or a
+neighbouring intent), add that phrase to the job's `supports` (at most 2,
+`query` and `page` copied exactly): the writer links to `page` with the
+phrase as link text. Between two equally good candidates, prefer the one
+that supports a phrase. Never pick a weaker topic only to get a link in.
 
 **Titles.** A title promises the answer to the searcher's real problem, not
 a definition. Ask what the person typing the query wants to happen; write

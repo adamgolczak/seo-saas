@@ -45,7 +45,6 @@ import { googleSummary } from "@/lib/google/results.js";
 import { getConnection } from "@/lib/google/connection.js";
 import { googleConfigured } from "@/lib/google/client.js";
 import { ConnectGoogleLink } from "@/components/app/google-connect.js";
-import { addDays } from "@/lib/google/weeks.js";
 import { listEvents } from "@/lib/events.js";
 import { firstWaiting } from "@/lib/waiting.js";
 import { briefProgress, planProgress, progressProps } from "@/lib/progress.js";
@@ -313,8 +312,8 @@ async function ResultsSummary({ results, base, format }) {
 /**
  * "Wyniki w Google" from Search Console (17b, D165): impressions and the
  * phrases the site shows for first (they move first), then clicks and the
- * average position; last week against the week before, or against the
- * average week before the start when there is one.
+ * average position; the last 28 days against the 28 before, or against
+ * the 28 days before the start when there are some (D174).
  */
 async function GscSummary({ gsc, base, format }) {
   const t = await getTranslations("Results");
@@ -334,10 +333,7 @@ async function GscSummary({ gsc, base, format }) {
         : format.number(v, { useGrouping: "always" });
   const sub = (k) => {
     if (k.before != null) {
-      return t(
-        k.metric === "impressions" || k.metric === "clicks" ? "gsc.beforeWeekly" : "gsc.before",
-        { value: value(k.metric, k.before) },
-      );
+      return t("gsc.before", { value: value(k.metric, k.before) });
     }
     if (k.now == null || k.prev == null) return null;
     const d = k.now - k.prev;
@@ -362,11 +358,13 @@ async function GscSummary({ gsc, base, format }) {
     const [y, m, d] = ymd.split("-").map(Number);
     return new Date(Date.UTC(y, m - 1, d));
   };
-  const range = `${format.dateTime(utc(gsc.weekStart), { day: "numeric", month: "long", timeZone: "UTC" })} – ${format.dateTime(utc(addDays(gsc.weekStart, 6)), { day: "numeric", month: "long", timeZone: "UTC" })}`;
+  const range = gsc.period
+    ? `${format.dateTime(utc(gsc.period.start), { day: "numeric", month: "long", timeZone: "UTC" })} – ${format.dateTime(utc(gsc.period.end), { day: "numeric", month: "long", timeZone: "UTC" })}`
+    : null;
   return (
     <Panel
       title={t("overview.title")}
-      context={t("overview.contextGsc", { range })}
+      context={range ? t("overview.contextGsc", { range }) : t("overview.contextGscNoRange")}
       actions={actions}
       padded={false}
     >
