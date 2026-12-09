@@ -3459,6 +3459,10 @@ a real connection), tests `tests/google.test.js` and
 - [ ] `npm run email:monthly` with a connected site: "W Google (dane z Google
       Search Console):" with impressions, clicks and phrases
 
+- Skipped by Adam 2026-12-09 (not tested): the demo-data look, Wyniki
+  without Google, the plugin verification path, Odłącz Google, Koszty
+  listing, monthly e-mail section. Revisit before testers if needed
+
 **Step 17c: to build** (decided 2026-12-09, D173 to D175)
 
 - [ ] D173: phrases near the first page (positions 11–20, last 28 days)
