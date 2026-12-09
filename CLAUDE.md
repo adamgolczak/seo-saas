@@ -26,7 +26,8 @@ the vehicle.
   worker process, not inside API routes), one VPS, cron only to kick jobs.
 - Next.js 16: read the matching guide in `node_modules/next/dist/docs/` before
   writing Next.js code; APIs differ from older versions.
-- Payments: Polar.sh (merchant of record), one plan at 100 zł/month to start.
+- Payments: Polar.sh (merchant of record). Plans in D110: Starter 99 zł/month,
+  Pro 249 zł/month (gross).
 - Keyword and SERP data: DataForSEO (pay-as-you-go).
 - AI: Anthropic API. Sonnet for the content writer, Haiku for the brief
   builder, source summaries and fact check. Batch API for scheduled articles.

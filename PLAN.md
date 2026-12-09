@@ -210,7 +210,7 @@ Bible translation decisions:
 
 ## Version one (MVP)
 
-1. Accounts and billing (Polar, one plan at 100 zł; Starter and Pro priced in D110).
+1. Accounts and billing (Polar; Starter 99 zł and Pro 249 zł, see D110).
 2. WordPress plugin: connect and publish.
 3. Onboarding.
 4. Article pipeline: DataForSEO keywords and SERP research, Sonnet writing, Pixabay images, twice a week.
