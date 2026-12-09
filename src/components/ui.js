@@ -15,11 +15,11 @@ const btnBase =
   "inline-flex h-9 max-sm:h-10 items-center justify-center gap-1.5 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50";
 export const ui = {
   input:
-    "h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm max-sm:text-base text-ink outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/25 focus-visible:outline-none aria-invalid:border-bad",
+    "h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm max-sm:text-base text-ink outline-none placeholder:text-muted focus:border-accent focus:ring-1 focus:ring-inset focus:ring-accent focus-visible:outline-none aria-invalid:border-bad",
   textarea:
-    "w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm max-sm:text-base leading-relaxed text-ink outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/25 focus-visible:outline-none",
+    "w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm max-sm:text-base leading-relaxed text-ink outline-none placeholder:text-muted focus:border-accent focus:ring-1 focus:ring-inset focus:ring-accent focus-visible:outline-none",
   select:
-    "h-9 rounded-lg border border-line-strong bg-surface px-2.5 text-sm max-sm:text-base text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 focus-visible:outline-none",
+    "h-9 rounded-lg border border-line-strong bg-surface px-2.5 text-sm max-sm:text-base text-ink outline-none focus:border-accent focus:ring-1 focus:ring-inset focus:ring-accent focus-visible:outline-none",
   // flex-none: next to a long label in a flex row it must not shrink (J.9).
   checkbox: "size-4 flex-none accent-accent",
   primary: cx(btnBase, "bg-accent text-white hover:bg-accent-hover"),
