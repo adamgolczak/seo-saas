@@ -4,12 +4,13 @@ import { useTranslations } from "next-intl";
 import { Button, Notice } from "@/components/ui.js";
 import { acceptLegalAction } from "@/app/(auth)/zgody/actions.js";
 
-const docLink = "text-accent-hover font-medium underline underline-offset-4 hover:no-underline";
+const docLink = "text-accent-hover font-medium underline underline-offset-2 hover:no-underline";
 
 /**
  * The terms checkbox (D116) for sign-up and the "Akceptuję" screen: a 20px
- * box on a 44px row, the links to the documents on their own line outside
- * the label (F28), and a Polish error instead of the browser's bubble (F27).
+ * box on a 44px row, the documents linked inside the sentence (new tab;
+ * D164 replaces F28's separate line), and a Polish error instead of the
+ * browser's bubble (F27).
  */
 export function LegalConsent({ name, error, onChange, inputRef }) {
   const t = useTranslations("Legal.accept");
@@ -24,27 +25,24 @@ export function LegalConsent({ name, error, onChange, inputRef }) {
           name={name}
           className="accent-accent size-5 flex-none cursor-pointer"
           aria-invalid={error ? true : undefined}
-          aria-describedby={`${id}-read${error ? ` ${id}-error` : ""}`}
+          aria-describedby={error ? `${id}-error` : undefined}
           onChange={onChange}
         />
         <label htmlFor={id} className="cursor-pointer leading-snug">
-          {t("checkbox")}
+          {t.rich("checkbox", {
+            terms: (c) => (
+              <a href="/regulamin" target="_blank" className={docLink}>
+                {c}
+              </a>
+            ),
+            privacy: (c) => (
+              <a href="/prywatnosc" target="_blank" className={docLink}>
+                {c}
+              </a>
+            ),
+          })}
         </label>
       </div>
-      <p id={`${id}-read`} className="text-muted pl-8">
-        {t.rich("read", {
-          terms: (c) => (
-            <a href="/regulamin" target="_blank" className={docLink}>
-              {c}
-            </a>
-          ),
-          privacy: (c) => (
-            <a href="/prywatnosc" target="_blank" className={docLink}>
-              {c}
-            </a>
-          ),
-        })}
-      </p>
       {error ? (
         <p id={`${id}-error`} className="text-bad pl-8">
           {error}

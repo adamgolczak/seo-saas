@@ -2911,11 +2911,10 @@
       "title": "Regulamin i prywatność",
       "lead": "Zanim przejdziesz dalej, zapoznaj się z regulaminem i polityką prywatności serwisu.",
       "updated": "Nowe dokumenty z {date}.",
-      "checkbox": "Akceptuję regulamin i zapoznałem(-am) się z polityką prywatności.",
+      "checkbox": "Akceptuję <terms>regulamin</terms> i zapoznałem(-am) się z <privacy>polityką prywatności</privacy>.",
       "submit": "Akceptuję i przechodzę dalej",
       "required": "Zaznacz akceptację, aby przejść dalej.",
       "failed": "Nie udało się zapisać. Spróbuj ponownie.",
-      "read": "Przeczytaj <terms>regulamin</terms> i <privacy>politykę prywatności</privacy> (otworzą się w nowej karcie).",
       "pointsTitle": "Najważniejsze w skrócie",
       "points": [
         "Artykuły pisze sztuczna inteligencja (model Claude). Każdy możesz przed publikacją sprawdzić, poprawić albo z niego zrezygnować.",

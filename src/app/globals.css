@@ -107,10 +107,15 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* One focus ring everywhere (DESIGN.md: 2px teal, 2px offset). */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+/* One focus ring everywhere (DESIGN.md: 2px teal, 2px offset). In the base
+   layer, so a control's own focus style (inputs: teal border and soft ring,
+   `focus-visible:outline-none`) wins; unlayered, it beat every utility and
+   drew a second ring outside inputs (D164). */
+@layer base {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
 }
 
 /* Browser surfaces in the palette (J.9): selection in a light teal, the
