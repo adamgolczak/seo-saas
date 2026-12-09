@@ -3167,6 +3167,18 @@ names: `screenPageViews`, `activeUsers`, `userEngagementDuration`,
 `sessionDefaultChannelGroup` (values incl. "Organic Search", "Direct",
 "AI Assistant", "Referral", "Organic Social", "Unassigned").
 
+**Analityka page: mock-ups 2026-12-09** (Adam asked before L.2): canvas
+https://claude.ai/artifact/LM6LsKCmFas8Nab87jQw2V. Artboards: the page
+with GA4 (KPI strip, weekly chart ours vs the rest of the site, "Rosną" /
+"Tracą czytelników" / "Prowadzą do kontaktu", sources bar, every article
+with GA4 and Search Console columns, topic groups), one article (chart
+since publication, Search Console phrases for that page, sources, reader
+cities), without GA4 (connect panel + the Search Console columns we
+already have; Starter variant), phone. Waiting for Adam's choice; open
+points in the reply: whether Analityka is for everyone with the GA4
+parts Pro, and the extra sync data it needs (weekly per-page views,
+city, key events by name, per-page Search Console phrases).
+
 **L.1: plan** (decisions D177, D178)
 - [ ] Action for Adam: Cloud console → enable "Google Analytics Admin
       API" and "Google Analytics Data API"; consent screen → add scope
