@@ -1696,6 +1696,18 @@ articles are only tested after step 3.
        `tests/basic-auth.test.js`. Note: review links (D126) also ask for
        the login while it's on
 
+17. [ ] NEXT, top priority (Adam 2026-12-09): progress reporting (D165),
+       "Wyniki" tab. Plan under "Planned features" → "Progress reporting".
+       Two sessions, effort high:
+       (a) DataForSEO baseline at purchase, weekly position checks, the
+           "Wyniki" tab and the Przegląd numbers with that data (works
+           without the customer doing anything)
+       (b) "Połącz z Google": OAuth, Search Console property, verification
+           through the plugin, history import, Połączenia → Google card,
+           clicks and impressions in Wyniki and the monthly e-mail.
+       Start the Google Cloud project and OAuth verification now (Adam),
+       so (b) isn't blocked by Google's review
+
 **Step 13: you test** (restart `npm run dev` and the worker: migration
 0031). Nothing here costs money. Easiest on lifehouse.com.pl, or locally:
 any second host name for the Docker WordPress works as "WordPress address"
@@ -3274,7 +3286,8 @@ and downgrades mid-period).
 
 ### Progress reporting: positions and Search Console (D165)
 
-Planned 2026-12-09, part of the MVP. Goal: from the first month the
+Planned 2026-12-09, part of the MVP and scheduled as step 17 of "Road to
+manual testers" (next, top priority). Goal: from the first month the
 customer sees where the site started and that something moves. Read the
 current DataForSEO, Google Search Console API, Site Verification API and
 Google OAuth docs before building; check prices before choosing the
