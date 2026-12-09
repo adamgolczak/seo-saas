@@ -47,6 +47,17 @@ export function averageWeek(weeks, metric) {
 }
 
 /**
+ * Up to 13 weeks that ended before the start, or none while the last
+ * complete week is itself still before the start (the first days after
+ * connecting): "before" against "now" would compare two pre-start weeks.
+ */
+export function beforeWeeks(weeks, startDate) {
+  const last = weeks.at(-1);
+  if (!startDate || !last || addDays(last.weekStart, 6) < startDate) return [];
+  return weeks.filter((w) => addDays(w.weekStart, 6) < startDate).slice(-BEFORE_WEEKS);
+}
+
+/**
  * The four tiles: `{ metric, now, prev, before }` for the last complete
  * week, the week before, and the average week before the start.
  * `weeks` ascending; `startDate` "YYYY-MM-DD" (Google's dates).
@@ -54,9 +65,7 @@ export function averageWeek(weeks, metric) {
 export function kpis(weeks, startDate) {
   const last = weeks.at(-1) ?? null;
   const prev = weeks.at(-2) ?? null;
-  const before = startDate
-    ? weeks.filter((w) => addDays(w.weekStart, 6) < startDate).slice(-BEFORE_WEEKS)
-    : [];
+  const before = beforeWeeks(weeks, startDate);
   return METRICS.map((metric) => ({
     metric,
     now: last ? last[metric] : null,
@@ -119,7 +128,7 @@ export async function googleResults(site, db = getDb()) {
     startDate,
     weeks,
     kpis: kpis(weeks, startDate),
-    hasBefore: weeks.some((w) => startDate && addDays(w.weekStart, 6) < startDate),
+    hasBefore: beforeWeeks(weeks, startDate).length > 0,
     list: list
       ? {
           periodStart: String(list.periodStart),
@@ -163,9 +172,7 @@ export function monthlyNumbers(weeks, startDate) {
   const sum = (rows, m) => rows.reduce((a, w) => a + (w[m] ?? 0), 0);
   const last4 = weeks.slice(-4);
   const prev4 = weeks.length >= 8 ? weeks.slice(-8, -4) : null;
-  const before = startDate
-    ? weeks.filter((w) => addDays(w.weekStart, 6) < startDate).slice(-BEFORE_WEEKS)
-    : [];
+  const before = beforeWeeks(weeks, startDate);
   return {
     impressions: { now: sum(last4, "impressions"), prev: prev4 ? sum(prev4, "impressions") : null },
     clicks: { now: sum(last4, "clicks"), prev: prev4 ? sum(prev4, "clicks") : null },

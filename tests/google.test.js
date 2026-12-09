@@ -207,6 +207,13 @@ describe("results", () => {
       before: null,
     });
   });
+  it("shows no 'before the start' while the last week is still before the start", () => {
+    // Connected a few days after starting: every complete week is pre-start.
+    expect(kpis(weeks, "2026-09-25").map((k) => k.before)).toEqual([null, null, null, null]);
+    expect(monthlyNumbers(weeks, "2026-09-25").queries.before).toBe(null);
+    // Once a week ending on or after the start is in, the comparison appears.
+    expect(kpis(weeks, "2026-09-20")[0].before).toBe(Math.round((100 + 300 + 500) / 3));
+  });
   it("sums 4 weeks for the e-mail, against the 4 before once there are 8", () => {
     expect(monthlyNumbers(weeks, "2026-09-08")).toEqual({
       impressions: { now: 1700, prev: null },

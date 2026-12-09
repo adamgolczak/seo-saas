@@ -3310,32 +3310,40 @@ measuring frequency.
       phrases; on/off in /admin → Koszty, D167). D168 the same day: not
       scheduled any more; positions come from Search Console (17b),
       DataForSEO only snapshots for sites without it
-- [ ] "Połącz z Google" in onboarding (marked "Zalecane") and in
+- [x] "Połącz z Google" in onboarding (marked "Zalecane") and in
       Ustawienia: OAuth, pick the property. Without a property: the app gets
       a verification token (Site Verification API, META method), the plugin
       prints the meta tag in `<head>`, the app verifies and adds the site
-- [ ] Import Search Console history (up to 16 months) so even a late
+      (built 2026-12-09, 17b: the step sits in Pierwsze kroki on Przegląd;
+      the settings place is Połączenia → Google, next to WordPress, not
+      Ustawienia)
+- [x] Import Search Console history (up to 16 months) so even a late
       connection shows the state before the subscription. To check: what
-      Google shows for a property verified only now
-- [ ] New tab "Wyniki" in the side menu, right under Przegląd: charts of
+      Google shows for a property verified only now (17b: up to 16 months;
+      a property added now has no history, Google starts collecting on
+      that day, D170)
+- [x] New tab "Wyniki" in the side menu, right under Przegląd: charts of
       positions, impressions and clicks, start of subscription marked.
       Without Google connected it shows the DataForSEO data and a clear
       "Połącz z Google" button that starts the connection right there.
       17a built the tab with the DataForSEO part (numbers, weekly chart
       with the start marked, tracked phrases, "Na co strona już pojawia
-      się w Google"); clicks, impressions and the button come in 17b
-- [ ] Połączenia → Google card (next to WordPress, D81): state, property
+      się w Google"); clicks, impressions and the button come in 17b (built
+      2026-12-09, D169 direction A)
+- [x] Połączenia → Google card (next to WordPress, D81): state, property
       choice, disconnect
-- [ ] Przegląd: replace the "Wkrótce" box with 3–4 numbers and a link to
+- [x] Przegląd: replace the "Wkrótce" box with 3–4 numbers and a link to
       Wyniki. Lead with impressions and the
       number of phrases the site shows for (they move first), then clicks
       ("Wejścia z Google") and positions; start of subscription marked.
       17a: "Wyniki w Google" under the status strip with the DataForSEO
       numbers (phrases the site shows for, top 10, our phrases in the top
       30, each against the start); impressions and clicks join in 17b
-- [ ] Monthly e-mail (D146): add the same numbers. 17a (D168): "W
+      (built: with Search Console the four numbers of the last week)
+- [x] Monthly e-mail (D146): add the same numbers. 17a (D168): "W
       Google:" section with the newest DataForSEO snapshot against the
-      start; Search Console numbers in 17b
+      start; Search Console numbers in 17b (built: "W Google (dane z
+      Google Search Console):", last 4 weeks against the 4 before)
 - [ ] Action for Adam, early: Google Cloud project and OAuth consent
       screen verification (Search Console scopes are sensitive; review
       takes days to weeks)
@@ -3363,24 +3371,96 @@ Adam's brief for Wyniki (2026-12-09, before 17b; mock-ups first):
 **Step 17b: plan** (2026-12-09, D170 to D172; effort high). Built against
 tests until Adam has the OAuth client (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).
 
-- [ ] Schema + migration 0040: `google_connections` (per site), `gsc_weeks`,
+- [x] Schema + migration 0040: `google_connections` (per site), `gsc_weeks`,
       `gsc_lists`; outbox kind `set_site_verification`
-- [ ] `src/lib/google/`: OAuth (auth URL, code exchange, refresh, revoke,
+- [x] `src/lib/google/`: OAuth (auth URL, code exchange, refresh, revoke,
       id_token e-mail), Search Console and Site Verification calls through
       `withApiCall` (provider `google`, cost 0)
-- [ ] Routes: `/api/google/connect` (state cookie) and `/api/google/callback`
-- [ ] Property: match sites.list to the site's domain (sc-domain first, then
+- [x] Routes: `/api/google/connect` (state cookie) and `/api/google/callback`
+- [x] Property: match sites.list to the site's domain (sc-domain first, then
       URL prefixes); several → customer picks; none → verify through the
       plugin (getToken META → command → insert → sites.add)
-- [ ] Plugin 0.1.8: `set_site_verification` command, meta tag in `wp_head`
-- [ ] Jobs: `google-connect` (property / verification steps), `gsc-sync`
+- [x] Plugin 0.1.8: `set_site_verification` command, meta tag in `wp_head`
+- [x] Jobs: `google-connect` (property / verification steps), `gsc-sync`
       (16-month import, then daily refresh from the maintenance sweep);
       DataForSEO snapshots skipped for connected sites (D168)
-- [ ] Połączenia → Google card and page (state, property choice, disconnect)
-- [ ] Wyniki with Google (D169) and the "Połącz z Google" panel without it
-- [ ] Przegląd numbers, onboarding step "Połącz z Google" (Zalecane),
+- [x] Połączenia → Google card and page (state, property choice, disconnect)
+- [x] Wyniki with Google (D169) and the "Połącz z Google" panel without it
+- [x] Przegląd numbers, onboarding step "Połącz z Google" (Zalecane),
       monthly e-mail numbers
-- [ ] Tests: state, property matching, weekly aggregation, sweep skip
+- [x] Tests: state, property matching, weekly aggregation, sweep skip
+
+**Step 17b: built 2026-12-09** (migration 0040 is in the dev database; the
+worker was restarted). New: `src/lib/google/` (`client.js` OAuth + Search
+Console + Site Verification calls, `match.js` property choice,
+`connection.js` connect / verify / disconnect steps, `sync.js` import and
+daily sync, `weeks.js` week maths, `results.js` read side), routes
+`/api/google/connect` and `/api/google/callback`, queues `google-connect`
+and `gsc-sync` (the maintenance sweep queues the daily sync), plugin 0.1.8
+(`set_site_verification`, meta tag in `<head>`), Połączenia → Google
+(card, page, sidebar entry), Wyniki with Google (D169 A: four tiles, weekly
+chart 3/6/12/16 months with the start line, hover and keyboard tooltip,
+"Pokaż jako tabelę", tabs Frazy / Strony / Nasze artykuły, "Blisko
+pierwszej strony", "Od startu współpracy", "Jak liczymy") and without it
+(the "Połącz z Google" panel with a sample chart above the monthly
+DataForSEO numbers), Przegląd numbers, the "Połącz z Google" step in
+Pierwsze kroki (Zalecane, not counted in "x z 3"), the monthly e-mail
+section, `scripts/gsc-demo.mjs` (demo data for looking at the pages before
+a real connection), tests `tests/google.test.js` and
+`tests/db/google.test.js`. DataForSEO snapshots skip connected sites
+(D168). Notes:
+- "Przed startem" appears only once a full week after the start is in;
+  in the first days every week is a pre-start week (no comparison then)
+- Disconnecting deletes the Google data and revokes the token unless
+  another site uses the same Google account (revoking ends Google's whole
+  grant)
+- Headless sites and sites without plugin 0.1.8 can't verify through the
+  plugin: Połączenia → Google shows the meta tag to paste and "Sprawdź
+  ponownie"
+- Not built: the OAuth client itself (your step below); a Google dot in
+  the sidebar
+
+**Step 17b: you test**
+
+- [ ] Google Cloud console (once): create a project; enable "Google Search
+      Console API" and "Site Verification API"; OAuth consent screen
+      (External, app name PodbijSEO, your support e-mail, the app domain);
+      scopes `openid`, `email`, `.../auth/webmasters`,
+      `.../auth/siteverification.verify_only`; add yourself as a test user
+      (Testing status: up to 100 test users, each grant expires after 7
+      days, D170). Credentials → OAuth client ID → Web application,
+      authorized redirect URI `<APP_URL>/api/google/callback` (dev:
+      the https APP_URL from `.env`). Put `GOOGLE_CLIENT_ID` and
+      `GOOGLE_CLIENT_SECRET` in `.env`, then restart the dev server and the
+      worker (I can do it). For production: submit the consent screen for
+      verification (sensitive scopes, about 10 business days)
+- [ ] Before that, the look: `node --env-file=.env scripts/gsc-demo.mjs
+      <siteId>` fills one site with demo data; open its Wyniki (tiles
+      switch the chart, range buttons, hover and arrow keys on the chart,
+      "Pokaż jako tabelę", the three tabs, also on the phone), Przegląd
+      ("Wyniki w Google" with four numbers) and Połączenia → Google.
+      Remove with `... gsc-demo.mjs <siteId> --remove`
+- [ ] Without Google: Wyniki shows the "Zalecane" panel with "Przykład"
+      above the monthly numbers; without the OAuth client it says the
+      connection comes soon
+- [ ] With the client: Połączenia → Google → "Połącz z Google" on
+      lifehouse.com.pl, an account that owns its Search Console property:
+      back on the page "Szukamy Twojej strony w Google Search Console…", then "Połączone" with the property,
+      data up to 2–3 days ago; Wyniki fills within minutes (16 months)
+- [ ] A site whose property is not in your Search Console (plugin 0.1.8
+      connected; `npm run plugin:build` and update the plugin first): the
+      app adds the meta tag through the plugin, verifies and adds the
+      property ("Dodaliśmy ją dla Ciebie …"); Wyniki then says Google is
+      collecting data
+- [ ] Odłącz Google: confirm, the data disappears, Wyniki goes back to the
+      monthly numbers
+- [ ] `/admin` → Koszty: Google calls listed with cost 0
+- [ ] `npm run email:monthly` with a connected site: "W Google (dane z Google
+      Search Console):" with impressions, clicks and phrases
+
+Open for 17c (ask Adam): the planner promise under "Blisko pierwszej
+strony"; whether the tiles always compare the last week with the one
+before; a Google dot in the sidebar.
 
 **Step 17a: built 2026-12-09** (D166, D167; migrations 0038 and 0039 are in
 the dev database; the worker was restarted). New: `src/lib/ranks/`

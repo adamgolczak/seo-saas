@@ -66,6 +66,7 @@ export const NAV_GROUPS = [
         children: [
           { key: "connectionsOverview", path: "/connections", exact: true },
           { key: "connectionsWordpress", path: "/connections/wordpress", dot: "connection" },
+          { key: "connectionsGoogle", path: "/connections/google" },
         ],
       },
       { key: "settings", icon: SlidersHorizontal, path: "/settings" },

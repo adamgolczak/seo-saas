@@ -17,6 +17,7 @@ import {
   PageHeader,
   PageSkeleton,
   Panel,
+  Pill,
   ProgressSteps,
   StateTag,
   TextLink,
@@ -40,6 +41,11 @@ import { ACTIVE_STATUSES as PLAN_ACTIVE, latestRuns } from "@/lib/planning/runs.
 import { clusterAnchor, getTopicMap, listMoneyPagePhrases } from "@/lib/planning/topic-map.js";
 import { getOverview } from "@/lib/overview.js";
 import { overviewResults, startText, vsStart } from "@/lib/ranks/results.js";
+import { googleSummary } from "@/lib/google/results.js";
+import { getConnection } from "@/lib/google/connection.js";
+import { googleConfigured } from "@/lib/google/client.js";
+import { ConnectGoogleLink } from "@/components/app/google-connect.js";
+import { addDays } from "@/lib/google/weeks.js";
 import { listEvents } from "@/lib/events.js";
 import { firstWaiting } from "@/lib/waiting.js";
 import { briefProgress, planProgress, progressProps } from "@/lib/progress.js";
@@ -89,16 +95,19 @@ async function Site({ params }) {
   const live = site.connectionStatus === "connected" || site.connectionStatus === "stale";
   const hasBrief = Boolean(site.activeBriefVersionId);
 
-  const [briefVersion, briefRun, runs, map, overview, shell, phrases, results] = await Promise.all([
-    getLatestVersion(site.id),
-    getLatestRun(site.id),
-    latestRuns(site.id, 5),
-    getTopicMap(site.id),
-    getOverview(site.id),
-    getShellData(),
-    listMoneyPagePhrases(site.id),
-    overviewResults(site),
-  ]);
+  const [briefVersion, briefRun, runs, map, overview, shell, phrases, results, gsc, google] =
+    await Promise.all([
+      getLatestVersion(site.id),
+      getLatestRun(site.id),
+      latestRuns(site.id, 5),
+      getTopicMap(site.id),
+      getOverview(site.id),
+      getShellData(),
+      listMoneyPagePhrases(site.id),
+      overviewResults(site),
+      googleSummary(site),
+      getConnection(site.id),
+    ]);
   // What waits for the customer (J.1, F1): one figure, one primary action.
   const shellSite = shell.sites.find((s) => s.id === site.id);
   const waiting = shellSite?.waiting ?? null;
@@ -164,6 +173,7 @@ async function Site({ params }) {
           briefRun={briefBusy ? briefRun : null}
           planSteps={planSteps}
           hasPlan={hasPlan}
+          google={google}
           t={t}
           to={to}
           tp={tp}
@@ -182,7 +192,11 @@ async function Site({ params }) {
             format={format}
           />
           <ShortTopicMap map={map} base={base} planSteps={planSteps} to={to} format={format} />
-          {results ? <ResultsSummary results={results} base={base} format={format} /> : null}
+          {gsc ? (
+            <GscSummary gsc={gsc} base={base} format={format} />
+          ) : results ? (
+            <ResultsSummary results={results} base={base} format={format} />
+          ) : null}
           {phrases.length ? (
             <div className="grid items-start gap-x-12 gap-y-12 max-sm:gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               <RecentActivity site={site} base={base} to={to} isAdmin={isAdmin} />
@@ -266,7 +280,8 @@ function StatusStrip({ site, base, overview, usage, waiting, todo, groups, to, f
 /**
  * "Wyniki w Google" (D165, D168), under the topic map: phrases the site
  * shows for (they move first) and those in the top 10, each against the
- * start, and a link to Wyniki. Search Console numbers join in 17b.
+ * start, and a link to Wyniki. With Search Console connected, GscSummary
+ * shows its numbers instead (17b).
  */
 async function ResultsSummary({ results, base, format }) {
   const t = await getTranslations("Results");
@@ -291,6 +306,79 @@ async function ResultsSummary({ results, base, format }) {
       padded={false}
     >
       <KpiStrip items={items} label={t("kpi.label")} />
+    </Panel>
+  );
+}
+
+/**
+ * "Wyniki w Google" from Search Console (17b, D165): impressions and the
+ * phrases the site shows for first (they move first), then clicks and the
+ * average position; last week against the week before, or against the
+ * average week before the start when there is one.
+ */
+async function GscSummary({ gsc, base, format }) {
+  const t = await getTranslations("Results");
+  const actions = <TextLink href={`${base}/results`}>{t("overview.all")}</TextLink>;
+  if (gsc.collecting) {
+    return (
+      <Panel title={t("overview.title")} actions={actions}>
+        <p className="text-muted text-sm">{t("overview.collecting")}</p>
+      </Panel>
+    );
+  }
+  const value = (m, v) =>
+    v == null
+      ? "—"
+      : m === "position"
+        ? format.number(v, { maximumFractionDigits: 1, minimumFractionDigits: 1 })
+        : format.number(v, { useGrouping: "always" });
+  const sub = (k) => {
+    if (k.before != null) {
+      return t(
+        k.metric === "impressions" || k.metric === "clicks" ? "gsc.beforeWeekly" : "gsc.before",
+        { value: value(k.metric, k.before) },
+      );
+    }
+    if (k.now == null || k.prev == null) return null;
+    const d = k.now - k.prev;
+    if (Math.abs(d) < (k.metric === "position" ? 0.05 : 0.5)) return t("gsc.noChange");
+    const text =
+      (k.metric === "impressions" || k.metric === "clicks") && k.prev > 0
+        ? format.number(d / k.prev, {
+            style: "percent",
+            maximumFractionDigits: 0,
+            signDisplay: "always",
+          })
+        : k.metric === "position"
+          ? format.number(d, {
+              maximumFractionDigits: 1,
+              minimumFractionDigits: 1,
+              signDisplay: "always",
+            })
+          : format.number(d, { signDisplay: "always", useGrouping: "always" });
+    return t("overview.vsPrev", { change: text });
+  };
+  const utc = (ymd) => {
+    const [y, m, d] = ymd.split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1, d));
+  };
+  const range = `${format.dateTime(utc(gsc.weekStart), { day: "numeric", month: "long", timeZone: "UTC" })} – ${format.dateTime(utc(addDays(gsc.weekStart, 6)), { day: "numeric", month: "long", timeZone: "UTC" })}`;
+  return (
+    <Panel
+      title={t("overview.title")}
+      context={t("overview.contextGsc", { range })}
+      actions={actions}
+      padded={false}
+    >
+      <KpiStrip
+        label={t("kpi.label")}
+        items={gsc.kpis.map((k) => ({
+          key: k.metric,
+          label: t(`gsc.metric.${k.metric}`),
+          value: value(k.metric, k.now),
+          sub: sub(k),
+        }))}
+      />
     </Panel>
   );
 }
@@ -468,6 +556,7 @@ function SetupChecklist({
   briefRun,
   planSteps,
   hasPlan,
+  google,
   t,
   to,
   tp,
@@ -480,6 +569,11 @@ function SetupChecklist({
   ];
   const current = steps.findIndex((s) => !s.done);
   const doneCount = steps.filter((s) => s.done).length;
+  // "Połącz z Google" (17b): recommended, not required, so it stays out
+  // of the count and never becomes the current step.
+  const gStatus = google?.status ?? "none";
+  const gDone = gStatus === "connected";
+  const gShown = googleConfigured() || (gStatus !== "none" && gStatus !== "disconnected");
 
   // The current step's action is the page's one filled button (F19);
   // done steps keep a quiet text link.
@@ -490,6 +584,17 @@ function SetupChecklist({
       </ButtonLink>
     </div>
   );
+
+  function googleBody() {
+    if (gDone) return <TextLink href={`${base}/results`}>{to("setup.google.open")}</TextLink>;
+    if (gStatus === "locating" || gStatus === "verifying") {
+      return <p className="text-muted text-sm">{to("setup.google.working")}</p>;
+    }
+    if (gStatus === "failed" || gStatus === "reconnect") {
+      return <TextLink href={`${base}/connections/google`}>{to("setup.google.problem")}</TextLink>;
+    }
+    return <ConnectGoogleLink siteId={site.id} back={base} className={ui.secondary} />;
+  }
 
   function body(key) {
     if (key === "connect") {
@@ -571,6 +676,26 @@ function SetupChecklist({
             </div>
           </li>
         ))}
+        {gShown ? (
+          <li className="border-line grid grid-cols-[28px_minmax(0,1fr)] gap-x-3 gap-y-2 border-t py-3.5">
+            <span
+              className={`grid size-7 place-items-center rounded-full text-xs font-semibold ${
+                gDone ? "bg-ok-soft text-ok" : "bg-neutral-soft text-muted"
+              }`}
+            >
+              {gDone ? <Check className="size-4" aria-hidden="true" /> : steps.length + 1}
+              {gDone ? <span className="sr-only">{to("setup.done")}</span> : null}
+            </span>
+            <div className="grid gap-1.5">
+              <p className="flex flex-wrap items-center gap-2 font-semibold">
+                {to("setup.google.title")}
+                <Pill tone="info">{to("setup.google.recommended")}</Pill>
+              </p>
+              <p className="text-muted text-sm">{to("setup.google.lead")}</p>
+              <div className="pt-1.5">{googleBody()}</div>
+            </div>
+          </li>
+        ) : null}
       </ol>
     </Panel>
   );

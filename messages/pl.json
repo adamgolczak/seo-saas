@@ -100,6 +100,7 @@
       "connections": "Połączenia",
       "connectionsOverview": "Przegląd połączeń",
       "connectionsWordpress": "WordPress",
+      "connectionsGoogle": "Google",
       "settings": "Ustawienia",
       "soon": "wkrótce",
       "groups": {
@@ -2760,6 +2761,14 @@
         "title": "Pierwszy plan tematów",
         "lead": "Sprawdzamy frazy w Google i układamy kalendarz artykułów.",
         "waiting": "Zaczniemy zaraz po zatwierdzeniu profilu."
+      },
+      "google": {
+        "title": "Połącz z Google",
+        "recommended": "Zalecane",
+        "lead": "Dzięki Google Search Console zobaczysz co tydzień, ile razy Google pokazał Twoją stronę i ile osób weszło. Możesz to zrobić teraz albo później w Połączeniach.",
+        "working": "Łączymy z Google Search Console. To potrwa kilka minut.",
+        "problem": "Połączenie z Google wymaga uwagi",
+        "open": "Zobacz wyniki"
       }
     },
     "actions": {
@@ -3666,6 +3675,7 @@
       "all": "Wszystkie wyniki",
       "context": "pomiar {date}",
       "contextGsc": "tydzień {range}, dane z Google",
+      "vsPrev": "{change} vs poprzedni tydzień",
       "collecting": "Google zbiera dane o stronie. Pierwsze liczby pojawią się za kilka dni."
     },
     "gsc": {
@@ -3680,7 +3690,7 @@
       "lastWeekRange": "{range}, w porównaniu z tygodniem wcześniej",
       "metric": {
         "impressions": "Wyświetlenia w Google",
-        "queries": "Frazy, na które strona się pokazuje",
+        "queries": "Frazy w Google",
         "clicks": "Wejścia z Google",
         "position": "Średnia pozycja"
       },
@@ -3703,7 +3713,7 @@
       "showChart": "Pokaż wykres",
       "colWeek": "Tydzień",
       "colValue": "Wartość",
-      "tooltipChange": "{change} vs tydzień wcześniej",
+      "tooltipChange": "vs tydzień wcześniej",
       "chartLabel": "{metric} tygodniowo, {from} – {to}. W ostatnim tygodniu: {value}.",
       "chartHint": "Strzałki w lewo i w prawo przechodzą między tygodniami.",
       "tabs": {

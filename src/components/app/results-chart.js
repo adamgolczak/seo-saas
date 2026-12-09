@@ -4,20 +4,19 @@
 // the chart), one weekly chart with the weeks before the start in grey and
 // the dashed start line, a range switch (3/6/12/16 months), a tooltip, and
 // "Pokaż jako tabelę". The server passes stored numbers only.
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp } from "lucide-react";
 
-const METRICS = ["impressions", "queries", "clicks", "position"];
 const RANGES = [
   { months: 3, weeks: 13 },
   { months: 6, weeks: 26 },
   { months: 12, weeks: 52 },
   { months: 16, weeks: 70 },
 ];
-const W = 1000;
-const H = 280;
-const M = { l: 56, r: 16, t: 28, b: 30 };
+// The SVG is drawn at the box's real width (measured), so its text keeps
+// its size on phones instead of shrinking with a fixed viewBox.
+const M = { l: 48, r: 12, t: 28, b: 30 };
 
 const cx = (...c) => c.filter(Boolean).join(" ");
 
@@ -45,7 +44,9 @@ function change(metric, now, prev, fmt) {
   const d = now - prev;
   if (Math.abs(d) < (metric === "position" ? 0.05 : 0.5)) return { flat: true };
   const good = metric === "position" ? d < 0 : d > 0;
-  const up = d > 0;
+  // Position: the arrow shows the direction on the page (a lower number is
+  // up), as in the mock-ups.
+  const up = metric === "position" ? good : d > 0;
   let text;
   if ((metric === "impressions" || metric === "clicks") && prev > 0) {
     text = fmt.number(Math.abs(d) / prev, { style: "percent", maximumFractionDigits: 0 });
@@ -82,6 +83,16 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, lastWeekRange
   const [active, setActive] = useState(-1);
   const [table, setTable] = useState(false);
   const hintId = useId();
+  const box = useRef(null);
+  const [W, setW] = useState(1000);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(280, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [table]);
+  const H = W < 640 ? 220 : 280;
 
   const value = (m, v) =>
     v == null
@@ -195,7 +206,7 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, lastWeekRange
     <div className="grid gap-12 max-sm:gap-8">
       <section aria-labelledby={`${hintId}-week`} className="grid gap-2.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id={`${hintId}-week`} className="section-title">
+          <h2 id={`${hintId}-week`} className="panel-title">
             {t("lastWeek")}
           </h2>
           <span className="text-muted text-small">
@@ -260,19 +271,21 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, lastWeekRange
       <section className="grid gap-3.5" aria-labelledby={`${hintId}-chart`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="grid gap-1">
-            <h2 id={`${hintId}-chart`} className="section-title">
+            <h2 id={`${hintId}-chart`} className="panel-title">
               {t(`chartTitle.${metric}`)}
             </h2>
-            {startIdx > 0 && startIdx < series.length ? (
+            {startDate && startIdx > 0 ? (
               <ul className="text-muted text-small flex flex-wrap gap-4">
                 <li className="flex items-center gap-1.5">
                   <span className="bg-chart-muted h-0.5 w-3.5" aria-hidden="true" />
                   {t("legendBefore")}
                 </li>
-                <li className="flex items-center gap-1.5">
-                  <span className="bg-accent h-0.5 w-3.5" aria-hidden="true" />
-                  {t("legendAfter")}
-                </li>
+                {startIdx < series.length ? (
+                  <li className="flex items-center gap-1.5">
+                    <span className="bg-accent h-0.5 w-3.5" aria-hidden="true" />
+                    {t("legendAfter")}
+                  </li>
+                ) : null}
               </ul>
             ) : null}
           </div>
@@ -331,7 +344,7 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, lastWeekRange
             </table>
           </div>
         ) : (
-          <div className="relative">
+          <div className="relative" ref={box}>
             <div
               tabIndex={0}
               role="img"
@@ -394,9 +407,9 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, lastWeekRange
                       strokeDasharray="3 3"
                     />
                     <text
-                      x={x(startIdx) + (x(startIdx) > W - 220 ? -6 : 6)}
+                      x={x(startIdx) + (x(startIdx) > W - 200 ? -6 : 6)}
                       y={M.t - 6}
-                      textAnchor={x(startIdx) > W - 220 ? "end" : "start"}
+                      textAnchor={x(startIdx) > W - 200 ? "end" : "start"}
                       className="fill-ink text-[12px] font-medium"
                     >
                       {t("startLine", { date: startLabel })}
@@ -472,7 +485,8 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, lastWeekRange
                 </span>
                 {aChange && !aChange.flat ? (
                   <span className="text-muted flex items-center gap-1">
-                    {t.rich("tooltipChange", { change: () => <Delta c={aChange} /> })}
+                    <Delta c={aChange} />
+                    {t("tooltipChange")}
                   </span>
                 ) : null}
               </div>
