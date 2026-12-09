@@ -3464,7 +3464,7 @@ Telefon). Real data to test with: Lifehouse (lifehousepoznan.pl, GA4
 property 474658608, connected 2026-12-10). Do the open L.1 items above
 first (D179 Starter unlock, 403 bug). Suggested effort: high.
 
-- [ ] Data: replace the period rows with a daily store per site and page
+- [x] Data: replace the period rows with a daily store per site and page
       (`date` × `pagePath`: views, users, engagement, sessions, key
       events), kept 13 months, so 28 days / 3 months / Od startu, weeks
       and sparklines are sums. Plus per-site reports for the subpages,
@@ -3474,6 +3474,32 @@ first (D179 Starter unlock, 403 bug). Suggested effort: high.
       `file_download`, `form_start`, key events by name, and
       `landingPage` × key events for Konwersje. Only our articles' paths,
       except site totals and "Udział w ruchu strony"
+      (built 2026-12-10, migration 0044, D180. Refreshed by the daily
+      sync, not live: every external call is a job. `ga_daily` (site,
+      path or '' for the whole site, day: views, users, engagement,
+      sessions, key events, channels), 400 days; each sync fetches the
+      last 3 days again, the first sync and new paths (`daily_paths`) get
+      the whole 13 months. `ga_page_stats` now has periods last28, prev28,
+      last90, prev90, since plus `scrolled_users` and landing sessions /
+      engaged / views / key events. `ga_reports` (site, period, kind,
+      rows) holds the subpage reports (kinds in `GA_REPORT_KINDS`; prev
+      periods only `ours` and `sources`), rows already cut to our paths as
+      path keys. `analytics.js`: `syncPlan` (64 reports, 13 batch calls),
+      `dailyReports`, `dailyRows`, `storedRows`, `periodPageStats`. Checked
+      on Lifehouse's real property: every request shape and dimension
+      combination works, about 20 s per site a day, free. Lifehouse
+      (lifehousepoznan.pl) has no published articles of ours yet, so its
+      article panels will be empty; the probe used its top pages)
+- Next (not built yet, 2026-12-10): read side `src/lib/google/ga-analytics.js`
+  (sums from `ga_daily`, weeks via `weeks.js`, reads `ga_reports`; bot
+  city list per D180), pages `src/app/app/sites/[id]/analytics/{page.js,
+  sources,readers,engagement,conversions,articles,articles/[articleId]}`,
+  nav item under Wyniki (the menu has no "SEO" group; the canvas's group is
+  the top one with Przegląd and Wyniki), i18n namespace `Analytics`
+  (`subpages.*`). Search Console per-page phrases for the article page
+  need a new GSC report (page × query, 28 days); position per page is in
+  `gsc_lists.pages`. Topic groups = `keyword_clusters` via
+  `calendar_items.cluster_id`
 - [ ] Menu: "Analityka" in the SEO group, no Pro badge, expands like
       Połączenia into Podsumowanie, Źródła ruchu, Czytelnicy,
       Zaangażowanie, Konwersje, Artykuły (last). Replaces Artykuły →
