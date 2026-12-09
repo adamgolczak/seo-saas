@@ -4,7 +4,9 @@
 // just ended: articles published, what waits for the customer, and the plan
 // for the new month. Stored data only, no API call. A site with nothing to
 // show (no publication, nothing to do, no plan) gets nothing, and a site
-// added this month waits for the next one. "W Google": the newest
+// added this month waits for the next one. With Search Console connected
+// (17b) "W Google" shows its numbers (4 weeks against the 4 before);
+// without it, the newest
 // DataForSEO snapshot against the start (D168; taken from the 25th, so a
 // week old at most). Search Console numbers come with 17b.
 import { sql } from "drizzle-orm";
@@ -13,6 +15,7 @@ import { sendJob } from "../../jobs/producer.js";
 import { localDate, zonedTime } from "../planning/schedule.js";
 import { appLink, customerRecipients, queueEmail, siteLabel } from "./send.js";
 import { snapshotPair } from "../ranks/results.js";
+import { monthlyGoogle } from "../google/results.js";
 
 export const KIND = "monthly_summary";
 export const SEND_FROM = "09:00";
@@ -64,13 +67,13 @@ const dayMonth = (date, timeZone) =>
  */
 export function summaryParams(site, w, data) {
   const tz = site.timezone || "Europe/Warsaw";
-  const { published, plan, review, indexProblems, offline, google = null } = data;
+  const { published, plan, review, indexProblems, offline, google = null, gsc = null } = data;
   const todo = [
     offline ? { key: "offline" } : null,
     review ? { key: "review", count: review } : null,
     indexProblems ? { key: "index", count: indexProblems } : null,
   ].filter(Boolean);
-  if (!published.length && !plan.length && !todo.length && !google) return null;
+  if (!published.length && !plan.length && !todo.length && !google && !gsc) return null;
 
   const listed = (rows, toItem) => ({
     items: rows.slice(0, MAX_LISTED).map(toItem),
@@ -88,7 +91,20 @@ export function summaryParams(site, w, data) {
       })),
     });
   }
-  if (google) {
+  if (gsc) {
+    // Search Console (17b, D172): connected sites get these instead.
+    const n = (v) => new Intl.NumberFormat("pl-PL", { useGrouping: "always" }).format(v);
+    const or = (v) => (v == null ? "none" : n(v));
+    sections.push({
+      key: "gsc",
+      items: [
+        { key: "impressions", value: n(gsc.impressions.now), prev: or(gsc.impressions.prev) },
+        { key: "clicks", value: n(gsc.clicks.now), prev: or(gsc.clicks.prev) },
+        { key: "queries", count: gsc.queries.now, start: or(gsc.queries.before) },
+      ],
+      more: 0,
+    });
+  } else if (google) {
     const start = (field) =>
       google.baseline && google.baseline.id !== google.latest.id
         ? String(google.baseline[field] ?? 0)
@@ -163,9 +179,13 @@ export async function summaryData(db, site, w) {
       count(*) FILTER (WHERE status = 'published' AND index_reported_ok = false)::int AS index_problems
     FROM articles WHERE site_id = ${site.id}
   `);
-  const pair = await snapshotPair(site.id, db);
+  const [pair, gsc] = await Promise.all([
+    snapshotPair(site.id, db),
+    monthlyGoogle(site.id, site.customer_id, db),
+  ]);
   return {
     google: pair.latest ? { baseline: pair.baseline, latest: pair.latest } : null,
+    gsc,
     published: published.rows,
     plan: plan.rows,
     review: counts.rows[0].review,

@@ -64,6 +64,7 @@ export const outboxCommands = pgTable(
       "upsert_category",
       "delete_category",
       "adopt_post",
+      "set_site_verification",
     ]),
     inCheck("outbox_commands_status_check", t.status, [
       "pending",

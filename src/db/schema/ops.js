@@ -127,6 +127,10 @@ export const SITE_EVENT_CODES = [
   // Headless WordPress (D137): what the daily check found, and all clear.
   "headless_problem",
   "headless_ok",
+  // Search Console (D170): connected (params.property, params.added when
+  // the app verified and added it), and Google refused the stored grant.
+  "google_connected",
+  "google_reconnect",
 ];
 
 export const siteEvents = pgTable(

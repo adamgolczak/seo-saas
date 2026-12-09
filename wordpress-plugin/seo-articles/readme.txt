@@ -1,7 +1,7 @@
 === PodbijSEO ===
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 0.1.7
+Stable tag: 0.1.8
 License: GPL-2.0-or-later
 
 Connects this site to the PodbijSEO app, which plans, writes and publishes SEO articles.

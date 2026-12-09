@@ -29,6 +29,7 @@
     "categoryNew": "Nowa kategoria",
     "connections": "Połączenia",
     "wordpress": "WordPress · Połączenia",
+    "google": "Google · Połączenia",
     "settings": "Ustawienia"
   },
   "Errors": {
@@ -634,6 +635,12 @@
           "item": "{title} ({date})",
           "more": "i jeszcze {count, plural, one {# artykuł} few {# artykuły} many {# artykułów} other {# artykułu}} (lista w aplikacji)"
         },
+        "gsc": {
+          "heading": "W Google (dane z Google Search Console):",
+          "impressions": "Wyświetlenia w wynikach Google w ostatnich 4 tygodniach: {value}{prev, select, none {} other { (4 tygodnie wcześniej: {prev})}}.",
+          "clicks": "Wejścia z Google w ostatnich 4 tygodniach: {value}{prev, select, none {} other { (4 tygodnie wcześniej: {prev})}}.",
+          "queries": "W ostatnim tygodniu strona pokazała się w Google na {count, plural, one {# frazę} few {# frazy} many {# fraz} other {# frazy}}{start, select, none {} other { (przed startem: {start} tygodniowo)}}."
+        },
         "google": {
           "heading": "W Google:",
           "shows": "Strona pojawia się w Google na {count, plural, one {# frazę} few {# frazy} many {# fraz} other {# frazy}}{start, select, none {} other { (na starcie: {start})}}.",
@@ -794,7 +801,8 @@
       "body": "Zaktualizuj ją, gdy znajdziesz chwilę. Wpisy, ustawienia i połączenie zostają bez zmian.",
       "features": {
         "categories": "zarządzanie kategoriami",
-        "adopt": "edycja wpisów napisanych poza aplikacją"
+        "adopt": "edycja wpisów napisanych poza aplikacją",
+        "google": "automatyczne dodanie strony do Google Search Console"
       },
       "steps": {
         "plugins": "W WordPressie wejdź w Wtyczki i przy „PodbijSEO” kliknij „Zaktualizuj teraz”.",
@@ -2631,6 +2639,14 @@
       "headless_ok": {
         "title": "Adresy strony są w porządku",
         "detail": "Adres WordPressa jest ukryty przed Google, a strona publiczna ma tytuł, opis i dane strukturalne."
+      },
+      "google_connected": {
+        "title": "Połączono z Google Search Console",
+        "detail": "{added, select, true {Dodaliśmy stronę do Google Search Console. Google zbiera dane od dziś, pierwsze liczby pojawią się w Wynikach za kilka dni.} other {Wyniki pokazują teraz dane z Google: wyświetlenia, wejścia i frazy, także sprzed współpracy.}}"
+      },
+      "google_reconnect": {
+        "title": "Połącz ponownie z Google",
+        "detail": "Google cofnął dostęp aplikacji do danych Search Console, więc Wyniki się nie aktualizują. Połącz ponownie w Połączeniach."
       }
     }
   },
@@ -2809,7 +2825,88 @@
       "pending": "Zainstaluj wtyczkę i kliknij „Połącz”. Instrukcja jest w szczegółach."
     },
     "never": "jeszcze nie było",
-    "more": "Kolejne połączenia, na przykład z Google Search Console, pojawią się tutaj."
+    "more": "Kolejne połączenia pojawią się tutaj.",
+    "google": {
+      "name": "Google Search Console",
+      "none": "Niepołączone. Połącz, żeby widzieć wyświetlenia i wejścia z Google co tydzień.",
+      "connected": "Połączone: {property}",
+      "working": "Łączymy…",
+      "problem": "Wymaga Twojej uwagi",
+      "synced": "Dane do {date}"
+    }
+  },
+  "Google": {
+    "title": "Google Search Console",
+    "sub": "Dane od samego Google: ile razy strona pokazała się w wynikach wyszukiwania, ile osób weszło i na jakie frazy.",
+    "recommended": "Zalecane",
+    "connect": "Połącz z Google",
+    "reconnect": "Połącz ponownie",
+    "connectNote": "Około minuty. Zalogujesz się w Google i zgodzisz na dostęp do danych Search Console. Jeśli strona nie jest jeszcze w Search Console, dodamy ją sami przez wtyczkę, nic nie trzeba wklejać.",
+    "unavailable": "Połączenie z Google uruchomimy wkrótce. Do tego czasu Wyniki pokazują nasz comiesięczny pomiar.",
+    "benefits": {
+      "title": "Po połączeniu zobaczysz:",
+      "weekly": "Wyświetlenia i wejścia z Google co tydzień, a nie raz w miesiącu",
+      "all": "Wszystkie frazy, na które strona się pokazuje, nie tylko te, które sprawdzamy",
+      "articles": "Wyniki każdego naszego artykułu osobno",
+      "history": "Historię do 16 miesięcy wstecz, także sprzed współpracy"
+    },
+    "flags": {
+      "started": "Połączono z kontem Google. Szukamy Twojej strony w Search Console.",
+      "denied": "Nie udzielono zgody w Google. Możesz spróbować ponownie, kiedy zechcesz.",
+      "scopes": "Google nie dał dostępu do danych Search Console. Połącz ponownie i zostaw zaznaczone wszystkie uprawnienia.",
+      "error": "Nie udało się połączyć z Google. Spróbuj ponownie za chwilę.",
+      "unavailable": "Połączenie z Google nie jest jeszcze dostępne."
+    },
+    "state": {
+      "locating": "Szukamy Twojej strony w Google Search Console…",
+      "verifying": "Dodajemy stronę do Google Search Console. Wtyczka wstawia znacznik weryfikacyjny, a Google go sprawdza. Zwykle trwa to kilka minut.",
+      "connected": "Połączone",
+      "collecting": "Strona jest w Search Console od niedawna. Google zbiera dane, pierwsze liczby pojawią się za kilka dni.",
+      "syncing": "Pobieramy dane z Google, to potrwa chwilę."
+    },
+    "details": {
+      "account": "Konto Google",
+      "property": "Usługa w Search Console",
+      "domain": "{name} (cała domena)",
+      "prefix": "{name}",
+      "addedByApp": "Dodaliśmy ją dla Ciebie {date}. Google zbiera dane od tego dnia.",
+      "dataThrough": "Dane do",
+      "dataThroughValue": "{date} (Google podaje dane z 2–3 dniowym opóźnieniem)",
+      "synced": "Ostatnie pobranie",
+      "syncError": "Ostatnie pobranie danych się nie udało. Spróbujemy ponownie automatycznie."
+    },
+    "property": {
+      "choose": "Którą usługę pokazywać",
+      "save": "Zapisz"
+    },
+    "failed": {
+      "title": "Nie udało się dodać strony do Search Console",
+      "site_password": "Strona jest chroniona hasłem, więc Google jej nie widzi. Wyłącz hasło w Ustawieniach, a potem połącz ponownie.",
+      "home_unreachable": "Nie udało się otworzyć strony głównej. Sprawdź, czy strona działa, i połącz ponownie.",
+      "headless": "WordPress działa pod innym adresem niż strona publiczna, więc wtyczka nie może wstawić znacznika. Dodaj poniższy znacznik do sekcji <head> strony głównej (albo poproś o to osobę, która ją prowadzi) i kliknij „Sprawdź ponownie”.",
+      "no_plugin": "Wtyczka PodbijSEO nie jest połączona, więc nie może wstawić znacznika. Połącz wtyczkę albo dodaj poniższy znacznik do sekcji <head> strony głównej i kliknij „Sprawdź ponownie”.",
+      "plugin_old": "Wtyczka PodbijSEO jest w starszej wersji, która nie wstawia znacznika. Zaktualizuj ją w WordPressie i kliknij „Sprawdź ponownie” albo dodaj poniższy znacznik do sekcji <head> samodzielnie.",
+      "plugin_failed": "Wtyczka nie zapisała znacznika. Dodaj poniższy znacznik do sekcji <head> strony głównej i kliknij „Sprawdź ponownie”.",
+      "tag_missing": "Znacznik nie pojawił się na stronie głównej. Najczęściej to wtyczka pamięci podręcznej (cache) pokazuje starą wersję strony. Wyczyść pamięć podręczną i kliknij „Sprawdź ponownie”.",
+      "verify_refused": "Google nie potwierdził znacznika na stronie. Wyczyść pamięć podręczną strony i kliknij „Sprawdź ponownie”.",
+      "generic": "Coś poszło nie tak. Spróbuj połączyć ponownie.",
+      "tag": "Znacznik do sekcji <head>"
+    },
+    "reconnectNeeded": "Google cofnął dostęp aplikacji, więc dane się nie aktualizują. Połącz ponownie tym samym kontem Google.",
+    "disconnect": "Odłącz Google",
+    "disconnectConfirm": "Odłączyć Google Search Console? Usuniemy pobrane dane, Wyniki wrócą do comiesięcznego pomiaru. Usługa w Search Console zostaje na Twoim koncie Google.",
+    "disconnectNote": "Odłączenie usuwa dane pobrane z Google. Usługa w Search Console zostaje na Twoim koncie Google.",
+    "verify": {
+      "retry": "Sprawdź ponownie"
+    },
+    "messages": {
+      "propertySaved": "Zapisano. Pobieramy dane tej usługi.",
+      "checking": "Sprawdzamy znacznik…",
+      "disconnected": "Odłączono."
+    },
+    "errors": {
+      "generic": "Nie udało się. Odśwież stronę i spróbuj ponownie."
+    }
   },
   "Material": {
     "title": "Artykuł z Twoich materiałów",
@@ -3567,7 +3664,103 @@
     "overview": {
       "title": "Wyniki w Google",
       "all": "Wszystkie wyniki",
-      "context": "pomiar {date}"
+      "context": "pomiar {date}",
+      "contextGsc": "tydzień {range}, dane z Google",
+      "collecting": "Google zbiera dane o stronie. Pierwsze liczby pojawią się za kilka dni."
+    },
+    "gsc": {
+      "lead": "Jak Twoja strona radzi sobie w Google, tydzień po tygodniu.",
+      "leadSince": "Jak Twoja strona radzi sobie w Google, tydzień po tygodniu. Współpracujemy od {date}.",
+      "connected": "Google Search Console połączone",
+      "collectingTitle": "Google zbiera dane o Twojej stronie",
+      "collecting": "Strona jest w Google Search Console od niedawna. Google zaczyna liczyć wyświetlenia i wejścia od dnia dodania strony, a pierwsze dane podaje po 2–3 dniach. Wyniki uzupełnią się same.",
+      "syncingTitle": "Pobieramy dane z Google",
+      "syncing": "To potrwa kilka minut. Strona odświeży się sama.",
+      "lastWeek": "Ostatni tydzień",
+      "lastWeekRange": "{range}, w porównaniu z tygodniem wcześniej",
+      "metric": {
+        "impressions": "Wyświetlenia w Google",
+        "queries": "Frazy, na które strona się pokazuje",
+        "clicks": "Wejścia z Google",
+        "position": "Średnia pozycja"
+      },
+      "chartTitle": {
+        "impressions": "Wyświetlenia w Google, tydzień po tygodniu",
+        "queries": "Frazy, na które strona się pokazuje, tydzień po tygodniu",
+        "clicks": "Wejścia z Google, tydzień po tygodniu",
+        "position": "Średnia pozycja, tydzień po tygodniu (wyżej znaczy lepiej)"
+      },
+      "vsPrev": "vs poprzedni tydzień",
+      "noChange": "bez zmian",
+      "before": "przed startem {value}",
+      "beforeWeekly": "przed startem {value} / tydz.",
+      "legendBefore": "przed startem",
+      "legendAfter": "od startu współpracy",
+      "startLine": "Start współpracy, {date}",
+      "range": "Zakres wykresu",
+      "months": "{count} mies.",
+      "showTable": "Pokaż jako tabelę",
+      "showChart": "Pokaż wykres",
+      "colWeek": "Tydzień",
+      "colValue": "Wartość",
+      "tooltipChange": "{change} vs tydzień wcześniej",
+      "chartLabel": "{metric} tygodniowo, {from} – {to}. W ostatnim tygodniu: {value}.",
+      "chartHint": "Strzałki w lewo i w prawo przechodzą między tygodniami.",
+      "tabs": {
+        "label": "Szczegóły",
+        "queries": "Frazy",
+        "pages": "Strony",
+        "ours": "Nasze artykuły"
+      },
+      "period": "Ostatnie 28 dni ({range}). Zmiana pozycji w porównaniu z 28 dniami wcześniej.",
+      "periodPages": "Ostatnie 28 dni ({range}). Zmiana wejść w porównaniu z 28 dniami wcześniej.",
+      "col": {
+        "query": "Fraza",
+        "page": "Strona",
+        "clicks": "Wejścia",
+        "impressions": "Wyświetlenia",
+        "position": "Śr. pozycja",
+        "positionChange": "Zmiana pozycji",
+        "clicksChange": "Zmiana wejść"
+      },
+      "new": "nowa",
+      "ours": "nasz artykuł",
+      "all": "Wszystkie ({count})",
+      "fewer": "Pokaż mniej",
+      "emptyQueries": "W ostatnich 28 dniach Google nie pokazał strony na żadną frazę.",
+      "emptyPages": "W ostatnich 28 dniach Google nie pokazał żadnej strony.",
+      "emptyOurs": "Żaden z naszych opublikowanych artykułów nie pojawił się jeszcze w Google w ostatnich 28 dniach. Nowe artykuły potrzebują zwykle kilku tygodni.",
+      "near": {
+        "title": "Blisko pierwszej strony",
+        "lead": "Te frazy są na pozycjach 11–20, tuż za pierwszą stroną Google.",
+        "empty": "Teraz żadna fraza nie jest na pozycjach 11–20."
+      },
+      "sinceStart": {
+        "title": "Od startu współpracy",
+        "lead": "Średni tydzień przed {date} w porównaniu z ostatnim tygodniem.",
+        "colBefore": "Przed startem",
+        "colNow": "Teraz",
+        "colChange": "Zmiana",
+        "impressions": "Wyświetlenia / tydz.",
+        "clicks": "Wejścia z Google / tydz.",
+        "queries": "Frazy, na które strona się pokazuje",
+        "position": "Średnia pozycja"
+      },
+      "howCounted": "Jak liczymy: dane pochodzą z Google Search Console, czyli od samego Google. Wyświetlenie to pokazanie strony w wynikach wyszukiwania, wejście to kliknięcie w wynik. Google podaje dane z 2–3 dniowym opóźnieniem, dlatego ostatni pełny tydzień kończy się {date}. Pojedynczy tydzień potrafi skoczyć w górę albo w dół, liczy się kierunek z kilku tygodni.",
+      "problem": "Połączenie z Google wymaga Twojej uwagi, dlatego pokazujemy comiesięczny pomiar.",
+      "working": "Łączymy z Google Search Console. Gdy skończymy, zobaczysz tu dane od Google.",
+      "openConnection": "Przejdź do połączenia"
+    },
+    "connect": {
+      "title": "Połącz z Google, żeby widzieć wyniki co tydzień",
+      "lead": "Teraz sprawdzamy stronę sami, raz w miesiącu, na frazy, które znamy. Google Search Console pokazuje wszystko, co Google wie o Twojej stronie. Po połączeniu zobaczysz:",
+      "sample": "Przykład",
+      "sampleTitle": "Wyświetlenia w Google, tygodniowo",
+      "sampleNote": "Tak wygląda ta strona po połączeniu. Dane przykładowe.",
+      "sampleChart": "Przykładowy wykres wyświetleń po połączeniu z Google"
+    },
+    "monthly": {
+      "title": "Pomiar miesięczny"
     }
   }
 }

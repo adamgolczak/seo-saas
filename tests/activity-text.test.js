@@ -92,6 +92,11 @@ const SAMPLES = {
     },
   ],
   headless_ok: [{}],
+  google_connected: [
+    { property: "sc-domain:firma.pl", added: false },
+    { property: "https://firma.pl/", added: true },
+  ],
+  google_reconnect: [{}],
   article_writing_now: [
     { title: "Przegląd pieca", first: true },
     { title: "Przegląd pieca", first: false, by: "Anna Nowak", byId: "u1" },

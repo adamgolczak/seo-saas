@@ -3360,6 +3360,28 @@ Adam's brief for Wyniki (2026-12-09, before 17b; mock-ups first):
   compare the last week with the one before (range switch only changes the
   chart)
 
+**Step 17b: plan** (2026-12-09, D170 to D172; effort high). Built against
+tests until Adam has the OAuth client (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).
+
+- [ ] Schema + migration 0040: `google_connections` (per site), `gsc_weeks`,
+      `gsc_lists`; outbox kind `set_site_verification`
+- [ ] `src/lib/google/`: OAuth (auth URL, code exchange, refresh, revoke,
+      id_token e-mail), Search Console and Site Verification calls through
+      `withApiCall` (provider `google`, cost 0)
+- [ ] Routes: `/api/google/connect` (state cookie) and `/api/google/callback`
+- [ ] Property: match sites.list to the site's domain (sc-domain first, then
+      URL prefixes); several → customer picks; none → verify through the
+      plugin (getToken META → command → insert → sites.add)
+- [ ] Plugin 0.1.8: `set_site_verification` command, meta tag in `wp_head`
+- [ ] Jobs: `google-connect` (property / verification steps), `gsc-sync`
+      (16-month import, then daily refresh from the maintenance sweep);
+      DataForSEO snapshots skipped for connected sites (D168)
+- [ ] Połączenia → Google card and page (state, property choice, disconnect)
+- [ ] Wyniki with Google (D169) and the "Połącz z Google" panel without it
+- [ ] Przegląd numbers, onboarding step "Połącz z Google" (Zalecane),
+      monthly e-mail numbers
+- [ ] Tests: state, property matching, weekly aggregation, sweep skip
+
 **Step 17a: built 2026-12-09** (D166, D167; migrations 0038 and 0039 are in
 the dev database; the worker was restarted). New: `src/lib/ranks/`
 (`tracking.js` jobs and sweep, `results.js` read side, `constants.js`),
@@ -3752,3 +3774,6 @@ All decided 2026-12-01.
 | D167 | Rank tracking switch in /admin | Adam 2026-12-09: rank tracking is switched on and off in `/admin` → Koszty ("Pomiar pozycji w Google"), stored in a new `app_settings` table (key `rank_tracking`, default off), not an env variable. Off stops new snapshots and checks; checks already posted are still collected. Off for now (DataForSEO balance about $0.60) |
 | D168 | Search Console first, DataForSEO as a fallback | Adam 2026-12-09, after comparing what each source adds: with Search Console connected, DataForSEO mostly repeats it (phrases the site shows for, positions), and Search Console is free and more complete. So Wyniki is built on Search Console (17b; without it the page shows the DataForSEO start and monthly snapshot until "Połącz z Google" lands). DataForSEO is used only on sites without Search Console: the baseline snapshot at the start and one snapshot a month from the 25th (site time) for the monthly e-mail ("W Google:" section). Labs `ranked_keywords`, 100 rows, at most about $0.024 each. The weekly SERP checks of D166 are not scheduled (code kept for a possible local-position option). 17b: skip snapshots for sites with Search Console connected |
 | D169 | Wyniki layout: direction A "Wykres" | Adam 2026-12-09, from the canvas (link under "Adam's brief for Wyniki"). With Google: 4 KPI tiles for the last week vs the week before (wyświetlenia, frazy, wejścia z Google, średnia pozycja, each with "przed startem"); the selected tile drives one weekly chart (grey before the start, accent from the start, dashed start line, hover tooltip, "Pokaż jako tabelę"), range 3/6/12/16 mies.; tabs Frazy / Strony / Nasze artykuły (last 28 days); "Blisko pierwszej strony" and "Od startu współpracy" side by side; "Jak liczymy". Without Google: "Połącz z Google" panel marked "Zalecane" with what the customer gains and a sample chart labelled "Przykład", then the monthly DataForSEO numbers and phrase table. Phone: tiles 2×2, lists instead of tables |
+| D170 | Google scopes for "Połącz z Google" (17b) | Adam 2026-12-09: full set, so the app adds and verifies the property itself: `webmasters` (sites.add needs the full scope), `siteverification.verify_only`, plus `openid email` (which Google account is connected). Google starts collecting Search Console data only once someone adds the property (Search Console Help, "Add a website property"), so a site with no property has no history; adding it for the customer starts the clock. Verification: META method, token printed by the plugin in `<head>` (command `set_site_verification`). Testing publishing status: 100 test users, authorizations expire after 7 days; production needs sensitive-scope verification (about 10 business days, no CASA) |
+| D171 | One Google connection per site (17b) | Adam 2026-12-09: each site stores its own Google grant (refresh token encrypted with SITE_SECRET_KEYS) and property. Agency sites often sit in different Google accounts. Google returns a refresh token only on consent, so every connection asks with `prompt=consent` (a second site on the same Google account shows the consent screen again, prefilled with `login_hint`) |
+| D172 | Search Console data kept weekly (17b) | Weeks Monday–Sunday in Google's dates (Pacific time). Per site and week: clicks, impressions, average position (weighted by impressions) and the number of phrases with impressions; per site: the last 28 days (and the 28 before) by phrase and by page as JSON lists, replaced on each sync. Import on connection: up to 16 months. Daily sync job refreshes the last weeks. Search Console calls are free; each is still logged in `api_calls` (provider `google`, cost 0) |

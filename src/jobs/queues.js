@@ -28,6 +28,8 @@ export const QUEUES = {
   RANK_SNAPSHOT: "rank-snapshot",
   RANK_CHECK: "rank-check",
   RANK_COLLECT: "rank-collect",
+  GOOGLE_CONNECT: "google-connect",
+  GSC_SYNC: "gsc-sync",
 };
 
 export const QUEUE_OPTIONS = {
@@ -142,6 +144,25 @@ export const QUEUE_OPTIONS = {
   },
   // Every 10 minutes; a failed collection is simply done again by the next.
   [QUEUES.RANK_COLLECT]: { policy: "short", retryLimit: 0 },
+  // "Połącz z Google" (D170): free Google calls. The verify step waits for
+  // the tag through retries (page caches): 1, 2, 4 … minutes, about an hour
+  // in all (VERIFY_TRIES in src/lib/google/connection.js). Not "short":
+  // a revoke job must not be dropped behind a locate job of the same site.
+  [QUEUES.GOOGLE_CONNECT]: {
+    retryLimit: 6,
+    retryDelay: 60,
+    retryBackoff: true,
+    retryDelayMax: 1800,
+  },
+  // Search Console sync (D172): import, then daily. Quota errors wait 15
+  // minutes as Google asks.
+  [QUEUES.GSC_SYNC]: {
+    policy: "short",
+    retryLimit: 3,
+    retryDelay: 900,
+    retryBackoff: true,
+    retryDelayMax: 3600,
+  },
 };
 
 /** Create every queue (idempotent). Run at worker and producer start. */

@@ -34,6 +34,9 @@ const schema = z
     DATAFORSEO_AI_VOLUME: z.enum(["0", "1"]).default("0"),
     ARTICLE_PIPELINE: z.enum(["0", "1"]).default("0"),
     PIXABAY_API_KEY: optional,
+    // "Połącz z Google" (D170): OAuth client of the Google Cloud project.
+    GOOGLE_CLIENT_ID: optional,
+    GOOGLE_CLIENT_SECRET: optional,
     // Who runs the service (terms and privacy policy, D116). Filled at deploy.
     LEGAL_COMPANY_NAME: optional,
     LEGAL_ADDRESS: optional,
@@ -113,6 +116,12 @@ export function parseConfig(env) {
     // Featured images (free API). Without it articles go to review without
     // an image (the customer can add one) and /admin counts them.
     pixabayApiKey: e.PIXABAY_API_KEY,
+    // Search Console (D170). Without them "Połącz z Google" says it isn't
+    // available yet; the redirect URI is APP_URL + /api/google/callback.
+    google: Object.freeze({
+      clientId: e.GOOGLE_CLIENT_ID,
+      clientSecret: e.GOOGLE_CLIENT_SECRET,
+    }),
     // Shown in the terms and privacy policy (D116); empty ones show a
     // placeholder and a warning in /admin.
     legal: Object.freeze({

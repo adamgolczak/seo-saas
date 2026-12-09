@@ -564,7 +564,7 @@ export async function hasQueuedChecks(db = getDb()) {
  * Maintenance sweep (every 10 minutes): crash leftovers fail, then sites
  * with access get the snapshot they are due: the baseline right away, so
  * the start is measured without the customer doing anything, then monthly.
- * 17b: skip sites with Search Console connected (D168).
+ * Sites with Search Console connected are skipped (D168, 17b).
  */
 export async function queueDueRankWork({
   db = getDb(),
@@ -598,6 +598,8 @@ export async function queueDueRankWork({
     WHERE s.archived_at IS NULL
       AND s.status IN ('onboarding', 'active')
       AND a.has_access
+      AND NOT EXISTS (SELECT 1 FROM google_connections g
+                      WHERE g.site_id = s.id AND g.status = 'connected')
     ORDER BY s.created_at
   `);
   let queued = 0;
@@ -618,6 +620,8 @@ export async function trackableSiteCount(db = getDb()) {
     SELECT s.url FROM sites s
     JOIN customer_access a ON a.customer_id = s.customer_id
     WHERE s.archived_at IS NULL AND s.status IN ('onboarding', 'active') AND a.has_access
+      AND NOT EXISTS (SELECT 1 FROM google_connections g
+                      WHERE g.site_id = s.id AND g.status = 'connected')
   `);
   return rows.filter((r) => siteDomain(r.url)).length;
 }

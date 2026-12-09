@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       PodbijSEO
  * Description:       Connects this site to the PodbijSEO app, which plans, writes and publishes SEO articles.
- * Version:           0.1.7
+ * Version:           0.1.8
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            PodbijSEO
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SEOA_VERSION', '0.1.7' );
+define( 'SEOA_VERSION', '0.1.8' );
 define( 'SEOA_FILE', __FILE__ );
 define( 'SEOA_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -39,6 +39,7 @@ require_once SEOA_DIR . 'includes/class-seoa-sync.php';
 require_once SEOA_DIR . 'includes/class-seoa-commands.php';
 require_once SEOA_DIR . 'includes/class-seoa-runner.php';
 require_once SEOA_DIR . 'includes/class-seoa-schema.php';
+require_once SEOA_DIR . 'includes/class-seoa-verification.php';
 require_once SEOA_DIR . 'includes/class-seoa-admin.php';
 require_once SEOA_DIR . 'includes/class-seoa-updater.php';
 
@@ -55,5 +56,6 @@ add_action(
 SEOA_Runner::init();
 SEOA_Posts::init();
 SEOA_Schema::init();
+SEOA_Verification::init();
 SEOA_Admin::init();
 SEOA_Updater::init();

@@ -14,6 +14,8 @@ export const PLUGIN_FEATURES = [
   { key: "categories", version: "0.1.4" },
   // Posts from WordPress (D158): `adopt_post`, SEO fields written only when sent.
   { key: "adopt", version: "0.1.7" },
+  // Search Console verification (D170): `set_site_verification`.
+  { key: "google", version: "0.1.8" },
 ];
 /** First release that turns WordPress's automatic updates on for itself. */
 export const AUTO_UPDATE_VERSION = "0.1.5";

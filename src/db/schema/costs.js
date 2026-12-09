@@ -28,6 +28,7 @@ export const PROVIDERS = [
   "resend",
   "polar",
   "wordpress",
+  "google",
   "other",
 ];
 export const PURPOSES = [
@@ -47,6 +48,7 @@ export const PURPOSES = [
   "email",
   "billing",
   "rank_tracking",
+  "search_console",
   "other",
 ];
 export const COST_SCOPES = ["customer", "shared", "internal"];

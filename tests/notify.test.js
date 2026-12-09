@@ -299,4 +299,29 @@ describe("monthly summary (D146)", () => {
     );
     expect(first.text).toContain("- Strona pojawia się w Google na 2 frazy.");
   });
+
+  it("shows Search Console numbers instead when Google is connected (17b)", () => {
+    const empty = { published: [], plan: [], review: 0, indexProblems: 0, offline: false };
+    const gsc = {
+      impressions: { now: 13680, prev: 9120 },
+      clicks: { now: 384, prev: null },
+      queries: { now: 486, before: 213 },
+    };
+    const google = { baseline: { id: "b1", totalCount: 2 }, latest: { id: "b2", totalCount: 3 } };
+    const e = renderEmail(
+      "monthly_summary",
+      summaryParams({ id: "s1", ...site }, w, { ...empty, gsc, google }),
+    );
+    // Polish grouping uses a no-break space ("13 680").
+    e.text = e.text.replace(/\u00a0/g, " ");
+    expect(e.text).toContain("W Google (dane z Google Search Console):");
+    expect(e.text).toContain(
+      "- Wyświetlenia w wynikach Google w ostatnich 4 tygodniach: 13 680 (4 tygodnie wcześniej: 9 120).",
+    );
+    expect(e.text).toContain("- Wejścia z Google w ostatnich 4 tygodniach: 384.");
+    expect(e.text).toContain(
+      "- W ostatnim tygodniu strona pokazała się w Google na 486 fraz (przed startem: 213 tygodniowo).",
+    );
+    expect(e.text).not.toContain("Strona pojawia się w Google na");
+  });
 });

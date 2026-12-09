@@ -281,6 +281,13 @@
       "when": 1796826887859,
       "tag": "0039_app_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796831080241,
+      "tag": "0040_google_search_console",
+      "breakpoints": true
     }
   ]
 }

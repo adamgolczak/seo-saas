@@ -11,3 +11,4 @@ export * from "./costs.js";
 export * from "./ops.js";
 export * from "./bible.js";
 export * from "./ranks.js";
+export * from "./google.js";

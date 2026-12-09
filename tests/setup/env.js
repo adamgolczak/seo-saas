@@ -14,3 +14,5 @@ process.env.DATAFORSEO_LOGIN ??= "test-login";
 process.env.DATAFORSEO_PASSWORD ??= "test-password";
 process.env.DATAFORSEO_BASE_URL ??= "https://dfs.test";
 process.env.PIXABAY_API_KEY ??= "test-pixabay-key";
+process.env.GOOGLE_CLIENT_ID ??= "test-google-client.apps.googleusercontent.com";
+process.env.GOOGLE_CLIENT_SECRET ??= "test-google-secret";

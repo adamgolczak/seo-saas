@@ -29,6 +29,9 @@ final class SEOA_Commands {
 					return self::delete_category( $payload );
 				case 'adopt_post':
 					return self::adopt_post( $payload );
+				case 'set_site_verification':
+					$r = SEOA_Verification::set( $payload );
+					return is_wp_error( $r ) ? self::fail( $r->get_error_code(), $r->get_error_message(), false ) : self::ok( $r );
 				case 'sync_request':
 					$r = SEOA_Sync::run();
 					return is_wp_error( $r ) ? self::fail( $r->get_error_code(), $r->get_error_message(), true ) : self::ok( array( 'synced' => $r ) );

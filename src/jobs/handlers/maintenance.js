@@ -11,6 +11,7 @@ import { recoverFailedArticles } from "../../lib/articles/recovery.js";
 import { reportSweepError } from "../../lib/incidents.js";
 import { queueDueHeadlessChecks } from "../../lib/headless.js";
 import { queueDueRankWork } from "../../lib/ranks/tracking.js";
+import { queueDueGoogleWork } from "../../lib/google/sync.js";
 
 export function maintenance(log, steps = defaultSteps()) {
   return async () => {
@@ -58,6 +59,8 @@ function defaultSteps() {
     // Progress reporting (D165): baseline at the start, weekly position
     // checks and a monthly snapshot of every phrase the site shows for.
     rankWork: () => queueDueRankWork(),
+    // Search Console (D172): daily sync of connected sites.
+    googleWork: () => queueDueGoogleWork(),
     nudges: async () => {
       const ids = await sitesToNudge();
       for (const id of ids) await requestWakeup(id, "quiet");

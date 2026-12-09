@@ -6,7 +6,7 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-foreach ( array( 'seoa_connection', 'seoa_state', 'seoa_install_id', 'seoa_seen_nonces', 'seoa_change_queue', 'seoa_pull_lock', 'seoa_auto_update_set' ) as $option ) {
+foreach ( array( 'seoa_connection', 'seoa_state', 'seoa_install_id', 'seoa_seen_nonces', 'seoa_change_queue', 'seoa_pull_lock', 'seoa_auto_update_set', 'seoa_google_verification' ) as $option ) {
 	delete_option( $option );
 }
 delete_site_transient( 'seoa_update_info' );
