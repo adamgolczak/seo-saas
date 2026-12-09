@@ -1635,7 +1635,10 @@ articles are only tested after step 3.
 7. [ ] Deploy (new, details to decide): VPS, domain with HTTPS,
        `next start` + worker as services, Postgres backups, plugin zip and
        updates served from the real `APP_URL`, env vars, error logging.
-       Effort high
+       Effort high. Adam 2026-12-09: postponed, the app stays on the dev
+       Mac behind podbijseo.pl for now and Adam deploys it himself later;
+       when it happens, Docker Compose (app, worker, Postgres 18, proxy);
+       VPS host and backup target still to plan
 8. [x] Before outside testers: short privacy notice and terms for the beta
        (real people's data goes to Anthropic and DataForSEO), list of
        sub-processors. The lawyer review stays before paid launch. Built
