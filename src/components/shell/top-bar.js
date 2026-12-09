@@ -34,8 +34,8 @@ export function TopBarContent({ data, monthLabel, withSidebar = true, brand }) {
       {withSidebar ? (
         <>
           <MobileNav data={data} monthLabel={monthLabel} brand={brand} />
-          <Link href="/app" className="flex-none font-semibold tracking-[-0.01em] lg:hidden">
-            {brand}
+          <Link href="/app" className="flex flex-none items-center lg:hidden">
+            <Logo label={brand} className="text-[1.125rem]" />
           </Link>
           <div className="ml-auto lg:ml-0">
             <SiteSearch sites={data.sites} />
