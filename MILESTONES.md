@@ -3218,13 +3218,17 @@ city, key events by name, per-page Search Console phrases).
       account
 - [x] Połączenia → Google: GA4 section (Pro lock for Starter, "Dodaj
       Google Analytics", choose property, connected, reconnect, Odłącz)
-- [ ] D179: GA4 for Starter too: migration `plans.analytics` true for
+- [x] D179: GA4 for Starter too: migration `plans.analytics` true for
       Starter, drop the Pro lock here and on the article "Statystyki" box;
-      Pro split not decided yet (D179)
-- [ ] Bug: `syncGa` treats every Data API 403 as `no_access` and relocates
+      Pro split not decided yet (D179) (done 2026-12-10: migration 0043,
+      `PLAN_DEFAULTS.analytics` true, Pro pill gone; the lock branches stay
+      as a plan gate that no plan triggers now, D180)
+- [x] Bug: `syncGa` treats every Data API 403 as `no_access` and relocates
       the property; a 403 with "API has not been used in project … or it
       is disabled" (seen 2026-12-10 on Lifehouse) is our setup, not the
       customer's access: log it as our error, keep the connection, retry
+      (done 2026-12-10: `apiError` marks it `service_disabled`, `ours`,
+      retryable; sync and locate open a `sweep_error` incident and rethrow)
 - [ ] Konwersje (D179) per article by the session's landing page
       (`landingPage` × `keyEvents`), not by the page where the event fired:
       on Lifehouse (2026-12-10, 28 days) all 28 `generate_lead` fired on
@@ -4223,3 +4227,4 @@ All decided 2026-12-01.
 | D177 | GA4 has its own Google token (L.1) | Adam 2026-12-09: "Dodaj Google Analytics" stores a separate grant in `ga_connections`, so GA4 may sit in another Google account than Search Console (agencies). Same OAuth client and routes; Search Console keeps working without it. Revoking ends Google's whole grant for an account, so a disconnect revokes only when no other live connection uses that account |
 | D178 | The app finds the GA4 measurement ID on the page (L.1) | Adam 2026-12-09, instead of the plugin reporting it (D176): the app reads the public home page for `G-…` IDs. No plugin release, works on headless sites; IDs added through Google Tag Manager aren't visible, then the customer picks the property |
 | D179 | GA4 analytics in every plan (supersedes the Pro-only part of D176) | Adam 2026-12-09: Analityka is in Starter and Pro, no Pro badge on the menu item. It should be detailed enough that a customer never needs to open Google Analytics. The menu item expands into subpages like Połączenia: Podsumowanie, Artykuły, Źródła ruchu, Czytelnicy, Zaangażowanie, Kontakt. Which parts are Pro is not decided yet; the mock-ups blur one panel per subpage with "Funkcja Pro" as a placeholder. GA4 costs us nothing (Data API free, no manual work). Code to change: `plans.analytics` true for Starter, the Pro lock in Połączenia → Google and on the article Statystyki box removed |
+| D180 | Analityka: what GA4 can't give, bot cities, no Pro gating yet (L.2) | Adam 2026-12-10, after checking the Lifehouse property: GA4 sends `scroll` only at 90% (`percentScrolled` "90"), counts only outbound `click`s, has no next-page dimension, no per-user time distribution and no coordinates. So: "Do końca" = users with scroll 90%; "Wychodzą od razu" = non-engaged sessions; "Dokąd idą po artykule" = other pages viewed in sessions that started on the article (`landingPage` × `pagePath`, compatible); "Z okolicy" = share of the top region/city; the paragraph and time-bucket panels are dropped. Finer data from our plugin (scroll every 25%, internal clicks) later, with the phone/e-mail events. Cities: a list of known data-center/bot cities is hidden (Kashgar, Boardman, Prineville, …), the rest shown as GA4 gives it. Pro: nothing gated now; every panel has a key so gating later is configuration, decided after the testers |

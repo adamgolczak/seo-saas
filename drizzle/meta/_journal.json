@@ -302,6 +302,13 @@
       "when": 1796852837270,
       "tag": "0042_ga4",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796858525393,
+      "tag": "0043_ga4_every_plan",
+      "breakpoints": true
     }
   ]
 }

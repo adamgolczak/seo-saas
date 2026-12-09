@@ -9,7 +9,7 @@ import { gaAllowed, getGaConnection } from "./ga.js";
 
 /**
  * What the panel can show for GA4 on this site:
- * `locked` (not on Pro), `none` (not connected, or disconnected),
+ * `locked` (the plan has no GA4; none does since D179), `none` (not connected, or disconnected),
  * `setup` (connecting, choosing, failed, reconnect), `syncing` (connected,
  * no numbers yet) or `ready`.
  */

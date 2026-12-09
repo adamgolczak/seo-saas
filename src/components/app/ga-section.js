@@ -1,10 +1,10 @@
 // Połączenia → Google: the Google Analytics 4 section (D176 to D178, L.1).
-// Pro only; its own Google grant, so it may be another account than
-// Search Console. Server component.
+// Every plan (D179); its own Google grant, so it may be another account
+// than Search Console. Server component.
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Check, Link2 } from "lucide-react";
-import { Notice, Panel, Pill, ui } from "@/components/ui.js";
+import { Notice, Panel, ui } from "@/components/ui.js";
 import { GaDisconnectButton, GaPropertyChoice, GaRelocateButton } from "./ga-forms.js";
 
 // Google's help page "Set up Analytics for a website and/or app".
@@ -41,7 +41,6 @@ export async function GaSection({ site, conn, allowed, configured, flag: rawFlag
       <div className="grid gap-1">
         <h2 id="ga-title" className="flex items-center gap-2 text-lg font-semibold">
           {t("title")}
-          <Pill tone="info">{t("pro")}</Pill>
         </h2>
         <p className="text-muted text-sm">{t("sub")}</p>
       </div>

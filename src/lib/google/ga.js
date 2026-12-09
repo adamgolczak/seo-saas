@@ -17,8 +17,9 @@
 //   revoke     disconnect: numbers deleted at once, the token revoked in a
 //              job unless another live connection uses the same Google
 //              account (src/lib/google/grants.js).
-// GA4 is a Pro feature (plans.analytics, D176): without it the sync stops
-// and the panel shows the plan lock; stored numbers stay.
+// GA4 is in every plan (plans.analytics, D179; D176 made it Pro only). A
+// plan without the flag stops the sync and shows the plan lock; stored
+// numbers stay.
 import { and, asc, eq, isNotNull, lt, or, isNull, sql } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
 import { articles, gaConnections, gaPageStats, sites } from "../../db/schema/index.js";
@@ -45,6 +46,7 @@ import {
   urlPathKey,
 } from "./analytics.js";
 import { accountInUse } from "./grants.js";
+import { reportSweepError } from "../incidents.js";
 
 export class GaError extends Error {
   constructor(code, { retry = false } = {}) {
@@ -67,7 +69,7 @@ export async function getGaConnection(siteId, db = getDb()) {
   return row ?? null;
 }
 
-/** May this customer use GA4 (Pro, D176)? */
+/** May this customer use GA4 (plans.analytics: every plan since D179)? */
 export async function gaAllowed(customerId, db = getDb()) {
   return Boolean((await planLimits(customerId, db)).analytics);
 }
@@ -181,7 +183,13 @@ export async function runGaConnectStep(siteId, { action, pgbossJobId, db = getDb
   if (conn.status !== "locating") return { outcome: "nothing_to_do", status: conn.status };
   const [site] = await db.select().from(sites).where(eq(sites.id, siteId));
   if (!site) return { outcome: "no_site" };
-  return locateGa(conn, site, { pgbossJobId, db, opts });
+  try {
+    return await locateGa(conn, site, { pgbossJobId, db, opts });
+  } catch (err) {
+    if (err instanceof GoogleError && err.ours)
+      await reportSweepError("ga-connect", { siteId, err }, db);
+    throw err;
+  }
 }
 
 /** "G-…" IDs on the public home page; none when it can't be read. */
@@ -359,7 +367,7 @@ export async function syncGa(siteId, { pgbossJobId, db = getDb(), now = new Date
   const conn = await getGaConnection(siteId, db);
   if (!conn || conn.status !== "connected" || !conn.property) return { outcome: "not_connected" };
   if (!(await gaAllowed(conn.customerId, db))) {
-    // Off the Pro plan: no sync, the stored numbers stay; the sweep looks
+    // A plan without GA4: no sync, the stored numbers stay; the sweep looks
     // again tomorrow.
     await db.update(gaConnections).set({ syncedAt: now }).where(eq(gaConnections.id, conn.id));
     return { outcome: "not_on_plan" };
@@ -392,6 +400,13 @@ export async function syncGa(siteId, { pgbossJobId, db = getDb(), now = new Date
       opts,
     );
   } catch (err) {
+    // An API not enabled in our Cloud project: our setup, not the
+    // customer's access. Keep the connection, tell the admin (an incident
+    // after a few), let the job retry.
+    if (err instanceof GoogleError && err.ours) {
+      await reportSweepError("ga-sync", { siteId, err }, db);
+      throw err;
+    }
     // No access any more (the customer lost the role, the property was
     // deleted): look for the property again.
     if (err instanceof GoogleError && err.status === 403) {

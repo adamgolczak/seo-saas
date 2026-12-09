@@ -1,5 +1,5 @@
 // Google Analytics 4 (D176 to D178, L.1): the grant, the property search,
-// the sync of our articles' numbers, the Pro gate and the revoke guard
+// the sync of our articles' numbers, every plan (D179) and the revoke guard
 // shared with Search Console.
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
@@ -9,6 +9,7 @@ import {
   customers,
   gaConnections,
   gaPageStats,
+  incidents,
   siteEvents,
 } from "@/db/schema/index.js";
 import {
@@ -51,6 +52,7 @@ function fakeGoogle({
   streams = {},
   report = () => ({ rows: [] }),
   status = 200,
+  error = { code: status, status: "PERMISSION_DENIED", message: "no" },
 } = {}) {
   const calls = [];
   const json = (body, code = 200) => new Response(JSON.stringify(body ?? {}), { status: code });
@@ -68,10 +70,7 @@ function fakeGoogle({
     if (m) return json({ dataStreams: streams[m[1]] ?? [] });
     if (url.endsWith(":batchRunReports")) {
       if (status !== 200) {
-        return json(
-          { error: { code: status, status: "PERMISSION_DENIED", message: "no" } },
-          status,
-        );
+        return json({ error }, status);
       }
       const { requests } = JSON.parse(init.body);
       return json({ reports: requests.map(report) });
@@ -305,7 +304,29 @@ describe("sync", () => {
     expect(await getGaConnection(site.id)).toMatchObject({ status: "failed", error: "no_access" });
   });
 
-  it("off the Pro plan: no sync, the panel shows the lock", async () => {
+  it("a Data API not enabled in our Cloud project: connection kept, admin told, retried", async () => {
+    const { site } = await connectedWithArticle();
+    const g = fakeGoogle({
+      status: 403,
+      error: {
+        code: 403,
+        status: "PERMISSION_DENIED",
+        message:
+          "Google Analytics Data API has not been used in project 894295473288 before or it is disabled.",
+        details: [
+          { "@type": "type.googleapis.com/google.rpc.ErrorInfo", reason: "SERVICE_DISABLED" },
+        ],
+      },
+    });
+    const err = await syncGa(site.id, { opts: { fetchImpl: g.fetchImpl } }).catch((e) => e);
+    expect(err).toMatchObject({ code: "service_disabled", ours: true, permanent: false });
+    expect(await getGaConnection(site.id)).toMatchObject({ status: "connected", error: null });
+    const [incident] = await getDb().select().from(incidents).where(eq(incidents.siteId, site.id));
+    expect(incident).toMatchObject({ kind: "sweep_error", status: "open" });
+    expect(incident.details.step).toBe("ga-sync");
+  });
+
+  it("Starter has GA4 too (D179)", async () => {
     const { site, article, customerId } = await connectedWithArticle();
     await getDb()
       .update(customers)
@@ -313,10 +334,9 @@ describe("sync", () => {
       .where(eq(customers.id, customerId));
     const g = fakeGoogle({ report: reports });
     expect(await syncGa(site.id, { opts: { fetchImpl: g.fetchImpl } })).toMatchObject({
-      outcome: "not_on_plan",
+      outcome: "synced",
     });
-    expect(g.calls).toEqual([]);
-    expect((await articleGaStats(site, article)).state).toBe("locked");
+    expect((await articleGaStats(site, article)).state).toBe("ready");
   });
 
   it("the sweep queues connected sites once a day and stuck searches", async () => {

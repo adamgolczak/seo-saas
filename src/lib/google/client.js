@@ -32,13 +32,19 @@ export const PRODUCTS = ["gsc", "ga"];
 const TIMEOUT_MS = 60_000;
 
 export class GoogleError extends Error {
-  constructor(message, { code = null, status = null, permanent = false, reconnect = false } = {}) {
+  constructor(
+    message,
+    { code = null, status = null, permanent = false, reconnect = false, ours = false } = {},
+  ) {
     super(message);
     this.code = code;
     this.status = status;
     this.permanent = permanent;
     // The refresh token no longer works: the customer must connect again.
     this.reconnect = reconnect;
+    // Our Google Cloud project's fault, not the customer's access (an API
+    // not enabled for our OAuth client): retry, tell the admin.
+    this.ours = ours;
   }
 }
 
@@ -252,11 +258,19 @@ export function apiError(operation, status, body) {
   const reason = err.errors?.[0]?.reason ?? err.status ?? null;
   const message = err.message ?? `HTTP ${status}`;
   const quota = status === 429 || /quota|rateLimit/i.test(`${reason} ${message}`);
+  // 403 "… API has not been used in project … before or it is disabled"
+  // (ErrorInfo reason SERVICE_DISABLED): seen 2026-12-10 when the Data API
+  // was not yet enabled in our Cloud project.
+  const ours =
+    status === 403 &&
+    ((err.details ?? []).some((d) => d?.reason === "SERVICE_DISABLED") ||
+      /has not been used in project|SERVICE_DISABLED/i.test(message));
   return new GoogleError(`${operation}: ${message}`, {
-    code: reason ?? `http_${status}`,
+    code: ours ? "service_disabled" : (reason ?? `http_${status}`),
     status,
-    permanent: status >= 400 && status < 500 && !quota && status !== 408,
+    permanent: status >= 400 && status < 500 && !quota && status !== 408 && !ours,
     reconnect: status === 401,
+    ours,
   });
 }
 

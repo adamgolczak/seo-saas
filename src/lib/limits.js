@@ -46,7 +46,7 @@ export const PLAN_DEFAULTS = Object.freeze({
   maxMembers: 1,
   reviewLinks: false,
   instantWriting: false,
-  analytics: false,
+  analytics: true,
 });
 
 /**
