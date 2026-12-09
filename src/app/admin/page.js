@@ -116,11 +116,7 @@ async function RankTracking() {
   const enabled = row?.value === true;
   const usd = (v) => format.number(v, { style: "currency", currency: "USD" });
   return (
-    <Panel
-      title={t("rankTitle")}
-      context={enabled ? t("rankOn") : t("rankOff")}
-      actions={<RankTrackingForm enabled={enabled} />}
-    >
+    <Panel title={t("rankTitle")} actions={<RankTrackingForm enabled={enabled} />}>
       <p className="text-muted text-small max-w-[46rem] leading-relaxed">
         {t("rankLead", {
           sites,

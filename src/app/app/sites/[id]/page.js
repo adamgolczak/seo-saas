@@ -182,8 +182,8 @@ async function Site({ params }) {
             to={to}
             format={format}
           />
-          {results ? <ResultsSummary results={results} base={base} format={format} /> : null}
           <ShortTopicMap map={map} base={base} planSteps={planSteps} to={to} format={format} />
+          {results ? <ResultsSummary results={results} base={base} format={format} /> : null}
           {phrases.length ? (
             <div className="grid items-start gap-x-12 gap-y-12 max-sm:gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               <RecentActivity site={site} base={base} to={to} isAdmin={isAdmin} />
@@ -265,7 +265,7 @@ function StatusStrip({ site, base, overview, usage, waiting, todo, groups, to, f
 }
 
 /**
- * "Wyniki w Google" (D165): the few progress numbers, each against the
+ * "Wyniki w Google" (D165), under the topic map: the few progress numbers, each against the
  * start, and a link to Wyniki. Phrases the site shows for lead (they move
  * first), then the top 10, then our tracked phrases in the top 30.
  */

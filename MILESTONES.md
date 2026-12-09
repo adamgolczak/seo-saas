@@ -3355,11 +3355,12 @@ OFF (DataForSEO balance was about $0.60).
       the top 30 / top 10 once the check is collected, "Frazy, które
       śledzimy" with 8 phrases, "Na co strona już pojawia się w Google".
       Read the Polish, also on the phone
-- [ ] Przegląd of lifehousepoznan.pl: "Wyniki w Google" under the status
-      strip with "Wszystkie wyniki". A site without measurements shows no
+- [ ] Przegląd of lifehousepoznan.pl: "Wyniki w Google" under the topic
+      map (Adam 2026-12-09) with "Wszystkie wyniki". A site without measurements shows no
       such section; its Wyniki page says "Pierwszy pomiar zrobimy wkrótce"
 - [ ] `/admin` → Koszty: "Pomiar pozycji w Google · Wyłączony", the cost
-      estimate for your sites, "Włącz pomiar" asks to confirm. Switch on
+      estimate for your sites, an iOS-style on/off switch (Adam 2026-12-09) that asks to
+      confirm. Switch on
       only when DataForSEO has credit (about $0.28 a month per site;
       a new site's baseline about $0.06): within 10 minutes every site
       with access and a public domain gets its snapshot and, with phrases,
