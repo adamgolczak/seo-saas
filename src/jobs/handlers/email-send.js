@@ -156,6 +156,20 @@ function renderSection(t, { key, items = [], more = 0, ...values }) {
   return { heading: opt("heading"), lines, note: opt("note") };
 }
 
+/**
+ * Addresses that can never receive mail (RFC 2606 / RFC 6761 reserved
+ * names: example.com, *.test, ...). Test logins use them; Resend refuses
+ * them, so they are not sent and not retried.
+ */
+export function undeliverableAddress(email) {
+  const domain = String(email ?? "")
+    .split("@")
+    .pop()
+    .toLowerCase()
+    .replace(/\.$/, "");
+  return /(^|\.)(example\.(com|net|org)|test|example|invalid|localhost)$/.test(domain);
+}
+
 export function emailSend(log) {
   return async (jobs) => {
     for (const job of jobs) await sendOne(job, log);
@@ -232,6 +246,15 @@ async function sendOne(job, log) {
     if (config.isProd) throw new Error("RESEND_API_KEY missing");
     log.info("email (dev, not sent)", { kind, to: user.email, subject, url: params.url, text });
     await markSent(db, entry.id, "dev-log");
+    return;
+  }
+
+  if (undeliverableAddress(user.email)) {
+    log.warn("email skipped: reserved test domain", { kind, jobId: job.id });
+    await db
+      .update(emailLog)
+      .set({ status: "failed", error: "undeliverable address (reserved test domain)" })
+      .where(eq(emailLog.id, entry.id));
     return;
   }
 

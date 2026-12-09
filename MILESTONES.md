@@ -2510,6 +2510,10 @@ from the env file with a script, never print them.
         `#0f1729` (H.10).
       - Seen in `/admin`, not in scope: `email-send` jobs fail with
         "Resend: Missing `from` field" and "Invalid `to`" (example.com).
+        Fixed 2026-12-09 (D162): "from" stopped once `EMAIL_FROM` was set
+        (2026-12-08); "to" was the admin login `test1@example.com`: each
+        hourly failed-jobs alert to it failed and was reported by the next
+        one.
 - [ ] 5. Polish the rest: profil, połączenia, media, autorzy,
       ustawienia, aktywność, płatności, /admin
 
@@ -2529,14 +2533,17 @@ Login used: a temporary `auth_sessions` row for the user and the
 another app; this one is on 3100. (`.env.local` with `REVIEW_*` from E
 does not exist yet.)
 
-- [ ] 1. (P1) Articles page is 766px wide on a 390px phone: the `sr-only`
+- [x] 1. (P1, fixed by the J work, checked 2026-12-09: Artykuły, Mapa
+      tematów, Kalendarz, Słowa kluczowe are 390px wide at 390) Articles page is 766px wide on a 390px phone: the `sr-only`
       label in the last `<th>` (`articles/page.js:169`) escapes the
       `overflow-x-auto` panel (no `relative`) and widens the page. Add
       `relative` to `ui.panel`; same pattern in `topics/page.js`
-- [ ] 2. (P1) `planner_note` warnings (AI jargon: DataForSEO, bank słów,
+- [x] 2. (P1, done 2026-12-09: `gate` and `planner_note` warnings render
+      only for admins in `calendar/page.js`; checked live with a non-admin
+      role) `planner_note` warnings (AI jargon: DataForSEO, bank słów,
       slugs) shown in amber to every user (`calendar/page.js:184`, no
       `isAdmin` gate). Admin only; check `gate` too
-- [ ] 3. (P2) Articles list is a 5-column table on phone: stacked rows
+- [x] 3. (P2, already stacked, checked 2026-12-09) Articles list is a 5-column table on phone: stacked rows
       below `sm`
 - [ ] 4. (P2) Every `/app` page has the same `<title>` (WCAG 2.4.2):
       `generateMetadata` per page
@@ -3602,3 +3609,4 @@ All decided 2026-12-01.
 | D159 | First draft effort | Content-writer first drafts run at effort medium instead of high (revisions and repairs were already medium). About 70% of first-draft output tokens were thinking. Adam's call 2026-12-09, without the ~$0.40 comparison test; watch first-draft failure rates in `/admin` Jakość |
 | D160 | Starter price shown | The app shows 99 zł a month (landing page and Płatności), as decided in D110. The Polar product is re-priced with the rest of D110. Adam's call 2026-12-09 |
 | D161 | Second critique top 5 (J.10) | F1 as D154 with one shared notice; F12 as the decision block repeated after the article (not a sticky rail); no "AI" in customer labels except the material privacy note; brief-builder notes in customer Polish by a prompt rule (Adam approved the SKILL.md line 2026-12-09); amber only for what blocks writing or publishing (approved profile green, map rows teal); Firma one action per field with regenerate in "⋯"; authors as rows with a side panel. Claude's calls inside Adam's choices of 2026-12-08, F8 rule approved by Adam |
+| D162 | Undeliverable e-mail addresses | With Resend on, an address on a reserved test domain (example.com/.net/.org, .test, .example, .invalid, .localhost) is not sent: `email_log` row `failed` with the reason, no retries (`undeliverableAddress` in `email-send.js`). The hourly failed-jobs alert leaves out failed sends of admin alert e-mails (`admin_*`) so it can't feed itself; `/admin` still lists them. Agent's call 2026-12-09 |

@@ -146,8 +146,10 @@ async function Calendar({ params, searchParams }) {
   }));
   const readyMaterials = materials.filter((m) => m.status === "ready").length;
 
+  // Planner notes and gate findings are internal (English, jargon): admins only (H.2).
+  const ADMIN_WARNINGS = new Set(["gate", "planner_note"]);
   const warningText = (w) =>
-    t.has(`warnings.${w.code}`)
+    (!ADMIN_WARNINGS.has(w.code) || isAdmin) && t.has(`warnings.${w.code}`)
       ? t(`warnings.${w.code}`, { title: w.title ?? "", text: w.text ?? "" })
       : null;
 

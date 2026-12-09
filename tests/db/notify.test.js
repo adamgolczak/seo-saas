@@ -393,6 +393,21 @@ describe("admin alerts (D115)", () => {
     ).toBe(0);
   });
 
+  it("doesn't report failed admin alert e-mails (they would feed themselves)", async () => {
+    await admin();
+    const failedJobs = async () => [
+      { id: "e1", name: "email-send", data: { kind: "admin_failed_jobs" }, output: {} },
+      { id: "e2", name: "email-send", data: { kind: "admin_incidents" }, output: {} },
+    ];
+    expect(await alertFailedJobs({ send, failedJobs })).toBe(0);
+    const withCustomerMail = async () => [
+      ...(await failedJobs()),
+      { id: "e3", name: "email-send", data: { kind: "article_ready" }, output: { message: "x" } },
+    ];
+    expect(await alertFailedJobs({ send, failedJobs: withCustomerMail })).toBe(1);
+    expect(jobs[0].data.params).toMatchObject({ count: 1, items: [{ queue: "email-send" }] });
+  });
+
   it("sends no alerts when there is no admin", async () => {
     const { site, customerId } = await plannedSite();
     await getDb().insert(incidents).values({ customerId, siteId: site.id, kind: "site_offline" });

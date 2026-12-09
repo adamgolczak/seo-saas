@@ -101,7 +101,12 @@ export async function alertFailedJobs({
     const lastAt = last[0]?.at ? new Date(last[0].at) : null;
     if (lastAt && now.getTime() - lastAt.getTime() < FAILED_JOBS_EVERY_MS) return 0;
     const since = lastAt ?? new Date(now.getTime() - FIRST_LOOKBACK_MS);
-    const jobs = await failedJobs({ since, limit: 1000 }, tx);
+    // A failed send of an admin alert isn't reported by the next alert: it
+    // would feed itself every hour (one undeliverable admin address is enough).
+    // `/admin` still lists it.
+    const jobs = (await failedJobs({ since, limit: 1000 }, tx)).filter(
+      (j) => !(j.name === "email-send" && String(j.data?.kind ?? "").startsWith("admin_")),
+    );
     if (!jobs.length) return 0;
     const byQueue = new Map();
     for (const j of jobs) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderEmail } from "@/jobs/handlers/email-send.js";
+import { renderEmail, undeliverableAddress } from "@/jobs/handlers/email-send.js";
 
 describe("renderEmail", () => {
   it("renders the verification email in Polish with the link", () => {
@@ -29,5 +29,28 @@ describe("renderEmail", () => {
 
   it("rejects unknown kinds", () => {
     expect(() => renderEmail("nope", { name: "a", url: "b" })).toThrow(/unknown email kind/);
+  });
+});
+
+describe("undeliverableAddress", () => {
+  it("flags reserved test domains only", () => {
+    for (const a of [
+      "a@example.com",
+      "a@EXAMPLE.org",
+      "a@mail.example.net",
+      "a@x.test",
+      "a@foo.invalid",
+      "a@localhost",
+      "a@example.com.",
+    ])
+      expect(undeliverableAddress(a)).toBe(true);
+    for (const a of [
+      "a@gmail.com",
+      "a@myexample.com",
+      "a@example.com.pl",
+      "a@testy.pl",
+      "a@podbijseo.pl",
+    ])
+      expect(undeliverableAddress(a)).toBe(false);
   });
 });
