@@ -110,9 +110,10 @@ export function Button({
 }
 
 /** Link styled as a button (same variants). */
-export function ButtonLink({ variant = "secondary", className, children, ...props }) {
+export function ButtonLink({ variant = "secondary", size, className, children, ...props }) {
+  const base = ui[variant] ?? ui.secondary;
   return (
-    <Link className={cx(ui[variant] ?? ui.secondary, className)} {...props}>
+    <Link className={cx(size === "lg" ? large(base) : base, className)} {...props}>
       {children}
     </Link>
   );
