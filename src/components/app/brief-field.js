@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import { saveFieldAction, startBriefAction } from "@/app/app/sites/brief-actions.js";
 import { Button, StatusDot, ui } from "@/components/ui.js";
+import { ActionMenu } from "@/components/ui-client.js";
 
 // Church preset inputs with fixed values (D103; brief/presets.js TRADITIONS).
 const PRESET_CHOICES = {
@@ -360,6 +361,9 @@ export function BriefField({
   const source = obj?.source ?? "missing";
   const label = t(`fields.${field.path}`);
   const from = sourceLine(t, obj, status);
+  // Finished (F17): nothing to answer or check, so no state line and no
+  // source note, just the label, the value and "Edytuj".
+  const done = status === "ok" && !question && !conflicts.length;
 
   return (
     <div
@@ -375,12 +379,14 @@ export function BriefField({
           <StatusDot status={status} />
           <span className={secondary ? "text-small font-medium" : "font-semibold"}>{label}</span>
         </p>
-        <p className="pl-4 text-xs">
-          <span className={`font-medium ${STATE_TONE[status] ?? "text-muted"}`}>
-            {t(`state.${status}`)}
-          </span>
-          {from ? <span className="text-muted"> · {from}</span> : null}
-        </p>
+        {done ? null : (
+          <p className="pl-4 text-xs">
+            <span className={`font-medium ${STATE_TONE[status] ?? "text-muted"}`}>
+              {t(`state.${status}`)}
+            </span>
+            {from ? <span className="text-muted"> · {from}</span> : null}
+          </p>
+        )}
       </div>
 
       <div className="grid min-w-0 content-start gap-2.5 max-xl:pl-4">
@@ -422,19 +428,23 @@ export function BriefField({
             </div>
           </form>
         ) : (
-          <>
-            {status === "empty" ? null : (
-              <div className="text-sm leading-relaxed">
-                <Display field={field} value={obj?.value} />
-              </div>
-            )}
-            {obj?.evidence ? (
-              <p className="text-muted text-xs break-all">
-                {t("evidence", { evidence: obj.evidence })}
-              </p>
-            ) : null}
-            {/* Per-row actions: small outline buttons (J.3 button rule). */}
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-start gap-x-4 gap-y-2.5">
+            <div className="grid min-w-0 flex-[1_1_20rem] gap-2.5">
+              {status === "empty" ? null : (
+                <div className="text-sm leading-relaxed">
+                  <Display field={field} value={obj?.value} />
+                </div>
+              )}
+              {obj?.evidence && !done ? (
+                <p className="text-muted text-xs break-all">
+                  {t("evidence", { evidence: obj.evidence })}
+                </p>
+              ) : null}
+              <Result state={saveState?.ok ? saveState : regenState} />
+            </div>
+            {/* One outline action per field; proposing again replaces the
+                value, so it waits in the "⋯" menu (F17). */}
+            <div className="flex flex-none items-center gap-1">
               <button
                 type="button"
                 className={ui.small}
@@ -445,23 +455,24 @@ export function BriefField({
               >
                 {t(status === "empty" ? "fill" : "edit")}
               </button>
-              <form
-                action={regen}
-                onSubmit={(e) => {
-                  if (source === "customer" && !window.confirm(t("regenerateConfirm")))
-                    e.preventDefault();
-                }}
-              >
-                <input type="hidden" name="siteId" value={siteId} />
-                <input type="hidden" name="request" value={`field:${field.path}`} />
-                <button className={ui.small} disabled={busy || regenerating}>
-                  {/* "ponownie" only when there is something to redo. */}
-                  {t(status === "empty" ? "propose" : "regenerate")}
-                </button>
-              </form>
-              <Result state={saveState?.ok ? saveState : regenState} />
+              <ActionMenu label={t("fieldMenu", { field: label })}>
+                <form
+                  action={regen}
+                  onSubmit={(e) => {
+                    if (source === "customer" && !window.confirm(t("regenerateConfirm")))
+                      e.preventDefault();
+                  }}
+                >
+                  <input type="hidden" name="siteId" value={siteId} />
+                  <input type="hidden" name="request" value={`field:${field.path}`} />
+                  <button role="menuitem" className={ui.menuItem} disabled={busy || regenerating}>
+                    {/* "ponownie" only when there is something to redo. */}
+                    {t(status === "empty" ? "propose" : "regenerate")}
+                  </button>
+                </form>
+              </ActionMenu>
             </div>
-          </>
+          </div>
         )}
       </div>
     </div>

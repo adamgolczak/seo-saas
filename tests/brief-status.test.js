@@ -112,6 +112,8 @@ describe("sidebar dots", () => {
     expect(navDot("connection", { connectionStatus: "pending" })).toBe("check");
     expect(navDot("profile", { profile: null })).toBe("empty");
     expect(navDot("profile", { profile: { draft: true, status: "ok" } })).toBe("check");
+    // Approved: done, even with optional fields left (F4).
+    expect(navDot("profile", { profile: { draft: false, status: "check" } })).toBe("ok");
     expect(navDot("profile.tone", { profile: { pages: { tone: "ok" } } })).toBe("ok");
   });
 

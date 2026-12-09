@@ -1,6 +1,6 @@
 "use client";
 // Small client pieces of the onboarding screens (M3).
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   addAuthorAction,
@@ -15,7 +15,7 @@ import { authorReviewAction } from "@/app/app/sites/review-link-actions.js";
 import { Result } from "./brief-field.js";
 import { AuthorReviewFields, useReviewErrorText } from "./review-link-forms.js";
 import { Button, Pill, ui } from "@/components/ui.js";
-import { ActionMenu, MenuSeparator } from "@/components/ui-client.js";
+import { ActionMenu, MenuSeparator, SidePanel, useCloseSidePanel } from "@/components/ui-client.js";
 
 const input = ui.input;
 const primary = ui.primary;
@@ -122,18 +122,15 @@ function AuthorResult({ state }) {
 }
 
 /**
- * One author (Autorzy, J.9): name and tags, then the fields and, on Pro,
- * the review-link fields, all saved by one outline "Zapisz" (no filled
- * button per card, J.3). "Ustaw jako domyślnego", "Wyłącz" and, for a
- * failed account, "Usuń" are state changes, so they live in the "⋯" menu
- * (destructive last, after a rule), not as links. `children`: status lines
- * from the server (account being created, failed, AI-filled).
+ * One author on Autorzy (F18): a row with the name, tags and what they know,
+ * "Edytuj" opening the fields in a side panel, and the "⋯" menu for
+ * "Ustaw jako domyślnego", "Wyłącz" and, for a failed account, "Usuń"
+ * (destructive last, after a rule). `children`: status lines from the
+ * server (account being created, failed, filled by us).
  */
 export function AuthorCard({ siteId, author, review = false, children }) {
   const t = useTranslations("Authors");
-  const reviewError = useReviewErrorText();
-  const [state, action, pending] = useActionState(saveAuthorCard, null);
-  const [intent, setIntent] = useState("save");
+  const [menuState, menuAction] = useActionState(updateAuthorAction, null);
   const menuItems = [];
   if (author.wpUserId && author.active && !author.isDefault) {
     menuItems.push(
@@ -169,33 +166,74 @@ export function AuthorCard({ siteId, author, review = false, children }) {
       </button>,
     );
   }
+  const summary = [author.roleText, author.expertise.join(", ")].filter(Boolean).join(" · ");
+  return (
+    <div
+      className={`border-line flex items-start gap-4 border-b py-4 ${author.active ? "" : "opacity-70"}`}
+    >
+      <div className="grid min-w-0 flex-1 gap-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <h2 className="font-semibold">{author.name}</h2>
+          {author.isDefault ? <Pill tone="info">{t("isDefault")}</Pill> : null}
+          {!author.active ? <Pill>{t("inactive")}</Pill> : null}
+          {review && author.consentRequired ? <Pill>{t("consentBadge")}</Pill> : null}
+        </div>
+        <p className="text-muted line-clamp-2 text-sm">{summary || t("noExpertise")}</p>
+        {children}
+        {menuState?.error ? (
+          <p className="text-bad text-sm">
+            {t(t.has(`errors.${menuState.error}`) ? `errors.${menuState.error}` : "errors.generic")}
+          </p>
+        ) : null}
+      </div>
+      <div className="flex flex-none items-center gap-1">
+        <SidePanel
+          trigger={t("edit")}
+          triggerVariant="small"
+          title={author.name}
+          description={t("editLead")}
+          closeLabel={t("close")}
+        >
+          <AuthorForm siteId={siteId} author={author} review={review} />
+        </SidePanel>
+        {menuItems.length ? (
+          <form action={menuAction}>
+            <input type="hidden" name="siteId" value={siteId} />
+            <input type="hidden" name="authorId" value={author.id} />
+            <ActionMenu label={t("menu", { name: author.name })}>{menuItems}</ActionMenu>
+          </form>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The author's fields in the side panel, then (Pro, linked author) the
+ * review-link fields, all saved by one outline "Zapisz" (J.3). Closes the
+ * panel once saved.
+ */
+function AuthorForm({ siteId, author, review }) {
+  const t = useTranslations("Authors");
+  const reviewError = useReviewErrorText();
+  const close = useCloseSidePanel();
+  const [state, action, pending] = useActionState(saveAuthorCard, null);
+  const lastAt = useRef(null);
+  useEffect(() => {
+    if (!state?.ok || state === lastAt.current) return;
+    lastAt.current = state;
+    close();
+  }, [state, close]);
   const error = state?.error
     ? state.scope === "review"
       ? reviewError(state.error)
       : t(t.has(`errors.${state.error}`) ? `errors.${state.error}` : "errors.generic")
     : null;
   return (
-    <form
-      action={action}
-      onSubmit={(e) => setIntent(e.nativeEvent.submitter?.value ?? "save")}
-      className={`${ui.box} gap-4 p-5 ${author.active ? "" : "opacity-70"}`}
-    >
+    <form action={action} className="grid gap-4">
       <input type="hidden" name="siteId" value={siteId} />
       <input type="hidden" name="authorId" value={author.id} />
-      <div className="flex items-start gap-2">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-          <h2 className="panel-title">{author.name}</h2>
-          {author.isDefault ? <Pill tone="info">{t("isDefault")}</Pill> : null}
-          {!author.active ? <Pill>{t("inactive")}</Pill> : null}
-          {review && author.consentRequired ? <Pill>{t("consentBadge")}</Pill> : null}
-        </div>
-        {menuItems.length ? (
-          <ActionMenu label={t("menu", { name: author.name })} className="-mt-1 -mr-1">
-            {menuItems}
-          </ActionMenu>
-        ) : null}
-      </div>
-      {children}
+      <input type="hidden" name="intent" value="save" />
       <label className="grid gap-1 text-sm">
         <span className="font-medium">{t("role")}</span>
         <input
@@ -246,18 +284,11 @@ export function AuthorCard({ siteId, author, review = false, children }) {
         />
       ) : null}
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <Button
-          variant="secondary"
-          name="intent"
-          value="save"
-          loading={pending && intent === "save"}
-          disabled={pending}
-        >
+        <Button variant="secondary" loading={pending}>
           {t("save")}
         </Button>
         <span aria-live="polite" className="text-sm">
           {error ? <span className="text-bad">{error}</span> : null}
-          {state?.ok && !pending ? <span className="text-ok">{t("saved")}</span> : null}
         </span>
       </div>
     </form>

@@ -192,7 +192,8 @@ export function skillArgs(run, site) {
     maxTokens: WRITER_MAX_TOKENS,
     presets: promptPresetsFor(site, writerInputOf(run)?.brief),
   };
-  if (run.kind === "write") return { ...base, input: run.input, effort: "high" };
+  // First drafts at medium effort (D159): about 70% of output went to thinking at high.
+  if (run.kind === "write") return { ...base, input: run.input, effort: "medium" };
   // A revision changes only what the customer asked for (SKILL.md "Revision mode").
   if (run.kind === "revision") return { ...base, input: run.input, effort: "medium" };
   return {

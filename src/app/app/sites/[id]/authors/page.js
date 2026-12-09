@@ -76,7 +76,7 @@ async function Authors({ params }) {
           </EmptyState>
         ) : null
       ) : (
-        <div className="grid min-w-0 gap-6">
+        <div className="border-line grid min-w-0 border-t">
           {authors.map((a) => (
             <AuthorCard key={a.id} siteId={site.id} author={a} review={linksAllowed}>
               {a.wpState === "creating" ? <p className="text-sm">{t("creating")}</p> : null}

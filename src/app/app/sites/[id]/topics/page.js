@@ -32,12 +32,14 @@ const FILTERS = ["all", "gaps"];
 const skipped = (k) => Boolean(k.skipReason || k.coveredByUrl) || k.role === "skip";
 // Out of scope: no topics and nothing left to write about (F25).
 const outOfScope = (c) => c.id && !c.topics.length && c.keywords.every(skipped);
+// No amber here (F4): what waits for the customer is counted in Artykuły
+// and Kalendarz, the map only shows where each topic is.
 const STATE_TONE = {
   published: "ok",
   approved: "ok",
-  review: "check",
+  review: "progress",
   writing: "progress",
-  pending: "check",
+  pending: "progress",
   planned: "progress",
   reserve: "empty",
   unpublished: "bad",

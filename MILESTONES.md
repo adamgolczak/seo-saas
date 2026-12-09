@@ -2381,7 +2381,9 @@ spend about 70% of output tokens on thinking (effort high). D133, D134.
       works; applied/skipped edits are lint warnings on the version. Watch
       the next repairs' `api_calls.usage_raw` output tokens to confirm the
       saving)
-- [ ] 3. Not chosen yet: first draft at effort medium (needs a ~$0.40 test)
+- [x] 3. First draft at effort medium (D159, Adam's call 2026-12-09, no
+      paid test first): `skillArgs` in `writer.js`. Watch `/admin` Jakość
+      for more lint or fact-check failures on first drafts
 - [ ] 4. Open decision (Adam 2026-12-07): failed articles stay hidden for now
       (D70/D72). Watch the failure rate after D133 and D134 (`/admin`
       Jakość: failed vs passed). If more than about 1 in 10 articles still
@@ -2978,27 +2980,65 @@ Adam's choices after the second critique (2026-12-08): publishing truth
 first, top 5 issues only (the other findings stay in the snapshot), and
 F1 as D154. F numbers below are the second critique's.
 
-- [ ] 10. Top 5 from the second critique, then polish.
-  - [ ] F1 (D154): on a site that isn't connected, the review rail,
-        Artykuły "Publikacja" cell and Przegląd "Następna publikacja"
-        replace "Opublikujemy sami…" with an amber notice "Strona nie jest
-        połączona. Nie opublikujemy artykułu, dopóki nie połączysz
-        WordPressa." and a "Połącz WordPress" button. Approval stays
-        possible.
-  - [ ] F12: a decision at the end of the read on desktop (sticky rail
-        from 1024px with Zatwierdź / Poproś o zmiany / Popraw sam, or the
-        block repeated after the article).
-  - [ ] F6, F7, F8: no machine voice. Labels "Poprawki w tym miesiącu",
-        "nasza propozycja", "Uzupełniliśmy, sprawdź", "Wersja N · od nas",
-        "Zastosuj naszą wersję"; brief-builder notes in customer Polish
-        (prompt change needs Adam's OK first, else post-processing).
-        Keep one honest AI disclosure (material privacy note, legal).
-  - [ ] F4, F40: amber only for what blocks writing or publishing;
-        Mapa tematów rows neutral; profile dot on the parent item only;
-        profile header "Zatwierdzony · N pól możesz jeszcze uzupełnić".
-  - [ ] F17, F18: Firma one "Edytuj" per field, "Zaproponuj ponownie" in
-        "⋯", finished fields on one line; Autorzy rows with edit in a side
-        panel.
+- [x] 10. Top 5 from the second critique. Built 2026-12-09 (D161). 889
+      tests pass, `next build` passes. Checked live at 1280 as `e2e-m3`
+      (E2E M3 site, pending, 3 articles in review) and `ui-audit`
+      (lifehousepoznan.pl, authors on the test site); temporary sessions
+      deleted. The "polish" pass after it is not done.
+  - [x] F1 (D154): `NotPublishingNotice` and `sitePublishes` in
+        `connection-notice.js` (connected or stale = publishes). Review
+        rail: amber notice with outline "Połącz WordPress" instead of the
+        auto/manual line; the "Ukaże się na …" line under Zatwierdź becomes
+        "Nie opublikujemy go, dopóki nie połączysz WordPressa.". Artykuły:
+        one notice above the tabs while articles wait on a site that isn't
+        connected, amber line in the Publikacja cell. Przegląd "Następna
+        publikacja": amber date, sub-line says we won't publish.
+  - [x] F12: the block repeated after the article (not a sticky rail):
+        "Co dalej z tym artykułem?" with Popraw sam / Poproś o zmiany
+        (panel opens upward, `up` prop) / Zatwierdź, from 640px (the phone
+        keeps its bottom bar); also shown once approved (Wycofaj there).
+        Control ids now `useId` (two copies on the page).
+  - [x] F6, F7, F8: labels "Poprawki w tym miesiącu", "nasza propozycja",
+        "Uzupełniliśmy, sprawdź.", "Wersja N · od nas", "Zastosuj naszą
+        wersję", editor and pending texts without "AI"; "Pominięci przez
+        AI" -> "Kogo nie proponujemy i dlaczego". Material privacy note
+        keeps the AI disclosure. Brief builder: new hard rule in
+        `skills/site-brief-builder/SKILL.md` (approved by Adam
+        2026-12-09): evidence, conflict notes, findings, skipped-user
+        reasons and questions in customer Polish, no field names, no
+        "crawl", no notes to us. Old profiles change only after "Odczytaj
+        stronę ponownie" (lifehousepoznan.pl has "w polu price", "z
+        crawla" today). DataForSEO stays named in the (i) tips (source).
+  - [x] F4, F40: Mapa tematów and Przegląd map rows teal instead of amber
+        for review/pending; profile sub-menu without dots; the parent dot
+        is amber only for a draft (approved = green, `navDot`); profile
+        header "zatwierdzony, N pól możesz jeszcze uzupełnić"
+        (`Brief.approvedOpen`, N = check + empty main fields). The parts
+        list and field dots on the profile pages are unchanged.
+  - [x] F17, F18: Firma fields: one outline Edytuj/Uzupełnij beside the
+        value, "Zaproponuj (ponownie)" in "⋯" (confirm kept for customer
+        values); finished fields (ok, no question or conflict) drop the
+        state/source line and the evidence note. Autorzy: each author a
+        row (name, tags, role · expertise, status lines), "Edytuj" opens a
+        side panel with the fields and review-link fields (closes after
+        Zapisz), "⋯" keeps default / wyłącz / usuń.
+
+**J.10: you test** (no cost unless noted)
+- [ ] E2E M3 site (not connected): Artykuły notice and Publikacja cells,
+      Przegląd "Następna publikacja", review rail; nothing says
+      "Opublikujemy sami".
+- [ ] Review page on desktop: scroll to the end, "Co dalej z tym
+      artykułem?"; open "Poproś o zmiany" there (opens upward), cancel.
+      Approve from the bottom, then "Cofnij": both blocks follow.
+- [ ] Autorzy: "Edytuj" on an author, change "Na czym się zna", Zapisz:
+      the panel closes and the row shows the new text. "⋯" still works.
+- [ ] Profil firmy → Firma: Edytuj and "⋯" → "Zaproponuj ponownie"
+      (about $0.01, Haiku) on one field.
+- [ ] Optional, about $0.01: lifehousepoznan.pl "Odczytaj stronę
+      ponownie", then read Uwagi techniczne and the conflict notes: no
+      "crawl", no field names, no "Potwierdzić przed publikacją".
+- [ ] First articles at effort medium (D159): read one for quality and
+      watch `/admin` Jakość.
 
 ### K. Article folder, category page, posts from WordPress (2026-12-09)
 
@@ -3213,7 +3253,8 @@ and downgrades mid-period).
 - [ ] Complimentary accounts (testers, D21) get Pro
 - [ ] Re-price: the 100 zł product exists only in the Polar sandbox, nobody
       has paid (checked with you 2026-12-07), so set it to 99 zł or replace
-      it; no old prices to keep
+      it; no old prices to keep. Price text in the app is 99 zł since
+      2026-12-09 (D160); the Polar sandbox product still says 100 zł
 
 ### Collaboration (D108)
 
@@ -3558,3 +3599,6 @@ All decided 2026-12-01.
 | D156 | Article folder on headless sites | `sites.posts_path`: a path template (`/czytelnia/{slug}`), headless sites only; NULL unset, '' same path as WordPress. Posts' public URL = public address + template with the WordPress slug; WordPress pages keep their path. Ustawienia: folder field with prefix, live preview on the newest post's slug. The daily headless check detects it while unset (public sitemaps, then home page links, for an address ending in a recent post's slug) and stores it; the customer's value is never replaced. Slug previews in the editor and review screen use it. Adam chose "folder + detection" over a `{slug}` pattern field (2026-12-09) |
 | D157 | Adding a category | "+ Dodaj kategorię" opens its own page (/categories/new), like authors (D153); back to the list after adding unless the text has warnings. Adam's call (2026-12-09) |
 | D158 | Posts written outside the app | Artykuły tab "Z WordPressa": published posts the app didn't write, linked to their public address. "Edytuj" takes one over on demand: plugin 0.1.7 `adopt_post` marks it with the app's ref and returns it; it becomes an article with `origin = 'wordpress'` and no calendar item, first version = the post (D29 rules), then the usual editor, history, pushes and WordPress change reports. Never counts toward the plan, stats or the monthly summary; no AI revisions. Pushes send only SEO fields the customer filled and no focus keyword. Adam asked for editing, not only viewing; take-over on demand was Claude's call when asked to decide (2026-12-09) |
+| D159 | First draft effort | Content-writer first drafts run at effort medium instead of high (revisions and repairs were already medium). About 70% of first-draft output tokens were thinking. Adam's call 2026-12-09, without the ~$0.40 comparison test; watch first-draft failure rates in `/admin` Jakość |
+| D160 | Starter price shown | The app shows 99 zł a month (landing page and Płatności), as decided in D110. The Polar product is re-priced with the rest of D110. Adam's call 2026-12-09 |
+| D161 | Second critique top 5 (J.10) | F1 as D154 with one shared notice; F12 as the decision block repeated after the article (not a sticky rail); no "AI" in customer labels except the material privacy note; brief-builder notes in customer Polish by a prompt rule (Adam approved the SKILL.md line 2026-12-09); amber only for what blocks writing or publishing (approved profile green, map rows teal); Firma one action per field with regenerate in "⋯"; authors as rows with a side panel. Claude's calls inside Adam's choices of 2026-12-08, F8 rule approved by Adam |

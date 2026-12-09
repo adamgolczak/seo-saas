@@ -78,3 +78,31 @@ export async function ConnectFirstNotice({ site, children }) {
     </Notice>
   );
 }
+
+/** Connected or only late checking in: publishing still goes through. */
+export const sitePublishes = (site) =>
+  site?.connectionStatus === "connected" || site?.connectionStatus === "stale";
+
+/**
+ * D154: on a site that isn't connected, nothing promises publishing. Shown
+ * where an article waits to go live (review rail, Artykuły). The button is
+ * outline: approval stays the page's primary. Nothing for a connected site.
+ */
+export async function NotPublishingNotice({ site, className }) {
+  if (sitePublishes(site)) return null;
+  const t = await getTranslations("Sites");
+  const k = site.connectionStatus === "disconnected" ? "disconnected" : "pending";
+  return (
+    <Notice
+      tone="warn"
+      className={className}
+      action={
+        <Link href={`/app/sites/${site.id}/connections/wordpress`} className={ui.small}>
+          {t(`connectFirst.${k}.action`)}
+        </Link>
+      }
+    >
+      {t("notPublishing.body")}
+    </Notice>
+  );
+}

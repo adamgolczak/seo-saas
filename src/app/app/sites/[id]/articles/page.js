@@ -29,6 +29,7 @@ import { firstWaiting } from "@/lib/waiting.js";
 import { PREP_STEPS, prepStep, TABS, WORKING } from "@/lib/articles/status.js";
 import { ADOPT_PLUGIN_VERSION, adoptSupported, wordpressPosts } from "@/lib/articles/adopt.js";
 import { AdoptButton } from "@/components/app/adopt-forms.js";
+import { NotPublishingNotice, sitePublishes } from "@/components/app/connection-notice.js";
 
 const sameMinute = (a, b) =>
   a && b && Math.floor(new Date(a).getTime() / 60000) === Math.floor(new Date(b).getTime() / 60000);
@@ -74,6 +75,11 @@ async function Articles({ params, searchParams }) {
       ? tabParam
       : (TABS.find((k) => lists[k].length && k !== "published") ?? "review");
   const rows = tab === "wordpress" ? [] : lists[tab];
+  const publishes = sitePublishes(site);
+  // D154: articles wait to go live on a site that can't take them.
+  const blocked =
+    !publishes &&
+    [...lists.review, ...lists.scheduled].some((r) => ["in_review", "approved"].includes(r.status));
   const working = [...lists.preparing, ...lists.scheduled].some((r) => WORKING.includes(r.status));
   const date = (d) =>
     format.dateTime(d, {
@@ -188,6 +194,7 @@ async function Articles({ params, searchParams }) {
           </>
         }
       />
+      {blocked ? <NotPublishingNotice site={site} /> : null}
       <TabNav
         label={t("title")}
         current={tab}
@@ -302,7 +309,12 @@ async function Articles({ params, searchParams }) {
                   </td>
                   <td className={`${ui.td} whitespace-nowrap max-sm:basis-full`}>
                     <span className="inline-block first-letter:uppercase">{date(r.publishAt)}</span>
-                    {r.status === "in_review" && r.autoPublishAt ? (
+                    {!publishes && ["in_review", "approved"].includes(r.status) ? (
+                      // D154: no promise while WordPress isn't connected.
+                      <div className="text-warn max-w-56 text-xs whitespace-normal">
+                        {t("notPublishing")}
+                      </div>
+                    ) : r.status === "in_review" && r.autoPublishAt ? (
                       <div className="text-muted max-w-56 text-xs whitespace-normal">
                         {/* The date is right above: say it again only if it differs. */}
                         {sameMinute(r.autoPublishAt, r.publishAt)

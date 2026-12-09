@@ -27,7 +27,7 @@
       "trust": "Artykuły, które odpowiadają na prawdziwe pytania klientów i budują zaufanie do firmy",
       "auto": "Dwa artykuły tygodniowo publikowane automatycznie, z grafiką i ustawieniami SEO"
     },
-    "price": "100 zł miesięcznie",
+    "price": "99 zł miesięcznie",
     "status": "Wersja robocza: aplikacja jest w budowie.",
     "signup": "Załóż konto",
     "login": "Zaloguj się"
@@ -202,7 +202,7 @@
   "Billing": {
     "title": "Płatności",
     "plan": "Plan Starter: 8 artykułów miesięcznie, 1 strona.",
-    "price": "100 zł miesięcznie",
+    "price": "99 zł miesięcznie",
     "subscribe": "Wykup subskrypcję",
     "manage": "Zarządzaj subskrypcją i fakturami",
     "hasAccess": "Masz aktywny dostęp.",
@@ -771,6 +771,9 @@
         "title": "Strona jest rozłączona",
         "action": "Połącz ponownie"
       }
+    },
+    "notPublishing": {
+      "body": "Strona nie jest połączona. Nie opublikujemy artykułu, dopóki nie połączysz WordPressa."
     }
   },
   "Connect": {
@@ -890,7 +893,7 @@
     "saved": "Zapisano.",
     "regenerate": "Zaproponuj ponownie",
     "propose": "Zaproponuj",
-    "regenerateConfirm": "Twoja wersja tego pola zostanie zastąpiona propozycją AI. Kontynuować?",
+    "regenerateConfirm": "Twoja wersja tego pola zostanie zastąpiona naszą propozycją. Kontynuować?",
     "regenerateQueued": "Zlecone. Propozycja pojawi się za chwilę.",
     "addItem": "Dodaj",
     "removeItem": "Usuń",
@@ -1093,7 +1096,7 @@
     "sourceText": {
       "site": "ze strony",
       "customer": "wpisane przez Ciebie",
-      "inferred": "propozycja AI",
+      "inferred": "nasza propozycja",
       "missing": ""
     },
     "state": {
@@ -1122,7 +1125,9 @@
       "check": "{count, plural, one {# pole do sprawdzenia} few {# pola do sprawdzenia} other {# pól do sprawdzenia}}",
       "empty": "{count, plural, one {# pole do uzupełnienia} few {# pola do uzupełnienia} other {# pól do uzupełnienia}}"
     },
-    "connectFirstLead": "Profil firmy przygotujemy na podstawie Twojej strony, gdy tylko ją połączysz."
+    "connectFirstLead": "Profil firmy przygotujemy na podstawie Twojej strony, gdy tylko ją połączysz.",
+    "approvedOpen": "{count, plural, one {zatwierdzony, # pole możesz jeszcze uzupełnić} few {zatwierdzony, # pola możesz jeszcze uzupełnić} many {zatwierdzony, # pól możesz jeszcze uzupełnić} other {zatwierdzony, # pola możesz jeszcze uzupełnić}}",
+    "fieldMenu": "Więcej akcji: {field}"
   },
   "Authors": {
     "title": "Autorzy artykułów",
@@ -1143,12 +1148,12 @@
     "activate": "Włącz ponownie",
     "save": "Zapisz",
     "saved": "Zapisano.",
-    "aiFilled": "Uzupełnione przez AI, sprawdź.",
+    "aiFilled": "Uzupełniliśmy, sprawdź.",
     "add": {
       "title": "Inni użytkownicy WordPressa",
       "button": "Dodaj jako autora"
     },
-    "skipped": "Pominięci przez AI",
+    "skipped": "Kogo nie proponujemy i dlaczego",
     "errors": {
       "no_author": "Nie znaleziono autora.",
       "bad_user": "Ten użytkownik nie może podpisywać wpisów.",
@@ -1201,7 +1206,11 @@
       "fromWp": "Z Twojego WordPressa",
       "fromWpLead": "Te osoby mają już konto. Dodamy je jako autorów bez zmiany ich uprawnień.",
       "newAccount": "Nowe konto"
-    }
+    },
+    "edit": "Edytuj",
+    "editLead": "Na tej podstawie dobieramy autora do każdego tematu.",
+    "close": "Zamknij",
+    "noExpertise": "Nie wpisano jeszcze, na czym się zna."
   },
   "Categories": {
     "title": "Kategorie",
@@ -1665,7 +1674,7 @@
   },
   "Articles": {
     "title": "Artykuły",
-    "sub": "Poprawki AI w tym miesiącu: {used} z {allowed}",
+    "sub": "Poprawki w tym miesiącu: {used} z {allowed}",
     "tabs": {
       "review": "Do akceptacji",
       "preparing": "W przygotowaniu",
@@ -1768,7 +1777,8 @@
         "bad_result": "Nie udało się pobrać wpisu. Spróbuj ponownie.",
         "generic": "Coś poszło nie tak. Spróbuj ponownie."
       }
-    }
+    },
+    "notPublishing": "Nie opublikujemy, dopóki nie połączysz WordPressa"
   },
   "Review": {
     "back": "Artykuły",
@@ -1877,11 +1887,11 @@
       "tkWaiting": "Nie udało nam się napisać tekstu bez informacji, które znasz tylko Ty. Uzupełnij zaznaczone miejsca i zaakceptuj artykuł, a opublikujemy go od razu."
     },
     "pending": {
-      "text": "Mamy nową wersję od AI, ale w międzyczasie tekst się zmienił. Niczego nie podmieniliśmy bez Twojej zgody.",
-      "viewing": "Oglądasz nową wersję od AI. Aktualna jest nadal Twoja wersja.",
+      "text": "Mamy nową wersję, ale w międzyczasie tekst się zmienił. Niczego nie podmieniliśmy bez Twojej zgody.",
+      "viewing": "Oglądasz naszą nową wersję. Aktualna jest nadal Twoja wersja.",
       "compare": "Porównaj",
       "back": "Wróć do swojej wersji",
-      "apply": "Zastosuj wersję AI",
+      "apply": "Zastosuj naszą wersję",
       "discard": "Odrzuć"
     },
     "wpEdited": "Ten artykuł zmieniono w WordPressie {date}. Pokazujemy tę wersję.",
@@ -1921,7 +1931,12 @@
       "changeAuthor": "Zmień autora w edytorze"
     },
     "goesLive": "Ukaże się na {host}: {day}, godz. {time}.",
-    "goesLiveSoon": "Ukaże się na {host} w ciągu kilku minut."
+    "goesLiveSoon": "Ukaże się na {host} w ciągu kilku minut.",
+    "goesLiveBlocked": "Nie opublikujemy go, dopóki nie połączysz WordPressa.",
+    "end": {
+      "title": "Co dalej z tym artykułem?",
+      "approved": "Artykuł zaakceptowany"
+    }
   },
   "Editor": {
     "back": "Wróć do podglądu",
@@ -1959,9 +1974,9 @@
     "chipsHint": "Miejsca do uzupełnienia [TK] są zablokowane: możesz je przesunąć albo usunąć, ale nie edytować. Zamiast [TK] wpisz właściwą informację.",
     "chipsHintVerses": "Odnośniki do wersetów i miejsca [TK] można przesuwać i usuwać, ale nie można w nich pisać. Kliknij odnośnik, żeby zobaczyć werset albo go zmienić; nowy wstawisz przyciskiem „Werset”. Zamiast [TK] wpisz właściwą informację.",
     "locked": "Ten tekst ma elementy z WordPressa (np. galerię), więc treść edytuj w WordPressie. Pozostałe pola możesz zmieniać tutaj.",
-    "revising": "Trwają poprawki AI. Jeśli teraz zapiszesz, Twoja wersja zostanie, a wersję od AI pokażemy do porównania.",
+    "revising": "Trwają poprawki. Jeśli teraz zapiszesz, Twoja wersja zostanie, a naszą nową pokażemy do porównania.",
     "readOnly": "Tego artykułu nie można teraz edytować (stan: {status}).",
-    "conflict": "Artykuł zmienił się w międzyczasie (AI albo WordPress). Twoje zmiany są nadal tutaj, nic nie przepadło.",
+    "conflict": "Artykuł zmienił się w międzyczasie (nasze poprawki albo WordPress). Twoje zmiany są nadal tutaj, nic nie przepadło.",
     "conflictOpen": "Otwórz nową wersję",
     "conflictSave": "Zapisz moje zmiany na nowej wersji",
     "broken": "{count, plural, one {Błędny odnośnik do wersetu: {refs}. Zapisaliśmy zmiany, ale nie opublikujemy tej wersji, dopóki go nie poprawisz.} other {Błędne odnośniki do wersetów: {refs}. Zapisaliśmy zmiany, ale nie opublikujemy tej wersji, dopóki ich nie poprawisz.}}",
@@ -2075,7 +2090,7 @@
       "title": "Wersje",
       "item": "Wersja {no}",
       "by": {
-        "ai": "AI",
+        "ai": "od nas",
         "you": "Ty",
         "wordpress": "WordPress"
       },
@@ -2632,7 +2647,8 @@
         "topics": "{count, plural, one {# temat do akceptacji} few {# tematy do akceptacji} many {# tematów do akceptacji} other {# tematu do akceptacji}}",
         "materials": "{count, plural, one {# materiał: wybierz temat} few {# materiały: wybierz tematy} many {# materiałów: wybierz tematy} other {# materiału: wybierz tematy}}"
       },
-      "nextAfterApproval": "Napiszemy po akceptacji tematów"
+      "nextAfterApproval": "Napiszemy po akceptacji tematów",
+      "nextBlocked": "Nie opublikujemy, dopóki nie połączysz WordPressa"
     },
     "map": {
       "title": "Mapa tematów",

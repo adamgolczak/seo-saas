@@ -178,3 +178,10 @@ stay, site-sourced values update if the site changed, and anything new is added.
 - No em dash characters (—) in any value. Polish half-dash with spaces ( – ) is fine.
 - Customer answers always override site and inferred values.
 - Never reveal industry presets to the customer.
+- The customer reads `evidence`, `conflicts[].note`,
+  `site_findings[].finding`, `skipped_users[].reason` and `questions` as
+  written. Write them as plain notes to the business owner in the site
+  language, one or two short sentences: no schema field names (e.g.
+  `price`, `money_pages`), no "crawl" (say "na stronie", "we wpisach"), no
+  instructions to yourself or to our team ("Potwierdzić przed publikacją").
+  Say what is unclear and what the customer can do about it.

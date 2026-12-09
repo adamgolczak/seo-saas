@@ -188,9 +188,9 @@ describe("writing through the Batch API", () => {
     });
     expect(call.providerBatchId).toBeTruthy();
 
-    // What the writer got: the skill files, high effort, the frozen inputs.
+    // What the writer got: the skill files, medium effort (D159), the frozen inputs.
     const { params } = writer.sent[0];
-    expect(params.output_config).toEqual({ effort: "high" });
+    expect(params.output_config).toEqual({ effort: "medium" });
     expect(params.system).toContain("# Content writer");
     const input = JSON.parse(params.messages[0].content);
     expect(input.job.primary_keyword).toBe("przegląd pieca");

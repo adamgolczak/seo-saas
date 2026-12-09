@@ -47,12 +47,9 @@ export const NAV_GROUPS = [
         path: "/brief",
         dot: "profile",
         children: [
-          { key: "briefOverview", path: "/brief", exact: true, dot: "profile" },
-          ...PROFILE_PAGE_KEYS.map((k) => ({
-            key: `briefPages.${k}`,
-            path: `/brief/${k}`,
-            dot: `profile.${k}`,
-          })),
+          // One dot, on the parent (F40): the part pages show their own state.
+          { key: "briefOverview", path: "/brief", exact: true },
+          ...PROFILE_PAGE_KEYS.map((k) => ({ key: `briefPages.${k}`, path: `/brief/${k}` })),
         ],
       },
       { key: "authors", icon: Users, path: "/authors" },
@@ -89,7 +86,9 @@ export function navDot(dot, site) {
   }
   if (dot === "profile") {
     if (!site.profile) return "empty";
-    return site.profile.draft ? "check" : site.profile.status;
+    // Amber only while it blocks writing (F4): an approved profile is
+    // done, even with optional fields left.
+    return site.profile.draft ? "check" : "ok";
   }
   if (dot.startsWith("profile.")) return site.profile?.pages?.[dot.slice(8)] ?? "empty";
   return null;

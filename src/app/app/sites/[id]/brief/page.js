@@ -49,6 +49,8 @@ async function Overview({ params }) {
   }
 
   const isDraft = version.status === "draft";
+  // F40: an approved profile says how much is optional, not "to check".
+  const openFields = view.check + view.pages.reduce((n, p) => n + p.empty, 0);
   const findings = brief.site_findings ?? [];
   const publishing = view.sections.get("publishing");
 
@@ -78,7 +80,10 @@ async function Overview({ params }) {
           no: version.versionNo,
           when: format.dateTime(version.createdAt, { dateStyle: "medium", timeStyle: "short" }),
         })}{" "}
-        · {t(`status.${version.status}`)}
+        ·{" "}
+        {version.status === "approved" && openFields
+          ? t("approvedOpen", { count: openFields })
+          : t(`status.${version.status}`)}
       </p>
 
       {isDraft ? (

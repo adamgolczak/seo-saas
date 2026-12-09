@@ -35,6 +35,7 @@ import { getDb } from "@/db/index.js";
 import { previewHtml } from "@/lib/articles/wp-html.js";
 import { PREP_STEPS, prepStep, WORKING } from "@/lib/articles/status.js";
 import { postUrlPattern } from "@/lib/site-address.js";
+import { NotPublishingNotice, sitePublishes } from "@/components/app/connection-notice.js";
 
 export default async function ReviewPage({ params, searchParams }) {
   const t = await getTranslations("Common");
@@ -185,8 +186,10 @@ async function Review({ params, searchParams }) {
   const decisionBar = article.status === "in_review" && !showPending;
   // Where and when an approved article goes live (J.1, F31).
   const host = siteHost(site.url);
-  const goesLive =
-    article.publishAt && new Date(article.publishAt) > new Date()
+  const publishes = sitePublishes(site);
+  const goesLive = !publishes
+    ? t("goesLiveBlocked")
+    : article.publishAt && new Date(article.publishAt) > new Date()
       ? t("goesLive", {
           host,
           day: format.dateTime(article.publishAt, {
@@ -429,6 +432,45 @@ async function Review({ params, searchParams }) {
             </section>
           ) : null}
           {image?.pixabayPageUrl ? <p className="text-muted text-xs">{t("imageCredit")}</p> : null}
+          {/* F12: the decision where the read ends, on desktop (the phone
+              has its bottom bar). Same controls as the header. */}
+          {!showPending && ["in_review", "approved"].includes(article.status) ? (
+            <footer className="border-line flex flex-wrap items-start justify-between gap-4 border-t pt-6 max-sm:hidden">
+              <h2 className="text-base font-semibold">
+                {article.status === "approved" ? t("end.approved") : t("end.title")}
+              </h2>
+              <div className="flex flex-wrap items-start gap-2">
+                {EDITABLE.includes(article.status) ? (
+                  <Link href={`${reviewHref}/edit`} className={ui.secondary}>
+                    {t("edit")}
+                  </Link>
+                ) : null}
+                {REVISABLE.includes(article.status) ? (
+                  <RevisionRequest
+                    siteId={site.id}
+                    articleId={article.id}
+                    versionId={version.id}
+                    left={revisionsLeft}
+                    allowed={usage?.revisionsAllowed ?? 0}
+                    reason={reviseReason}
+                    renewsOn={renewsOn}
+                    up
+                  />
+                ) : null}
+                <ApproveControls
+                  siteId={site.id}
+                  articleId={article.id}
+                  versionId={version.id}
+                  status={article.status}
+                  block={consentWaiting ? "author_consent" : data.approvalBlock}
+                  nextHref={nextHref}
+                  listHref={listHref}
+                  nextPublish={nextPublish}
+                  goesLive={goesLive}
+                />
+              </div>
+            </footer>
+          ) : null}
         </article>
 
         {/* Ultrawide: the rail flows into two columns. */}
@@ -474,19 +516,23 @@ async function Review({ params, searchParams }) {
                 </div>
               ) : null}
             </dl>
-            <p className="text-muted text-xs">
-              {article.status === "published"
-                ? t("rail.published")
-                : article.status === "unpublished"
-                  ? t("rail.unpublished")
-                  : consentWaiting
-                    ? t("rail.consent", { date: date(article.publishAt) })
-                    : article.status === "approved"
-                      ? t("rail.approvedAt", { date: date(article.publishAt) })
-                      : article.requiresManualApproval || !article.approvalDueAt
-                        ? t("rail.manual")
-                        : t("rail.auto", { date: date(article.approvalDueAt) })}
-            </p>
+            {!publishes && !["published", "unpublished"].includes(article.status) ? (
+              <NotPublishingNotice site={site} />
+            ) : (
+              <p className="text-muted text-xs">
+                {article.status === "published"
+                  ? t("rail.published")
+                  : article.status === "unpublished"
+                    ? t("rail.unpublished")
+                    : consentWaiting
+                      ? t("rail.consent", { date: date(article.publishAt) })
+                      : article.status === "approved"
+                        ? t("rail.approvedAt", { date: date(article.publishAt) })
+                        : article.requiresManualApproval || !article.approvalDueAt
+                          ? t("rail.manual")
+                          : t("rail.auto", { date: date(article.approvalDueAt) })}
+              </p>
+            )}
             {article.status === "published" && /^https?:\/\//i.test(data.publicUrl ?? "") ? (
               <a
                 href={data.publicUrl}

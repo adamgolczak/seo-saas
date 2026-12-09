@@ -6,7 +6,7 @@
 // publishing starts. [TK] markers (D74): fill in or remove the sentence.
 // "Poproś o zmiany" (D8): an inline panel with the request and the units
 // left. An AI version after the customer's own edit (R10): apply or discard.
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -36,6 +36,8 @@ export function ApproveControls({
   bar = false,
 }) {
   const t = useTranslations("Review");
+  // The controls appear twice on desktop (header and after the article, F12).
+  const blockId = useId();
   const router = useRouter();
   const [state, act, pending] = useActionState(reviewAction, null);
   // Set when the customer approved on this screen: the undo window runs.
@@ -125,7 +127,7 @@ export function ApproveControls({
         <Button
           loading={pending}
           disabled={Boolean(block)}
-          aria-describedby="approve-block"
+          aria-describedby={blockId}
           className={bar ? "max-sm:h-11 max-sm:w-full" : undefined}
         >
           {t("approve")}
@@ -133,7 +135,7 @@ export function ApproveControls({
       </form>
       {block || error ? (
         <p
-          id="approve-block"
+          id={blockId}
           className={`${error ? "text-bad" : "text-muted"} max-w-72 text-xs ${bar ? "max-sm:max-w-none" : ""}`}
         >
           {error ?? t(`blocked.${block}`)}
@@ -208,6 +210,7 @@ export function TkItem({ siteId, articleId, versionId, raw, note, hint, disabled
 /**
  * "Poproś o zmiany · N/M": opens a panel under the button with the request
  * field. `reason`: why it can't be used now (`quota`, `status`), or null.
+ * `up`: the panel opens above the button (after the article, F12).
  */
 export function RevisionRequest({
   siteId,
@@ -218,8 +221,10 @@ export function RevisionRequest({
   reason,
   renewsOn,
   bar = false,
+  up = false,
 }) {
   const t = useTranslations("Review");
+  const panelId = useId();
   const [open, setOpen] = useState(false);
   const [state, act, pending] = useActionState(revisionAction, null);
   const lastAt = useRef(null);
@@ -240,7 +245,7 @@ export function RevisionRequest({
         disabled={Boolean(reason)}
         title={why ?? undefined}
         aria-expanded={open}
-        aria-controls="revision-panel"
+        aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
       >
         {label}
@@ -248,11 +253,11 @@ export function RevisionRequest({
       {why ? <p className="text-muted max-w-60 text-right text-xs">{why}</p> : null}
       {open ? (
         <form
-          id="revision-panel"
+          id={panelId}
           action={act}
           // In the phone's bottom bar the panel sits on the bar (the
           // wrapper is static there), as a sheet above all its buttons.
-          className={`${ui.panel} absolute right-0 z-20 grid w-[min(28rem,calc(100vw-2rem))] gap-3 p-4 shadow-lg ${bar ? "max-sm:right-4 max-sm:bottom-full max-sm:mb-2 sm:top-full sm:mt-2" : "top-full mt-2"}`}
+          className={`${ui.panel} absolute right-0 z-20 grid w-[min(28rem,calc(100vw-2rem))] gap-3 p-4 shadow-lg ${bar ? "max-sm:right-4 max-sm:bottom-full max-sm:mb-2 sm:top-full sm:mt-2" : up ? "bottom-full mb-2" : "top-full mt-2"}`}
         >
           <Hidden fields={{ siteId, articleId, versionId, intent: "request" }} />
           <label className="grid gap-1.5">

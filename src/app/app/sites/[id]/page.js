@@ -27,7 +27,7 @@ import { getCustomerSite, siteHost } from "@/lib/sites.js";
 import { getShellData } from "@/lib/shell.js";
 import { StartBriefButton } from "@/components/app/brief-forms.js";
 import { ActivityList } from "@/components/app/activity-list.js";
-import { ConnectionNotice } from "@/components/app/connection-notice.js";
+import { ConnectionNotice, sitePublishes } from "@/components/app/connection-notice.js";
 import { PluginUpdateNotice } from "@/components/app/plugin-update-notice.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import { InfoTip, WithInfo } from "@/components/app/info-tip.js";
@@ -56,7 +56,8 @@ const GROUP_OF = {
 };
 // A group's state in the overview table: the most urgent of its topics.
 const GROUP_ORDER = ["review", "upcoming", "published", "reserve"];
-const GROUP_DOT = { review: "check", upcoming: "progress", published: "ok", reserve: "empty" };
+// Map rows stay neutral (F4): the "Czeka na Ciebie" figure carries the amber.
+const GROUP_DOT = { review: "progress", upcoming: "progress", published: "ok", reserve: "empty" };
 const MAP_CLUSTERS = 6;
 const MONEY_ROWS = 5;
 
@@ -209,6 +210,8 @@ function StatusStrip({ site, base, overview, usage, waiting, todo, groups, to, f
     {
       key: "next",
       label: to("strip.next"),
+      // D154: a date, but no promise while WordPress isn't connected.
+      tone: next && !sitePublishes(site) ? "warn" : undefined,
       value: next ? (
         format.dateTime(next.at, { day: "numeric", month: "short", timeZone: site.timezone })
       ) : (
@@ -216,16 +219,19 @@ function StatusStrip({ site, base, overview, usage, waiting, todo, groups, to, f
       ),
       href: next ? `${base}/calendar/${next.itemId}` : null,
       linkTitle: next?.title,
-      sub: next
-        ? format.dateTime(next.at, {
-            weekday: "long",
-            hour: "2-digit",
-            minute: "2-digit",
-            timeZone: site.timezone,
-          })
-        : waiting?.topics
-          ? to("strip.nextAfterApproval")
-          : to("strip.noNext"),
+      sub:
+        next && !sitePublishes(site)
+          ? to("strip.nextBlocked")
+          : next
+            ? format.dateTime(next.at, {
+                weekday: "long",
+                hour: "2-digit",
+                minute: "2-digit",
+                timeZone: site.timezone,
+              })
+            : waiting?.topics
+              ? to("strip.nextAfterApproval")
+              : to("strip.noNext"),
     },
     {
       key: "published",
