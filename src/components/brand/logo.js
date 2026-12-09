@@ -14,7 +14,7 @@ export function LogoMark({ className = "" }) {
       <path
         d="M6 62L28 48L40 58L82 13M60 13.8L82 13L82.8 35"
         stroke="currentColor"
-        strokeWidth="12"
+        strokeWidth="14"
         fill="none"
         strokeLinejoin="miter"
       />
@@ -34,7 +34,7 @@ export function Logo({ label, className = "" }) {
       </span>
       <span
         aria-hidden="true"
-        className="bg-accent ml-[0.1em] inline-flex items-baseline gap-[0.12em] rounded-[0.16em] py-[0.1em] pr-[0.2em] pl-[0.22em] text-[0.78em] text-white"
+        className="bg-accent ml-[0.1em] inline-flex items-baseline gap-[0.06em] rounded-[0.16em] py-[0.1em] pr-[0.2em] pl-[0.22em] text-[0.78em] text-white"
       >
         <span className="font-bold tracking-[0.03em]">SEO</span>
         <LogoMark className="h-[0.7em] w-[0.9em]" />

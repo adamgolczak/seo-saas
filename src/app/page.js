@@ -10,7 +10,7 @@ export default async function Home() {
   return (
     <main className="short:gap-5 short:py-6 mx-auto grid min-h-dvh max-w-2xl content-center gap-8 px-4 py-12 leading-relaxed">
       <p>
-        <Logo label={t("brand")} className="text-[1.75rem]" />
+        <Logo label={t("brand")} className="text-[2rem]" />
       </p>
       <div className="short:gap-3 grid gap-4">
         <h1 className="short:sm:text-[2rem] short:leading-tight text-3xl font-semibold tracking-[-0.02em] text-balance sm:text-4xl">
