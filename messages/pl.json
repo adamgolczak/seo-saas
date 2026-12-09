@@ -47,12 +47,12 @@
   "Home": {
     "brand": "PodbijSEO",
     "heading": "Wyższe pozycje w Google i zaufanie klientów, bez Twojej pracy",
-    "lead": "Dobieramy frazy, piszemy artykuły i publikujemy je na Twojej stronie WordPress. Ty tylko je zatwierdzasz.",
+    "lead": "Wybieramy frazy, po których szukają Cię klienci, piszemy pod nie wartościowe artykuły i publikujemy je automatycznie na Twojej stronie WordPress. Każdy tekst podnosi pozycję strony w Google i pokazuje klientom, że znasz się na rzeczy.",
     "pointsLabel": "Co dostajesz",
     "points": {
-      "seo": "Frazy dobrane na podstawie danych",
-      "trust": "Teksty, które odpowiadają klientom",
-      "auto": "Dwa artykuły tygodniowo"
+      "seo": "Pozycjonowanie oparte na danych: frazy, konkurencja i tematy, których brakuje na Twojej stronie",
+      "trust": "Artykuły, które odpowiadają na prawdziwe pytania klientów i budują zaufanie do firmy",
+      "auto": "Dwa artykuły tygodniowo publikowane automatycznie, z grafiką i ustawieniami SEO"
     },
     "price": "99 zł miesięcznie",
     "status": "Wersja robocza: aplikacja jest w budowie.",
