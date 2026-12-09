@@ -3293,7 +3293,14 @@ measuring frequency.
 - [ ] Import Search Console history (up to 16 months) so even a late
       connection shows the state before the subscription. To check: what
       Google shows for a property verified only now
-- [ ] Przegląd: replace the "Wkrótce" box. Lead with impressions and the
+- [ ] New tab "Wyniki" in the side menu, right under Przegląd: charts of
+      positions, impressions and clicks, start of subscription marked.
+      Without Google connected it shows the DataForSEO data and a clear
+      "Połącz z Google" button that starts the connection right there
+- [ ] Połączenia → Google card (next to WordPress, D81): state, property
+      choice, disconnect
+- [ ] Przegląd: replace the "Wkrótce" box with 3–4 numbers and a link to
+      Wyniki. Lead with impressions and the
       number of phrases the site shows for (they move first), then clicks
       ("Wejścia z Google") and positions; start of subscription marked
 - [ ] Monthly e-mail (D146): add the same numbers
@@ -3653,4 +3660,4 @@ All decided 2026-12-01.
 | D162 | Undeliverable e-mail addresses | With Resend on, an address on a reserved test domain (example.com/.net/.org, .test, .example, .invalid, .localhost) is not sent: `email_log` row `failed` with the reason, no retries (`undeliverableAddress` in `email-send.js`). The hourly failed-jobs alert leaves out failed sends of admin alert e-mails (`admin_*`) so it can't feed itself; `/admin` still lists them. Agent's call 2026-12-09 |
 | D163 | Logo and fitting entry pages | Logo: "PODBIJ" in Outfit 700, the same size as "SEO" and on its baseline, then a teal (`accent`) label with "SEO" and a white rising chart mark; one `Logo` component (`src/components/brand/logo.js`) everywhere the brand shows; favicon `src/app/icon.svg` (the label alone), `favicon.ico` removed. Outfit is loaded for the logo only. Home and sign-in pages tighten on screens up to 800 px tall (`short:` variant) so they fit without scrolling on laptops; phones still scroll on home. Chosen on the logo canvas (option E). Adam's call, 2026-12-09 |
 | D164 | Sign-in pages and phone inputs | Inputs, textareas and selects use 16px text below 640px, so iOS Safari doesn't zoom in on tap (it looked like the form widening). Logowanie and Załóż konto: light grey page, white card with a soft shadow and a muted lead line, 44px fields and button (`size="lg"` on `Field` and `Button`), "Nie pamiętasz hasła?" under the password field, the switch link under a rule. Terms checkbox: the documents are linked inside its sentence, the separate "Przeczytaj…" line is gone (replaces F28). The global focus outline lives in `@layer base`, so inputs' own focus style wins (it drew a second ring that looked like the field widening). Focused fields show a teal border thickened inward (1px inset ring) and no outer glow, so the box never changes size. Adam's call, 2026-12-09 |
-| D165 | Progress reporting in the MVP | Customer sees progress from the start of the subscription: DataForSEO baseline at purchase and regular position checks (no customer work), plus "Połącz z Google" (Search Console) in onboarding with automatic verification through the plugin, history imported. Traffic = Search Console clicks. GA4 and an own plugin counter later. Plan in "Planned features" → "Progress reporting". Adam's call 2026-12-09 |
+| D165 | Progress reporting in the MVP | Customer sees progress from the start of the subscription: DataForSEO baseline at purchase and regular position checks (no customer work), plus "Połącz z Google" (Search Console) in onboarding with automatic verification through the plugin, history imported. Traffic = Search Console clicks. Shown in a new "Wyniki" tab under Przegląd; "Połącz z Google" both there and in Połączenia → Google. GA4 and an own plugin counter later. Plan in "Planned features" → "Progress reporting". Adam's call 2026-12-09 |
