@@ -13,6 +13,9 @@ import { planLimits } from "@/lib/limits.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { getLatestVersion, listAuthorCandidates } from "@/lib/brief/runs.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("authorNew");
 
 export default async function NewAuthorPage({ params }) {
   const t = await getTranslations("Common");

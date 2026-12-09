@@ -10,6 +10,9 @@ import { getCustomerSite } from "@/lib/sites.js";
 import { getAccess } from "@/lib/customers.js";
 import { minCustomerDate } from "@/lib/planning/schedule.js";
 import { MATERIAL_MAX, MATERIAL_MIN, MAX_LINKS } from "@/lib/planning/material.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("material");
 
 export default async function NewMaterialPage({ params }) {
   const t = await getTranslations("Common");

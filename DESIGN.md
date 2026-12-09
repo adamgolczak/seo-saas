@@ -32,6 +32,7 @@ colors:
   status-reserve: "#C9D3DB"
   status-upcoming: "#5AAEB6"
   chart-muted: "#A3ADBB"
+  scrim: "#0F1729"
 typography:
   page-title:
     fontFamily: "Geist, system-ui, sans-serif"

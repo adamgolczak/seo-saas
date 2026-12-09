@@ -44,6 +44,8 @@
   --color-status-upcoming: #5aaeb6;
   /* Recessive marks in charts (phrases that are not ours). */
   --color-chart-muted: #a3adbb;
+  /* Dialog backdrop (used at 30–40%). */
+  --color-scrim: #0f1729;
 
   --font-sans: var(--font-geist), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 

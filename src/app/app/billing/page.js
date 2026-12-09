@@ -6,6 +6,9 @@ import { polarConfigured } from "@/lib/polar.js";
 import { getOwner } from "@/lib/team.js";
 import { openPortal, startCheckout } from "./actions.js";
 import { CheckoutNotice } from "./checkout-notice.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("billing");
 
 export default async function BillingPage() {
   const t = await getTranslations("Common");

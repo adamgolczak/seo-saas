@@ -22,6 +22,9 @@ import { getCustomerSite } from "@/lib/sites.js";
 import { getMaterial } from "@/lib/planning/material.js";
 import { minCustomerDate } from "@/lib/planning/schedule.js";
 import { materialProgress, progressProps } from "@/lib/progress.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("materialItem");
 
 export default async function MaterialPage({ params }) {
   const t = await getTranslations("Common");

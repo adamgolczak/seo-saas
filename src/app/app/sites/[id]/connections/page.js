@@ -10,6 +10,9 @@ import { PageHeader, PageSkeleton } from "@/components/ui.js";
 import { ConnectionBadge } from "@/components/app/connection-badge.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite, siteHost } from "@/lib/sites.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("connections");
 
 export default async function ConnectionsPage({ params }) {
   const t = await getTranslations("Common");

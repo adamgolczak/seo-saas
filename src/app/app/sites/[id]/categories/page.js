@@ -24,11 +24,9 @@ import {
   categoriesScreen,
   categoriesSupported,
 } from "@/lib/categories.js";
+import { pageTitle } from "@/lib/page-title.js";
 
-export async function generateMetadata() {
-  const t = await getTranslations("Categories");
-  return { title: t("title") };
-}
+export const generateMetadata = pageTitle("categories");
 
 export default async function CategoriesPage({ params }) {
   const t = await getTranslations("Common");

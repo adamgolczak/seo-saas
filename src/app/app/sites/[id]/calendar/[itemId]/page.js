@@ -31,6 +31,9 @@ import { canWriteNow } from "@/lib/articles/handoff.js";
 import { planLimits } from "@/lib/limits.js";
 import { getAccess } from "@/lib/customers.js";
 import { getConfig } from "@/lib/config.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("topic");
 
 export default async function TopicPage({ params }) {
   const t = await getTranslations("Common");

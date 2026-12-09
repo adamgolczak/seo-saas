@@ -15,6 +15,9 @@ import {
 import { planLimits } from "@/lib/limits.js";
 import { logger } from "@/lib/logger.js";
 import { ConnectForm } from "@/components/app/connect-form.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("connect");
 
 const log = logger.child({ mod: "connect" });
 

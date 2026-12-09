@@ -26,6 +26,9 @@ import { isHeadPhrase } from "@/lib/keyword-metrics.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { clusterAnchor, getTopicMap, listMoneyPagePhrases } from "@/lib/planning/topic-map.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("topics");
 
 const FILTERS = ["all", "gaps"];
 // Phrases we skip or the customer's pages already cover.

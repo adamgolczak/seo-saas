@@ -226,7 +226,7 @@ function CommandSearch({ siteId }) {
         onClick={(e) => {
           if (e.target === dialogRef.current) dialogRef.current.close(); // backdrop click
         }}
-        className="bg-surface text-ink shadow-float mx-auto mt-[12vh] w-[min(640px,calc(100vw-2rem))] max-w-none overflow-hidden rounded-xl p-0 backdrop:bg-[#0f1729]/40"
+        className="bg-surface text-ink shadow-float mx-auto mt-[12vh] w-[min(640px,calc(100vw-2rem))] max-w-none overflow-hidden rounded-xl p-0 backdrop:bg-scrim/40"
       >
         <div className="border-line focus-within:border-accent flex items-center gap-2.5 border-b px-4">
           <Search size={18} className="text-muted flex-none" aria-hidden="true" />

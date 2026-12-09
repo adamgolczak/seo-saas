@@ -153,7 +153,7 @@ async function Team({ customerId, userId, isOwner }) {
             key={m.userId}
             className="border-line flex flex-wrap items-center gap-x-3 gap-y-1 border-t py-3 first:border-t-0"
           >
-            <div className="grid min-w-0 flex-1">
+            <div className="grid min-w-0 flex-[1_1_100%] sm:flex-1">
               <p className="truncate text-sm font-semibold">
                 {m.name}
                 {m.userId === userId ? (
@@ -186,8 +186,9 @@ async function Team({ customerId, userId, isOwner }) {
             key={i.id}
             className="border-line flex flex-wrap items-center gap-x-3 gap-y-1 border-t py-3"
           >
-            <div className="grid min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">{i.email}</p>
+            {/* Phone: details on a line of their own, pill and actions below. */}
+            <div className="grid min-w-0 flex-[1_1_100%] sm:flex-1">
+              <p className="text-sm font-semibold [overflow-wrap:anywhere]">{i.email}</p>
               <p className={`text-xs ${i.expired ? "text-warn" : "text-muted"}`}>
                 {i.expired
                   ? t("invitations.expired", { date: day(i.expiresAt) })

@@ -14,6 +14,9 @@ import { editorVerses, lookupVersion } from "@/lib/bible/verses.js";
 import { getDb } from "@/db/index.js";
 import { previewHtml } from "@/lib/articles/wp-html.js";
 import { postUrlPattern } from "@/lib/site-address.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("editor");
 
 export default async function EditPage({ params, searchParams }) {
   const t = await getTranslations("Common");

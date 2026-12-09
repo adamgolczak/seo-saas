@@ -30,6 +30,9 @@ import { PREP_STEPS, prepStep, TABS, WORKING } from "@/lib/articles/status.js";
 import { ADOPT_PLUGIN_VERSION, adoptSupported, wordpressPosts } from "@/lib/articles/adopt.js";
 import { AdoptButton } from "@/components/app/adopt-forms.js";
 import { NotPublishingNotice, sitePublishes } from "@/components/app/connection-notice.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("articles");
 
 const sameMinute = (a, b) =>
   a && b && Math.floor(new Date(a).getTime() / 60000) === Math.floor(new Date(b).getTime() / 60000);

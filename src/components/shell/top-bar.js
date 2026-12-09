@@ -191,7 +191,7 @@ function MobileNav({ data, monthLabel, brand }) {
         onClick={(e) => {
           if (e.target === ref.current) ref.current.close(); // backdrop click
         }}
-        className="bg-sidebar text-ink m-0 h-dvh max-h-none w-[280px] max-w-[85vw] p-0 backdrop:bg-[#0f1729]/30 lg:hidden"
+        className="bg-sidebar text-ink m-0 h-dvh max-h-none w-[280px] max-w-[85vw] p-0 backdrop:bg-scrim/30 lg:hidden"
       >
         <div className="flex h-full flex-col">
           <div className="flex h-14 flex-none items-center justify-between px-4">

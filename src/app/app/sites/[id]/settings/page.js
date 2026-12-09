@@ -20,6 +20,9 @@ import {
 import { SiteAuthForm } from "@/components/app/site-auth-forms.js";
 import { OnlyOwnCategoriesForm } from "@/components/app/category-forms.js";
 import { hasSiteAuth } from "@/lib/site-auth.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("settings");
 
 export default async function SettingsPage({ params }) {
   const t = await getTranslations("Common");

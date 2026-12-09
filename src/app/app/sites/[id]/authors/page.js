@@ -13,6 +13,9 @@ import { ConnectFirstNotice } from "@/components/app/connection-notice.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { listAuthorCandidates, listSiteAuthors } from "@/lib/brief/runs.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("authors");
 
 export default async function AuthorsPage({ params }) {
   const t = await getTranslations("Common");

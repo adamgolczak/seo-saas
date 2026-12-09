@@ -2548,19 +2548,25 @@ does not exist yet.)
       `isAdmin` gate). Admin only; check `gate` too
 - [x] 3. (P2, already stacked, checked 2026-12-09) Articles list is a 5-column table on phone: stacked rows
       below `sm`
-- [ ] 4. (P2) Every `/app` page has the same `<title>` (WCAG 2.4.2):
-      `generateMetadata` per page
-- [ ] 5. (P2) Amber for states with nothing to do ("Ostatnie planowanie
+- [x] 4. (P2, done 2026-12-09) Every `/app` page has the same `<title>` (WCAG 2.4.2):
+      `generateMetadata` per page. `pageTitle(key)` in `src/lib/page-title.js`,
+      texts in `PageTitles.*`, the `/app` layout adds "· PodbijSEO"
+      (`/app` itself shows the layout default "Panel · PodbijSEO"); profile
+      pages "Firma · Profil firmy". Checked live on 9 pages
+- [x] 5. (P2, done 2026-12-09: neutral in `calendar/page.js`; the brief
+      failure stays red, the customer has to retry there) Amber for states with nothing to do ("Ostatnie planowanie
       się nie udało. Spróbujemy ponownie automatycznie."): neutral tone
-- [ ] 6. (P2) Home team invite row at 390px: email cut to "e2e-t…",
+- [x] 6. (P2, done 2026-12-09: below `sm` the name/e-mail block takes the
+      whole line, e-mail wraps instead of being cut; member rows too) Home team invite row at 390px: email cut to "e2e-t…",
       expiry text one word per line (`src/app/app/page.js:90`): actions
       on their own line on phone
-- [ ] 7. (P2) Work log h1 → h3 (`activity-list.js:107,115`)
+- [x] 7. (P2, already h3, checked 2026-12-09) Work log h1 → h3 (`activity-list.js:107,115`)
 - [x] 8. (P3, done in J.8) `text-wrap: pretty` on body, `balance` on headings
       (`globals.css`); single-word last lines on 12 pages
 - [x] 9. (P3, done in J.8) `text-[0.8125rem]` used everywhere but missing from the
       DESIGN.md type ramp: add the step or replace it
-- [ ] 10. (P3) Literal `#2a3a5c` (`top-bar.js:147`) and `#0f1729`
+- [x] 10. (P3, done 2026-12-09: token `scrim` in `globals.css` and DESIGN.md,
+      `backdrop:bg-scrim/30`; `#2a3a5c` was already gone) Literal `#2a3a5c` (`top-bar.js:147`) and `#0f1729`
       (dialog backdrops) instead of shell tokens
 
 Not issues: "overused font" (Geist is the DESIGN.md choice), repeated

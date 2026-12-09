@@ -10,6 +10,13 @@ import { PageSkeleton, StatusDot, ui } from "@/components/ui.js";
 import { BriefSection } from "@/components/app/brief-section.js";
 import { PROFILE_PAGES, PROFILE_PAGE_KEYS } from "@/lib/brief/status.js";
 import { BriefHeader, loadBrief } from "../load.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("briefSection", async ({ params }) => {
+  const { section } = await params;
+  const tn = await getTranslations("Shell.nav.briefPages");
+  return { section: tn.has(section) ? tn(section) : section };
+});
 
 export default async function BriefSectionPage({ params }) {
   const t = await getTranslations("Common");

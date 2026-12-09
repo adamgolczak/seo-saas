@@ -38,6 +38,9 @@ import {
   siteTopics,
   sortBank,
 } from "@/lib/overview.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("keywords");
 
 export default async function KeywordsPage({ params, searchParams }) {
   const t = await getTranslations("Common");

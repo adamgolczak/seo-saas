@@ -9,6 +9,9 @@ import { ActivityList } from "@/components/app/activity-list.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { listEvents } from "@/lib/events.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("activity");
 
 const PAGE = 50;
 

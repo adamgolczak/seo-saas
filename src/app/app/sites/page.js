@@ -6,6 +6,9 @@ import { requireCustomer } from "@/lib/session.js";
 import { listCustomerSites } from "@/lib/sites.js";
 import { ConnectionBadge } from "@/components/app/connection-badge.js";
 import { AdminAddSiteForm } from "@/components/app/brief-forms.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("sites");
 
 export default async function SitesPage() {
   const t = await getTranslations("Common");

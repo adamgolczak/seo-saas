@@ -43,6 +43,9 @@ import { listEvents } from "@/lib/events.js";
 import { firstWaiting } from "@/lib/waiting.js";
 import { briefProgress, planProgress, progressProps } from "@/lib/progress.js";
 import { queuedTopUpSince } from "@/jobs/live.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("overview");
 
 // Topic states → the four groups of the map (DESIGN.md status colours).
 const GROUP_OF = {

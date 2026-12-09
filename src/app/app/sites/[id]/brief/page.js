@@ -12,6 +12,9 @@ import { ConnectFirstNotice } from "@/components/app/connection-notice.js";
 import { ApproveButton, GuidelinesForm, StartBriefButton } from "@/components/app/brief-forms.js";
 import { guidelinesProposal } from "@/lib/brief/merge.js";
 import { BriefHeader, loadBrief } from "./load.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("brief");
 
 export default async function BriefPage({ params }) {
   const t = await getTranslations("Common");

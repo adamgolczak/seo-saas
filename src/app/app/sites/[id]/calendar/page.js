@@ -42,6 +42,9 @@ import { queuedTopUpSince } from "@/jobs/live.js";
 import { canWriteNow } from "@/lib/articles/handoff.js";
 import { planLimits } from "@/lib/limits.js";
 import { getConfig } from "@/lib/config.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("calendar");
 
 const TABS = ["scheduled", "reserve", "skipped", "log"];
 
@@ -419,7 +422,7 @@ async function Calendar({ params, searchParams }) {
       {!planWorking &&
       lastPlan &&
       ["failed", "failed_check", "wrong_market"].includes(lastPlan.status) ? (
-        <Notice tone="warn">{t("run.failed")}</Notice>
+        <Notice>{t("run.failed")}</Notice>
       ) : null}
       {noFit ? <Notice>{noFitCapped ? t("run.noFitLater") : t("run.noFit")}</Notice> : null}
 

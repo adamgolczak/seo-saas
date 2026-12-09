@@ -36,6 +36,9 @@ import { previewHtml } from "@/lib/articles/wp-html.js";
 import { PREP_STEPS, prepStep, WORKING } from "@/lib/articles/status.js";
 import { postUrlPattern } from "@/lib/site-address.js";
 import { NotPublishingNotice, sitePublishes } from "@/components/app/connection-notice.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("article");
 
 export default async function ReviewPage({ params, searchParams }) {
   const t = await getTranslations("Common");

@@ -1,7 +1,34 @@
 {
   "Metadata": {
     "title": "PodbijSEO: pozycjonowanie i artykuły, które publikują się same",
-    "description": "Pozycjonujemy Twoją stronę w Google. Piszemy wartościowe artykuły pod frazy, których szukają klienci, i publikujemy je automatycznie na WordPressie."
+    "description": "Pozycjonujemy Twoją stronę w Google. Piszemy wartościowe artykuły pod frazy, których szukają klienci, i publikujemy je automatycznie na WordPressie.",
+    "appTemplate": "%s · PodbijSEO",
+    "appDefault": "Panel · PodbijSEO"
+  },
+  "PageTitles": {
+    "sites": "Strony WordPress",
+    "connect": "Połącz stronę",
+    "billing": "Płatności",
+    "overview": "Przegląd",
+    "articles": "Artykuły",
+    "article": "Artykuł",
+    "editor": "Edycja artykułu",
+    "calendar": "Kalendarz",
+    "topic": "Temat",
+    "material": "Artykuł z Twoich materiałów",
+    "materialItem": "Materiał",
+    "keywords": "Słowa kluczowe",
+    "topics": "Mapa tematów",
+    "activity": "Dziennik pracy",
+    "brief": "Profil firmy",
+    "briefSection": "{section} · Profil firmy",
+    "authors": "Autorzy",
+    "authorNew": "Dodaj autora",
+    "categories": "Kategorie",
+    "categoryNew": "Nowa kategoria",
+    "connections": "Połączenia",
+    "wordpress": "WordPress · Połączenia",
+    "settings": "Ustawienia"
   },
   "Errors": {
     "notFound": {

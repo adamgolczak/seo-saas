@@ -209,7 +209,7 @@ function EditDialog({ open, onClose, siteId, item, customer }) {
       onClick={(e) => {
         if (e.target === ref.current) ref.current.close();
       }}
-      className="bg-surface text-ink shadow-float m-0 ml-auto h-dvh max-h-none w-[min(30rem,100vw)] max-w-none p-0 text-left backdrop:bg-[#0f1729]/30"
+      className="bg-surface text-ink shadow-float m-0 ml-auto h-dvh max-h-none w-[min(30rem,100vw)] max-w-none p-0 text-left backdrop:bg-scrim/30"
     >
       <div className="flex h-full flex-col">
         <div className="border-line flex flex-none items-start gap-3 border-b px-5 py-4">
