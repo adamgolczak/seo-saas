@@ -15,9 +15,11 @@ import {
   readState,
 } from "@/lib/google/client.js";
 import { saveAuthorization } from "@/lib/google/connection.js";
+import { gaAllowed, saveGaAuthorization } from "@/lib/google/ga.js";
 
-function withFlag(path, flag) {
-  return `${path}${path.includes("?") ? "&" : "?"}google=${flag}`;
+// `?google=…` for Search Console, `?ga=…` for GA4 (D176).
+function withFlag(path, flag, product = "gsc") {
+  return `${path}${path.includes("?") ? "&" : "?"}${product === "ga" ? "ga" : "google"}=${flag}`;
 }
 
 export async function GET(request) {
@@ -32,11 +34,16 @@ export async function GET(request) {
   const site = await getCustomerSite(scope, state.siteId);
   if (!site) redirect("/app");
   const back = safeNext(state.back ?? `/app/sites/${site.id}/connections/google`);
+  const { product } = state;
 
   const code = url.searchParams.get("code");
   if (!code)
     redirect(
-      withFlag(back, url.searchParams.get("error") === "access_denied" ? "denied" : "error"),
+      withFlag(
+        back,
+        url.searchParams.get("error") === "access_denied" ? "denied" : "error",
+        product,
+      ),
     );
 
   let tokens;
@@ -44,7 +51,15 @@ export async function GET(request) {
     tokens = await exchangeCode(code, { customerId: site.customerId, siteId: site.id });
   } catch (err) {
     logger.warn("google code exchange failed", { siteId: site.id, err: err.message });
-    redirect(withFlag(back, "error"));
+    redirect(withFlag(back, "error", product));
+  }
+  if (product === "ga") {
+    if (!(await gaAllowed(site.customerId))) redirect(withFlag(back, "pro", "ga"));
+    if (!tokens.refreshToken || missingScopes(tokens.scope, "ga").length) {
+      redirect(withFlag(back, "scopes", "ga"));
+    }
+    await saveGaAuthorization({ site, userId: user.id, tokens });
+    redirect(withFlag(back, "started", "ga"));
   }
   const missing = missingScopes(tokens.scope);
   if (!tokens.refreshToken || missing.includes(SCOPES.webmasters)) {

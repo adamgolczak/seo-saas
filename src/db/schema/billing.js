@@ -34,6 +34,8 @@ export const plans = pgTable("plans", {
   reviewLinks: boolean("review_links").notNull().default(false),
   // "Napisz teraz" (D109): write a calendar topic at once, regular API.
   instantWriting: boolean("instant_writing").notNull().default(false),
+  // Google Analytics 4 statistics in the panel (D176, L.1).
+  analytics: boolean("analytics").notNull().default(false),
   createdAt: createdAt(),
 });
 

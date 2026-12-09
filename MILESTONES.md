@@ -3147,6 +3147,129 @@ taking over drafts and WordPress pages; Dziennik entries for take-overs.
       ~5 min without the wake-up). Change something, save: the post
       changes in WordPress, its Yoast focus keyword stays
 
+### L. Google Analytics 4 (D176 to D178, 2026-12-09)
+
+Plan under "Planned features" → "Google Analytics 4". L.1 = part 1 (read
+the customer's GA4), L.2 = part 2 ("Załóż GA4 za mnie"). Effort high.
+
+Docs read 2026-12-09: Admin API v1beta `GET /v1beta/accountSummaries`
+(pageSize ≤ 200; `accountSummaries[].propertySummaries[].property`,
+`displayName`, `parent`) and `GET /v1beta/properties/*/dataStreams`
+(`type` WEB_DATA_STREAM, `webStreamData.measurementId`, `defaultUri`),
+both `analytics.readonly` or `analytics.edit`; Data API v1beta
+`POST /v1beta/properties/*:batchRunReports` (≤ 5 reports, each a
+runReport: `dateRanges` with `NdaysAgo` / `yesterday`, `dimensions`,
+`metrics`, `limit` default 10,000), scope `analytics.readonly`; OAuth:
+`include_granted_scopes=true` makes the new token cover earlier grants;
+revoking any token ends the account's whole grant for our client. Metric
+names: `screenPageViews`, `activeUsers`, `userEngagementDuration`,
+`sessions`, `keyEvents` (no `conversions`); dimensions `pagePath`,
+`sessionDefaultChannelGroup` (values incl. "Organic Search", "Direct",
+"AI Assistant", "Referral", "Organic Social", "Unassigned").
+
+**L.1: plan** (decisions D177, D178)
+- [ ] Action for Adam: Cloud console → enable "Google Analytics Admin
+      API" and "Google Analytics Data API"; consent screen → add scope
+      `.../auth/analytics.readonly`; say whether the console marks it
+      sensitive (if so: fine in Testing, production needs verification)
+- [x] Schema + migration 0042: `plans.analytics` (Pro true, D176);
+      `ga_connections` (per site, own token, D177: status, Google account,
+      encrypted refresh token, property, measurement ID, candidates, tag
+      found on the page, sync state, site totals); `ga_page_stats` (site,
+      page path, period last28 / prev28 / since: views, users, engagement
+      seconds, sessions, key events, views by channel); api_calls purpose
+      `analytics`
+- [x] `src/lib/google/analytics.js`: Admin + Data API calls through
+      `withApiCall` (provider google, purpose analytics, cost 0);
+      `/api/google/connect?product=ga` asks `openid email
+      analytics.readonly` (incremental, login_hint = the Search Console
+      e-mail); callback stores the GA grant
+- [x] Locate (job `ga-connect`): account summaries → web streams; match
+      `defaultUri` to the site's public domain; the measurement ID found on
+      the public home page settles a tie (D178); several left → the
+      customer picks; none → "no property" with the help line
+- [x] Sync (job `ga-sync`, daily from the maintenance sweep): one
+      batchRunReports per site: page × metrics for the last 28 days, the
+      28 before, and since the oldest article's publication (before its
+      own publication a page has no views, so one range serves all);
+      page × channel views for last 28 and since. Keep rows of our
+      articles (app-written and adopted, by public path) plus site totals
+- [x] Revoke: Search Console and GA4 disconnects revoke the token only
+      when no other live connection (either table) uses the same Google
+      account
+- [x] Połączenia → Google: GA4 section (Pro lock for Starter, "Dodaj
+      Google Analytics", choose property, connected, reconnect, Odłącz)
+- [x] Article screen (review and editor): "Statystyki" box (views,
+      users, average engagement time, Google / direct / other, key events
+      when the property has any); Artykuły tab "Statystyki" ranking our
+      articles; without GA4 one line with the help link
+- [x] Tests: stream matching and tag scan, report parsing and path
+      matching, revoke guard, plan gate
+
+**L.1: built 2026-12-09** (migration 0042 is in the dev database; the
+worker was restarted). New: `src/lib/google/analytics.js` (Admin + Data
+API calls, tag scan, stream matching, report building and parsing),
+`ga.js` (grant, locate, choose, search again, disconnect, revoke, daily
+sync, sweep), `ga-results.js` (read side), `grants.js` (revoke guard for
+both tables), queues `ga-connect` and `ga-sync`, `/api/google/connect
+?product=ga` (the callback stores the GA grant; `?ga=…` flags),
+Połączenia → Google: "Google Analytics 4" section under Search Console
+(`ga-section.js`, `ga-forms.js`), "Statystyki" in the article screen's
+rail and the editor's rail (published only), Artykuły tab "Statystyki"
+(`ga-stats.js`), events `ga_connected` / `ga_reconnect`, `plans.analytics`
+(Pro true), `scripts/ga-demo.mjs`, tests `tests/analytics.test.js` and
+`tests/db/analytics.test.js` (965 pass). Notes:
+- Two batchRunReports calls a day per site (5 page reports: last 28 days,
+  the 28 before, since; views by channel for last 28 and since; then 3
+  whole-site reports). Only rows of our published articles are kept,
+  matched by public path (slash, case and encoding ignored); variants of
+  one path are added together (users then count twice at most)
+- "Since" = a day before the oldest published article (adopted posts
+  included), through yesterday: before its own publication a page has no
+  views, so one range serves every article
+- Channels: "Wyszukiwarki" = GA4's "Organic Search" (every search engine,
+  not only Google); "Asystenci AI" = "AI Assistant"; the rest "Inne"
+- Average reading time = engagement seconds / users (GA4's "average
+  engagement time per active user")
+- Key events show only when the property recorded any (last 28 days or
+  since)
+- Starter: the section and the box say "w planie Pro"; a customer who
+  leaves Pro keeps the stored numbers, the sync stops. No Artykuły tab
+  until GA4 is being connected (no nagging)
+- Account choice: "Dodaj Google Analytics" prefills the GA account, else
+  the Search Console one; any other account works (D177)
+- Revoking: disconnecting Search Console now also checks GA4 connections
+  on the same account before revoking (and the other way round)
+- Not built: GA4 numbers in the monthly e-mail and on Przegląd (not in
+  the plan; ask if wanted)
+
+**L.1: you test**
+
+- [ ] Google Cloud console (the PodbijSEO project): APIs & Services →
+      enable "Google Analytics Admin API" and "Google Analytics Data
+      API"; OAuth consent screen → Data access → add scope
+      `.../auth/analytics.readonly`; tell me whether the console lists it
+      under "sensitive scopes". No restart needed
+- [ ] Before that, the look: `node --env-file=.env scripts/ga-demo.mjs
+      01a2534c-0ac3-76ca-a7b9-6bf91b20932d` (lifehouse.com.pl). An
+      article's rail and editor: "Statystyki" (views with "vs poprzednie
+      28 dni", czytelnicy, czas czytania, kluczowe zdarzenia, skąd
+      przyszli, od publikacji); Artykuły → "Statystyki" (ranking, share
+      of all views, "nowy" for the newest); Połączenia → Google: "Demo
+      (G-DEMO000001)". Remove with `... ga-demo.mjs <siteId> --remove`
+- [ ] Real: Połączenia → Google → "Dodaj Google Analytics" on a site
+      whose GA4 you can see (any Google account): back on the page
+      "Szukamy Twojej usługi Google Analytics…", then "Połączone" with the
+      property and its G- ID; within a minute the article boxes and the
+      Artykuły tab fill. Several properties for the domain and no tag on
+      the page: the choice list
+- [ ] Odłącz Google Analytics: confirm, the numbers disappear; Search
+      Console on the same Google account keeps working
+- [ ] As Starter (a test account on Starter; there is no plan override in
+      `/admin`): the section and the article box say "w planie Pro"
+- [ ] `/admin` → Koszty: Google calls with purpose "analytics", cost 0
+
+
 ## 6. Presets
 
 Decided: D12, D102 to D106 (2026-12-06). Prompt edits approved 2026-12-06.
@@ -3588,8 +3711,8 @@ restart nothing, the worker was restarted after D168)
 
 ### Google Analytics 4 (D176)
 
-Planned 2026-12-09 (Adam: "kozacka opcja dla pro-userów"), not scheduled
-yet; two sessions, effort high. Pro feature (D110: Pro sells more than
+Planned 2026-12-09 (Adam: "kozacka opcja dla pro-userów"), scheduled as
+section L (part 1 = L.1, part 2 = L.2); two sessions, effort high. Pro feature (D110: Pro sells more than
 volume). Before building: read the current GA4 Data API, Analytics Admin
 API and OAuth scope docs; check in the Cloud console whether
 `analytics.readonly` and `analytics.edit` are marked sensitive (if one is,
@@ -3998,3 +4121,5 @@ All decided 2026-12-01.
 | D174 | Wyniki tiles compare 28 days with the 28 before (17c) | Adam 2026-12-09: single weeks are noisy (a red arrow on a growing month hurts retention). The tiles and Przegląd numbers show the last 28 days against the 28 before, the same period as the tables and Search Console's default, refreshed with every sync; the chart keeps the week-by-week detail |
 | D175 | Google status dot in the sidebar (17c) | Adam 2026-12-09: like WordPress. Green when connected, amber when it needs the customer (reconnect, verification failed), no dot when Google was never connected, so customers who chose not to connect aren't nagged. Grants in Testing status expire after 7 days, so breaks will happen |
 | D176 | Google Analytics 4 for Pro (planned) | Adam 2026-12-09: per-article statistics in the panel from the customer's GA4 (views, users, engagement time, sources, key events), a Pro feature. Both parts: read an existing GA4 found by domain (the plugin reports the `G-…` ID on the page), and "Załóż GA4 za mnie" (the app creates the property, the plugin inserts the tag with Consent Mode, never next to an existing tag). Whether to turn GA4 on is the customer's choice. The console marks none of the current Google scopes (Search Console, Site Verification) as sensitive, so no OAuth verification was needed (corrects D170); check the GA4 scopes the same way before building. Plan under "Planned features" → "Google Analytics 4" |
+| D177 | GA4 has its own Google token (L.1) | Adam 2026-12-09: "Dodaj Google Analytics" stores a separate grant in `ga_connections`, so GA4 may sit in another Google account than Search Console (agencies). Same OAuth client and routes; Search Console keeps working without it. Revoking ends Google's whole grant for an account, so a disconnect revokes only when no other live connection uses that account |
+| D178 | The app finds the GA4 measurement ID on the page (L.1) | Adam 2026-12-09, instead of the plugin reporting it (D176): the app reads the public home page for `G-…` IDs. No plugin release, works on headless sites; IDs added through Google Tag Manager aren't visible, then the customer picks the property |

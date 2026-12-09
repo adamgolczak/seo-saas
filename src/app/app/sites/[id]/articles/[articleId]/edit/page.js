@@ -5,6 +5,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { ChevronLeft } from "lucide-react";
 import { Notice, PageSkeleton, Panel, Pill, ui } from "@/components/ui.js";
 import { ArticleEditor, RestoreVersion } from "@/components/app/article-editor.js";
+import { ArticleStatsPanel } from "@/components/app/ga-stats.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { getEditor, versionByLabel } from "@/lib/articles/editor.js";
@@ -209,7 +210,15 @@ async function Edit({ params, searchParams }) {
         reviewHref={reviewHref}
         image={data.image}
         imageQuery={data.imageQuery}
-        rail={versionsPanel}
+        rail={
+          <>
+            {versionsPanel}
+            {/* GA4 readers (D176) once the article is live. */}
+            {article.status === "published" ? (
+              <ArticleStatsPanel site={site} article={article} />
+            ) : null}
+          </>
+        }
         verses={Boolean(site.presetVersePlaceholders)}
         verseLookup={verseLookup}
       />

@@ -1738,7 +1738,8 @@
       "preparing": "W przygotowaniu",
       "scheduled": "Zaplanowane",
       "published": "Opublikowane",
-      "wordpress": "Z WordPressa"
+      "wordpress": "Z WordPressa",
+      "stats": "Statystyki"
     },
     "empty": {
       "review": "Nic nie czeka na Ciebie. Napiszemy e-mail, gdy kolejny artykuł będzie gotowy.",
@@ -2652,6 +2653,14 @@
       "google_reconnect": {
         "title": "Połącz ponownie z Google",
         "detail": "Google cofnął dostęp aplikacji do danych Search Console, więc Wyniki się nie aktualizują. Połącz ponownie w Połączeniach."
+      },
+      "ga_connected": {
+        "title": "Połączono z Google Analytics",
+        "detail": "Usługa {property}. Statystyki czytelników są przy każdym artykule i w Artykułach, w zakładce Statystyki."
+      },
+      "ga_reconnect": {
+        "title": "Połącz ponownie z Google Analytics",
+        "detail": "Google cofnął dostęp aplikacji do danych Analytics, więc statystyki się nie aktualizują. Połącz ponownie w Połączeniach."
       }
     }
   },
@@ -3775,6 +3784,115 @@
     },
     "monthly": {
       "title": "Pomiar miesięczny"
+    }
+  },
+  "Analytics": {
+    "title": "Google Analytics 4",
+    "sub": "Ile osób czyta każdy nasz artykuł, jak długo i skąd przychodzą. Dane z Twojego Google Analytics.",
+    "pro": "Pro",
+    "locked": "Statystyki z Google Analytics są w planie Pro.",
+    "lockedLink": "Zobacz plany",
+    "connect": "Dodaj Google Analytics",
+    "reconnect": "Połącz ponownie",
+    "connectNote": "Zalogujesz się w Google i zgodzisz na odczyt danych Analytics. Może to być inne konto niż to od Search Console. Niczego nie zmieniamy w Twoim Analytics, tylko czytamy.",
+    "benefits": {
+      "title": "Po dodaniu zobaczysz przy każdym artykule:",
+      "views": "Wyświetlenia i liczbę czytelników w ostatnich 28 dniach i od publikacji",
+      "time": "Średni czas czytania",
+      "sources": "Skąd przyszli czytelnicy: z wyszukiwarek, bezpośrednio, z asystentów AI, z innych miejsc",
+      "ranking": "Ranking artykułów, czyli które tematy działają najlepiej"
+    },
+    "noGa": "Nie masz jeszcze Google Analytics? Bez niego statystyki się nie pojawią.",
+    "noGaLink": "Jak założyć Google Analytics",
+    "flags": {
+      "started": "Połączono z kontem Google. Szukamy Twojej usługi Google Analytics.",
+      "denied": "Nie udzielono zgody w Google. Możesz spróbować ponownie, kiedy zechcesz.",
+      "scopes": "Google nie dał dostępu do danych Analytics. Połącz ponownie i zostaw zaznaczone uprawnienie do Google Analytics.",
+      "error": "Nie udało się połączyć z Google. Spróbuj ponownie za chwilę.",
+      "pro": "Statystyki z Google Analytics są w planie Pro."
+    },
+    "state": {
+      "authorizing": "Czekamy na zgodę w Google…",
+      "locating": "Szukamy Twojej usługi Google Analytics…",
+      "connected": "Połączone",
+      "syncing": "Pobieramy statystyki, to potrwa chwilę."
+    },
+    "choose": {
+      "title": "Którą usługę Google Analytics pokazywać?",
+      "lead": "Do Twojej strony pasuje kilka usług. Wybierz tę, która zbiera dane z tej strony.",
+      "option": "{property} ({id})",
+      "account": "konto {name}",
+      "save": "Zapisz"
+    },
+    "failed": {
+      "title": "Nie znaleźliśmy Google Analytics dla tej strony",
+      "no_ga": "Na koncie {email} nie ma żadnej usługi Google Analytics. Połącz konto, na którym jest Analytics tej strony, albo najpierw je załóż.",
+      "no_property": "Na koncie {email} nie ma usługi Google Analytics ze strumieniem danych dla tej strony. Połącz inne konto Google albo dodaj strumień danych dla adresu strony w Analytics i kliknij „Szukaj ponownie”.",
+      "no_access": "Konto {email} straciło dostęp do usługi Google Analytics. Połącz ponownie konto, które ma do niej dostęp.",
+      "generic": "Coś poszło nie tak. Spróbuj połączyć ponownie."
+    },
+    "relocate": "Szukaj ponownie",
+    "reconnectNeeded": "Google cofnął dostęp do Analytics, więc statystyki się nie aktualizują. Połącz ponownie.",
+    "details": {
+      "account": "Konto Google",
+      "property": "Usługa",
+      "propertyValue": "{name} ({id})",
+      "dataThrough": "Dane do",
+      "synced": "Ostatnie pobranie",
+      "syncError": "Ostatnie pobranie statystyk się nie udało. Spróbujemy ponownie automatycznie."
+    },
+    "disconnect": "Odłącz Google Analytics",
+    "disconnectConfirm": "Odłączyć Google Analytics? Usuniemy pobrane statystyki. Twoje konto Analytics zostaje bez zmian.",
+    "disconnectNote": "Odłączenie usuwa pobrane statystyki. Twoje konto Analytics zostaje bez zmian.",
+    "messages": {
+      "saved": "Zapisano. Pobieramy statystyki tej usługi.",
+      "searching": "Szukamy ponownie…",
+      "disconnected": "Odłączono."
+    },
+    "errors": {
+      "generic": "Nie udało się. Odśwież stronę i spróbuj ponownie."
+    },
+    "stats": {
+      "title": "Statystyki",
+      "last28": "Ostatnie 28 dni",
+      "views": "Wyświetlenia",
+      "users": "Czytelnicy",
+      "time": "Średni czas czytania",
+      "keyEvents": "Kluczowe zdarzenia",
+      "vsPrev": "{sign}{value} vs poprzednie 28 dni",
+      "noPrev": "brak danych za poprzednie 28 dni",
+      "since": "Od publikacji: {views} wyświetleń",
+      "sources": "Skąd przyszli (28 dni)",
+      "split": {
+        "search": "Wyszukiwarki",
+        "direct": "Bezpośrednio",
+        "ai": "Asystenci AI",
+        "other": "Inne"
+      },
+      "none": "Brak wyświetleń w ostatnich 28 dniach.",
+      "note": "Dane z Google Analytics do {date}.",
+      "unpublished": "Statystyki pojawią się po publikacji artykułu.",
+      "syncing": "Pobieramy statystyki z Google Analytics…",
+      "setup": "Google Analytics wymaga uwagi w Połączeniach.",
+      "setupLink": "Przejdź do Połączeń",
+      "connectLine": "Dodaj Google Analytics, żeby zobaczyć, ile osób czyta ten artykuł.",
+      "connectLink": "Dodaj w Połączeniach",
+      "locked": "Statystyki czytelników z Google Analytics są w planie Pro."
+    },
+    "ranking": {
+      "title": "Które artykuły czytacie najczęściej",
+      "lead": "Nasze opublikowane artykuły według wyświetleń w ostatnich 28 dniach. Dane z Google Analytics do {date}.",
+      "share": "Nasze artykuły to {share} wszystkich wyświetleń strony w tym okresie.",
+      "article": "Artykuł",
+      "views": "Wyświetlenia (28 dni)",
+      "change": "Zmiana",
+      "users": "Czytelnicy",
+      "time": "Czas czytania",
+      "search": "Z wyszukiwarek",
+      "since": "Od publikacji",
+      "keyEvents": "Kluczowe zdarzenia",
+      "empty": "Nie ma jeszcze opublikowanych artykułów.",
+      "new": "nowy"
     }
   }
 }

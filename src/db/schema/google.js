@@ -9,6 +9,12 @@
 //                       average position, phrases with impressions.
 //   gsc_lists           per site: the last 28 days (and the 28 before) by
 //                       phrase and by page, replaced on each sync.
+//   ga_connections      Google Analytics 4 (D176, D177, L.1): one per site,
+//                       its own Google grant (GA4 may sit in another Google
+//                       account than Search Console), the chosen property.
+//   ga_page_stats       per site, page path and period: views, users,
+//                       engagement time, sessions, key events, views by
+//                       channel; replaced on each sync.
 // Written by src/lib/google/ only; read by src/lib/google/results.js.
 import {
   boolean,
@@ -140,3 +146,95 @@ export const gscLists = pgTable("gsc_lists", {
   totals: jsonb("totals"),
   fetchedAt: tstz("fetched_at").notNull().defaultNow(),
 });
+
+// GA4 (D176, D177). authorizing → locating (job) → connected, or choose
+// (several properties fit and the page's tag didn't settle it) or failed
+// (none fits: error `no_property`). reconnect / disconnected as above.
+export const GA_STATUSES = [
+  "authorizing",
+  "locating",
+  "choose",
+  "connected",
+  "reconnect",
+  "failed",
+  "disconnected",
+];
+
+export const gaConnections = pgTable(
+  "ga_connections",
+  {
+    id: id(),
+    siteId: uuid("site_id")
+      .notNull()
+      .unique()
+      .references(() => sites.id, { onDelete: "restrict" }),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "restrict" }),
+    status: text("status").notNull().default("authorizing"),
+    googleSub: text("google_sub"),
+    googleEmail: text("google_email"),
+    scopes: text("scopes"),
+    refreshCiphertext: bytea("refresh_ciphertext"),
+    refreshKeyId: text("refresh_key_id"),
+    // "properties/123456", its name and its account's name.
+    property: text("property"),
+    propertyName: text("property_name"),
+    accountName: text("account_name"),
+    // The web stream's "G-…" ID and address.
+    measurementId: text("measurement_id"),
+    streamUri: text("stream_uri"),
+    // Web streams that fit the site, best first, for the choice in
+    // Połączenia: [{ property, propertyName, accountName, measurementId,
+    // defaultUri }].
+    candidates: jsonb("candidates"),
+    // "G-…" IDs seen on the public home page at the last search (D178).
+    pageTagIds: jsonb("page_tag_ids"),
+    error: text("error"),
+    connectedBy: text("connected_by").references(() => authUsers.id, { onDelete: "set null" }),
+    connectedAt: tstz("connected_at"),
+    disconnectedAt: tstz("disconnected_at"),
+    // Last day in the stored numbers (the property's "yesterday"), the
+    // first day of the "since" period, and the last sync.
+    dataThrough: date("data_through"),
+    sinceDate: date("since_date"),
+    syncedAt: tstz("synced_at"),
+    syncError: text("sync_error"),
+    // Whole-site numbers: { last28, prev28, since: { views, users,
+    // engagementSeconds, sessions, keyEvents } | null }.
+    totals: jsonb("totals"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("ga_connections_status_idx").on(t.status),
+    inCheck("ga_connections_status_check", t.status, GA_STATUSES),
+  ],
+);
+
+export const GA_PERIODS = ["last28", "prev28", "since"];
+
+export const gaPageStats = pgTable(
+  "ga_page_stats",
+  {
+    siteId: uuid("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "cascade" }),
+    // GA4 `pagePath` as reported (no host, no query string).
+    pagePath: text("page_path").notNull(),
+    period: text("period").notNull(),
+    views: integer("views").notNull(),
+    users: integer("users").notNull(),
+    engagementSeconds: integer("engagement_seconds").notNull(),
+    sessions: integer("sessions").notNull(),
+    keyEvents: integer("key_events").notNull(),
+    // { "Organic Search": 12, "Direct": 3, … } views by the session's
+    // default channel group; NULL for prev28 (not fetched).
+    channels: jsonb("channels"),
+    fetchedAt: tstz("fetched_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.siteId, t.pagePath, t.period] }),
+    inCheck("ga_page_stats_period_check", t.period, GA_PERIODS),
+  ],
+);

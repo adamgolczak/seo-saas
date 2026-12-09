@@ -1,6 +1,7 @@
 // Połączenia → Google Search Console (D170, D171): connect, the state of
 // the connection while the app finds or verifies the property, the
 // property choice, and disconnecting. The data itself is in Wyniki.
+// Below it Google Analytics 4 (D176, Pro), with its own Google grant.
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -19,6 +20,8 @@ import { googleConfigured } from "@/lib/google/client.js";
 import { getConnection } from "@/lib/google/connection.js";
 import { pageTitle } from "@/lib/page-title.js";
 import { ConnectGoogleLink, propertyText } from "@/components/app/google-connect.js";
+import { GaSection } from "@/components/app/ga-section.js";
+import { gaAllowed, getGaConnection } from "@/lib/google/ga.js";
 
 export const generateMetadata = pageTitle("google");
 
@@ -45,7 +48,11 @@ async function Google({ params, searchParams }) {
   const tc = await getTranslations("Connections");
   const tb = await getTranslations("Brief");
   const format = await getFormatter();
-  const conn = await getConnection(site.id);
+  const [conn, gaConn, gaOk] = await Promise.all([
+    getConnection(site.id),
+    getGaConnection(site.id),
+    gaAllowed(site.customerId),
+  ]);
   const configured = googleConfigured();
   const status = conn?.status ?? "none";
   const flag = FLAGS.includes(sp?.google) ? sp.google : null;
@@ -56,7 +63,14 @@ async function Google({ params, searchParams }) {
 
   return (
     <>
-      <LiveRefresh active={working || (status === "connected" && !conn.syncedAt)} />
+      <LiveRefresh
+        active={
+          working ||
+          (status === "connected" && !conn.syncedAt) ||
+          gaConn?.status === "locating" ||
+          (gaConn?.status === "connected" && !gaConn.syncedAt)
+        }
+      />
       <div className="grid gap-3">
         <nav aria-label={tb("crumb")} className="text-muted text-small flex items-center gap-1">
           <Link href={`/app/sites/${site.id}/connections`} className={`${ui.link} text-muted`}>
@@ -200,6 +214,10 @@ async function Google({ params, searchParams }) {
           </div>
         </div>
       ) : null}
+
+      <div className="border-line-soft border-t pt-8">
+        <GaSection site={site} conn={gaConn} allowed={gaOk} configured={configured} flag={sp?.ga} />
+      </div>
     </>
   );
 }

@@ -30,6 +30,8 @@ export const QUEUES = {
   RANK_COLLECT: "rank-collect",
   GOOGLE_CONNECT: "google-connect",
   GSC_SYNC: "gsc-sync",
+  GA_CONNECT: "ga-connect",
+  GA_SYNC: "ga-sync",
 };
 
 export const QUEUE_OPTIONS = {
@@ -157,6 +159,17 @@ export const QUEUE_OPTIONS = {
   // Search Console sync (D172): import, then daily. Quota errors wait 15
   // minutes as Google asks.
   [QUEUES.GSC_SYNC]: {
+    policy: "short",
+    retryLimit: 3,
+    retryDelay: 900,
+    retryBackoff: true,
+    retryDelayMax: 3600,
+  },
+  // Google Analytics 4 (D176, L.1): free calls. The property search and the
+  // revoke share a queue (not "short", like google-connect); the daily sync
+  // waits 15 minutes after quota errors.
+  [QUEUES.GA_CONNECT]: { retryLimit: 3, retryDelay: 60, retryBackoff: true, retryDelayMax: 900 },
+  [QUEUES.GA_SYNC]: {
     policy: "short",
     retryLimit: 3,
     retryDelay: 900,

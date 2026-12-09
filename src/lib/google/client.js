@@ -21,8 +21,13 @@ export const SCOPES = Object.freeze({
   webmasters: "https://www.googleapis.com/auth/webmasters",
   verify: "https://www.googleapis.com/auth/siteverification.verify_only",
 });
+// GA4 (D176, D177): read-only, asked only on "Dodaj Google Analytics".
+export const GA_SCOPE = "https://www.googleapis.com/auth/analytics.readonly";
 // openid + email: which Google account is connected (id_token claims).
 export const REQUESTED_SCOPES = ["openid", "email", SCOPES.webmasters, SCOPES.verify];
+export const GA_REQUESTED_SCOPES = ["openid", "email", GA_SCOPE];
+// What "Połącz z Google" connects: Search Console (`gsc`) or GA4 (`ga`).
+export const PRODUCTS = ["gsc", "ga"];
 
 const TIMEOUT_MS = 60_000;
 
@@ -67,9 +72,9 @@ const stateKey = () =>
   createHmac("sha256", getConfig().authSecret).update("google-oauth-state").digest();
 
 /** `{ value, cookie }`: `value` goes to Google as `state`, `cookie` to the browser. */
-export function newState({ siteId, userId, back = null, now = Date.now() }) {
+export function newState({ siteId, userId, back = null, product = "gsc", now = Date.now() }) {
   const nonce = randomBytes(18).toString("base64url");
-  const payload = { n: nonce, s: siteId, u: userId, b: back, e: now + STATE_TTL_MS };
+  const payload = { n: nonce, s: siteId, u: userId, b: back, p: product, e: now + STATE_TTL_MS };
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const sig = createHmac("sha256", stateKey()).update(body).digest("base64url");
   return { value: nonce, cookie: `${body}.${sig}` };
@@ -77,7 +82,7 @@ export function newState({ siteId, userId, back = null, now = Date.now() }) {
 
 /**
  * Check the callback: the cookie is ours, not expired, for this user, and
- * its nonce equals Google's `state`. Returns `{ siteId, back }` or null.
+ * its nonce equals Google's `state`. Returns `{ siteId, back, product }` or null.
  */
 export function readState(cookie, state, { userId, now = Date.now() }) {
   if (typeof cookie !== "string" || typeof state !== "string") return null;
@@ -96,20 +101,24 @@ export function readState(cookie, state, { userId, now = Date.now() }) {
   const a = Buffer.from(String(data.n));
   const b = Buffer.from(state);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
-  return { siteId: data.s, back: data.b ?? null };
+  return {
+    siteId: data.s,
+    back: data.b ?? null,
+    product: PRODUCTS.includes(data.p) ? data.p : "gsc",
+  };
 }
 
 /**
  * Google's consent URL. `prompt=consent` so every site gets its own refresh
  * token (Google returns one only on consent, D171).
  */
-export function authUrl({ state, loginHint } = {}) {
+export function authUrl({ state, loginHint, product = "gsc" } = {}) {
   const { clientId } = credentials();
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri(),
     response_type: "code",
-    scope: REQUESTED_SCOPES.join(" "),
+    scope: (product === "ga" ? GA_REQUESTED_SCOPES : REQUESTED_SCOPES).join(" "),
     access_type: "offline",
     include_granted_scopes: "true",
     prompt: "consent",
@@ -130,13 +139,14 @@ export function idTokenClaims(idToken) {
 }
 
 /** Which of the scopes we need were granted (granular consent may untick some). */
-export function missingScopes(scope) {
+export function missingScopes(scope, product = "gsc") {
   const granted = new Set(
     String(scope ?? "")
       .split(/\s+/)
       .filter(Boolean),
   );
-  return Object.values(SCOPES).filter((s) => !granted.has(s));
+  const wanted = product === "ga" ? [GA_SCOPE] : Object.values(SCOPES);
+  return wanted.filter((s) => !granted.has(s));
 }
 
 async function tokenCall(operation, form, meta, { fetchImpl = fetch, db } = {}) {
@@ -250,7 +260,7 @@ export function apiError(operation, status, body) {
   });
 }
 
-async function apiCall(
+export async function apiCall(
   operation,
   url,
   { method = "GET", body, token, meta, fetchImpl = fetch, db },

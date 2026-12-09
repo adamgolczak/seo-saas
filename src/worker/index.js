@@ -15,7 +15,7 @@ import { wpWakeup } from "../jobs/handlers/wp-wakeup.js";
 import { siteHeadlessCheck } from "../jobs/handlers/headless.js";
 import { fxRate } from "../jobs/handlers/fx-rate.js";
 import { rankCheck, rankCollect, rankSnapshot } from "../jobs/handlers/ranks.js";
-import { googleConnect, gscSync } from "../jobs/handlers/google.js";
+import { gaConnect, gaSync, googleConnect, gscSync } from "../jobs/handlers/google.js";
 import { latestUsdPln } from "../lib/fx.js";
 import { briefCrawl, briefGenerate } from "../jobs/handlers/brief.js";
 import { materialTopics, planRun, planSeeds, planTopUp } from "../jobs/handlers/planning.js";
@@ -152,6 +152,17 @@ async function main() {
     QUEUES.GSC_SYNC,
     { batchSize: 1, localConcurrency: 2 },
     gscSync(log.child({ queue: QUEUES.GSC_SYNC })),
+  );
+  // Google Analytics 4 (D176): free Google calls.
+  await boss.work(
+    QUEUES.GA_CONNECT,
+    { batchSize: 1, localConcurrency: 2 },
+    gaConnect(log.child({ queue: QUEUES.GA_CONNECT })),
+  );
+  await boss.work(
+    QUEUES.GA_SYNC,
+    { batchSize: 1, localConcurrency: 2 },
+    gaSync(log.child({ queue: QUEUES.GA_SYNC })),
   );
   await boss.schedule(QUEUES.MAINTENANCE, "*/10 * * * *");
   // Customer e-mails and admin alerts (M7 minimum).

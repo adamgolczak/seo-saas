@@ -97,6 +97,8 @@ const SAMPLES = {
     { property: "https://firma.pl/", added: true },
   ],
   google_reconnect: [{}],
+  ga_connected: [{ property: "Firma" }],
+  ga_reconnect: [{}],
   article_writing_now: [
     { title: "Przegląd pieca", first: true },
     { title: "Przegląd pieca", first: false, by: "Anna Nowak", byId: "u1" },

@@ -168,7 +168,9 @@ export function hrefOf(siteId, ev) {
   if (ev.code === "headless_problem" || ev.code === "headless_ok")
     return `/app/sites/${siteId}/settings`;
   if (ev.code === "google_connected") return `/app/sites/${siteId}/results`;
-  if (ev.code === "google_reconnect") return `/app/sites/${siteId}/connections/google`;
+  if (ev.code === "google_reconnect" || ev.code === "ga_reconnect")
+    return `/app/sites/${siteId}/connections/google`;
+  if (ev.code === "ga_connected") return `/app/sites/${siteId}/articles?tab=stats`;
   if (ev.code === "site_offline" || ev.code === "site_online")
     return `/app/sites/${siteId}/connections/wordpress`;
   return null;
@@ -190,6 +192,7 @@ const TONES = {
   article_index_ok: "ok",
   headless_ok: "ok",
   google_connected: "ok",
+  ga_connected: "ok",
   site_online: "ok",
   article_approved: "ok",
   article_writing_now: "ok",
@@ -202,6 +205,7 @@ const TONES = {
   article_index_problem: "check",
   headless_problem: "check",
   google_reconnect: "check",
+  ga_reconnect: "check",
   plan_failed: "bad",
   revision_failed: "bad",
 };

@@ -1,0 +1,58 @@
+CREATE TABLE "ga_connections" (
+	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
+	"site_id" uuid NOT NULL,
+	"customer_id" uuid NOT NULL,
+	"status" text DEFAULT 'authorizing' NOT NULL,
+	"google_sub" text,
+	"google_email" text,
+	"scopes" text,
+	"refresh_ciphertext" "bytea",
+	"refresh_key_id" text,
+	"property" text,
+	"property_name" text,
+	"account_name" text,
+	"measurement_id" text,
+	"stream_uri" text,
+	"candidates" jsonb,
+	"page_tag_ids" jsonb,
+	"error" text,
+	"connected_by" text,
+	"connected_at" timestamp with time zone,
+	"disconnected_at" timestamp with time zone,
+	"data_through" date,
+	"since_date" date,
+	"synced_at" timestamp with time zone,
+	"sync_error" text,
+	"totals" jsonb,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "ga_connections_site_id_unique" UNIQUE("site_id"),
+	CONSTRAINT "ga_connections_status_check" CHECK ("ga_connections"."status" IN ('authorizing', 'locating', 'choose', 'connected', 'reconnect', 'failed', 'disconnected'))
+);
+--> statement-breakpoint
+CREATE TABLE "ga_page_stats" (
+	"site_id" uuid NOT NULL,
+	"page_path" text NOT NULL,
+	"period" text NOT NULL,
+	"views" integer NOT NULL,
+	"users" integer NOT NULL,
+	"engagement_seconds" integer NOT NULL,
+	"sessions" integer NOT NULL,
+	"key_events" integer NOT NULL,
+	"channels" jsonb,
+	"fetched_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "ga_page_stats_site_id_page_path_period_pk" PRIMARY KEY("site_id","page_path","period"),
+	CONSTRAINT "ga_page_stats_period_check" CHECK ("ga_page_stats"."period" IN ('last28', 'prev28', 'since'))
+);
+--> statement-breakpoint
+ALTER TABLE "api_calls" DROP CONSTRAINT "api_calls_purpose_check";--> statement-breakpoint
+ALTER TABLE "site_events" DROP CONSTRAINT "site_events_code_check";--> statement-breakpoint
+ALTER TABLE "plans" ADD COLUMN "analytics" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "ga_connections" ADD CONSTRAINT "ga_connections_site_id_sites_id_fk" FOREIGN KEY ("site_id") REFERENCES "public"."sites"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "ga_connections" ADD CONSTRAINT "ga_connections_customer_id_customers_id_fk" FOREIGN KEY ("customer_id") REFERENCES "public"."customers"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "ga_connections" ADD CONSTRAINT "ga_connections_connected_by_auth_users_id_fk" FOREIGN KEY ("connected_by") REFERENCES "public"."auth_users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "ga_page_stats" ADD CONSTRAINT "ga_page_stats_site_id_sites_id_fk" FOREIGN KEY ("site_id") REFERENCES "public"."sites"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "ga_connections_status_idx" ON "ga_connections" USING btree ("status");--> statement-breakpoint
+ALTER TABLE "api_calls" ADD CONSTRAINT "api_calls_purpose_check" CHECK ("api_calls"."purpose" IN ('brief', 'seeds', 'keyword_data', 'plan', 'material_topics', 'serp', 'page_fetch', 'summary', 'write', 'lint_retry', 'revision', 'fact_check', 'image', 'email', 'billing', 'rank_tracking', 'search_console', 'analytics', 'other'));--> statement-breakpoint
+ALTER TABLE "site_events" ADD CONSTRAINT "site_events_code_check" CHECK ("site_events"."code" IN ('brief_ready', 'plan_done', 'plan_no_fit', 'plan_failed', 'own_title_checked', 'topic_swapped_unapproved', 'topic_to_reserve_unapproved', 'topic_moved_late', 'article_ready', 'article_delayed', 'article_swapped', 'revision_done', 'revision_failed', 'article_published', 'article_publish_retry', 'site_offline', 'site_online', 'article_tk_repaired', 'article_tk_waiting', 'article_updated', 'article_wp_edited', 'article_wp_status', 'article_index_ok', 'article_index_problem', 'material_ready', 'article_approved', 'article_edited', 'revision_requested', 'review_sent', 'review_comment', 'review_approved', 'consent_sent', 'consent_waiting', 'consent_refused', 'article_writing_now', 'headless_problem', 'headless_ok', 'google_connected', 'google_reconnect', 'ga_connected', 'ga_reconnect'));--> statement-breakpoint
+UPDATE "plans" SET "analytics" = true WHERE "code" = 'pro';

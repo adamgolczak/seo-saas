@@ -12,6 +12,7 @@ import { reportSweepError } from "../../lib/incidents.js";
 import { queueDueHeadlessChecks } from "../../lib/headless.js";
 import { queueDueRankWork } from "../../lib/ranks/tracking.js";
 import { queueDueGoogleWork } from "../../lib/google/sync.js";
+import { queueDueGaWork } from "../../lib/google/ga.js";
 
 export function maintenance(log, steps = defaultSteps()) {
   return async () => {
@@ -61,6 +62,8 @@ function defaultSteps() {
     rankWork: () => queueDueRankWork(),
     // Search Console (D172): daily sync of connected sites.
     googleWork: () => queueDueGoogleWork(),
+    // GA4 (D176): daily sync of connected sites.
+    gaWork: () => queueDueGaWork(),
     nudges: async () => {
       const ids = await sitesToNudge();
       for (const id of ids) await requestWakeup(id, "quiet");

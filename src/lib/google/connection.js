@@ -13,9 +13,10 @@
 //              collects data once a property exists (D170).
 //   revoke     disconnect: data deleted at once, the token revoked in a job
 //              (unless another site uses the same Google account: revoking
-//              ends Google's whole grant), then wiped.
+//              ends Google's whole grant; GA4 connections count too,
+//              D177), then wiped.
 // Every Google call is an `api_calls` row (src/lib/google/client.js).
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
 import {
   googleConnections,
@@ -44,6 +45,7 @@ import {
   verifySite,
 } from "./client.js";
 import { hasVerificationTag, pickProperty, verifyIdentifier } from "./match.js";
+import { accountInUse } from "./grants.js";
 
 // Statuses in which the connection holds a token we may use.
 export const LIVE_STATUSES = ["locating", "verifying", "connected"];
@@ -443,17 +445,9 @@ export async function disconnect(siteId, db = getDb()) {
 async function revokeStep(conn, { pgbossJobId, db, opts }) {
   // Connected again in the meantime: that token is in use.
   if (conn.status !== "disconnected" || !conn.refreshCiphertext) return { outcome: "kept" };
-  const [other] = await db
-    .select({ id: googleConnections.id })
-    .from(googleConnections)
-    .where(
-      and(
-        eq(googleConnections.googleSub, conn.googleSub ?? ""),
-        ne(googleConnections.id, conn.id),
-        ne(googleConnections.status, "disconnected"),
-      ),
-    )
-    .limit(1);
+  // Another site's Search Console or a GA4 connection on the same account
+  // (D177) would lose its grant too.
+  const other = await accountInUse(db, conn.googleSub, { table: "gsc", id: conn.id });
   if (!other) {
     const refresh = decryptSecret(conn.refreshCiphertext, conn.refreshKeyId);
     await revokeToken(refresh, meta(conn, { pgbossJobId }), opts);

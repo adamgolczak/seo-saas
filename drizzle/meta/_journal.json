@@ -295,6 +295,13 @@
       "when": 1796837444665,
       "tag": "0041_gsc_totals",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796852837270,
+      "tag": "0042_ga4",
+      "breakpoints": true
     }
   ]
 }

@@ -49,6 +49,7 @@ export const PURPOSES = [
   "billing",
   "rank_tracking",
   "search_console",
+  "analytics",
   "other",
 ];
 export const COST_SCOPES = ["customer", "shared", "internal"];

@@ -131,6 +131,10 @@ export const SITE_EVENT_CODES = [
   // the app verified and added it), and Google refused the stored grant.
   "google_connected",
   "google_reconnect",
+  // Google Analytics 4 (D176): connected (params.property = its name),
+  // and Google refused the stored grant.
+  "ga_connected",
+  "ga_reconnect",
 ];
 
 export const siteEvents = pgTable(

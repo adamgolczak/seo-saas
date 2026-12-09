@@ -1,0 +1,385 @@
+// Google Analytics 4 (D176 to D178, L.1): the grant, the property search,
+// the sync of our articles' numbers, the Pro gate and the revoke guard
+// shared with Search Console.
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import {
+  apiCalls,
+  articles,
+  customers,
+  gaConnections,
+  gaPageStats,
+  siteEvents,
+} from "@/db/schema/index.js";
+import {
+  chooseGaProperty,
+  disconnectGa,
+  getGaConnection,
+  queueDueGaWork,
+  relocateGa,
+  runGaConnectStep,
+  saveGaAuthorization,
+  syncGa,
+} from "@/lib/google/ga.js";
+import { articleGaStats, gaRanking } from "@/lib/google/ga-results.js";
+import { disconnect, runConnectStep, saveAuthorization } from "@/lib/google/connection.js";
+import { QUEUES } from "@/jobs/queues.js";
+import { closeDb, getDb, resetDb } from "../helpers/db.js";
+import { reviewArticle } from "../helpers/review.js";
+import { fakeSite, page } from "../helpers/fake-site.js";
+
+beforeEach(resetDb);
+afterAll(closeDb);
+
+const GA = "https://www.googleapis.com/auth/analytics.readonly";
+const tokens = (over = {}) => ({
+  refreshToken: "1//ga-refresh",
+  scope: `openid email ${GA}`,
+  sub: "g-ga",
+  email: "analityka@firma.pl",
+  ...over,
+});
+
+const metricValues = (...v) => v.map((value) => ({ value: String(value) }));
+
+/**
+ * A fake Google: token refresh and revoke, account summaries, web streams
+ * per property (`streams`), and batchRunReports answered by `report(req)`.
+ */
+function fakeGoogle({
+  summaries = [],
+  streams = {},
+  report = () => ({ rows: [] }),
+  status = 200,
+} = {}) {
+  const calls = [];
+  const json = (body, code = 200) => new Response(JSON.stringify(body ?? {}), { status: code });
+  const fetchImpl = async (url, init = {}) => {
+    const method = init.method ?? "GET";
+    calls.push(`${method} ${url}`);
+    if (url === "https://oauth2.googleapis.com/token") {
+      return json({ access_token: "ya29.ga", expires_in: 3599 });
+    }
+    if (url.startsWith("https://oauth2.googleapis.com/revoke")) return json({});
+    if (url.startsWith("https://analyticsadmin.googleapis.com/v1beta/accountSummaries")) {
+      return json({ accountSummaries: summaries });
+    }
+    const m = /v1beta\/(properties\/\d+)\/dataStreams/.exec(url);
+    if (m) return json({ dataStreams: streams[m[1]] ?? [] });
+    if (url.endsWith(":batchRunReports")) {
+      if (status !== 200) {
+        return json(
+          { error: { code: status, status: "PERMISSION_DENIED", message: "no" } },
+          status,
+        );
+      }
+      const { requests } = JSON.parse(init.body);
+      return json({ reports: requests.map(report) });
+    }
+    return json({ error: { code: 404, message: "not found" } }, 404);
+  };
+  return { fetchImpl, calls };
+}
+
+const webStream = (id, uri) => ({
+  type: "WEB_DATA_STREAM",
+  webStreamData: { measurementId: id, defaultUri: uri },
+});
+
+async function authorizedSite() {
+  const ctx = await reviewArticle();
+  await saveGaAuthorization({ site: ctx.site, userId: ctx.user.id, tokens: tokens() });
+  return ctx;
+}
+
+const host = (site) => new URL(site.url).host;
+
+describe("finding the property", () => {
+  it("the tag on the home page settles two streams on the domain", async () => {
+    const { site } = await authorizedSite();
+    expect((await getGaConnection(site.id)).status).toBe("locating");
+    const g = fakeGoogle({
+      summaries: [
+        {
+          displayName: "Firma",
+          propertySummaries: [
+            { property: "properties/1", displayName: "Stara" },
+            { property: "properties/2", displayName: "Nowa" },
+          ],
+        },
+      ],
+      streams: {
+        "properties/1": [webStream("G-OLD1111111", site.url)],
+        "properties/2": [webStream("G-NEW2222222", `https://www.${host(site)}/`)],
+      },
+    });
+    const home = fakeSite({
+      [site.url]: page({
+        canonical: null,
+        head: `<script async src="https://www.googletagmanager.com/gtag/js?id=G-NEW2222222"></script>`,
+      }),
+    });
+    const r = await runGaConnectStep(site.id, {
+      opts: { fetchImpl: g.fetchImpl, request: home.request },
+    });
+    expect(r).toMatchObject({ outcome: "connected", property: "properties/2" });
+    const conn = await getGaConnection(site.id);
+    expect(conn).toMatchObject({
+      status: "connected",
+      propertyName: "Nowa",
+      accountName: "Firma",
+      measurementId: "G-NEW2222222",
+      pageTagIds: ["G-NEW2222222"],
+    });
+    expect(conn.candidates).toHaveLength(2);
+    const events = await getDb().select().from(siteEvents).where(eq(siteEvents.siteId, site.id));
+    expect(events.map((e) => e.code)).toContain("ga_connected");
+    // Every Google call is logged as analytics, cost 0.
+    const logged = await getDb().select().from(apiCalls).where(eq(apiCalls.siteId, site.id));
+    const ga = logged.filter((c) => c.provider === "google");
+    expect(ga.length).toBeGreaterThan(0);
+    expect(ga.every((c) => c.purpose === "analytics")).toBe(true);
+  });
+
+  it("several without a tag: the customer picks", async () => {
+    const { site } = await authorizedSite();
+    const g = fakeGoogle({
+      summaries: [
+        {
+          displayName: "A",
+          propertySummaries: [
+            { property: "properties/1", displayName: "Jedna" },
+            { property: "properties/2", displayName: "Druga" },
+          ],
+        },
+      ],
+      streams: {
+        "properties/1": [webStream("G-AAAA111111", site.url)],
+        "properties/2": [webStream("G-BBBB222222", site.url)],
+      },
+    });
+    const home = fakeSite({ [site.url]: page({ canonical: null }) });
+    const r = await runGaConnectStep(site.id, {
+      opts: { fetchImpl: g.fetchImpl, request: home.request },
+    });
+    expect(r).toMatchObject({ outcome: "choose", candidates: 2 });
+    expect(await chooseGaProperty(site.id, "properties/9|G-X")).toBe(false);
+    expect(await chooseGaProperty(site.id, "properties/2|G-BBBB222222")).toBe(true);
+    expect(await getGaConnection(site.id)).toMatchObject({
+      status: "connected",
+      property: "properties/2",
+      measurementId: "G-BBBB222222",
+    });
+  });
+
+  it("no GA at all, or none for this site", async () => {
+    const { site } = await authorizedSite();
+    const home = fakeSite({ [site.url]: page({ canonical: null }) });
+    const empty = fakeGoogle();
+    expect(
+      await runGaConnectStep(site.id, {
+        opts: { fetchImpl: empty.fetchImpl, request: home.request },
+      }),
+    ).toMatchObject({ outcome: "failed", error: "no_ga" });
+
+    expect(await relocateGa(site.id)).toBe(true);
+    const other = fakeGoogle({
+      summaries: [{ displayName: "X", propertySummaries: [{ property: "properties/5" }] }],
+      streams: { "properties/5": [webStream("G-CCCC333333", "https://inna-strona.pl")] },
+    });
+    expect(
+      await runGaConnectStep(site.id, {
+        opts: { fetchImpl: other.fetchImpl, request: home.request },
+      }),
+    ).toMatchObject({ outcome: "failed", error: "no_property" });
+  });
+});
+
+/** A connected site with one published article at /porady/przeglad-pieca/. */
+async function connectedWithArticle() {
+  const ctx = await authorizedSite();
+  const db = getDb();
+  await db
+    .update(gaConnections)
+    .set({
+      status: "connected",
+      property: "properties/7",
+      propertyName: "Firma",
+      measurementId: "G-ZZZZ999999",
+    })
+    .where(eq(gaConnections.siteId, ctx.site.id));
+  await db
+    .update(articles)
+    .set({
+      status: "published",
+      publishedVersionId: ctx.version.id,
+      wpPermalink: `${ctx.site.url}/porady/przeglad-pieca/`,
+      publishAt: new Date("2026-11-02T08:00:00Z"),
+    })
+    .where(eq(articles.id, ctx.article.id));
+  const [article] = await db.select().from(articles).where(eq(articles.id, ctx.article.id));
+  return { ...ctx, article };
+}
+
+/** Reports: per period, the article path gets `views`; the site 10× more. */
+function reports(req) {
+  const range = req.dateRanges[0].startDate;
+  const views = range === "28daysAgo" ? 40 : range === "56daysAgo" ? 20 : 100;
+  const dims = (req.dimensions ?? []).map((d) => d.name);
+  if (!dims.length)
+    return { rows: [{ metricValues: metricValues(views * 10, 300, 9000, 400, 3) }] };
+  if (dims.length === 2) {
+    return {
+      rows: [
+        {
+          dimensionValues: [{ value: "/porady/przeglad-pieca/" }, { value: "Organic Search" }],
+          metricValues: metricValues(views - 10),
+        },
+        {
+          dimensionValues: [{ value: "/porady/przeglad-pieca/" }, { value: "Direct" }],
+          metricValues: metricValues(10),
+        },
+      ],
+    };
+  }
+  return {
+    rows: [
+      {
+        dimensionValues: [{ value: "/porady/przeglad-pieca/" }],
+        metricValues: metricValues(views, 30, 3000, 35, 1),
+      },
+      {
+        dimensionValues: [{ value: "/kontakt" }],
+        metricValues: metricValues(500, 400, 100, 450, 9),
+      },
+    ],
+  };
+}
+
+describe("sync", () => {
+  it("stores our article's numbers for three periods and the site's totals", async () => {
+    const { site, article } = await connectedWithArticle();
+    const g = fakeGoogle({ report: reports });
+    const r = await syncGa(site.id, {
+      now: new Date("2026-12-09T10:00:00Z"),
+      opts: { fetchImpl: g.fetchImpl },
+    });
+    expect(r).toMatchObject({ outcome: "synced", pages: 3, articles: 1 });
+    expect(g.calls.filter((c) => c.endsWith(":batchRunReports"))).toHaveLength(2);
+    const rows = await getDb().select().from(gaPageStats).where(eq(gaPageStats.siteId, site.id));
+    expect(rows.map((x) => `${x.pagePath}:${x.period}:${x.views}`).sort()).toEqual([
+      "/porady/przeglad-pieca:last28:40",
+      "/porady/przeglad-pieca:prev28:20",
+      "/porady/przeglad-pieca:since:100",
+    ]);
+    const conn = await getGaConnection(site.id);
+    // A day before the first publication; data through yesterday.
+    expect(String(conn.sinceDate)).toBe("2026-11-01");
+    expect(String(conn.dataThrough)).toBe("2026-12-08");
+    expect(conn.totals.last28).toMatchObject({ views: 400, keyEvents: 3 });
+
+    const stats = await articleGaStats(site, article);
+    expect(stats).toMatchObject({
+      state: "ready",
+      keyEventsUsed: true,
+      last28: {
+        views: 40,
+        users: 30,
+        perUser: 100,
+        split: { search: 30, direct: 10, ai: 0, other: 0 },
+      },
+      prev28: { views: 20 },
+      since: { views: 100 },
+    });
+    const ranking = await gaRanking(site);
+    expect(ranking.rows).toHaveLength(1);
+    expect(ranking.oursShare).toBeCloseTo(0.1);
+  });
+
+  it("lost access to the property: the connection says so", async () => {
+    const { site } = await connectedWithArticle();
+    const g = fakeGoogle({ status: 403 });
+    expect(await syncGa(site.id, { opts: { fetchImpl: g.fetchImpl } })).toMatchObject({
+      outcome: "no_access",
+    });
+    expect(await getGaConnection(site.id)).toMatchObject({ status: "failed", error: "no_access" });
+  });
+
+  it("off the Pro plan: no sync, the panel shows the lock", async () => {
+    const { site, article, customerId } = await connectedWithArticle();
+    await getDb()
+      .update(customers)
+      .set({ planOverrideCode: "starter" })
+      .where(eq(customers.id, customerId));
+    const g = fakeGoogle({ report: reports });
+    expect(await syncGa(site.id, { opts: { fetchImpl: g.fetchImpl } })).toMatchObject({
+      outcome: "not_on_plan",
+    });
+    expect(g.calls).toEqual([]);
+    expect((await articleGaStats(site, article)).state).toBe("locked");
+  });
+
+  it("the sweep queues connected sites once a day and stuck searches", async () => {
+    const { site } = await connectedWithArticle();
+    const sent = [];
+    const send = async (queue, siteId) => sent.push([queue, siteId]);
+    expect(await queueDueGaWork({ send })).toBe(1);
+    expect(sent).toEqual([[QUEUES.GA_SYNC, site.id]]);
+    await getDb()
+      .update(gaConnections)
+      .set({ syncedAt: new Date() })
+      .where(eq(gaConnections.siteId, site.id));
+    expect(await queueDueGaWork({ send })).toBe(0);
+  });
+});
+
+describe("disconnecting and the shared Google grant (D177)", () => {
+  it("GA4 on the same account as Search Console: neither disconnect revokes the other's grant", async () => {
+    const { site, user } = await connectedWithArticle();
+    const fresh = { ...site };
+    await saveAuthorization({
+      site: fresh,
+      userId: user.id,
+      tokens: tokens({ scope: "openid email" }),
+    });
+
+    await disconnectGa(site.id);
+    expect(await getDb().select().from(gaPageStats).where(eq(gaPageStats.siteId, site.id))).toEqual(
+      [],
+    );
+    const g = fakeGoogle();
+    expect(
+      await runGaConnectStep(site.id, { action: "revoke", opts: { fetchImpl: g.fetchImpl } }),
+    ).toMatchObject({ outcome: "wiped" });
+    expect(g.calls.some((c) => c.includes("/revoke"))).toBe(false);
+
+    // Now Search Console is the last one on the account: it revokes.
+    await disconnect(site.id);
+    const g2 = fakeGoogle();
+    expect(
+      await runConnectStep(site.id, { action: "revoke", opts: { fetchImpl: g2.fetchImpl } }),
+    ).toMatchObject({ outcome: "revoked" });
+    expect(g2.calls.some((c) => c.includes("/revoke"))).toBe(true);
+  });
+
+  it("Search Console disconnect keeps the grant while GA4 uses the account", async () => {
+    const { site, user } = await connectedWithArticle();
+    await saveAuthorization({ site, userId: user.id, tokens: tokens({ scope: "openid email" }) });
+    await disconnect(site.id);
+    const g = fakeGoogle();
+    expect(
+      await runConnectStep(site.id, { action: "revoke", opts: { fetchImpl: g.fetchImpl } }),
+    ).toMatchObject({ outcome: "wiped" });
+    expect(g.calls.some((c) => c.includes("/revoke"))).toBe(false);
+  });
+
+  it("GA4 on its own account revokes on disconnect", async () => {
+    const { site } = await connectedWithArticle();
+    await disconnectGa(site.id);
+    const g = fakeGoogle();
+    expect(
+      await runGaConnectStep(site.id, { action: "revoke", opts: { fetchImpl: g.fetchImpl } }),
+    ).toMatchObject({ outcome: "revoked" });
+    expect((await getGaConnection(site.id)).refreshCiphertext).toBeNull();
+  });
+});

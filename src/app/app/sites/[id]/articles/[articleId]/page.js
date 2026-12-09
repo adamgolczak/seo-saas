@@ -17,6 +17,7 @@ import {
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import { IndexCheckButton } from "@/components/app/index-check-button.js";
 import { ReviewLinksPanel } from "@/components/app/review-links-panel.js";
+import { ArticleStatsPanel } from "@/components/app/ga-stats.js";
 import {
   ApproveControls,
   PendingVersionActions,
@@ -600,6 +601,9 @@ async function Review({ params, searchParams }) {
               {image?.altText ? <Checked as="li">{t("rail.passedImage")}</Checked> : null}
             </ul>
           </Panel>
+
+          {/* GA4 readers (D176, Pro). */}
+          <ArticleStatsPanel site={site} article={article} />
 
           <Panel title={t("rail.google")}>
             {indexing ? (

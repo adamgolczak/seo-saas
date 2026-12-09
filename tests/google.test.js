@@ -41,7 +41,11 @@ describe("OAuth state cookie", () => {
   const siteId = "0190a0a0-0000-7000-8000-000000000001";
   it("round-trips for the same user and nonce", () => {
     const s = newState({ siteId, userId: "u1", back: "/app/x" });
-    expect(readState(s.cookie, s.value, { userId: "u1" })).toEqual({ siteId, back: "/app/x" });
+    expect(readState(s.cookie, s.value, { userId: "u1" })).toEqual({
+      siteId,
+      back: "/app/x",
+      product: "gsc",
+    });
   });
   it("refuses another user, another nonce, a changed cookie and an old one", () => {
     const s = newState({ siteId, userId: "u1" });
