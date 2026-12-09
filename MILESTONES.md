@@ -3343,6 +3343,16 @@ measuring frequency.
   counter in the plugin as a fallback for sites without Search Console
   (cache and GDPR questions)
 
+Adam's brief for Wyniki (2026-12-09, before 17b; mock-ups first):
+- A strong nudge to connect Google in Wyniki: "more detailed and more
+  frequent data" with Search Console. The page without Google must not
+  look like the same data (no reason to connect), and must not show empty
+  sections that look broken
+- Wyniki = real analytics: many numbers, well split, week-to-week change
+  visible (data at least weekly, since the customer pays)
+- Goal is retention: in the first months the customer sees that it starts
+  to work; after a year, that it brought something and is worth keeping
+
 **Step 17a: built 2026-12-09** (D166, D167; migrations 0038 and 0039 are in
 the dev database; the worker was restarted). New: `src/lib/ranks/`
 (`tracking.js` jobs and sweep, `results.js` read side, `constants.js`),
