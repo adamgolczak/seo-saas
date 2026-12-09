@@ -25,6 +25,9 @@ export const QUEUES = {
   NOTIFY: "notify",
   SITE_HEADLESS_CHECK: "site-headless-check",
   FX_RATE: "fx-rate",
+  RANK_SNAPSHOT: "rank-snapshot",
+  RANK_CHECK: "rank-check",
+  RANK_COLLECT: "rank-collect",
 };
 
 export const QUEUE_OPTIONS = {
@@ -118,6 +121,27 @@ export const QUEUE_OPTIONS = {
     retryBackoff: true,
     retryDelayMax: 1800,
   },
+  // Progress reporting (D165). A snapshot is one Labs call (about $0.05);
+  // a check posts up to 30 SERP tasks at once (about $0.054, charged at
+  // posting). A failed DataForSEO answer isn't charged, so a few retries
+  // are fine; after the last one the row fails and the sweep tries again
+  // the next day. "short": one queued job per site (singletonKey).
+  [QUEUES.RANK_SNAPSHOT]: {
+    policy: "short",
+    retryLimit: 3,
+    retryDelay: 120,
+    retryBackoff: true,
+    retryDelayMax: 1800,
+  },
+  [QUEUES.RANK_CHECK]: {
+    policy: "short",
+    retryLimit: 3,
+    retryDelay: 120,
+    retryBackoff: true,
+    retryDelayMax: 1800,
+  },
+  // Every 10 minutes; a failed collection is simply done again by the next.
+  [QUEUES.RANK_COLLECT]: { policy: "short", retryLimit: 0 },
 };
 
 /** Create every queue (idempotent). Run at worker and producer start. */

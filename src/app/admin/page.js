@@ -9,6 +9,9 @@ import { listCustomersForAdmin } from "@/lib/customers.js";
 import { listSitesForAdmin } from "@/lib/sites.js";
 import { failedArticles, qualityStats } from "@/lib/articles/stats.js";
 import { ResolveIncidentForm } from "@/components/app/resolve-incident-form.js";
+import { RankTrackingForm } from "@/components/app/rank-tracking-form.js";
+import { getSettingRow } from "@/lib/app-settings.js";
+import { trackableSiteCount } from "@/lib/ranks/tracking.js";
 import {
   incidentError,
   jobError,
@@ -98,6 +101,39 @@ async function Admin({ searchParams }) {
         <Content month={sp.miesiac} />
       </Suspense>
     </>
+  );
+}
+
+// About $0.28 a month per site (D165): a weekly check of 30 phrases at
+// depth 30 ($0.054) and a monthly snapshot of 300 rows ($0.048).
+const RANK_USD_PER_SITE_MONTH = 0.28;
+
+/** D165: rank tracking on/off for every site, with what it costs a month. */
+async function RankTracking() {
+  const t = await getTranslations("Admin");
+  const format = await getFormatter();
+  const [row, sites] = await Promise.all([getSettingRow("rank_tracking"), trackableSiteCount()]);
+  const enabled = row?.value === true;
+  const usd = (v) => format.number(v, { style: "currency", currency: "USD" });
+  return (
+    <Panel
+      title={t("rankTitle")}
+      context={enabled ? t("rankOn") : t("rankOff")}
+      actions={<RankTrackingForm enabled={enabled} />}
+    >
+      <p className="text-muted text-small max-w-[46rem] leading-relaxed">
+        {t("rankLead", {
+          sites,
+          perSite: usd(RANK_USD_PER_SITE_MONTH),
+          total: usd(RANK_USD_PER_SITE_MONTH * sites),
+        })}
+        {row?.updatedAt
+          ? ` ${t("rankChanged", {
+              date: format.dateTime(row.updatedAt, { dateStyle: "medium", timeStyle: "short" }),
+            })}`
+          : null}
+      </p>
+    </Panel>
   );
 }
 
@@ -269,6 +305,7 @@ async function Costs({ month: monthParam }) {
   );
   return (
     <>
+      <RankTracking />
       <TablePanel title={t("usageTitle")}>
         <table className={`${ui.table} min-w-[36rem]`}>
           <thead>

@@ -849,6 +849,29 @@ Prices entered by hand from the providers' docs; never hard-coded.
   (sha256 pinned, D102). Reference data: tests keep it across `resetDb`.
   `sites.bible_translation_code` stays NULL; NULL means UBG.
 
+## 11. Progress reporting (D165, D166, D167)
+
+- `rank_snapshots`: `site_id`, `customer_id`, `kind` (`baseline` |
+  `regular`), `status` (`pending` | `done` | `failed`), `target` (domain),
+  `location_code`, `language_code`, `total_count`, `top3`, `top10`,
+  `top30`, `metrics` (Labs `metrics`), `items` (jsonb, up to 300 rows
+  `{ keyword, queryKey, position, url, volume }`), `error`, `finished_at`.
+  DataForSEO Labs `ranked_keywords`, at the start and every 30 days
+- `rank_checks`: one weekly SERP check of a site: `kind`, `status`
+  (`posting` → `queued` → `done` | `failed`), `target`, `location_code`
+  (SERP: city for local sites), `language_code`, `depth` (30),
+  `phrase_count`, `posted_at`, `finished_at`, `error`
+- `rank_positions`: one phrase of a check: `check_id` (cascade), `site_id`,
+  `keyword`, `query_key`, `source` (`topic` | `money_page`),
+  `search_volume`, `task_id` (DataForSEO, unique), `status` (`queued` |
+  `done` | `failed`), `position` (NULL = outside the depth), `url`,
+  `collected_at`; `UNIQUE (check_id, query_key)`
+- `app_settings`: `key text PK`, `value jsonb`, `updated_at`,
+  `updated_by`. Switches set in `/admin`; a missing row = the code's
+  default. `rank_tracking` (default false) turns measuring on (D167)
+- Written by `src/lib/ranks/tracking.js`, read by `src/lib/ranks/results.js`.
+  Costs land in `api_calls` with purpose `rank_tracking`
+
 ---
 
 ## Deletion and GDPR [C17]

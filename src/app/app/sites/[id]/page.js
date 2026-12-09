@@ -39,6 +39,8 @@ import {
 import { ACTIVE_STATUSES as PLAN_ACTIVE, latestRuns } from "@/lib/planning/runs.js";
 import { clusterAnchor, getTopicMap, listMoneyPagePhrases } from "@/lib/planning/topic-map.js";
 import { getOverview } from "@/lib/overview.js";
+import { overviewResults } from "@/lib/ranks/results.js";
+import { CHECK_DEPTH } from "@/lib/ranks/constants.js";
 import { listEvents } from "@/lib/events.js";
 import { firstWaiting } from "@/lib/waiting.js";
 import { briefProgress, planProgress, progressProps } from "@/lib/progress.js";
@@ -88,7 +90,7 @@ async function Site({ params }) {
   const live = site.connectionStatus === "connected" || site.connectionStatus === "stale";
   const hasBrief = Boolean(site.activeBriefVersionId);
 
-  const [briefVersion, briefRun, runs, map, overview, shell, phrases] = await Promise.all([
+  const [briefVersion, briefRun, runs, map, overview, shell, phrases, results] = await Promise.all([
     getLatestVersion(site.id),
     getLatestRun(site.id),
     latestRuns(site.id, 5),
@@ -96,6 +98,7 @@ async function Site({ params }) {
     getOverview(site.id),
     getShellData(),
     listMoneyPagePhrases(site.id),
+    overviewResults(site),
   ]);
   // What waits for the customer (J.1, F1): one figure, one primary action.
   const shellSite = shell.sites.find((s) => s.id === site.id);
@@ -179,6 +182,7 @@ async function Site({ params }) {
             to={to}
             format={format}
           />
+          {results ? <ResultsSummary results={results} base={base} format={format} /> : null}
           <ShortTopicMap map={map} base={base} planSteps={planSteps} to={to} format={format} />
           {phrases.length ? (
             <div className="grid items-start gap-x-12 gap-y-12 max-sm:gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -258,6 +262,67 @@ function StatusStrip({ site, base, overview, usage, waiting, todo, groups, to, f
     },
   ];
   return <KpiStrip items={items} label={to("strip.label")} />;
+}
+
+/**
+ * "Wyniki w Google" (D165): the few progress numbers, each against the
+ * start, and a link to Wyniki. Phrases the site shows for lead (they move
+ * first), then the top 10, then our tracked phrases in the top 30.
+ */
+async function ResultsSummary({ results, base, format }) {
+  const t = await getTranslations("Results");
+  const num = (v) => format.number(v ?? 0, { useGrouping: "always" });
+  const { baseline, latest, firstCheck, latestCheck } = results;
+  const vs = (now, then, same) => {
+    if (same || now == null || then == null) return null;
+    const d = now - then;
+    return d === 0
+      ? t("kpi.sameAsStart")
+      : t("kpi.vsStart", {
+          start: num(then),
+          delta: format.number(d, { signDisplay: "always", useGrouping: "always" }),
+        });
+  };
+  const snapSame = !baseline || !latest || baseline.at.getTime() === latest.at.getTime();
+  const checkSame = !firstCheck || !latestCheck || firstCheck.id === latestCheck.id;
+  const items = [
+    latest && {
+      key: "shows",
+      label: t("kpi.shows"),
+      value: num(latest.totalCount),
+      sub: vs(latest.totalCount, baseline?.totalCount, snapSame),
+    },
+    latest && {
+      key: "top10",
+      label: t("kpi.top10"),
+      value: num(latest.top10),
+      sub: vs(latest.top10, baseline?.top10, snapSame),
+    },
+    latestCheck && {
+      key: "tracked30",
+      label: t("kpi.tracked30", { depth: CHECK_DEPTH }),
+      value: num(latestCheck.top30),
+      suffix: t("kpi.of", { total: num(latestCheck.total) }),
+      sub: vs(latestCheck.top30, firstCheck?.top30, checkSame),
+    },
+  ].filter(Boolean);
+  const lastAt = [latest?.at, latestCheck?.at].filter(Boolean).sort((a, b) => b - a)[0];
+  return (
+    <Panel
+      title={t("overview.title")}
+      context={
+        lastAt
+          ? t("overview.context", {
+              date: format.dateTime(lastAt, { day: "numeric", month: "long" }),
+            })
+          : null
+      }
+      actions={<TextLink href={`${base}/results`}>{t("overview.all")}</TextLink>}
+      padded={false}
+    >
+      <KpiStrip items={items} label={t("kpi.label")} />
+    </Panel>
+  );
 }
 
 function CoveredHint({ to }) {

@@ -211,3 +211,12 @@ export const legalAcceptances = pgTable(
     inCheck("legal_acceptances_source_check", t.source, LEGAL_ACCEPTANCE_SOURCES),
   ],
 );
+
+// Switches Adam flips in /admin (key → JSON value). One row per key; a
+// missing row means the code's default. First use: `rank_tracking` (D165).
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: tstz("updated_at").notNull().defaultNow(),
+  updatedBy: text("updated_by").references(() => authUsers.id, { onDelete: "set null" }),
+});

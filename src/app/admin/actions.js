@@ -7,6 +7,7 @@ import { archiveSite } from "@/lib/sites.js";
 import { resetPlanLimits } from "@/lib/limits.js";
 import { restartPlanning } from "@/lib/planning/restart.js";
 import { resolveIncident } from "@/lib/incidents.js";
+import { setSetting } from "@/lib/app-settings.js";
 
 /** D21: admin "complimentary until <date>" switch. Date is end of that day, Warsaw time. */
 export async function setComplimentaryAction(_prev, formData) {
@@ -80,4 +81,16 @@ export async function resolveIncidentAction(_prev, formData) {
   if (!ok) return { ok: false, error: "incidentResolveFailed" };
   refresh();
   return { ok: true };
+}
+
+/**
+ * D165: switch rank tracking (DataForSEO snapshots and weekly checks) on or
+ * off for every site. Off stops new measurements; posted checks still come in.
+ */
+export async function setRankTrackingAction(_prev, formData) {
+  const admin = await requireAdmin();
+  const on = formData.get("enabled") === "1";
+  await setSetting("rank_tracking", on, admin.id);
+  refresh();
+  return { ok: true, on };
 }

@@ -17,6 +17,7 @@ import {
   Plug,
   Search,
   SlidersHorizontal,
+  TrendingUp,
   Users,
 } from "lucide-react";
 
@@ -27,7 +28,11 @@ export const PROFILE_PAGE_KEYS = ["company", "market", "audience", "tone", "topi
 export const NAV_GROUPS = [
   {
     key: null,
-    items: [{ key: "overview", icon: House, path: "", exact: true }],
+    items: [
+      { key: "overview", icon: House, path: "", exact: true },
+      // Progress in Google (D165), right under Przegląd.
+      { key: "results", icon: TrendingUp, path: "/results" },
+    ],
   },
   {
     key: "content",

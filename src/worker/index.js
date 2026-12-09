@@ -14,6 +14,7 @@ import { polarWebhook } from "../jobs/handlers/polar-webhook.js";
 import { wpWakeup } from "../jobs/handlers/wp-wakeup.js";
 import { siteHeadlessCheck } from "../jobs/handlers/headless.js";
 import { fxRate } from "../jobs/handlers/fx-rate.js";
+import { rankCheck, rankCollect, rankSnapshot } from "../jobs/handlers/ranks.js";
 import { latestUsdPln } from "../lib/fx.js";
 import { briefCrawl, briefGenerate } from "../jobs/handlers/brief.js";
 import { materialTopics, planRun, planSeeds, planTopUp } from "../jobs/handlers/planning.js";
@@ -128,6 +129,18 @@ async function main() {
     siteHeadlessCheck(log.child({ queue: QUEUES.SITE_HEADLESS_CHECK })),
   );
   await boss.work(QUEUES.FX_RATE, fxRate(log.child({ queue: QUEUES.FX_RATE })));
+  // Progress reporting (D165): one DataForSEO call per job.
+  await boss.work(
+    QUEUES.RANK_SNAPSHOT,
+    { batchSize: 1, localConcurrency: 2 },
+    rankSnapshot(log.child({ queue: QUEUES.RANK_SNAPSHOT })),
+  );
+  await boss.work(
+    QUEUES.RANK_CHECK,
+    { batchSize: 1, localConcurrency: 2 },
+    rankCheck(log.child({ queue: QUEUES.RANK_CHECK })),
+  );
+  await boss.work(QUEUES.RANK_COLLECT, rankCollect(log.child({ queue: QUEUES.RANK_COLLECT })));
   await boss.schedule(QUEUES.MAINTENANCE, "*/10 * * * *");
   // Customer e-mails and admin alerts (M7 minimum).
   await boss.schedule(QUEUES.NOTIFY, "* * * * *");
@@ -136,6 +149,8 @@ async function main() {
   await boss.schedule(QUEUES.ARTICLE_PUBLISH, "* * * * *");
   // Indexing checks after publishing (D10).
   await boss.schedule(QUEUES.ARTICLE_INDEX_CHECK, "*/5 * * * *");
+  // Weekly position checks (D165): finished SERP tasks are fetched every 10 minutes.
+  await boss.schedule(QUEUES.RANK_COLLECT, "*/10 * * * *");
   // Daily calendar top-up (fills free slots ~5 weeks ahead), early morning in Poland.
   await boss.schedule(QUEUES.PLAN_TOPUP, "15 5 * * *", {}, { tz: "Europe/Warsaw" });
   // CPC in złoty (D151): NBP publishes table A on working days around noon.

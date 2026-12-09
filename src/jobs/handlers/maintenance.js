@@ -10,6 +10,7 @@ import { handOffDue, writeFirstArticles } from "../../lib/articles/handoff.js";
 import { recoverFailedArticles } from "../../lib/articles/recovery.js";
 import { reportSweepError } from "../../lib/incidents.js";
 import { queueDueHeadlessChecks } from "../../lib/headless.js";
+import { queueDueRankWork } from "../../lib/ranks/tracking.js";
 
 export function maintenance(log, steps = defaultSteps()) {
   return async () => {
@@ -54,6 +55,9 @@ function defaultSteps() {
     },
     // Headless sites (D137): both addresses checked once a day.
     headlessChecks: () => queueDueHeadlessChecks(),
+    // Progress reporting (D165): baseline at the start, weekly position
+    // checks and a monthly snapshot of every phrase the site shows for.
+    rankWork: () => queueDueRankWork(),
     nudges: async () => {
       const ids = await sitesToNudge();
       for (const id of ids) await requestWakeup(id, "quiet");
