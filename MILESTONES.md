@@ -3362,11 +3362,10 @@ Adam's brief for Wyniki (2026-12-09, before 17b; mock-ups first):
   to work; after a year, that it brought something and is worth keeping
 - Mock-ups 2026-12-09: canvas https://claude.ai/artifact/5w2Y9qosFJKjNmRcEuvK7s
   (directions A "Wykres" and B "Przed i po", each with and without Google,
-  desktop and phone). Adam chose A for both states (D169). Still open, ask
-  in 17c: keep the promise under "Blisko pierwszej strony" that the planner
-  uses those phrases (not built yet), and whether the KPI tiles always
-  compare the last week with the one before (range switch only changes the
-  chart)
+  desktop and phone). Adam chose A for both states (D169). Decided
+  2026-12-09 after 17b: D173 (planner uses the phrases near the first
+  page), D174 (tiles: 28 days against the 28 before), D175 (Google dot in
+  the sidebar)
 
 **Step 17b: plan** (2026-12-09, D170 to D172; effort high). Built against
 tests until Adam has the OAuth client (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).
@@ -3458,9 +3457,24 @@ a real connection), tests `tests/google.test.js` and
 - [ ] `npm run email:monthly` with a connected site: "W Google (dane z Google
       Search Console):" with impressions, clicks and phrases
 
-Open for 17c (ask Adam): the planner promise under "Blisko pierwszej
-strony"; whether the tiles always compare the last week with the one
-before; a Google dot in the sidebar.
+**Step 17c: to build** (decided 2026-12-09, D173 to D175)
+
+- [ ] D173: phrases near the first page (positions 11–20, last 28 days)
+      as a new keyword-planner input; update `skills/keyword-planner/`
+      (SKILL.md input section and rules: a supporting article that links
+      to the page already ranking, never a duplicate of it) and
+      `check-plan.mjs` if needed; the line under "Blisko pierwszej strony"
+      says these phrases go into the plan; tests
+- [ ] D174: Wyniki tiles and Przegląd numbers: last 28 days against the
+      28 before (sum for impressions and clicks, phrases with impressions
+      in the period, position weighted by impressions), recomputed on each
+      weekly sync; "przed startem" stays the average week (×4 for 28
+      days). Needs daily totals for both periods from the sync (the weekly
+      table alone can't give 28 days ending on the last data day)
+- [ ] D175: status dot on Połączenia → Google: ok when connected, check
+      when reconnect / failed / verification waiting on the customer, none
+      when never connected or disconnected; shell data gains the Google
+      status per site
 
 **Step 17a: built 2026-12-09** (D166, D167; migrations 0038 and 0039 are in
 the dev database; the worker was restarted). New: `src/lib/ranks/`
@@ -3857,3 +3871,6 @@ All decided 2026-12-01.
 | D170 | Google scopes for "Połącz z Google" (17b) | Adam 2026-12-09: full set, so the app adds and verifies the property itself: `webmasters` (sites.add needs the full scope), `siteverification.verify_only`, plus `openid email` (which Google account is connected). Google starts collecting Search Console data only once someone adds the property (Search Console Help, "Add a website property"), so a site with no property has no history; adding it for the customer starts the clock. Verification: META method, token printed by the plugin in `<head>` (command `set_site_verification`). Testing publishing status: 100 test users, authorizations expire after 7 days; production needs sensitive-scope verification (about 10 business days, no CASA) |
 | D171 | One Google connection per site (17b) | Adam 2026-12-09: each site stores its own Google grant (refresh token encrypted with SITE_SECRET_KEYS) and property. Agency sites often sit in different Google accounts. Google returns a refresh token only on consent, so every connection asks with `prompt=consent` (a second site on the same Google account shows the consent screen again, prefilled with `login_hint`) |
 | D172 | Search Console data kept weekly (17b) | Weeks Monday–Sunday in Google's dates (Pacific time). Per site and week: clicks, impressions, average position (weighted by impressions) and the number of phrases with impressions; per site: the last 28 days (and the 28 before) by phrase and by page as JSON lists, replaced on each sync. Import on connection: up to 16 months. Daily sync job refreshes the last weeks. Search Console calls are free; each is still logged in `api_calls` (provider `google`, cost 0) |
+| D173 | Planner uses Search Console phrases near the first page (17c) | Adam 2026-12-09: the phrases at positions 11–20 in the last 28 days go to the keyword planner as a new input, so "Blisko pierwszej strony" can say we write for them. Often the page ranking for them is the customer's own page, which we don't edit, so the planner writes supporting articles that link to it. Search Console is free; the prompt grows a little |
+| D174 | Wyniki tiles compare 28 days with the 28 before (17c) | Adam 2026-12-09: single weeks are noisy (a red arrow on a growing month hurts retention). The tiles and Przegląd numbers show the last 28 days against the 28 before, the same period as the tables and Search Console's default, refreshed with every sync; the chart keeps the week-by-week detail |
+| D175 | Google status dot in the sidebar (17c) | Adam 2026-12-09: like WordPress. Green when connected, amber when it needs the customer (reconnect, verification failed), no dot when Google was never connected, so customers who chose not to connect aren't nagged. Grants in Testing status expire after 7 days, so breaks will happen |
