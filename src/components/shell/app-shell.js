@@ -10,6 +10,7 @@ import { getShellData } from "@/lib/shell.js";
 import { Skeleton } from "@/components/ui.js";
 import { SidebarNav } from "./sidebar.js";
 import { TopBarContent } from "./top-bar.js";
+import { Logo } from "@/components/brand/logo.js";
 
 export async function AppShell({ withSidebar = true, children }) {
   const t = await getTranslations("Shell");
@@ -59,17 +60,9 @@ export function Brand({ label, compact = false }) {
   return (
     <Link
       href="/app"
-      className={`flex flex-none items-center gap-2.5 font-semibold tracking-[-0.01em] ${
-        compact ? "" : "px-[1.375rem] pt-5 pb-4 text-base"
-      }`}
+      className={`flex flex-none items-center ${compact ? "" : "px-[1.375rem] pt-5 pb-4"}`}
     >
-      <span
-        aria-hidden="true"
-        className="bg-accent text-small inline-grid size-6 place-items-center rounded-md font-semibold text-white"
-      >
-        {label.slice(0, 1)}
-      </span>
-      <span>{label}</span>
+      <Logo label={label} className={compact ? "text-[1.25rem]" : "text-[1.375rem]"} />
     </Link>
   );
 }

@@ -44,12 +44,12 @@ export function LoginForm() {
       <Button type="submit" disabled={pending}>
         {t("login.submit")}
       </Button>
-      <p className="text-sm">
+      <div className="flex flex-wrap justify-between gap-x-4 gap-y-2 text-sm">
         <TextLink href="/forgot-password">{t("login.forgot")}</TextLink>
-      </p>
-      <p className="text-sm">
-        {t("login.noAccount")} <TextLink href="/signup">{t("login.signupLink")}</TextLink>
-      </p>
+        <p>
+          {t("login.noAccount")} <TextLink href="/signup">{t("login.signupLink")}</TextLink>
+        </p>
+      </div>
     </form>
   );
 }

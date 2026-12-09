@@ -187,7 +187,7 @@ export function TextLink({ href, children, className, ...props }) {
 /** Narrow centred card: sign-in pages and one-question screens (connect). */
 export function Card({ title, children }) {
   return (
-    <div className="border-line bg-surface mx-auto grid w-full max-w-md gap-5 rounded-xl border p-6 sm:p-8">
+    <div className="border-line bg-surface short:gap-4 short:sm:p-6 mx-auto grid w-full max-w-md gap-5 rounded-xl border p-6 sm:p-8">
       <h1 className="page-title">{title}</h1>
       {children}
     </div>

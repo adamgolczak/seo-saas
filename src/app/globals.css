@@ -48,6 +48,7 @@
   --color-scrim: #0f1729;
 
   --font-sans: var(--font-geist), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-logo: var(--font-outfit), var(--font-geist), system-ui, sans-serif;
 
   /* Type ramp (DESIGN.md Typography, J.8): xs 12, small 13, sm 14 (body),
      base 16, panel-title 17, page-title 24/28. `small` sets no line
@@ -74,6 +75,8 @@
 
 /* `dark:` classes never apply (no dark mode in v1). */
 @custom-variant dark (&:where(.dark, .dark *));
+/* Short screens (laptops): home and auth pages tighten so they fit without scrolling. */
+@custom-variant short (@media (max-height: 800px));
 
 :root {
   color-scheme: light;

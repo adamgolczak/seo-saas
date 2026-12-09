@@ -23,6 +23,7 @@ import { SiteSearch } from "./command-search.js";
 import { SidebarNav } from "./sidebar.js";
 import { SiteSwitcher } from "./site-switcher.js";
 import { useMenu } from "./use-menu.js";
+import { Logo } from "@/components/brand/logo.js";
 
 const menuPanel = `${ui.menuPanel} w-64`;
 const menuItem = ui.menuItem;
@@ -191,11 +192,11 @@ function MobileNav({ data, monthLabel, brand }) {
         onClick={(e) => {
           if (e.target === ref.current) ref.current.close(); // backdrop click
         }}
-        className="bg-sidebar text-ink m-0 h-dvh max-h-none w-[280px] max-w-[85vw] p-0 backdrop:bg-scrim/30 lg:hidden"
+        className="bg-sidebar text-ink backdrop:bg-scrim/30 m-0 h-dvh max-h-none w-[280px] max-w-[85vw] p-0 lg:hidden"
       >
         <div className="flex h-full flex-col">
           <div className="flex h-14 flex-none items-center justify-between px-4">
-            <span className="font-semibold tracking-[-0.01em]">{brand ?? t("brand")}</span>
+            <Logo label={brand ?? t("brand")} className="text-[1.25rem]" />
             <button
               type="button"
               onClick={() => ref.current?.close()}
