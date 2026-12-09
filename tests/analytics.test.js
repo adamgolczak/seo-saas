@@ -2,15 +2,20 @@
 import { describe, expect, it } from "vitest";
 import { GA_SCOPE, authUrl, missingScopes, newState, readState } from "../src/lib/google/client.js";
 import {
+  batches,
   channelSplit,
-  pageStats,
+  dailyReports,
+  dailyRows,
+  pathFilter,
   pathKey,
+  periodPageStats,
   pickStream,
   rankProperties,
   reportRows,
   scanTagIds,
   siteTotals,
-  syncRequests,
+  storedRows,
+  syncPlan,
   urlPathKey,
 } from "../src/lib/google/analytics.js";
 import { change, duration } from "../src/lib/google/ga-results.js";
@@ -103,24 +108,169 @@ describe("finding the property (D178)", () => {
 });
 
 describe("reports", () => {
-  it("builds at most 5 reports per batch, `since` only with a date", () => {
-    const withSince = syncRequests("2026-10-01");
-    expect(withSince.pages).toHaveLength(5);
-    expect(withSince.site).toHaveLength(3);
-    expect(withSince.pages[2].request.dateRanges[0]).toEqual({
+  it("plans every period's reports; prev periods only what changes need; `since` only with a date", () => {
+    const plan = syncPlan("2026-10-01", ["/a"]);
+    const kinds = (period) => plan.filter((r) => r.period === period).map((r) => r.kind);
+    expect(kinds("last28")).toHaveLength(18);
+    expect(kinds("since")).toEqual(kinds("last28"));
+    expect(kinds("prev28")).toEqual(["site", "ours", "pages", "landing", "sources"]);
+    expect(kinds("prev90")).toEqual(kinds("prev28"));
+    expect(plan.find((r) => r.period === "since").request.dateRanges[0]).toEqual({
       startDate: "2026-10-01",
       endDate: "yesterday",
     });
-    expect(withSince.pages[0].request.orderBys).toEqual([
-      { metric: { metricName: "screenPageViews" }, desc: true },
+    expect(syncPlan(null, ["/a"]).some((r) => r.period === "since")).toBe(false);
+    // No articles yet: only the whole site's numbers.
+    expect(syncPlan(null, []).map((r) => r.kind)).toEqual(["site", "site", "site", "site"]);
+    expect(batches(plan).every((b) => b.length <= 5)).toBe(true);
+    expect(batches(plan).flat()).toHaveLength(plan.length);
+  });
+
+  it("filters our paths with and without the slash, encoded, case ignored", () => {
+    expect(pathFilter("pagePath", ["/porady/żółw"])).toEqual({
+      filter: {
+        fieldName: "pagePath",
+        inListFilter: {
+          values: [
+            "/porady/żółw",
+            "/porady/żółw/",
+            "/porady/%C5%BC%C3%B3%C5%82w",
+            "/porady/%C5%BC%C3%B3%C5%82w/",
+          ],
+          caseSensitive: false,
+        },
+      },
+    });
+    const daily = dailyReports("2025-11-05", ["/a"]);
+    expect(daily.map((r) => r.kind)).toEqual(["site_daily", "daily", "daily_channels"]);
+    expect(daily[1].request.dateRanges[0]).toEqual({
+      startDate: "2025-11-05",
+      endDate: "yesterday",
+    });
+    expect(dailyReports("2025-11-05", []).map((r) => r.kind)).toEqual(["site_daily"]);
+  });
+
+  const row = (dimsList, ...values) => ({
+    dimensionValues: dimsList.map((value) => ({ value })),
+    metricValues: values.map((value) => ({ value: String(value) })),
+  });
+
+  it("per-page period stats: path variants added, landing sessions and channels joined", () => {
+    const pages = {
+      rows: [
+        row(["/a/"], 10, 7, 700, 8, 1, 4),
+        row(["/A"], 2, 1, 60, 2, 0, 1),
+        row(["/other"], 99, 9, 9, 9, 9, 9),
+      ],
+    };
+    const landing = { rows: [row(["/a"], 6, 4, 15, 2), row(["/other"], 50, 50, 50, 50)] };
+    const channels = {
+      rows: [
+        row(["/a/", "Organic Search"], 8),
+        row(["/a", "AI Assistant"], 1),
+        row(["/a", "Referral"], 3),
+      ],
+    };
+    const out = periodPageStats({ pages, landing, channels }, new Set(["/a"]));
+    expect([...out.keys()]).toEqual(["/a"]);
+    expect(out.get("/a")).toEqual({
+      views: 12,
+      users: 8,
+      engagementSeconds: 760,
+      sessions: 10,
+      keyEvents: 1,
+      scrolledUsers: 5,
+      landingSessions: 6,
+      landingEngaged: 4,
+      landingViews: 15,
+      landingKeyEvents: 2,
+      channels: { "Organic Search": 8, "AI Assistant": 1, Referral: 3 },
+    });
+    expect(channelSplit(out.get("/a").channels)).toEqual({ search: 8, direct: 0, ai: 1, other: 3 });
+    // prev periods have no channel report.
+    expect(
+      periodPageStats({ pages, landing: null, channels: null }, new Set(["/a"])).get("/a").channels,
+    ).toBeNull();
+  });
+
+  it("daily rows: the whole site as '', our paths by key, channels per day", () => {
+    const out = dailyRows(
+      {
+        site: { rows: [row(["20261208"], 100, 40, 4000, 60, 2)] },
+        daily: {
+          rows: [
+            row(["20261208", "/a/"], 10, 7, 700, 8, 1),
+            row(["20261208", "/a"], 2, 1, 60, 2, 0),
+            row(["20261208", "/other"], 5, 5, 5, 5, 5),
+          ],
+        },
+        channels: {
+          rows: [
+            row(["20261208", "/a", "Organic Search"], 9),
+            row(["20261208", "/a/", "Direct"], 3),
+          ],
+        },
+      },
+      new Set(["/a"]),
+    );
+    expect(out).toEqual([
+      {
+        pagePath: "",
+        day: "2026-12-08",
+        views: 100,
+        users: 40,
+        engagementSeconds: 4000,
+        sessions: 60,
+        keyEvents: 2,
+        channels: {},
+      },
+      {
+        pagePath: "/a",
+        day: "2026-12-08",
+        views: 12,
+        users: 8,
+        engagementSeconds: 760,
+        sessions: 10,
+        keyEvents: 1,
+        channels: { "Organic Search": 9, Direct: 3 },
+      },
     ]);
-    const without = syncRequests(null);
-    expect(without.pages.map((r) => `${r.kind}:${r.period}`)).toEqual([
-      "pages:last28",
-      "pages:prev28",
-      "channels:last28",
+  });
+
+  it("stored reports keep our paths only, as keys; next pages normalize both paths", () => {
+    const wanted = new Set(["/a"]);
+    expect(
+      storedRows(
+        "next_pages",
+        {
+          rows: [
+            row(["/a/", "/Kontakt/"], 3, 2, 1),
+            row(["/a", "/kontakt"], 1, 1, 0),
+            row(["/b", "/a"], 9, 9, 9),
+          ],
+        },
+        wanted,
+      ),
+    ).toEqual([{ dims: ["/a", "/kontakt"], values: [4, 3, 1] }]);
+    expect(storedRows("devices", { rows: [row(["mobile"], 5, 50, 6)] }, wanted)).toEqual([
+      { dims: ["mobile"], values: [5, 50, 6] },
     ]);
-    expect(without.site).toHaveLength(2);
+    // Imported key events keep "(not set)" as their page.
+    expect(
+      storedRows(
+        "site_key_events",
+        {
+          rows: [
+            row(["purchase", "(not set)", "(unassigned imported)"], 115),
+            row(["generate_lead", "/kontakt/", "google"], 28),
+          ],
+        },
+        wanted,
+      ),
+    ).toEqual([
+      { dims: ["purchase", "(not set)", "(unassigned imported)"], values: [115] },
+      { dims: ["generate_lead", "/kontakt", "google"], values: [28] },
+    ]);
   });
 
   it("matches page paths whatever the slash, case or encoding", () => {
@@ -129,52 +279,6 @@ describe("reports", () => {
     expect(pathKey("/porady/%C5%BC%C3%B3%C5%82w/?utm=x")).toBe("/porady/żółw");
     expect(urlPathKey("https://firma.pl/czytelnia/x/")).toBe("/czytelnia/x");
     expect(urlPathKey("nie url")).toBeNull();
-  });
-
-  it("adds up path variants and splits views by channel", () => {
-    const pages = {
-      rows: [
-        {
-          dimensionValues: [{ value: "/a/" }],
-          metricValues: ["10", "7", "700", "8", "1"].map((value) => ({ value })),
-        },
-        {
-          dimensionValues: [{ value: "/a" }],
-          metricValues: ["2", "1", "60", "2", "0"].map((value) => ({ value })),
-        },
-        {
-          dimensionValues: [{ value: "/other" }],
-          metricValues: ["99", "9", "9", "9", "9"].map((value) => ({ value })),
-        },
-      ],
-    };
-    const channels = {
-      rows: [
-        {
-          dimensionValues: [{ value: "/a/" }, { value: "Organic Search" }],
-          metricValues: [{ value: "8" }],
-        },
-        {
-          dimensionValues: [{ value: "/a" }, { value: "AI Assistant" }],
-          metricValues: [{ value: "1" }],
-        },
-        {
-          dimensionValues: [{ value: "/a" }, { value: "Referral" }],
-          metricValues: [{ value: "3" }],
-        },
-      ],
-    };
-    const out = pageStats(pages, channels, new Set(["/a"]));
-    expect([...out.keys()]).toEqual(["/a"]);
-    expect(out.get("/a")).toMatchObject({
-      views: 12,
-      users: 8,
-      engagementSeconds: 760,
-      sessions: 10,
-      keyEvents: 1,
-      channels: { "Organic Search": 8, "AI Assistant": 1, Referral: 3 },
-    });
-    expect(channelSplit(out.get("/a").channels)).toEqual({ search: 8, direct: 0, ai: 1, other: 3 });
   });
 
   it("reads the whole site's numbers and survives an empty report", () => {

@@ -200,9 +200,13 @@ export const gaConnections = pgTable(
     sinceDate: date("since_date"),
     syncedAt: tstz("synced_at"),
     syncError: text("sync_error"),
-    // Whole-site numbers: { last28, prev28, since: { views, users,
-    // engagementSeconds, sessions, keyEvents } | null }.
+    // Whole-site numbers: { last28, prev28, last90, prev90, since: { views,
+    // users, engagementSeconds, sessions, keyEvents } | null }.
     totals: jsonb("totals"),
+    // ga_daily (L.2): the last day fetched, and the path keys whose history
+    // is complete (a path added later, e.g. an adopted post, is backfilled).
+    dailyThrough: date("daily_through"),
+    dailyPaths: jsonb("daily_paths"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -212,7 +216,9 @@ export const gaConnections = pgTable(
   ],
 );
 
-export const GA_PERIODS = ["last28", "prev28", "since"];
+// last28 / last90 end yesterday; prev28 / prev90 are the same length just
+// before; since starts a day before the oldest published article (L.2).
+export const GA_PERIODS = ["last28", "prev28", "last90", "prev90", "since"];
 
 export const gaPageStats = pgTable(
   "ga_page_stats",
@@ -231,10 +237,83 @@ export const gaPageStats = pgTable(
     // { "Organic Search": 12, "Direct": 3, … } views by the session's
     // default channel group; NULL for prev28 (not fetched).
     channels: jsonb("channels"),
+    // Users who scrolled to 90% of the page ("Do końca", D180).
+    scrolledUsers: integer("scrolled_users").notNull().default(0),
+    // Sessions that started on this page (GA4 `landingPage`, D179): their
+    // count, the engaged ones, page views and key events anywhere on the
+    // site during them.
+    landingSessions: integer("landing_sessions").notNull().default(0),
+    landingEngaged: integer("landing_engaged").notNull().default(0),
+    landingViews: integer("landing_views").notNull().default(0),
+    landingKeyEvents: integer("landing_key_events").notNull().default(0),
     fetchedAt: tstz("fetched_at").notNull().defaultNow(),
   },
   (t) => [
     primaryKey({ columns: [t.siteId, t.pagePath, t.period] }),
     inCheck("ga_page_stats_period_check", t.period, GA_PERIODS),
+  ],
+);
+
+// L.2: one row per day per article path (and `page_path` '' for the whole
+// site), kept 13 months. Periods, weeks and sparklines are sums of these;
+// users are per day (they don't add up across days, distinct users come
+// from ga_page_stats and the "ours" report).
+export const gaDaily = pgTable(
+  "ga_daily",
+  {
+    siteId: uuid("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "cascade" }),
+    pagePath: text("page_path").notNull(),
+    day: date("day").notNull(),
+    views: integer("views").notNull(),
+    users: integer("users").notNull(),
+    engagementSeconds: integer("engagement_seconds").notNull(),
+    sessions: integer("sessions").notNull(),
+    keyEvents: integer("key_events").notNull(),
+    // Views by the session's default channel group (as in ga_page_stats).
+    channels: jsonb("channels"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.siteId, t.pagePath, t.day] }),
+    index("ga_daily_site_day_idx").on(t.siteId, t.day),
+  ],
+);
+
+// L.2: the subpages' per-period reports, rows already limited to our
+// articles (D180). One row per site, period and kind; `rows` is the parsed
+// report ([{ dims: [...], values: [...] }]) in the order its request names.
+export const GA_REPORT_KINDS = [
+  "ours",
+  "sources",
+  "landing_sources",
+  "campaigns",
+  "devices",
+  "returning",
+  "cities",
+  "page_cities",
+  "hours",
+  "links",
+  "landing_actions",
+  "next_pages",
+  "landing_key_events",
+  "site_key_events",
+];
+
+export const gaReports = pgTable(
+  "ga_reports",
+  {
+    siteId: uuid("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "cascade" }),
+    period: text("period").notNull(),
+    kind: text("kind").notNull(),
+    rows: jsonb("rows").notNull(),
+    fetchedAt: tstz("fetched_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.siteId, t.period, t.kind] }),
+    inCheck("ga_reports_period_check", t.period, GA_PERIODS),
+    inCheck("ga_reports_kind_check", t.kind, GA_REPORT_KINDS),
   ],
 );

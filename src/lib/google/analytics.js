@@ -165,51 +165,6 @@ const KEYS = ["views", "users", "engagementSeconds", "sessions", "keyEvents"];
 const metrics = (names) => names.map((name) => ({ name }));
 const byViews = [{ metric: { metricName: "screenPageViews" }, desc: true }];
 
-/** The two periods ending yesterday (the property's time zone) and "since". */
-export function reportRanges(sinceDate) {
-  return {
-    last28: { startDate: "28daysAgo", endDate: "yesterday" },
-    prev28: { startDate: "56daysAgo", endDate: "29daysAgo" },
-    since: sinceDate ? { startDate: sinceDate, endDate: "yesterday" } : null,
-  };
-}
-
-/**
- * The sync's two batches. Pages: per page path for last28, prev28 and
- * since, and views by channel for last28 and since. Site: the whole site's
- * numbers for each period (users don't add up across pages).
- */
-export function syncRequests(sinceDate) {
-  const r = reportRanges(sinceDate);
-  const periods = ["last28", "prev28", ...(r.since ? ["since"] : [])];
-  const pageReport = (range) => ({
-    dateRanges: [range],
-    dimensions: [{ name: "pagePath" }],
-    metrics: metrics(METRICS),
-    orderBys: byViews,
-    limit: String(REPORT_ROWS),
-  });
-  const channelReport = (range) => ({
-    dateRanges: [range],
-    dimensions: [{ name: "pagePath" }, { name: "sessionDefaultChannelGroup" }],
-    metrics: metrics(["screenPageViews"]),
-    orderBys: byViews,
-    limit: String(REPORT_ROWS),
-  });
-  const channelPeriods = ["last28", ...(r.since ? ["since"] : [])];
-  return {
-    pages: [
-      ...periods.map((p) => ({ kind: "pages", period: p, request: pageReport(r[p]) })),
-      ...channelPeriods.map((p) => ({ kind: "channels", period: p, request: channelReport(r[p]) })),
-    ],
-    site: periods.map((p) => ({
-      kind: "site",
-      period: p,
-      request: { dateRanges: [r[p]], metrics: metrics(METRICS) },
-    })),
-  };
-}
-
 const num = (v) => {
   const n = Number(v);
   return Number.isFinite(n) ? Math.round(n) : 0;
@@ -257,32 +212,6 @@ export function urlPathKey(url) {
   }
 }
 
-/**
- * Page and channel reports → Map(pathKey → { views, …, channels }) for the
- * paths in `wanted` (a Set of path keys). Variants of one path (trailing
- * slash, case) are added together.
- */
-export function pageStats(pageReport, channelReport, wanted) {
-  const out = new Map();
-  for (const { dims, values } of reportRows(pageReport)) {
-    const key = pathKey(dims[0]);
-    if (!wanted.has(key)) continue;
-    const s = out.get(key) ?? { ...zero(), channels: channelReport ? {} : null };
-    KEYS.forEach((k, i) => (s[k] += values[i] ?? 0));
-    out.set(key, s);
-  }
-  if (channelReport) {
-    for (const { dims, values } of reportRows(channelReport)) {
-      const key = pathKey(dims[0]);
-      const s = out.get(key);
-      if (!s) continue;
-      const channel = dims[1] || "Unassigned";
-      s.channels[channel] = (s.channels[channel] ?? 0) + (values[0] ?? 0);
-    }
-  }
-  return out;
-}
-
 // Channels the panel names; everything else is "Inne".
 export const CHANNEL_GROUPS = {
   search: ["Organic Search"],
@@ -296,6 +225,389 @@ export function channelSplit(channels) {
   for (const [name, views] of Object.entries(channels ?? {})) {
     const group = Object.keys(CHANNEL_GROUPS).find((g) => CHANNEL_GROUPS[g].includes(name));
     out[group ?? "other"] += views;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// L.2: the daily store and the subpages' period reports (D179, D180)
+
+// Rows per daily request: 13 months × a few hundred articles fit; larger
+// answers are paged with `offset` (the API allows up to 250,000 a page).
+export const DAILY_ROWS = 100_000;
+// Days of history kept in ga_daily (13 months).
+export const DAILY_KEEP_DAYS = 400;
+// Days fetched again every sync (GA4 still adds late hits for a day or two).
+export const DAILY_REFETCH_DAYS = 3;
+
+/**
+ * A filter on a page dimension (`pagePath` or `landingPage`) for our
+ * articles' path keys, with and without the trailing slash and encoded,
+ * case ignored (pathKey lower-cases and decodes).
+ */
+export function pathFilter(fieldName, keys) {
+  const values = new Set();
+  for (const k of keys) {
+    for (const v of [k, encodeURI(k)]) {
+      values.add(v);
+      values.add(`${v}/`);
+    }
+  }
+  return { filter: { fieldName, inListFilter: { values: [...values], caseSensitive: false } } };
+}
+
+const eventFilter = (names) => ({
+  filter: { fieldName: "eventName", inListFilter: { values: names } },
+});
+const both = (...expressions) => ({ andGroup: { expressions } });
+const positive = (fieldName) => ({
+  filter: {
+    fieldName,
+    numericFilter: { operation: "GREATER_THAN", value: { int64Value: "0" } },
+  },
+});
+
+const dims = (names) => names.map((name) => ({ name }));
+const byMetric = (name) => [{ metric: { metricName: name }, desc: true }];
+
+/** The five periods' date ranges (see GA_PERIODS); `since` null without a date. */
+export function periodRanges(sinceDate) {
+  return {
+    last28: { startDate: "28daysAgo", endDate: "yesterday" },
+    prev28: { startDate: "56daysAgo", endDate: "29daysAgo" },
+    last90: { startDate: "90daysAgo", endDate: "yesterday" },
+    prev90: { startDate: "180daysAgo", endDate: "91daysAgo" },
+    since: sinceDate ? { startDate: sinceDate, endDate: "yesterday" } : null,
+  };
+}
+
+// Periods the subpages switch between; the "prev" ones only feed changes.
+export const MAIN_PERIODS = ["last28", "last90", "since"];
+export const PREV_PERIODS = ["prev28", "prev90"];
+
+// Page-level metrics: METRICS plus users who scrolled to 90% (D180).
+export const PAGE_METRICS = [...METRICS, "scrolledUsers"];
+export const LANDING_METRICS = ["sessions", "engagedSessions", "screenPageViews", "keyEvents"];
+
+/**
+ * Report definitions of one period, by kind: [{ kind, request }]. `keys`
+ * are our articles' path keys. Kinds stored per page (ga_page_stats):
+ * pages, landing, channels; per site (totals): site; the rest go to
+ * ga_reports (GA_REPORT_KINDS). Prev periods get only what changes need.
+ */
+export function periodReports(range, keys, { prev = false } = {}) {
+  const page = pathFilter("pagePath", keys);
+  const landing = pathFilter("landingPage", keys);
+  const r = (dimensions, metricNames, extra = {}) => ({
+    dateRanges: [range],
+    ...(dimensions.length ? { dimensions: dims(dimensions) } : {}),
+    metrics: metrics(metricNames),
+    limit: String(REPORT_ROWS),
+    ...extra,
+  });
+  const out = [
+    { kind: "site", request: r([], METRICS) },
+    { kind: "ours", request: r([], PAGE_METRICS, { dimensionFilter: page }) },
+    {
+      kind: "pages",
+      request: r(["pagePath"], PAGE_METRICS, { dimensionFilter: page, orderBys: byViews }),
+    },
+    {
+      kind: "landing",
+      request: r(["landingPage"], LANDING_METRICS, {
+        dimensionFilter: landing,
+        orderBys: byMetric("sessions"),
+      }),
+    },
+    {
+      kind: "sources",
+      request: r(
+        ["pagePath", "sessionSource", "sessionDefaultChannelGroup"],
+        ["screenPageViews", "activeUsers", "userEngagementDuration"],
+        { dimensionFilter: page, orderBys: byViews },
+      ),
+    },
+  ];
+  if (prev) return keys.length ? out : out.slice(0, 1);
+  out.push(
+    {
+      kind: "channels",
+      request: r(["pagePath", "sessionDefaultChannelGroup"], ["screenPageViews"], {
+        dimensionFilter: page,
+        orderBys: byViews,
+      }),
+    },
+    {
+      kind: "landing_sources",
+      request: r(
+        ["landingPage", "sessionSource", "sessionDefaultChannelGroup"],
+        ["sessions", "keyEvents"],
+        {
+          dimensionFilter: landing,
+          orderBys: byMetric("sessions"),
+        },
+      ),
+    },
+    {
+      kind: "campaigns",
+      request: r(["sessionCampaignName", "sessionSource"], ["sessions", "keyEvents"], {
+        dimensionFilter: landing,
+        orderBys: byMetric("sessions"),
+      }),
+    },
+    {
+      kind: "devices",
+      request: r(["deviceCategory"], ["activeUsers", "userEngagementDuration", "screenPageViews"], {
+        dimensionFilter: page,
+      }),
+    },
+    {
+      kind: "returning",
+      request: r(["newVsReturning"], ["activeUsers", "userEngagementDuration", "sessions"], {
+        dimensionFilter: page,
+      }),
+    },
+    {
+      kind: "cities",
+      request: r(["city", "region", "countryId"], ["activeUsers", "userEngagementDuration"], {
+        dimensionFilter: page,
+        orderBys: byMetric("activeUsers"),
+      }),
+    },
+    {
+      kind: "page_cities",
+      request: r(["pagePath", "city", "countryId"], ["activeUsers"], {
+        dimensionFilter: page,
+        orderBys: byMetric("activeUsers"),
+      }),
+    },
+    {
+      kind: "hours",
+      request: r(["dayOfWeek", "hour"], ["screenPageViews"], { dimensionFilter: page }),
+    },
+    {
+      kind: "links",
+      request: r(["pagePath", "eventName", "linkUrl"], ["eventCount"], {
+        dimensionFilter: both(page, eventFilter(["click", "file_download"])),
+        orderBys: byMetric("eventCount"),
+      }),
+    },
+    {
+      kind: "landing_actions",
+      request: r(["landingPage", "eventName", "linkUrl"], ["eventCount"], {
+        dimensionFilter: both(landing, eventFilter(["click", "file_download", "form_start"])),
+        orderBys: byMetric("eventCount"),
+      }),
+    },
+    {
+      kind: "next_pages",
+      request: r(["landingPage", "pagePath"], ["screenPageViews", "activeUsers", "keyEvents"], {
+        dimensionFilter: landing,
+        orderBys: byViews,
+      }),
+    },
+    {
+      kind: "landing_key_events",
+      request: r(["landingPage", "eventName"], ["keyEvents"], {
+        dimensionFilter: landing,
+        metricFilter: positive("keyEvents"),
+      }),
+    },
+    {
+      kind: "site_key_events",
+      request: r(["eventName", "pagePath", "sessionSource"], ["keyEvents"], {
+        metricFilter: positive("keyEvents"),
+        orderBys: byMetric("keyEvents"),
+      }),
+    },
+  );
+  // Without articles only the whole site's numbers make sense.
+  return keys.length ? out : out.slice(0, 1);
+}
+
+/**
+ * Every period's reports for one sync: [{ period, kind, request }], in
+ * batches of at most 5 (batchRunReports' limit).
+ */
+export function syncPlan(sinceDate, keys) {
+  const ranges = periodRanges(sinceDate);
+  const list = [];
+  for (const period of [...MAIN_PERIODS, ...PREV_PERIODS]) {
+    if (!ranges[period]) continue;
+    const prev = PREV_PERIODS.includes(period);
+    for (const r of periodReports(ranges[period], keys, { prev })) list.push({ period, ...r });
+  }
+  return list;
+}
+
+/** Split into batchRunReports-sized groups. */
+export function batches(list, size = 5) {
+  const out = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+}
+
+/**
+ * The daily requests: per article path and day (metrics, and views by
+ * channel), and the whole site per day. Dates are "YYYY-MM-DD"; the end is
+ * "yesterday" in the property's time zone.
+ */
+export function dailyReports(startDate, keys) {
+  const range = { startDate, endDate: "yesterday" };
+  const page = pathFilter("pagePath", keys);
+  const base = { dateRanges: [range], limit: String(DAILY_ROWS) };
+  return [
+    {
+      kind: "site_daily",
+      request: { ...base, dimensions: dims(["date"]), metrics: metrics(METRICS) },
+    },
+    ...(keys.length
+      ? [
+          {
+            kind: "daily",
+            request: {
+              ...base,
+              dimensions: dims(["date", "pagePath"]),
+              metrics: metrics(METRICS),
+              dimensionFilter: page,
+            },
+          },
+          {
+            kind: "daily_channels",
+            request: {
+              ...base,
+              dimensions: dims(["date", "pagePath", "sessionDefaultChannelGroup"]),
+              metrics: metrics(["screenPageViews"]),
+              dimensionFilter: page,
+            },
+          },
+        ]
+      : []),
+  ];
+}
+
+/** "20261208" → "2026-12-08". */
+export const gaDate = (d) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
+
+/**
+ * Daily reports → ga_daily rows [{ pagePath, day, views, users,
+ * engagementSeconds, sessions, keyEvents, channels }]: our paths by path
+ * key (variants added together) and the whole site as pagePath "".
+ */
+export function dailyRows({ site, daily, channels }, wanted) {
+  const out = new Map();
+  const row = (pagePath, day) => {
+    const k = `${pagePath}|${day}`;
+    if (!out.has(k)) out.set(k, { pagePath, day, ...zero(), channels: {} });
+    return out.get(k);
+  };
+  for (const { dims: d, values } of reportRows(site)) {
+    const r = row("", gaDate(d[0]));
+    KEYS.forEach((k, i) => (r[k] += values[i] ?? 0));
+  }
+  for (const { dims: d, values } of reportRows(daily)) {
+    const key = pathKey(d[1]);
+    if (!wanted.has(key)) continue;
+    const r = row(key, gaDate(d[0]));
+    KEYS.forEach((k, i) => (r[k] += values[i] ?? 0));
+  }
+  for (const { dims: d, values } of reportRows(channels)) {
+    const key = pathKey(d[1]);
+    if (!wanted.has(key)) continue;
+    const r = out.get(`${key}|${gaDate(d[0])}`);
+    if (!r) continue;
+    const channel = d[2] || "Unassigned";
+    r.channels[channel] = (r.channels[channel] ?? 0) + (values[0] ?? 0);
+  }
+  return [...out.values()];
+}
+
+// Which dimension of each stored kind is a page path (normalized to a key
+// and limited to our articles); -1: none.
+const PATH_DIM = {
+  ours: -1,
+  sources: 0,
+  landing_sources: 0,
+  campaigns: -1,
+  devices: -1,
+  returning: -1,
+  cities: -1,
+  page_cities: 0,
+  hours: -1,
+  links: 0,
+  landing_actions: 0,
+  next_pages: 0,
+  landing_key_events: 0,
+  site_key_events: -1,
+};
+
+/**
+ * One stored report: path dimensions as path keys, rows of other pages
+ * dropped (GA4's filter ignores our key normalization), duplicates added
+ * together. `next_pages` keeps the second path (any page of the site) as a
+ * key too.
+ */
+export function storedRows(kind, report, wanted) {
+  const at = PATH_DIM[kind] ?? -1;
+  const out = new Map();
+  for (const { dims: d, values } of reportRows(report)) {
+    const ds = [...d];
+    if (at >= 0) {
+      ds[at] = pathKey(ds[at]);
+      if (!wanted.has(ds[at])) continue;
+    }
+    if (kind === "next_pages") ds[1] = pathKey(ds[1]);
+    if (kind === "site_key_events") ds[1] = ds[1] === "(not set)" ? ds[1] : pathKey(ds[1]);
+    const k = JSON.stringify(ds);
+    const r = out.get(k);
+    if (r) r.values = r.values.map((v, i) => v + (values[i] ?? 0));
+    else out.set(k, { dims: ds, values: [...values] });
+  }
+  return [...out.values()];
+}
+
+/**
+ * Per-page period stats (ga_page_stats) from the pages, landing and
+ * channels reports of one period: Map(pathKey → { views, users,
+ * engagementSeconds, sessions, keyEvents, scrolledUsers, landingSessions,
+ * landingEngaged, landingViews, landingKeyEvents, channels }).
+ */
+export function periodPageStats({ pages, landing, channels }, wanted) {
+  const out = new Map();
+  const blank = () => ({
+    ...zero(),
+    scrolledUsers: 0,
+    landingSessions: 0,
+    landingEngaged: 0,
+    landingViews: 0,
+    landingKeyEvents: 0,
+    channels: channels ? {} : null,
+  });
+  const get = (key) => {
+    if (!out.has(key)) out.set(key, blank());
+    return out.get(key);
+  };
+  for (const { dims: d, values } of reportRows(pages)) {
+    const key = pathKey(d[0]);
+    if (!wanted.has(key)) continue;
+    const s = get(key);
+    KEYS.forEach((k, i) => (s[k] += values[i] ?? 0));
+    s.scrolledUsers += values[KEYS.length] ?? 0;
+  }
+  for (const { dims: d, values } of reportRows(landing)) {
+    const key = pathKey(d[0]);
+    if (!wanted.has(key)) continue;
+    const s = get(key);
+    s.landingSessions += values[0] ?? 0;
+    s.landingEngaged += values[1] ?? 0;
+    s.landingViews += values[2] ?? 0;
+    s.landingKeyEvents += values[3] ?? 0;
+  }
+  for (const { dims: d, values } of reportRows(channels)) {
+    const s = out.get(pathKey(d[0]));
+    if (!s) continue;
+    const channel = d[1] || "Unassigned";
+    s.channels[channel] = (s.channels[channel] ?? 0) + (values[0] ?? 0);
   }
   return out;
 }

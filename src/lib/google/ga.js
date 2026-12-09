@@ -20,9 +20,18 @@
 // GA4 is in every plan (plans.analytics, D179; D176 made it Pro only). A
 // plan without the flag stops the sync and shows the plan lock; stored
 // numbers stay.
-import { and, asc, eq, isNotNull, lt, or, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, lt, or, isNull, sql } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
-import { articles, gaConnections, gaPageStats, sites } from "../../db/schema/index.js";
+import {
+  GA_PERIODS,
+  GA_REPORT_KINDS,
+  articles,
+  gaConnections,
+  gaDaily,
+  gaPageStats,
+  gaReports,
+  sites,
+} from "../../db/schema/index.js";
 import { decryptSecret, encryptSecret } from "../plugin/secrets.js";
 import { fetchSiteUrl } from "../crawl/site.js";
 import { siteAuth } from "../site-auth.js";
@@ -34,15 +43,21 @@ import { logEvent } from "../events.js";
 import { GoogleError, refreshAccess, revokeToken } from "./client.js";
 import {
   MAX_STREAM_LOOKUPS,
+  DAILY_KEEP_DAYS,
+  DAILY_REFETCH_DAYS,
   batchReports,
+  batches,
+  dailyReports,
+  dailyRows,
   listGaProperties,
   listWebStreams,
-  pageStats,
+  periodPageStats,
   pickStream,
   rankProperties,
   scanTagIds,
   siteTotals,
-  syncRequests,
+  storedRows,
+  syncPlan,
   urlPathKey,
 } from "./analytics.js";
 import { accountInUse } from "./grants.js";
@@ -131,9 +146,11 @@ export async function saveGaAuthorization({ site, userId, tokens }, db = getDb()
             syncedAt: null,
             syncError: null,
             totals: null,
+            dailyThrough: null,
+            dailyPaths: null,
           }),
     };
-    if (!sameAccount) await tx.delete(gaPageStats).where(eq(gaPageStats.siteId, site.id));
+    if (!sameAccount) await clearGaNumbers(tx, site.id);
     if (old) {
       await tx.update(gaConnections).set(values).where(eq(gaConnections.id, old.id));
     } else {
@@ -144,10 +161,16 @@ export async function saveGaAuthorization({ site, userId, tokens }, db = getDb()
   });
 }
 
+/** Every stored GA4 number of a site (another account or property, disconnect). */
+async function clearGaNumbers(tx, siteId) {
+  await tx.delete(gaPageStats).where(eq(gaPageStats.siteId, siteId));
+  await tx.delete(gaReports).where(eq(gaReports.siteId, siteId));
+  await tx.delete(gaDaily).where(eq(gaDaily.siteId, siteId));
+}
+
 async function setGaConnected(tx, conn, pick, candidates) {
   const changed = conn.property !== pick.property;
-  if (changed && conn.property)
-    await tx.delete(gaPageStats).where(eq(gaPageStats.siteId, conn.siteId));
+  if (changed && conn.property) await clearGaNumbers(tx, conn.siteId);
   await tx
     .update(gaConnections)
     .set({
@@ -161,7 +184,15 @@ async function setGaConnected(tx, conn, pick, candidates) {
       connectedAt: new Date(),
       error: null,
       ...(changed
-        ? { dataThrough: null, sinceDate: null, syncedAt: null, syncError: null, totals: null }
+        ? {
+            dataThrough: null,
+            sinceDate: null,
+            syncedAt: null,
+            syncError: null,
+            totals: null,
+            dailyThrough: null,
+            dailyPaths: null,
+          }
         : {}),
     })
     .where(eq(gaConnections.id, conn.id));
@@ -288,7 +319,7 @@ export async function disconnectGa(siteId, db = getDb()) {
       .where(eq(gaConnections.siteId, siteId))
       .for("update");
     if (!conn || conn.status === "disconnected") return false;
-    await tx.delete(gaPageStats).where(eq(gaPageStats.siteId, siteId));
+    await clearGaNumbers(tx, siteId);
     await tx
       .update(gaConnections)
       .set({
@@ -305,6 +336,8 @@ export async function disconnectGa(siteId, db = getDb()) {
         syncedAt: null,
         syncError: null,
         totals: null,
+        dailyThrough: null,
+        dailyPaths: null,
         error: null,
       })
       .where(eq(gaConnections.id, conn.id));
@@ -362,7 +395,58 @@ export async function articlePaths(site, db = getDb()) {
   return { paths: out, sinceDate };
 }
 
-/** `ga-sync` job for one site: two batchRunReports calls. */
+/** "YYYY-MM-DD" n days before `now` (UTC). */
+const daysAgo = (now, n) => new Date(now.getTime() - n * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * Run every request of `list` ([{ request, … }]) in batches of five; a
+ * report that says it has more rows (`rowCount`) is paged with `offset`.
+ * Returns the list with `report` added.
+ */
+async function runReports(token, property, list, m, opts) {
+  const out = [];
+  for (const group of batches(list)) {
+    const reports = await batchReports(
+      token,
+      property,
+      group.map((g) => g.request),
+      m,
+      opts,
+    );
+    for (const [i, g] of group.entries()) {
+      const report = reports[i] ?? { rows: [] };
+      const rows = [...(report.rows ?? [])];
+      const total = Number(report.rowCount ?? rows.length);
+      while (rows.length < total) {
+        const [more] = await batchReports(
+          token,
+          property,
+          [{ ...g.request, offset: String(rows.length) }],
+          m,
+          opts,
+        );
+        if (!more?.rows?.length) break;
+        rows.push(...more.rows);
+      }
+      out.push({ ...g, report: { ...report, rows } });
+    }
+  }
+  return out;
+}
+
+const INSERT_CHUNK = 1000;
+async function insertChunks(tx, table, rows) {
+  for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
+    await tx.insert(table).values(rows.slice(i, i + INSERT_CHUNK));
+  }
+}
+
+/**
+ * `ga-sync` job for one site (L.2): the period reports (ga_page_stats,
+ * totals, ga_reports) and the daily store (ga_daily): the last few days
+ * again, the whole 13 months on the first sync and for paths not seen
+ * before (an adopted post, a changed address).
+ */
 export async function syncGa(siteId, { pgbossJobId, db = getDb(), now = new Date(), opts } = {}) {
   const conn = await getGaConnection(siteId, db);
   if (!conn || conn.status !== "connected" || !conn.property) return { outcome: "not_connected" };
@@ -380,25 +464,35 @@ export async function syncGa(siteId, { pgbossJobId, db = getDb(), now = new Date
   const { paths, sinceDate } = await articlePaths(site, db);
   // "since" can't start in the future of "yesterday"; a first article
   // published today has no full day yet.
-  const yesterday = new Date(now.getTime() - 86_400_000).toISOString().slice(0, 10);
+  const yesterday = daysAgo(now, 1);
   const since = sinceDate && sinceDate <= yesterday ? sinceDate : null;
-  const plan = syncRequests(since);
-  let pageReports, siteReports;
+  const keys = [...new Set(paths.map((p) => p.pathKey))];
+  const wanted = new Set(keys);
+
+  // Daily: what to fetch.
+  const keepFrom = daysAgo(now, DAILY_KEEP_DAYS);
+  const known = new Set(conn.dailyThrough ? (conn.dailyPaths ?? []) : []);
+  const fresh = keys.filter((k) => !known.has(k));
+  const refetchFrom = conn.dailyThrough
+    ? daysAgo(new Date(`${String(conn.dailyThrough)}T00:00:00Z`), DAILY_REFETCH_DAYS)
+    : keepFrom;
+  const refetchKeys = conn.dailyThrough ? keys.filter((k) => known.has(k)) : keys;
+  const dailyPlan = [
+    ...dailyReports(refetchFrom < keepFrom ? keepFrom : refetchFrom, refetchKeys).map((r) => ({
+      ...r,
+      part: "recent",
+    })),
+    ...(conn.dailyThrough && fresh.length
+      ? dailyReports(keepFrom, fresh)
+          .filter((r) => r.kind !== "site_daily")
+          .map((r) => ({ ...r, part: "fresh" }))
+      : []),
+  ];
+
+  let results, daily;
   try {
-    pageReports = await batchReports(
-      token,
-      conn.property,
-      plan.pages.map((r) => r.request),
-      m,
-      opts,
-    );
-    siteReports = await batchReports(
-      token,
-      conn.property,
-      plan.site.map((r) => r.request),
-      m,
-      opts,
-    );
+    results = await runReports(token, conn.property, syncPlan(since, keys), m, opts);
+    daily = await runReports(token, conn.property, dailyPlan, m, opts);
   } catch (err) {
     // An API not enabled in our Cloud project: our setup, not the
     // customer's access. Keep the connection, tell the admin (an incident
@@ -419,41 +513,91 @@ export async function syncGa(siteId, { pgbossJobId, db = getDb(), now = new Date
     throw err;
   }
 
-  const wanted = new Set(paths.map((p) => p.pathKey));
-  const report = (list, reports, kind, period) => {
-    const i = list.findIndex((r) => r.kind === kind && r.period === period);
-    return i < 0 ? null : reports[i];
-  };
-  const rows = [];
-  for (const period of ["last28", "prev28", "since"]) {
-    const pages = report(plan.pages, pageReports, "pages", period);
-    if (!pages) continue;
-    const channels = report(plan.pages, pageReports, "channels", period);
-    for (const [pagePath, s] of pageStats(pages, channels, wanted)) {
-      rows.push({ siteId, pagePath, period, ...s, fetchedAt: now });
-    }
-  }
+  const get = (period, kind) =>
+    results.find((r) => r.period === period && r.kind === kind)?.report ?? null;
+  const pageRows = [];
   const totals = {};
-  for (const period of ["last28", "prev28", "since"]) {
-    const r = report(plan.site, siteReports, "site", period);
-    totals[period] = r ? siteTotals(r) : null;
+  const reportRowsOut = [];
+  for (const period of GA_PERIODS) {
+    const siteReport = get(period, "site");
+    totals[period] = siteReport ? siteTotals(siteReport) : null;
+    const stats = periodPageStats(
+      {
+        pages: get(period, "pages"),
+        landing: get(period, "landing"),
+        channels: get(period, "channels"),
+      },
+      wanted,
+    );
+    for (const [pagePath, s] of stats)
+      pageRows.push({ siteId, pagePath, period, ...s, fetchedAt: now });
   }
+  for (const r of results) {
+    if (!GA_REPORT_KINDS.includes(r.kind)) continue;
+    reportRowsOut.push({
+      siteId,
+      period: r.period,
+      kind: r.kind,
+      rows: storedRows(r.kind, r.report, wanted),
+      fetchedAt: now,
+    });
+  }
+  const dailyOf = (part) => {
+    const of = (kind) => daily.find((d) => d.part === part && d.kind === kind)?.report ?? null;
+    return dailyRows(
+      { site: of("site_daily"), daily: of("daily"), channels: of("daily_channels") },
+      wanted,
+    ).map((r) => ({ siteId, ...r }));
+  };
+  const recent = dailyOf("recent");
+  const backfill = dailyOf("fresh");
+  const recentFrom = refetchFrom < keepFrom ? keepFrom : refetchFrom;
+  // GA4's "yesterday" is the property's; ahead of UTC it is a day later.
+  const through = recent.reduce((max, r) => (r.day > max ? r.day : max), yesterday);
 
   await db.transaction(async (tx) => {
     await tx.delete(gaPageStats).where(eq(gaPageStats.siteId, siteId));
-    if (rows.length) await tx.insert(gaPageStats).values(rows);
+    if (pageRows.length) await insertChunks(tx, gaPageStats, pageRows);
+    await tx.delete(gaReports).where(eq(gaReports.siteId, siteId));
+    if (reportRowsOut.length) await insertChunks(tx, gaReports, reportRowsOut);
+
+    // Daily: drop what is fetched again (and what is older than 13 months).
+    await tx
+      .delete(gaDaily)
+      .where(
+        and(
+          eq(gaDaily.siteId, siteId),
+          or(lt(gaDaily.day, keepFrom), sql`${gaDaily.day} >= ${recentFrom}`),
+        ),
+      );
+    if (fresh.length && conn.dailyThrough) {
+      await tx
+        .delete(gaDaily)
+        .where(and(eq(gaDaily.siteId, siteId), inArray(gaDaily.pagePath, fresh)));
+    }
+    const merged = new Map();
+    for (const r of [...backfill, ...recent]) merged.set(`${r.pagePath}|${r.day}`, r);
+    if (merged.size) await insertChunks(tx, gaDaily, [...merged.values()]);
+
     await tx
       .update(gaConnections)
       .set({
         totals,
         sinceDate: since,
-        dataThrough: yesterday,
+        dataThrough: through,
+        dailyThrough: through,
+        dailyPaths: keys,
         syncedAt: now,
         syncError: null,
       })
       .where(eq(gaConnections.id, conn.id));
   });
-  return { outcome: "synced", pages: rows.length, articles: paths.length };
+  return {
+    outcome: "synced",
+    pages: pageRows.length,
+    articles: keys.length,
+    dailyRows: recent.length + backfill.length,
+  };
 }
 
 /** The sync job gave up: keep the reason (shown in Połączenia → Google). */
