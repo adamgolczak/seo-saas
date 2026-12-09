@@ -3442,10 +3442,12 @@ a real connection), tests `tests/google.test.js` and
 - [ ] Without Google: Wyniki shows the "Zalecane" panel with "Przykład"
       above the monthly numbers; without the OAuth client it says the
       connection comes soon
-- [ ] With the client: Połączenia → Google → "Połącz z Google" on
+- [x] With the client: Połączenia → Google → "Połącz z Google" on
       lifehouse.com.pl, an account that owns its Search Console property:
       back on the page "Szukamy Twojej strony w Google Search Console…", then "Połączone" with the property,
       data up to 2–3 days ago; Wyniki fills within minutes (16 months)
+      (done 2026-12-09 on lifehousepoznan.pl: existing URL-prefix property,
+      siteOwner, no plugin step; 69 weeks imported, data through 2026-12-06)
 - [ ] A site whose property is not in your Search Console (plugin 0.1.8
       connected; `npm run plugin:build` and update the plugin first): the
       app adds the meta tag through the plugin, verifies and adds the
