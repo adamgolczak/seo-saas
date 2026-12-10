@@ -183,6 +183,8 @@ describe("locate", () => {
     const [list] = await getDb().select().from(gscLists).where(eq(gscLists.siteId, site.id));
     expect(list).toMatchObject({ periodEnd: "2026-12-06", queryCount: 2, pageCount: 1 });
     expect(list.queries[0]).toMatchObject({ query: "pompa ciepła", prevPosition: 8 });
+    // L.2: our articles' rows (none published here, so empty but written).
+    expect(list.articlePages).toEqual({});
     // D174: 28 days to 2026-12-06 and the 28 before, from the daily totals.
     expect(list.totals).toEqual({
       current: { clicks: 28, impressions: 280, position: 12, queries: 2 },

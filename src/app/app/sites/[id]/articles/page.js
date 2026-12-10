@@ -29,8 +29,6 @@ import { firstWaiting } from "@/lib/waiting.js";
 import { PREP_STEPS, prepStep, TABS, WORKING } from "@/lib/articles/status.js";
 import { ADOPT_PLUGIN_VERSION, adoptSupported, wordpressPosts } from "@/lib/articles/adopt.js";
 import { AdoptButton } from "@/components/app/adopt-forms.js";
-import { StatsTab } from "@/components/app/ga-stats.js";
-import { gaState } from "@/lib/google/ga-results.js";
 import { NotPublishingNotice, sitePublishes } from "@/components/app/connection-notice.js";
 import { pageTitle } from "@/lib/page-title.js";
 
@@ -62,14 +60,11 @@ async function Articles({ params, searchParams }) {
   const format = await getFormatter();
   // D158: posts written outside the app, once WordPress was connected.
   const showWp = Boolean(site.homeUrlKey);
-  const [lists, shell, wpList, ga] = await Promise.all([
+  const [lists, shell, wpList] = await Promise.all([
     listSiteArticles(site.id, { withEnded: isAdmin }),
     getShellData(),
     showWp ? wordpressPosts(site) : [],
-    gaState(site),
   ]);
-  // D176: the GA4 ranking, once GA4 is being connected (Pro); no tab otherwise.
-  const showStats = ["ready", "syncing", "setup"].includes(ga.state);
   const shellSite = shell.sites.find((s) => s.id === site.id);
   const usage = shellSite?.usage;
   // No article yet because topics wait for approval (J.1): say so, not "nothing waits".
@@ -79,12 +74,10 @@ async function Articles({ params, searchParams }) {
       : null;
   // Default tab: what waits for the customer, else what we are working on.
   const tab =
-    TABS.includes(tabParam) ||
-    (showWp && tabParam === "wordpress") ||
-    (showStats && tabParam === "stats")
+    TABS.includes(tabParam) || (showWp && tabParam === "wordpress")
       ? tabParam
       : (TABS.find((k) => lists[k].length && k !== "published") ?? "review");
-  const rows = tab === "wordpress" || tab === "stats" ? [] : lists[tab];
+  const rows = tab === "wordpress" ? [] : lists[tab];
   const publishes = sitePublishes(site);
   // D154: articles wait to go live on a site that can't take them.
   const blocked =
@@ -226,14 +219,9 @@ async function Articles({ params, searchParams }) {
                 },
               ]
             : []),
-          ...(showStats
-            ? [{ key: "stats", href: href("/articles?tab=stats"), label: t("tabs.stats") }]
-            : []),
         ]}
       />
-      {tab === "stats" ? (
-        <StatsTab site={site} />
-      ) : tab === "wordpress" ? (
+      {tab === "wordpress" ? (
         <WordpressTab site={site} posts={wpList} />
       ) : rows.length === 0 ? (
         topicsFirst && (tab === "review" || tab === "preparing") ? (

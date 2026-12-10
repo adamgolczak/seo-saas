@@ -13,17 +13,20 @@
 // per user (developers.google.com/webmaster-tools/limits).
 import { and, eq, lt, or, isNull, sql } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
-import { googleConnections, gscLists, gscWeeks } from "../../db/schema/index.js";
+import { googleConnections, gscLists, gscWeeks, sites } from "../../db/schema/index.js";
 import { localDate } from "../planning/schedule.js";
 import { subscriptionStart } from "../ranks/results.js";
 import { sendJob } from "../../jobs/producer.js";
 import { QUEUES } from "../../jobs/queues.js";
 import { searchAnalytics } from "./client.js";
 import { accessToken, getConnection } from "./connection.js";
+import { urlPathKey } from "./analytics.js";
+import { articlePaths } from "./ga.js";
 import {
   GOOGLE_TZ,
   PAGE_ROWS,
   addDays,
+  articleSearch,
   beforePeriod,
   completeWeeks,
   dateSpan,
@@ -59,6 +62,18 @@ async function allRows(token, property, request, m, opts) {
     if (rows.length < PAGE_ROWS) break;
   }
   return out;
+}
+
+/** Our articles' rows of the 28-day lists (articleSearch), by path key. */
+async function ourPages(siteId, lists, db) {
+  const [site] = await db.select().from(sites).where(eq(sites.id, siteId));
+  if (!site) return {};
+  const { paths } = await articlePaths(site, db);
+  const ours = new Set(paths.map((p) => p.pathKey));
+  return articleSearch(lists, (url) => {
+    const key = url ? urlPathKey(url) : null;
+    return key && ours.has(key) ? key : null;
+  });
 }
 
 /** `gsc-sync` job for one site. */
@@ -189,6 +204,11 @@ export async function syncSite(siteId, { pgbossJobId, db = getDb(), now = new Da
       queryCount: qNow.length,
       pages: mergeList("page", pNow, pPrev),
       pageCount: pNow.length,
+      articlePages: await ourPages(
+        siteId,
+        { pages: pNow, prevPages: pPrev, queryPages: qpNow },
+        db,
+      ),
       fetchedAt: now,
     };
     await db

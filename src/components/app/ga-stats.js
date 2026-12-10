@@ -1,10 +1,10 @@
 // "Statystyki" (D176, L.1): GA4 numbers of one article, in the article
-// screen's rail, and the ranking tab in Artykuły. Without GA4 one quiet line with a link; nothing nags.
+// screen's rail, with a link to its Analityka page (L.2). Without GA4 one quiet line with a link; nothing nags.
 // Server component.
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { EmptyState, Panel, ui } from "@/components/ui.js";
-import { articleGaStats, change, duration, gaRanking } from "@/lib/google/ga-results.js";
+import { Panel, ui } from "@/components/ui.js";
+import { articleGaStats, change, duration } from "@/lib/google/ga-results.js";
 
 const SPLIT = ["search", "direct", "ai", "other"];
 
@@ -93,121 +93,10 @@ export async function ArticleStatsPanel({ site, article }) {
         {stats.dataThrough ? (
           <p className="text-muted text-xs">{t("stats.note", { date: day(stats.dataThrough) })}</p>
         ) : null}
+        <Link href={`/app/sites/${site.id}/analytics/articles/${article.id}`} className={ui.link}>
+          {t("stats.more")}
+        </Link>
       </div>
     </Panel>
-  );
-}
-
-/**
- * Artykuły → "Statystyki" (D176): our published articles ranked by views in
- * the last 28 days, so the customer sees which topics work.
- */
-export async function StatsTab({ site }) {
-  const t = await getTranslations("Analytics");
-  const format = await getFormatter();
-  const data = await gaRanking(site);
-  if (data.state !== "ready") {
-    return (
-      <p className="text-muted text-sm">
-        {data.state === "setup" ? (
-          <>
-            {t("stats.setup")}{" "}
-            <Link href={`/app/sites/${site.id}/connections/google`} className={ui.link}>
-              {t("stats.setupLink")}
-            </Link>
-          </>
-        ) : (
-          t("stats.syncing")
-        )}
-      </p>
-    );
-  }
-  const day = (d) => format.dateTime(new Date(d), { day: "numeric", month: "long" });
-  const pctText = (p) => (p == null ? "—" : `${p > 0 ? "+" : ""}${p}%`);
-  return (
-    <div className="grid gap-4">
-      <div className="grid gap-1">
-        <h2 className="text-base font-semibold">{t("ranking.title")}</h2>
-        <p className="text-muted max-w-3xl text-sm">
-          {t("ranking.lead", { date: data.dataThrough ? day(data.dataThrough) : "—" })}
-          {data.oursShare != null && data.rows.length
-            ? ` ${t("ranking.share", { share: format.number(data.oursShare, { style: "percent", maximumFractionDigits: 1 }) })}`
-            : ""}
-        </p>
-      </div>
-      {data.rows.length === 0 ? (
-        <EmptyState>{t("ranking.empty")}</EmptyState>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className={`${ui.table} table-stack min-w-[48rem]`}>
-            <thead>
-              <tr>
-                <th className={ui.th}>{t("ranking.article")}</th>
-                <th className={`${ui.th} ${ui.num}`}>{t("ranking.views")}</th>
-                <th className={`${ui.th} ${ui.num}`}>{t("ranking.change")}</th>
-                <th className={`${ui.th} ${ui.num}`}>{t("ranking.users")}</th>
-                <th className={`${ui.th} ${ui.num}`}>{t("ranking.time")}</th>
-                <th className={`${ui.th} ${ui.num}`}>{t("ranking.search")}</th>
-                {data.keyEventsUsed ? (
-                  <th className={`${ui.th} ${ui.num}`}>{t("ranking.keyEvents")}</th>
-                ) : null}
-                <th className={`${ui.th} ${ui.num}`}>{t("ranking.since")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.rows.map((r) => {
-                const l = r.last28;
-                const searchShare = l.views ? l.split.search / l.views : null;
-                return (
-                  <tr key={r.id}>
-                    <td className={ui.td}>
-                      <div className="grid gap-0.5">
-                        <Link
-                          href={`/app/sites/${site.id}/articles/${r.id}`}
-                          className="font-medium hover:underline"
-                        >
-                          {r.title}
-                        </Link>
-                        <a
-                          href={r.url}
-                          target="_blank"
-                          rel="noopener"
-                          className="text-muted text-xs break-all hover:underline"
-                        >
-                          {r.url}
-                        </a>
-                      </div>
-                    </td>
-                    <td className={`${ui.td} ${ui.num}`} data-label={t("ranking.views")}>
-                      {format.number(l.views)}
-                    </td>
-                    <td className={`${ui.td} ${ui.num}`} data-label={t("ranking.change")}>
-                      {r.prev28 ? pctText(change(l.views, r.prev28.views)) : t("ranking.new")}
-                    </td>
-                    <td className={`${ui.td} ${ui.num}`} data-label={t("ranking.users")}>
-                      {format.number(l.users)}
-                    </td>
-                    <td className={`${ui.td} ${ui.num}`} data-label={t("ranking.time")}>
-                      {l.users ? duration(l.perUser) : "—"}
-                    </td>
-                    <td className={`${ui.td} ${ui.num}`} data-label={t("ranking.search")}>
-                      {searchShare == null ? "—" : format.number(searchShare, { style: "percent" })}
-                    </td>
-                    {data.keyEventsUsed ? (
-                      <td className={`${ui.td} ${ui.num}`} data-label={t("ranking.keyEvents")}>
-                        {format.number(l.keyEvents)}
-                      </td>
-                    ) : null}
-                    <td className={`${ui.td} ${ui.num}`} data-label={t("ranking.since")}>
-                      {r.since ? format.number(r.since.views) : "—"}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
   );
 }

@@ -1,15 +1,19 @@
 // Dev only: fill one site with demo Google Analytics 4 numbers, so the
-// article's "Statystyki" box, Artykuły → Statystyki and Połączenia →
-// Google can be looked at before a real GA4 connection exists (L.1).
+// article's "Statystyki" box, the Analityka subpages (L.2) and Połączenia →
+// Google can be looked at before a real GA4 connection exists.
 //   node --env-file=.env scripts/ga-demo.mjs <siteId>           fill
 //   node --env-file=.env scripts/ga-demo.mjs <siteId> --remove  remove
-// Numbers go to the site's published articles (by their public path). The
-// fake connection has no token; synced_at is set 30 days ahead so the
-// daily sweep doesn't try to sync it. Remove it before a real connection.
+// Numbers go to the site's published articles (by their public path): a
+// made-up daily series per article from its publication on, from which the
+// periods, the subpage reports and the site totals are summed, so every
+// page agrees with the others. The fake connection has no token;
+// synced_at is set 30 days ahead so the daily sweep doesn't try to sync
+// it. Remove it before a real connection.
 import { eq } from "drizzle-orm";
 import { closeDb, getDb } from "../src/db/index.js";
-import { gaConnections, gaPageStats, sites } from "../src/db/schema/index.js";
-import { articlePaths } from "../src/lib/google/ga.js";
+import { gaConnections, gaDaily, gaPageStats, gaReports, sites } from "../src/db/schema/index.js";
+import { ourArticles } from "../src/lib/google/ga-analytics.js";
+import { DAILY_KEEP_DAYS } from "../src/lib/google/analytics.js";
 
 const [siteId, flag] = process.argv.slice(2);
 if (!siteId) {
@@ -20,17 +24,349 @@ if (process.env.NODE_ENV === "production") {
   console.error("ga-demo: not in production");
   process.exit(1);
 }
+
+const DAY = 86_400_000;
+const ymd = (t) => new Date(t).toISOString().slice(0, 10);
+const addDays = (d, n) => ymd(Date.parse(`${d}T00:00:00Z`) + n * DAY);
+
+// Deterministic noise, so a second run gives the same numbers.
+function rng(seed) {
+  let h = 2166136261;
+  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
+}
+
+const SOURCES = [
+  ["google", "Organic Search", 0.58],
+  ["(direct)", "Direct", 0.15],
+  ["facebook.com", "Organic Social", 0.07],
+  ["chatgpt.com", "AI Assistant", 0.05],
+  ["bing", "Organic Search", 0.04],
+  ["perplexity.ai", "AI Assistant", 0.02],
+  ["forum.example.pl", "Referral", 0.04],
+  ["l.instagram.com", "Organic Social", 0.02],
+  ["duckduckgo", "Organic Search", 0.02],
+  ["newsletter", "Email", 0.01],
+];
+const CITIES = [
+  ["Poznan", "Greater Poland Voivodeship", 0.38],
+  ["Swarzedz", "Greater Poland Voivodeship", 0.07],
+  ["Warsaw", "Masovian Voivodeship", 0.06],
+  ["Lubon", "Greater Poland Voivodeship", 0.05],
+  ["Gniezno", "Greater Poland Voivodeship", 0.04],
+  ["Wroclaw", "Lower Silesian Voivodeship", 0.03],
+  ["Kornik", "Greater Poland Voivodeship", 0.03],
+  ["Krakow", "Lesser Poland Voivodeship", 0.02],
+  ["Boardman", "Oregon", 0.03],
+  ["(not set)", "(not set)", 0.04],
+  ["Gdansk", "Pomeranian Voivodeship", 0.02],
+];
+const LINKS = [
+  ["click", "tel:+48600100200", 0.012],
+  ["click", "mailto:biuro@example.pl", 0.005],
+  ["click", "https://maps.app.goo.gl/demo", 0.008],
+  ["click", "https://www.facebook.com/demo", 0.004],
+  ["click", "https://forms.gle/demo", 0.003],
+  ["click", "https://www.gov.pl/web/demo", 0.01],
+  ["file_download", "https://example.pl/cennik.pdf", 0.006],
+  ["form_start", "", 0.01],
+];
+
 const db = getDb();
 try {
-  await db.delete(gaPageStats).where(eq(gaPageStats.siteId, siteId));
-  await db.delete(gaConnections).where(eq(gaConnections.siteId, siteId));
+  for (const t of [gaPageStats, gaReports, gaDaily, gaConnections]) {
+    await db.delete(t).where(eq(t.siteId, siteId));
+  }
   if (flag === "--remove") {
     console.log("ga-demo: removed");
   } else {
     const [site] = await db.select().from(sites).where(eq(sites.id, siteId));
     if (!site) throw new Error("no such site");
-    const { paths, sinceDate } = await articlePaths(site, db);
-    const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+    const list = (await ourArticles(site, db)).reverse(); // oldest first
+    const through = ymd(Date.now() - DAY);
+    const keep = addDays(through, -(DAILY_KEEP_DAYS - 1));
+    const first = list[0]?.publishDay ?? null;
+    const sinceDate = first ? addDays(first, -1) : null;
+
+    // Daily views per article: rising for a month after publication, weekend dips.
+    const series = new Map();
+    list.forEach((a, i) => {
+      const r = rng(a.key);
+      const target = 6 + 30 / (i + 1) + r() * 10;
+      const days = new Map();
+      for (let d = a.publishDay; d <= through; d = addDays(d, 1)) {
+        const age = (Date.parse(d) - Date.parse(a.publishDay)) / DAY;
+        const ramp = Math.min(1, 0.2 + age / 35);
+        const dow = new Date(`${d}T00:00:00Z`).getUTCDay();
+        const weekend = dow === 0 || dow === 6 ? 0.55 : 1;
+        days.set(d, Math.max(0, Math.round(target * ramp * weekend * (0.7 + r() * 0.6))));
+      }
+      series.set(a.key, days);
+    });
+    const ranges = {
+      last28: [addDays(through, -27), through],
+      prev28: [addDays(through, -55), addDays(through, -28)],
+      last90: [addDays(through, -89), through],
+      prev90: [addDays(through, -179), addDays(through, -90)],
+      ...(sinceDate ? { since: [sinceDate, through] } : {}),
+    };
+    const sumViews = (key, [from, to]) => {
+      let n = 0;
+      for (const [d, v] of series.get(key)) if (d >= from && d <= to) n += v;
+      return n;
+    };
+    const stat = (views) => ({
+      views,
+      users: Math.round(views * 0.74),
+      engagementSeconds: Math.round(views * 0.74 * 128),
+      sessions: Math.round(views * 0.82),
+      keyEvents: Math.round(views * 0.004),
+      scrolledUsers: Math.round(views * 0.74 * 0.46),
+      landingSessions: Math.round(views * 0.7),
+      landingEngaged: Math.round(views * 0.7 * 0.78),
+      landingViews: Math.round(views * 0.7 * 1.6),
+      landingKeyEvents: Math.round(views * 0.012),
+    });
+    const split = (views) =>
+      Object.fromEntries(
+        [...new Set(SOURCES.map((s) => s[1]))].map((ch) => [
+          ch,
+          Math.round(views * SOURCES.filter((s) => s[1] === ch).reduce((n, s) => n + s[2], 0)),
+        ]),
+      );
+
+    // ga_daily: our articles and the whole site (about three times as much).
+    const dailyRows = [];
+    const siteDay = new Map();
+    for (const a of list) {
+      for (const [day, views] of series.get(a.key)) {
+        siteDay.set(day, (siteDay.get(day) ?? 0) + views);
+        if (day < keep) continue;
+        const s = stat(views);
+        dailyRows.push({
+          siteId,
+          pagePath: a.key,
+          day,
+          views,
+          users: s.users,
+          engagementSeconds: s.engagementSeconds,
+          sessions: s.sessions,
+          keyEvents: s.keyEvents,
+          channels: split(views),
+        });
+      }
+    }
+    for (let d = keep; d <= through; d = addDays(d, 1)) {
+      const r = rng(`site${d}`);
+      const views = Math.round((siteDay.get(d) ?? 0) * 0.4 + 60 + r() * 40);
+      siteDay.set(d, (siteDay.get(d) ?? 0) + views);
+      const all = siteDay.get(d);
+      dailyRows.push({
+        siteId,
+        pagePath: "",
+        day: d,
+        views: all,
+        users: Math.round(all * 0.6),
+        engagementSeconds: Math.round(all * 0.6 * 52),
+        sessions: Math.round(all * 0.7),
+        keyEvents: Math.round(all * 0.003),
+        channels: null,
+      });
+    }
+    for (let i = 0; i < dailyRows.length; i += 1000) {
+      await db.insert(gaDaily).values(dailyRows.slice(i, i + 1000));
+    }
+
+    // ga_page_stats and ga_reports per period.
+    const totals = {};
+    for (const [period, range] of Object.entries(ranges)) {
+      const per = list.map((a) => ({ a, s: stat(sumViews(a.key, range)) }));
+      for (const { a, s } of per) {
+        await db.insert(gaPageStats).values({
+          siteId,
+          pagePath: a.key,
+          period,
+          ...s,
+          channels: period.startsWith("prev") ? null : split(s.views),
+        });
+      }
+      const sum = (k) => per.reduce((n, x) => n + x.s[k], 0);
+      const ours = sum("views");
+      let siteViews = 0;
+      for (const [d, v] of siteDay) if (d >= range[0] && d <= range[1]) siteViews += v;
+      siteViews = Math.max(siteViews, ours);
+      totals[period] = {
+        views: siteViews,
+        users: Math.round(siteViews * 0.6),
+        engagementSeconds: Math.round(siteViews * 0.6 * 52),
+        sessions: Math.round(siteViews * 0.7),
+        keyEvents: Math.round(siteViews * 0.003),
+      };
+      const rows = {
+        ours: [
+          {
+            dims: [],
+            values: [
+              ours,
+              Math.round(sum("users") * 0.9),
+              sum("engagementSeconds"),
+              sum("sessions"),
+              sum("keyEvents"),
+              Math.round(sum("scrolledUsers") * 0.9),
+            ],
+          },
+        ],
+        sources: per.flatMap(({ a, s }) =>
+          SOURCES.map(([src, ch, w]) => ({
+            dims: [a.key, src, ch],
+            values: [
+              Math.round(s.views * w),
+              Math.round(s.users * w),
+              Math.round(s.engagementSeconds * w * (ch === "AI Assistant" ? 1.3 : 1)),
+            ],
+          })).filter((r) => r.values[0] > 0),
+        ),
+      };
+      if (!period.startsWith("prev")) {
+        const users = rows.ours[0].values[1];
+        const views = ours;
+        const landing = sum("landingSessions");
+        Object.assign(rows, {
+          landing_sources: per.flatMap(({ a, s }) =>
+            SOURCES.slice(0, 5).map(([src, ch, w]) => ({
+              dims: [a.key, src, ch],
+              values: [Math.round(s.landingSessions * w), Math.round(s.landingKeyEvents * w)],
+            })),
+          ),
+          campaigns: [
+            { dims: ["(organic)", "google"], values: [Math.round(landing * 0.6), 2] },
+            {
+              dims: ["newsletter_grudzien", "newsletter"],
+              values: [Math.round(landing * 0.03), 1],
+            },
+            { dims: ["fb_post", "facebook"], values: [Math.round(landing * 0.02), 0] },
+          ],
+          devices: [
+            {
+              dims: ["mobile"],
+              values: [Math.round(users * 0.68), Math.round(users * 0.68 * 110), 0],
+            },
+            {
+              dims: ["desktop"],
+              values: [Math.round(users * 0.29), Math.round(users * 0.29 * 170), 0],
+            },
+            {
+              dims: ["tablet"],
+              values: [Math.round(users * 0.03), Math.round(users * 0.03 * 120), 0],
+            },
+          ],
+          returning: [
+            {
+              dims: ["new"],
+              values: [
+                Math.round(users * 0.74),
+                Math.round(users * 0.74 * 114),
+                Math.round(users * 0.74),
+              ],
+            },
+            {
+              dims: ["returning"],
+              values: [
+                Math.round(users * 0.26),
+                Math.round(users * 0.26 * 190),
+                Math.round(users * 0.26 * 2.4),
+              ],
+            },
+          ],
+          cities: CITIES.map(([city, region, w]) => ({
+            dims: [city, region, "PL"],
+            values: [Math.round(users * w), Math.round(users * w * 130)],
+          })),
+          page_cities: per.flatMap(({ a, s }) =>
+            CITIES.map(([city, , w]) => ({
+              dims: [a.key, city, "PL"],
+              values: [Math.round(s.users * w)],
+            })),
+          ),
+          hours: Array.from({ length: 7 * 24 }, (_, i) => {
+            const dow = Math.floor(i / 24);
+            const hour = i % 24;
+            const day = dow === 0 || dow === 6 ? 0.6 : 1;
+            const h = hour < 6 ? 0.05 : hour < 9 ? 0.5 : hour < 17 ? 1 : hour < 22 ? 1.3 : 0.4;
+            return {
+              dims: [String(dow), String(hour).padStart(2, "0")],
+              values: [Math.round((views / 120) * day * h)],
+            };
+          }),
+          links: per.flatMap(({ a, s }) =>
+            LINKS.filter(([e]) => e !== "form_start").map(([e, url, w]) => ({
+              dims: [a.key, e, url],
+              values: [Math.round(s.views * w)],
+            })),
+          ),
+          landing_actions: per.flatMap(({ a, s }) =>
+            LINKS.map(([e, url, w]) => ({
+              dims: [a.key, e, url],
+              values: [Math.round(s.landingSessions * w)],
+            })),
+          ),
+          next_pages: per.flatMap(({ a, s }) => [
+            {
+              dims: [a.key, "/kontakt"],
+              values: [
+                Math.round(s.landingSessions * 0.08),
+                Math.round(s.landingSessions * 0.07),
+                1,
+              ],
+            },
+            {
+              dims: [a.key, "/oferta"],
+              values: [
+                Math.round(s.landingSessions * 0.12),
+                Math.round(s.landingSessions * 0.1),
+                0,
+              ],
+            },
+            {
+              dims: [a.key, "/"],
+              values: [
+                Math.round(s.landingSessions * 0.1),
+                Math.round(s.landingSessions * 0.09),
+                0,
+              ],
+            },
+            ...list
+              .filter((b) => b.key !== a.key)
+              .map((b) => ({
+                dims: [a.key, b.key],
+                values: [
+                  Math.round(s.landingSessions * 0.05),
+                  Math.round(s.landingSessions * 0.04),
+                  0,
+                ],
+              })),
+          ]),
+          landing_key_events: per
+            .filter(({ s }) => s.landingKeyEvents > 0)
+            .map(({ a, s }) => ({ dims: [a.key, "generate_lead"], values: [s.landingKeyEvents] })),
+          site_key_events: [
+            {
+              dims: ["generate_lead", "/kontakt", "google"],
+              values: [sum("landingKeyEvents") + 6],
+            },
+            { dims: ["purchase", "(not set)", "(unassigned imported)"], values: [40] },
+          ],
+        });
+      }
+      for (const [kind, r] of Object.entries(rows)) {
+        await db.insert(gaReports).values({ siteId, period, kind, rows: r });
+      }
+    }
+
     await db.insert(gaConnections).values({
       siteId,
       customerId: site.customerId,
@@ -41,47 +377,16 @@ try {
       accountName: "Demo",
       measurementId: "G-DEMO000001",
       connectedAt: new Date(),
-      syncedAt: new Date(Date.now() + 30 * 86_400_000),
-      dataThrough: yesterday,
+      syncedAt: new Date(Date.now() + 30 * DAY),
+      dataThrough: through,
+      dailyThrough: through,
+      dailyPaths: list.map((a) => a.key),
       sinceDate,
-      totals: {
-        last28: { views: 900, users: 400, engagementSeconds: 30000, sessions: 500, keyEvents: 4 },
-        prev28: { views: 700, users: 350, engagementSeconds: 25000, sessions: 420, keyEvents: 2 },
-        since: { views: 3000, users: 1200, engagementSeconds: 90000, sessions: 1500, keyEvents: 9 },
-      },
+      totals,
     });
-    // The newest article (last in the list) gets no "prev28": "nowy".
-    let i = 0;
-    for (const p of paths) {
-      i += 1;
-      const periods = [
-        ["last28", 60 * i],
-        ...(i < paths.length ? [["prev28", 45 * i]] : []),
-        ["since", 200 * i],
-      ];
-      for (const [period, views] of periods) {
-        await db.insert(gaPageStats).values({
-          siteId,
-          pagePath: p.pathKey,
-          period,
-          views,
-          users: Math.round(views * 0.7),
-          engagementSeconds: views * 50,
-          sessions: views,
-          keyEvents: i === 1 ? 1 : 0,
-          channels:
-            period === "prev28"
-              ? null
-              : {
-                  "Organic Search": Math.round(views * 0.6),
-                  Direct: Math.round(views * 0.2),
-                  "AI Assistant": Math.round(views * 0.05),
-                  Referral: Math.round(views * 0.15),
-                },
-        });
-      }
-    }
-    console.log(`ga-demo: ${paths.length} articles, since ${sinceDate ?? "—"}`);
+    console.log(
+      `ga-demo: ${list.length} articles, since ${sinceDate ?? "—"}, ${dailyRows.length} daily rows`,
+    );
   }
 } finally {
   await closeDb();

@@ -1,0 +1,586 @@
+// Analityka (L.2): pieces every subpage shares. Server components: the
+// header with the period switch, what shows instead of numbers (no GA4,
+// connecting, first sync, no article yet), bar lists, sparklines, the
+// channel chart and the reading-hours grid. Text comes from
+// Analytics.subpages.
+import Link from "next/link";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { BarChart3, Compass, MousePointerClick, RefreshCw } from "lucide-react";
+import { Dash, EmptyState, Notice, PageHeader, Pill, TextLink, ui } from "@/components/ui.js";
+import { LiveRefresh } from "@/components/app/live-refresh.js";
+import { Delta } from "@/components/app/results-chart.js";
+import { ConnectGaLink, GA_SETUP_HELP } from "@/components/app/ga-section.js";
+import { googleConfigured } from "@/lib/google/client.js";
+import { siteHost } from "@/lib/sites.js";
+
+const cx = (...c) => c.filter(Boolean).join(" ");
+
+export const analyticsHref = (siteId, page = "") => `/app/sites/${siteId}/analytics${page}`;
+
+/** Seconds → "2:05" (reading time in tables and tiles). */
+export function clock(seconds) {
+  const s = Math.max(0, Math.round(seconds ?? 0));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** A change in percent for <Delta>: null when there is none to show. */
+export function pctDelta(pct) {
+  if (pct == null) return null;
+  if (pct === 0) return { flat: true };
+  return { text: `${Math.abs(pct)}%`, good: pct > 0, up: pct > 0 };
+}
+
+/** A change of a share in percentage points for <Delta> (`goodUp`: higher is better). */
+export function pointsDelta(now, before, label, goodUp = true) {
+  if (now == null || before == null) return null;
+  const d = Math.round((now - before) * 100);
+  if (d === 0) return { flat: true };
+  return { text: label(Math.abs(d)), good: goodUp ? d > 0 : d < 0, up: d > 0 };
+}
+
+/** Number formatters of one request. */
+export async function numbers() {
+  const format = await getFormatter();
+  const utc = (ymd) => {
+    const [y, m, d] = String(ymd).split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1, d));
+  };
+  return {
+    format,
+    num: (v) => (v == null ? "—" : format.number(v, { useGrouping: "always" })),
+    pct: (v) =>
+      v == null ? "—" : format.number(v, { style: "percent", maximumFractionDigits: 0 }),
+    pos: (v) =>
+      v == null ? "—" : format.number(v, { maximumFractionDigits: 1, minimumFractionDigits: 1 }),
+    dec: (v) =>
+      v == null ? "—" : format.number(v, { maximumFractionDigits: 1, minimumFractionDigits: 1 }),
+    day: (ymd) => format.dateTime(utc(ymd), { day: "numeric", month: "short", timeZone: "UTC" }),
+    longDay: (ymd) => format.dateTime(utc(ymd), { day: "numeric", month: "long", timeZone: "UTC" }),
+    date: (d) => format.dateTime(new Date(d), { day: "numeric", month: "short" }),
+  };
+}
+
+/** The period switch: links, so the period stays in the URL. */
+export async function PeriodSwitch({ href, period, keep = {} }) {
+  const t = await getTranslations("Analytics.subpages");
+  const keys = ["28", "90", ...(period.allowAll ? ["all"] : [])];
+  return (
+    <nav
+      aria-label={t("period.label")}
+      className="border-line-strong inline-flex overflow-hidden rounded-lg border"
+    >
+      {keys.map((k) => {
+        const qs = new URLSearchParams({ ...keep, ...(k === "28" ? {} : { period: k }) });
+        const s = qs.toString();
+        const on = period.key === k;
+        return (
+          <Link
+            key={k}
+            href={s ? `${href}?${s}` : href}
+            aria-current={on ? "page" : undefined}
+            className={cx(
+              "border-line inline-flex h-8 items-center border-l px-3 text-[0.8125rem] whitespace-nowrap first:border-l-0 max-sm:h-10",
+              on ? "bg-accent-soft text-accent-hover font-medium" : "bg-surface hover:bg-ground",
+            )}
+          >
+            <span className="max-sm:hidden">{t(`period.${k}`)}</span>
+            <span className="sm:hidden">{t(`period.short.${k}`)}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** What the numbers cover: "ostatnie 28 dni", "od pierwszego artykułu, 29 wrz". */
+export async function periodText(period) {
+  const t = await getTranslations("Analytics.subpages");
+  const { longDay } = await numbers();
+  return period.key === "all"
+    ? t("periodText.all", { date: longDay(period.start) })
+    : t(`periodText.${period.key}`);
+}
+
+/** "vs poprzednie 28 dni" for the KPI subs. */
+export async function vsText(period) {
+  const t = await getTranslations("Analytics.subpages");
+  return period.prev ? t(`vs.${period.key}`) : null;
+}
+
+/** The page header: title, site, data freshness, the period switch. */
+export async function AnalyticsHeader({ site, data, page, keep, actions }) {
+  const t = await getTranslations("Analytics.subpages");
+  const { longDay } = await numbers();
+  const ready = data?.state === "ready";
+  const fresh = ready
+    ? data.gsc?.through
+      ? t("through.both", { ga: longDay(data.gaThrough), gsc: longDay(data.gsc.through) })
+      : t("through.ga", { ga: longDay(data.gaThrough) })
+    : null;
+  return (
+    <PageHeader
+      title={t(`titles.${page}`)}
+      eyebrow={siteHost(site.url) || site.name}
+      sub={
+        <>
+          {t(`leads.${page}`)}
+          {fresh ? ` ${fresh}` : null}
+        </>
+      }
+      actions={
+        ready && !data.empty && data.period ? (
+          <>
+            {actions}
+            <PeriodSwitch
+              href={analyticsHref(site.id, page === "overview" ? "" : `/${page}`)}
+              period={data.period}
+              keep={keep}
+            />
+          </>
+        ) : (
+          actions
+        )
+      }
+    />
+  );
+}
+
+/**
+ * What a subpage shows instead of numbers, or null when it has numbers:
+ * the connect page (no GA4), a notice while connecting or after a
+ * problem, "first numbers soon" during the first sync, and "after the first
+ * article" when nothing is published.
+ */
+export async function AnalyticsGate({ site, data, page }) {
+  if (data.state === "ready" && !data.empty) return null;
+  const t = await getTranslations("Analytics.subpages");
+  const header = <AnalyticsHeader site={site} data={data} page={page} />;
+  if (data.state === "none" || data.state === "locked") {
+    return (
+      <>
+        <AnalyticsHeader site={site} data={data} page="overview" />
+        <ConnectGa site={site} />
+      </>
+    );
+  }
+  if (data.state === "setup") {
+    const working = ["authorizing", "locating"].includes(data.conn?.status);
+    return (
+      <>
+        <LiveRefresh active={working} />
+        {header}
+        <Notice
+          tone={working ? "info" : "warn"}
+          action={
+            <TextLink href={`/app/sites/${site.id}/connections/google`}>
+              {t("gate.openConnection")}
+            </TextLink>
+          }
+        >
+          {working ? t("gate.working") : t("gate.problem")}
+        </Notice>
+      </>
+    );
+  }
+  if (data.state === "syncing") {
+    return (
+      <>
+        <LiveRefresh active />
+        {header}
+        <EmptyState title={t("gate.syncingTitle")}>{t("gate.syncing")}</EmptyState>
+      </>
+    );
+  }
+  return (
+    <>
+      {header}
+      <EmptyState title={t("gate.emptyTitle")}>{t("gate.empty")}</EmptyState>
+    </>
+  );
+}
+
+/** Bez GA4: the connect page (example + 3 steps). */
+async function ConnectGa({ site }) {
+  const t = await getTranslations("Analytics.subpages.connect");
+  const configured = googleConfigured();
+  const back = analyticsHref(site.id);
+  const benefits = [
+    { key: "readers", icon: BarChart3 },
+    { key: "sources", icon: Compass },
+    { key: "contact", icon: MousePointerClick },
+    { key: "refresh", icon: RefreshCw },
+  ];
+  return (
+    <>
+      <section className="border-line grid overflow-hidden rounded-xl border lg:grid-cols-[1.1fr_1fr]">
+        <div className="grid content-start gap-5 p-6 sm:p-7">
+          <Pill tone="info" className="justify-self-start">
+            {t("recommended")}
+          </Pill>
+          <div className="grid gap-2">
+            <h2 className="text-[1.25rem] leading-snug font-semibold tracking-[-0.01em]">
+              {t("title")}
+            </h2>
+            <p className="text-muted text-sm leading-normal">{t("lead")}</p>
+          </div>
+          <ul className="grid gap-3.5">
+            {benefits.map(({ key, icon: Icon }) => (
+              <li key={key} className="flex gap-3">
+                <Icon
+                  size={18}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                  className="text-accent mt-0.5 flex-none"
+                />
+                <span className="grid gap-0.5">
+                  <span className="text-sm font-medium">{t(`benefits.${key}.title`)}</span>
+                  <span className="text-muted text-small leading-normal">
+                    {t(`benefits.${key}.text`)}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          {configured ? (
+            <div className="grid justify-items-start gap-3">
+              <ConnectGaLink siteId={site.id} back={back} />
+              <a href={GA_SETUP_HELP} target="_blank" rel="noreferrer" className={ui.link}>
+                {t("noGa")}
+              </a>
+              <p className="text-muted text-small">{t("readOnly")}</p>
+            </div>
+          ) : (
+            <p className="text-muted text-small">{t("unavailable")}</p>
+          )}
+        </div>
+        <figure className="bg-ground grid content-center gap-3 p-6 sm:p-7">
+          <div className="bg-surface border-line grid gap-4 rounded-lg border p-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-sm font-semibold">{t("sample.title")}</span>
+              <span className="text-muted text-small">{t("sample.period")}</span>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              {["views", "time", "contact"].map((k) => (
+                <div key={k} className="grid gap-0.5">
+                  <span className="text-muted text-xs">{t(`sample.${k}.label`)}</span>
+                  <span className="text-lg font-semibold tabular-nums">
+                    {t(`sample.${k}.value`)}
+                  </span>
+                  <span className="text-muted text-xs">{t(`sample.${k}.sub`)}</span>
+                </div>
+              ))}
+            </div>
+            <SampleLine label={t("sample.chart")} />
+          </div>
+          <figcaption className="text-muted text-small">{t("sample.caption")}</figcaption>
+        </figure>
+      </section>
+      <section className="grid gap-4">
+        <h2 className="panel-title">{t("steps.title")}</h2>
+        <ol className="grid gap-5 sm:grid-cols-3">
+          {["login", "pick", "first"].map((k, i) => (
+            <li key={k} className="flex gap-3">
+              <span className="bg-accent-soft text-accent-hover grid size-7 flex-none place-items-center rounded-full text-sm font-semibold">
+                {i + 1}
+              </span>
+              <span className="grid gap-0.5">
+                <span className="text-sm font-medium">{t(`steps.${k}.title`)}</span>
+                <span className="text-muted text-small leading-normal">{t(`steps.${k}.text`)}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </>
+  );
+}
+
+/** Illustration only: a month of daily views with weekend dips. */
+function SampleLine({ label }) {
+  const v = [
+    30, 34, 31, 36, 33, 20, 18, 35, 38, 36, 41, 39, 24, 22, 40, 44, 42, 47, 45, 27, 25, 46, 50, 48,
+    53, 51, 30, 29,
+  ];
+  const max = 56;
+  const x = (i) => 4 + (i * 392) / (v.length - 1);
+  const y = (n) => 92 - (n / max) * 84;
+  const pts = v.map((n, i) => `${x(i).toFixed(1)},${y(n).toFixed(1)}`).join(" ");
+  return (
+    <svg viewBox="0 0 400 96" className="block h-auto w-full" role="img" aria-label={label}>
+      <polygon points={`4,92 ${pts} 396,92`} className="fill-accent-soft" />
+      <polyline
+        points={pts}
+        fill="none"
+        className="stroke-accent"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Horizontal bars: items { key, label, note?, value, display? }. The bar is
+ * the value against the largest one (or `total`).
+ */
+export function BarList({ items, total, label }) {
+  const max = total ?? Math.max(1, ...items.map((i) => i.value));
+  return (
+    <ul className="grid gap-2.5" aria-label={label}>
+      {items.map((it) => (
+        <li
+          key={it.key}
+          className="grid grid-cols-[minmax(0,15rem)_minmax(0,1fr)_auto] items-center gap-3 text-sm max-sm:grid-cols-[minmax(0,1fr)_auto]"
+        >
+          <span className="min-w-0 truncate">
+            {it.label}
+            {it.note ? <span className="text-muted text-small ml-1.5">{it.note}</span> : null}
+          </span>
+          <span className="bg-ground h-2 overflow-hidden rounded-full max-sm:order-last max-sm:col-span-2">
+            <span
+              className="bg-accent block h-full rounded-full"
+              style={{
+                width: `${Math.max(it.value > 0 ? 2 : 0, Math.min(100, (it.value / max) * 100))}%`,
+              }}
+            />
+          </span>
+          <span className="text-right tabular-nums">{it.display ?? it.value}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A small line of weekly views (decorative; the numbers sit next to it). */
+export function Sparkline({ values }) {
+  if (!values?.length || values.every((v) => !v)) return <Dash />;
+  const W = 96;
+  const H = 24;
+  const max = Math.max(1, ...values);
+  const x = (i) => (values.length > 1 ? 1 + (i * (W - 2)) / (values.length - 1) : W / 2);
+  const y = (v) => H - 2 - (v / max) * (H - 4);
+  const pts = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="block h-6 w-24" aria-hidden="true">
+      <polyline
+        points={pts}
+        fill="none"
+        className="stroke-accent"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/** A change cell: "nowy" pill, an arrow with the percent, or a dash. */
+export async function ChangeCell({ row }) {
+  const t = await getTranslations("Analytics.subpages");
+  if (row.isNew && row.change == null) return <Pill tone="info">{t("new")}</Pill>;
+  const c = pctDelta(row.change);
+  return c && !c.flat ? <Delta c={c} /> : <Dash />;
+}
+
+/** An article title that opens its Analityka page, with a muted line under it. */
+export function ArticleTitle({ siteId, article, sub }) {
+  return (
+    <span className="grid min-w-0 gap-0.5">
+      <Link
+        href={analyticsHref(siteId, `/articles/${article.id}`)}
+        className="text-ink hover:text-accent-hover truncate font-medium underline-offset-4 hover:underline"
+      >
+        {article.title}
+      </Link>
+      {sub ? <span className="text-muted text-small truncate">{sub}</span> : null}
+    </span>
+  );
+}
+
+/** Weekly lines by channel (search, social, AI), with the numbers as a table for screen readers. */
+export async function ChannelChart({ weeks: all, groups }) {
+  const t = await getTranslations("Analytics.subpages.sources");
+  const { num, day } = await numbers();
+  // Complete weeks only: the running one would always look like a drop.
+  const weeks = all.filter((w) => !w.partial);
+  const W = 560;
+  const H = 240;
+  const M = { l: 44, r: 12, t: 12, b: 30 };
+  const max = Math.max(1, ...weeks.flatMap((w) => groups.map((g) => w[g])));
+  const step = niceStep(max);
+  const top = step * 4;
+  const x = (i) => M.l + (weeks.length > 1 ? (i * (W - M.l - M.r)) / (weeks.length - 1) : 0);
+  const y = (v) => M.t + (H - M.t - M.b) * (1 - v / top);
+  const STYLE = {
+    search: "stroke-accent",
+    ai: "stroke-status-review",
+    social: "stroke-chart-muted",
+    direct: "stroke-status-upcoming",
+    referral: "stroke-line-strong",
+  };
+  return (
+    <div className="grid gap-2">
+      <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" aria-hidden="true">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <g key={i}>
+            <line
+              x1={M.l}
+              x2={W - M.r}
+              y1={y(i * step)}
+              y2={y(i * step)}
+              className="stroke-line"
+              strokeWidth="1"
+            />
+            <text
+              x={M.l - 6}
+              y={y(i * step) + 4}
+              textAnchor="end"
+              className="fill-muted text-[13px]"
+            >
+              {num(i * step)}
+            </text>
+          </g>
+        ))}
+        {weeks.map((w, i) =>
+          i % Math.ceil(weeks.length / 5) === 0 ? (
+            <text
+              key={w.weekStart}
+              x={x(i)}
+              y={H - 6}
+              textAnchor={i === 0 ? "start" : "middle"}
+              className="fill-muted text-[13px]"
+            >
+              {day(w.weekStart)}
+            </text>
+          ) : null,
+        )}
+        {groups.map((g) => (
+          <polyline
+            key={g}
+            points={weeks.map((w, i) => `${x(i).toFixed(1)},${y(w[g]).toFixed(1)}`).join(" ")}
+            fill="none"
+            className={STYLE[g]}
+            strokeWidth="2"
+            strokeLinejoin="round"
+            strokeDasharray={g === "social" ? "4 3" : undefined}
+          />
+        ))}
+      </svg>
+      <ul className="text-muted text-small flex flex-wrap gap-4">
+        {groups.map((g) => (
+          <li key={g} className="flex items-center gap-1.5">
+            <svg width="16" height="4" aria-hidden="true">
+              <line
+                x1="0"
+                x2="16"
+                y1="2"
+                y2="2"
+                className={STYLE[g]}
+                strokeWidth="2"
+                strokeDasharray={g === "social" ? "4 3" : undefined}
+              />
+            </svg>
+            {t(`channel.${g}`)}
+          </li>
+        ))}
+      </ul>
+      <table className="sr-only">
+        <caption>{t("overTime")}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t("week")}</th>
+            {groups.map((g) => (
+              <th key={g} scope="col">
+                {t(`channel.${g}`)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {weeks.map((w) => (
+            <tr key={w.weekStart}>
+              <th scope="row">{day(w.weekStart)}</th>
+              {groups.map((g) => (
+                <td key={g}>{num(w[g])}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function niceStep(max) {
+  const raw = max / 4;
+  const pow = 10 ** Math.floor(Math.log10(raw || 1));
+  return [1, 2, 2.5, 5, 10].map((k) => k * pow).find((s) => s >= raw) ?? raw;
+}
+
+/** Views by day of week and hour, Monday first; darker = more. */
+export async function HourGrid({ grid }) {
+  const t = await getTranslations("Analytics.subpages.readers");
+  const max = Math.max(1, ...grid.flat());
+  const days = t.raw("weekdays");
+  return (
+    <div className="overflow-x-auto">
+      <table className="border-separate border-spacing-[3px] text-xs">
+        <caption className="sr-only">{t("hoursCaption")}</caption>
+        <thead>
+          <tr>
+            <th scope="col">
+              <span className="sr-only">{t("day")}</span>
+            </th>
+            {grid[0].map((_, h) => (
+              <th key={h} scope="col" className="text-muted w-5 font-normal">
+                {h % 3 === 0 ? h : <span className="sr-only">{h}</span>}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {grid.map((row, d) => (
+            <tr key={d}>
+              <th scope="row" className="text-muted pr-2 text-left font-normal">
+                {days[d]}
+              </th>
+              {row.map((v, h) => (
+                <td
+                  key={h}
+                  title={t("cell", { day: days[d], hour: h, count: v })}
+                  className="bg-accent size-5 rounded-[3px]"
+                  style={{ opacity: v ? 0.12 + 0.88 * (v / max) : 0.05 }}
+                >
+                  <span className="sr-only">{v}</span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** A small muted note under a section ("Jak liczymy"). */
+export function Note({ children, className }) {
+  return (
+    <p className={cx("text-muted text-small max-w-[46rem] leading-relaxed", className)}>
+      {children}
+    </p>
+  );
+}
+
+/** Position in Google with the change since the 28 days before (lower is better). */
+export function Position({ now, before, pos }) {
+  if (now == null) return <Dash />;
+  const d = before == null ? 0 : before - now;
+  return (
+    <span className="inline-flex items-center justify-end gap-1.5">
+      {pos(now)}
+      {Math.abs(d) >= 0.1 ? (
+        <Delta c={{ text: pos(Math.abs(d)), good: d > 0, up: d > 0 }} className="text-xs" />
+      ) : null}
+    </span>
+  );
+}

@@ -1,0 +1,274 @@
+// Analityka → Konwersje (L.2, D179): what people do after reading,
+// counted for visits that started on an article (GA4 `landingPage`), even
+// when the form was sent later on another page. Two layers: the customer's
+// key events (imported ones, without a page or source, are not counted)
+// and actions found without any setup from the clicked link (phone,
+// e-mail, maps, social, sign-up forms) plus form starts and downloads.
+import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { EmptyState, KpiStrip, PageSkeleton, Panel, ui } from "@/components/ui.js";
+import { Delta } from "@/components/app/results-chart.js";
+import {
+  AnalyticsGate,
+  AnalyticsHeader,
+  ArticleTitle,
+  BarList,
+  Note,
+  numbers,
+  periodText,
+  vsText,
+} from "@/components/app/analytics-ui.js";
+import { requireCustomer } from "@/lib/session.js";
+import { getCustomerSite } from "@/lib/sites.js";
+import {
+  CONVERSION_MIN_SESSIONS,
+  KNOWN_EVENTS,
+  getConversions,
+  topKinds,
+} from "@/lib/google/ga-analytics.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("analyticsConversions");
+
+export default async function ConversionsPage({ params, searchParams }) {
+  const t = await getTranslations("Common");
+  return (
+    <div className="max-w-page grid w-full content-start gap-8">
+      <Suspense fallback={<PageSkeleton label={t("loading")} />}>
+        <Conversions params={params} searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Conversions({ params, searchParams }) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const { scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
+  if (!site) notFound();
+  const data = await getConversions(site, sp?.period);
+  const gate = await AnalyticsGate({ site, data, page: "conversions" });
+  if (gate) return gate;
+
+  const t = await getTranslations("Analytics.subpages");
+  const tc = await getTranslations("Analytics.subpages.conversions");
+  const { num, dec } = await numbers();
+  const { period, events, actions } = data;
+  const vs = await vsText(period);
+  const when = await periodText(period);
+  const eventLabel = (name) => (KNOWN_EVENTS.includes(name) ? t(`events.${name}`) : name);
+  const hasKey = events.length > 0;
+  const hasActions = actions.total > 0;
+  const header = <AnalyticsHeader site={site} data={data} page="conversions" />;
+
+  if (!hasKey && !hasActions) {
+    return (
+      <>
+        {header}
+        <EmptyState title={tc("empty.title")}>{tc("empty.text")}</EmptyState>
+      </>
+    );
+  }
+
+  const keyDelta =
+    data.prevKey != null && data.prevKey !== data.keyTotal
+      ? {
+          text: num(Math.abs(data.keyTotal - data.prevKey)),
+          good: data.keyTotal > data.prevKey,
+          up: data.keyTotal > data.prevKey,
+        }
+      : null;
+  const topEvent = events.find((e) => e.counted && e.ours > 0);
+  const kinds = topKinds(actions.byKind);
+  const per100 = data.sessions ? ((data.keyTotal + actions.total) / data.sessions) * 100 : null;
+
+  return (
+    <>
+      {header}
+      <KpiStrip
+        label={tc("kpiLabel")}
+        items={[
+          ...(hasKey
+            ? [
+                {
+                  key: "key",
+                  label: tc("kpi.key"),
+                  value: num(data.keyTotal),
+                  sub: (
+                    <span className="inline-flex flex-wrap items-center gap-x-1.5">
+                      {keyDelta ? <Delta c={keyDelta} /> : null}
+                      <span>{topEvent ? eventLabel(topEvent.name) : (vs ?? when)}</span>
+                    </span>
+                  ),
+                },
+              ]
+            : []),
+          {
+            key: "actions",
+            label: tc("kpi.actions"),
+            value: num(actions.total),
+            sub: kinds.length
+              ? kinds
+                  .slice(0, 3)
+                  .map(([k]) => t(`actions.${k}`).toLowerCase())
+                  .join(", ")
+              : tc("kpi.actionsNone"),
+          },
+          {
+            key: "rate",
+            label: tc("kpi.rate"),
+            value: per100 == null ? "—" : dec(per100),
+            sub: tc("kpi.rateSub", { n: num(data.sessions) }),
+          },
+          {
+            key: "best",
+            label: tc("kpi.best"),
+            value: data.best ? num(data.best.keyEvents + data.best.actions) : "—",
+            sub: data.best ? data.best.title : tc("kpi.bestNone", { min: CONVERSION_MIN_SESSIONS }),
+          },
+        ]}
+      />
+
+      {hasKey ? (
+        <Panel title={tc("key.title")} context={tc("key.context")}>
+          <table className={`${ui.table} table-stack`}>
+            <thead>
+              <tr>
+                <th className={ui.th}>{tc("key.event")}</th>
+                <th className={`${ui.th} ${ui.num}`}>{tc("key.ours")}</th>
+                <th className={`${ui.th} ${ui.num}`}>{tc("key.site")}</th>
+                <th className={ui.th}>{tc("key.counted")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {events.map((e) => (
+                <tr key={e.name}>
+                  <td className={ui.td} data-cell="main">
+                    <span className="grid gap-0.5">
+                      <span className="font-medium">{eventLabel(e.name)}</span>
+                      {KNOWN_EVENTS.includes(e.name) ? (
+                        <span className="text-muted text-small">{e.name}</span>
+                      ) : null}
+                    </span>
+                  </td>
+                  <td className={`${ui.td} ${ui.num} font-medium`} data-label={tc("key.ours")}>
+                    {e.counted ? num(e.ours) : <span className="text-muted">—</span>}
+                  </td>
+                  <td className={`${ui.td} ${ui.num}`} data-label={tc("key.site")}>
+                    {num(e.site)}
+                  </td>
+                  <td className={ui.td} data-label={tc("key.counted")}>
+                    {e.counted ? (
+                      tc("key.yes")
+                    ) : (
+                      <span className="text-muted">{tc("key.imported")}</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {events.some((e) => !e.counted) ? <Note>{tc("key.importedNote")}</Note> : null}
+        </Panel>
+      ) : null}
+
+      <Panel title={tc("actions.title")} context={tc("actions.context")}>
+        {hasActions ? (
+          <BarList
+            label={tc("actions.title")}
+            items={kinds.map(([k, n]) => ({
+              key: k,
+              label: t(`actions.${k}`),
+              note: tc(`actions.notes.${k}`),
+              value: n,
+              display: num(n),
+            }))}
+          />
+        ) : (
+          <p className="text-muted text-sm">{tc("actions.empty")}</p>
+        )}
+        <Note>{tc("actions.note")}</Note>
+      </Panel>
+
+      <Panel
+        title={tc("articles.title")}
+        context={tc("articles.context", { min: CONVERSION_MIN_SESSIONS })}
+      >
+        {data.rows.length ? (
+          <div className="overflow-x-auto">
+            <table className={`${ui.table} table-stack min-w-[44rem]`}>
+              <thead>
+                <tr>
+                  <th className={ui.th}>{tc("articles.article")}</th>
+                  <th className={`${ui.th} ${ui.num}`}>{tc("articles.sessions")}</th>
+                  {hasKey ? <th className={`${ui.th} ${ui.num}`}>{tc("articles.key")}</th> : null}
+                  <th className={`${ui.th} ${ui.num}`}>{tc("articles.actions")}</th>
+                  <th className={ui.th}>{tc("articles.top")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.rows.map((a) => (
+                  <tr key={a.id}>
+                    <td className={`${ui.td} max-w-[24rem]`} data-cell="main">
+                      <ArticleTitle siteId={site.id} article={a} />
+                    </td>
+                    <td className={`${ui.td} ${ui.num}`} data-label={tc("articles.sessions")}>
+                      {num(a.sessions)}
+                    </td>
+                    {hasKey ? (
+                      <td
+                        className={`${ui.td} ${ui.num} font-medium`}
+                        data-label={tc("articles.key")}
+                      >
+                        {a.keyEvents ? num(a.keyEvents) : <span className="text-muted">0</span>}
+                      </td>
+                    ) : null}
+                    <td className={`${ui.td} ${ui.num}`} data-label={tc("articles.actions")}>
+                      {a.actions ? num(a.actions) : <span className="text-muted">0</span>}
+                    </td>
+                    <td className={ui.td} data-label={tc("articles.top")}>
+                      {a.top.length ? (
+                        a.top
+                          .map((k, i) => (i ? t(`actions.${k}`).toLowerCase() : t(`actions.${k}`)))
+                          .join(", ")
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-muted text-sm">
+            {tc("articles.empty", { min: CONVERSION_MIN_SESSIONS })}
+          </p>
+        )}
+      </Panel>
+
+      {hasKey && data.sources.length ? (
+        <Panel title={tc("sources.title")} context={tc("sources.context")}>
+          <BarList
+            label={tc("sources.title")}
+            items={data.sources.slice(0, 8).map((s) => ({
+              key: s.source,
+              label:
+                s.source === "(direct)"
+                  ? tc("sources.direct")
+                  : s.source === "(not set)"
+                    ? tc("sources.unknown")
+                    : s.source,
+              value: s.n,
+              display: num(s.n),
+            }))}
+          />
+        </Panel>
+      ) : null}
+
+      <Note>{tc("howCounted")}</Note>
+    </>
+  );
+}

@@ -7,6 +7,7 @@
 // `folded`: a group that opens on a click and stays shut otherwise, unless
 // its page is open (D147: SEO data screens for specialists).
 import {
+  BarChart3,
   Building2,
   CalendarDays,
   FileText,
@@ -32,6 +33,19 @@ export const NAV_GROUPS = [
       { key: "overview", icon: House, path: "", exact: true },
       // Progress in Google (D165), right under Przegląd.
       { key: "results", icon: TrendingUp, path: "/results" },
+      {
+        key: "analytics",
+        icon: BarChart3,
+        path: "/analytics",
+        children: [
+          { key: "analyticsOverview", path: "/analytics", exact: true },
+          { key: "analyticsSources", path: "/analytics/sources" },
+          { key: "analyticsReaders", path: "/analytics/readers" },
+          { key: "analyticsEngagement", path: "/analytics/engagement" },
+          { key: "analyticsConversions", path: "/analytics/conversions" },
+          { key: "analyticsArticles", path: "/analytics/articles" },
+        ],
+      },
     ],
   },
   {

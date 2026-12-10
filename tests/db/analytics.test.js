@@ -24,7 +24,7 @@ import {
   saveGaAuthorization,
   syncGa,
 } from "@/lib/google/ga.js";
-import { articleGaStats, gaRanking } from "@/lib/google/ga-results.js";
+import { articleGaStats } from "@/lib/google/ga-results.js";
 import { disconnect, runConnectStep, saveAuthorization } from "@/lib/google/connection.js";
 import { QUEUES } from "@/jobs/queues.js";
 import { closeDb, getDb, resetDb } from "../helpers/db.js";
@@ -329,9 +329,6 @@ describe("sync", () => {
       prev28: { views: 20 },
       since: { views: 100 },
     });
-    const ranking = await gaRanking(site);
-    expect(ranking.rows).toHaveLength(1);
-    expect(ranking.oursShare).toBeCloseTo(0.1);
   });
 
   it("daily store: 13 months first, then the last days again; a new path gets its history", async () => {

@@ -1,8 +1,9 @@
-// GA4 read side (D176, L.1): the article's "Statystyki" box and the
-// ranking of our articles in Artykuły. Written by src/lib/google/ga.js.
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+// GA4 read side (D176, L.1): the connection state and the article's
+// "Statystyki" box. The Analityka pages read ga-analytics.js (L.2).
+// Written by src/lib/google/ga.js.
+import { and, eq } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
-import { articles, articleVersions, gaPageStats } from "../../db/schema/index.js";
+import { gaPageStats } from "../../db/schema/index.js";
 import { toPublicUrl } from "../site-address.js";
 import { channelSplit, urlPathKey } from "./analytics.js";
 import { gaAllowed, getGaConnection } from "./ga.js";
@@ -54,75 +55,6 @@ export async function articleGaStats(site, article, db = getDb()) {
   return {
     state: "ready",
     ...shape(rows),
-    keyEventsUsed: (conn.totals?.last28?.keyEvents ?? 0) + (conn.totals?.since?.keyEvents ?? 0) > 0,
-    sinceDate: conn.sinceDate ? String(conn.sinceDate) : null,
-    dataThrough: conn.dataThrough ? String(conn.dataThrough) : null,
-  };
-}
-
-/**
- * Every published article of ours with its numbers, most views in the last
- * 28 days first: `{ state, rows: [{ id, title, url, last28, prev28, since }],
- * totals, keyEventsUsed, dataThrough }`.
- */
-export async function gaRanking(site, db = getDb()) {
-  const { state, conn } = await gaState(site, db);
-  if (state !== "ready") return { state, status: conn?.status ?? null, rows: [] };
-  const list = await db
-    .select({
-      id: articles.id,
-      wpPermalink: articles.wpPermalink,
-      publishAt: articles.publishAt,
-      title: articleVersions.title,
-    })
-    .from(articles)
-    .leftJoin(articleVersions, eq(articleVersions.id, articles.publishedVersionId))
-    .where(
-      and(
-        eq(articles.siteId, site.id),
-        eq(articles.status, "published"),
-        isNotNull(articles.wpPermalink),
-      ),
-    );
-  const withKey = list
-    .map((a) => {
-      const url = toPublicUrl(site, a.wpPermalink);
-      return { ...a, url, key: urlPathKey(url) };
-    })
-    .filter((a) => a.key);
-  const stats = withKey.length
-    ? await db
-        .select()
-        .from(gaPageStats)
-        .where(
-          and(
-            eq(gaPageStats.siteId, site.id),
-            inArray(
-              gaPageStats.pagePath,
-              withKey.map((a) => a.key),
-            ),
-          ),
-        )
-    : [];
-  const byPath = new Map();
-  for (const s of stats) byPath.set(s.pagePath, [...(byPath.get(s.pagePath) ?? []), s]);
-  const rows = withKey
-    .map((a) => ({
-      id: a.id,
-      title: a.title ?? a.url,
-      url: a.url,
-      publishAt: a.publishAt,
-      ...shape(byPath.get(a.key) ?? []),
-    }))
-    .sort(
-      (x, y) => y.last28.views - x.last28.views || (y.since?.views ?? 0) - (x.since?.views ?? 0),
-    );
-  const ours = rows.reduce((n, r) => n + r.last28.views, 0);
-  return {
-    state: "ready",
-    rows,
-    totals: conn.totals,
-    oursShare: conn.totals?.last28?.views ? ours / conn.totals.last28.views : null,
     keyEventsUsed: (conn.totals?.last28?.keyEvents ?? 0) + (conn.totals?.since?.keyEvents ?? 0) > 0,
     sinceDate: conn.sinceDate ? String(conn.sinceDate) : null,
     dataThrough: conn.dataThrough ? String(conn.dataThrough) : null,

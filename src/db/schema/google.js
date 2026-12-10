@@ -144,6 +144,10 @@ export const gscLists = pgTable("gsc_lists", {
   // is null when Search Console has no data for all of it; `before` is the
   // number of phrases in the 28 days before the subscription started.
   totals: jsonb("totals"),
+  // L.2: our articles in the same 28 days, by path key: { clicks,
+  // impressions, position, prevPosition, queries: [{ query, clicks,
+  // impressions, position }] } (articleSearch in weeks.js).
+  articlePages: jsonb("article_pages"),
   fetchedAt: tstz("fetched_at").notNull().defaultNow(),
 });
 

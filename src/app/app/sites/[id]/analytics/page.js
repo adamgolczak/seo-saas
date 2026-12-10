@@ -1,0 +1,294 @@
+// Analityka → Podsumowanie (L.2, D179, D180): the period switch over the
+// KPI strip and the views chart, what changed in the last 28 days, where
+// readers come from, the articles' share of the site's traffic and the most
+// read articles. Without GA4 the connect page (AnalyticsGate).
+import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { Dash, KpiStrip, PageSkeleton, Panel, TextLink, ui } from "@/components/ui.js";
+import { Delta } from "@/components/app/results-chart.js";
+import { AnalyticsChart } from "@/components/app/analytics-chart.js";
+import {
+  AnalyticsGate,
+  AnalyticsHeader,
+  ArticleTitle,
+  BarList,
+  ChangeCell,
+  Note,
+  Position,
+  Sparkline,
+  analyticsHref,
+  clock,
+  numbers,
+  pctDelta,
+  periodText,
+  vsText,
+} from "@/components/app/analytics-ui.js";
+import { requireCustomer } from "@/lib/session.js";
+import { getCustomerSite } from "@/lib/sites.js";
+import { CHANNELS, changePct, getOverview, share } from "@/lib/google/ga-analytics.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("analytics");
+
+export default async function AnalyticsPage({ params, searchParams }) {
+  const t = await getTranslations("Common");
+  return (
+    <div className="max-w-page grid w-full content-start gap-8">
+      <Suspense fallback={<PageSkeleton label={t("loading")} />}>
+        <Overview params={params} searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Overview({ params, searchParams }) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const { scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
+  if (!site) notFound();
+  const data = await getOverview(site, sp?.period);
+  const gate = await AnalyticsGate({ site, data, page: "overview" });
+  if (gate) return gate;
+
+  const t = await getTranslations("Analytics.subpages");
+  const to = await getTranslations("Analytics.subpages.overview");
+  const { num, pct, pos } = await numbers();
+  const { period, kpis } = data;
+  const vs = await vsText(period);
+  const when = await periodText(period);
+  const delta = (now, before) => {
+    const c = pctDelta(changePct(now, before));
+    if (c?.flat) return <span>{t("noChange")}</span>;
+    return c ? <Delta c={c} /> : null;
+  };
+  const sub = (d, text) => (
+    <span className="inline-flex flex-wrap items-center gap-x-1.5">
+      {d}
+      <span>{text}</span>
+    </span>
+  );
+  const totalChannels = CHANNELS.reduce((n, g) => n + data.channels[g], 0);
+  const siteShare = share(data.share.ours, data.share.site);
+  const ratio = data.share.sitePerUser > 0 ? data.share.oursPerUser / data.share.sitePerUser : null;
+
+  return (
+    <>
+      <AnalyticsHeader site={site} data={data} page="overview" />
+
+      <section className="grid gap-6" aria-label={to("periodLabel")}>
+        <KpiStrip
+          label={to("kpiLabel")}
+          items={[
+            {
+              key: "views",
+              label: to("kpi.views"),
+              value: num(kpis.views),
+              sub: sub(delta(kpis.views, kpis.prevViews), vs ?? when),
+            },
+            {
+              key: "users",
+              label: to("kpi.users"),
+              value: num(kpis.users),
+              sub: sub(delta(kpis.users, kpis.prevUsers), vs ?? when),
+            },
+            {
+              key: "time",
+              label: to("kpi.time"),
+              value: clock(kpis.perUser),
+              sub: t("sitePerUser", { time: clock(kpis.sitePerUser) }),
+            },
+            {
+              key: "conversions",
+              label: to("kpi.conversions"),
+              value: num(kpis.conversions),
+              href: analyticsHref(site.id, "/conversions"),
+              sub: kpis.actions
+                ? t("plusActions", { count: kpis.actions, n: num(kpis.actions) })
+                : to("kpi.conversionsNote"),
+            },
+          ]}
+        />
+        <AnalyticsChart
+          mode={data.chart.kind}
+          days={data.chart.days}
+          published={data.chart.published}
+          weeks={data.chart.weeks}
+          label={to(`chart.${period.key}`)}
+        />
+        <Note>
+          {to(`chartNote.${period.key}`)}
+          {data.chart.cut ? ` ${to("chartCut")}` : null}
+        </Note>
+      </section>
+
+      <Panel title={to("changes.title")} context={to("changes.context")}>
+        <div className="grid gap-8 md:grid-cols-3">
+          <MoveList
+            title={to("changes.growing")}
+            rows={data.growing}
+            site={site}
+            value={(m) => <Delta c={pctDelta(m.change)} />}
+            empty={to("changes.noneGrowing")}
+          />
+          <div className="grid content-start gap-3">
+            <MoveList
+              title={to("changes.losing")}
+              rows={data.losing}
+              site={site}
+              value={(m) => <Delta c={pctDelta(m.change)} />}
+              empty={to("changes.noneLosing")}
+            />
+            <Note>{to("changes.losingNote", { min: 50 })}</Note>
+          </div>
+          <div className="grid content-start gap-3">
+            <MoveList
+              title={to("changes.leading")}
+              rows={data.leading}
+              site={site}
+              value={(m) => <span className="tabular-nums">{num(m.count)}</span>}
+              empty={to("changes.noneLeading")}
+            />
+            <Note>{to("changes.leadingNote")}</Note>
+          </div>
+        </div>
+      </Panel>
+
+      <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr] lg:gap-10">
+        <Panel
+          title={to("sources.title")}
+          context={when}
+          actions={
+            <TextLink href={analyticsHref(site.id, "/sources")}>{to("sources.more")}</TextLink>
+          }
+        >
+          {totalChannels ? (
+            <BarList
+              label={to("sources.title")}
+              total={totalChannels}
+              items={CHANNELS.filter((g) => data.channels[g] > 0).map((g) => ({
+                key: g,
+                label: t(`channels.${g}`),
+                note: g === "search" || g === "ai" ? t(`channelNotes.${g}`) : null,
+                value: data.channels[g],
+                display: pct(data.channels[g] / totalChannels),
+              }))}
+            />
+          ) : (
+            <p className="text-muted text-sm">{to("sources.empty")}</p>
+          )}
+        </Panel>
+        <Panel title={to("share.title")} context={when}>
+          {siteShare == null ? (
+            <p className="text-muted text-sm">{to("share.empty")}</p>
+          ) : (
+            <div className="grid gap-3">
+              <span className="text-[1.75rem] leading-tight font-semibold tabular-nums">
+                {pct(siteShare)}
+              </span>
+              <div
+                role="img"
+                aria-label={to("share.bar", {
+                  ours: pct(siteShare),
+                  rest: pct(1 - siteShare),
+                })}
+                className="bg-ground flex h-2.5 overflow-hidden rounded-full"
+              >
+                <span
+                  className="bg-accent block h-full"
+                  style={{ width: `${Math.min(100, siteShare * 100)}%` }}
+                />
+              </div>
+              <p className="text-muted text-small leading-relaxed">
+                {to("share.text", { ours: num(data.share.ours), site: num(data.share.site) })}{" "}
+                {ratio != null && ratio >= 1.2 ? to("share.longer", { ratio: pos(ratio) }) : null}
+              </p>
+            </div>
+          )}
+        </Panel>
+      </div>
+
+      <Panel
+        title={to("top.title")}
+        context={to("top.context", { period: when, weeks: 12 })}
+        actions={
+          <TextLink href={analyticsHref(site.id, "/articles")}>
+            {to("top.all", { count: data.count })}
+          </TextLink>
+        }
+      >
+        <div className="overflow-x-auto">
+          <table className={`${ui.table} table-stack min-w-[54rem]`}>
+            <thead>
+              <tr>
+                <th className={ui.th}>{to("col.article")}</th>
+                <th className={ui.th}>{to("col.weeks", { count: 12 })}</th>
+                <th className={`${ui.th} ${ui.num}`}>{to("col.views")}</th>
+                {period.prev ? <th className={`${ui.th} ${ui.num}`}>{to("col.change")}</th> : null}
+                <th className={`${ui.th} ${ui.num}`}>{to("col.time")}</th>
+                <th className={`${ui.th} ${ui.num}`}>{to("col.position")}</th>
+                <th className={`${ui.th} ${ui.num}`}>{to("col.conversions")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.top.map((a) => (
+                <tr key={a.id}>
+                  <td className={`${ui.td} max-w-[22rem]`} data-cell="main">
+                    <ArticleTitle
+                      siteId={site.id}
+                      article={a}
+                      sub={[a.keyword, a.groupName].filter(Boolean).join(" · ")}
+                    />
+                  </td>
+                  <td className={ui.td} data-label={to("col.weeks", { count: 12 })}>
+                    <Sparkline values={a.spark} />
+                  </td>
+                  <td className={`${ui.td} ${ui.num} font-medium`} data-label={to("col.views")}>
+                    {num(a.views)}
+                  </td>
+                  {period.prev ? (
+                    <td className={`${ui.td} ${ui.num}`} data-label={to("col.change")}>
+                      <ChangeCell row={a} />
+                    </td>
+                  ) : null}
+                  <td className={`${ui.td} ${ui.num}`} data-label={to("col.time")}>
+                    {a.users ? clock(a.perUser) : <Dash />}
+                  </td>
+                  <td className={`${ui.td} ${ui.num}`} data-label={to("col.position")}>
+                    <Position now={a.position} before={a.prevPosition} pos={pos} />
+                  </td>
+                  <td className={`${ui.td} ${ui.num}`} data-label={to("col.conversions")}>
+                    {a.conversions ? num(a.conversions) : <span className="text-muted">0</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+
+      <Note>{to("howCounted")}</Note>
+    </>
+  );
+}
+
+function MoveList({ title, rows, site, value, empty }) {
+  return (
+    <div className="grid content-start gap-3">
+      <h3 className="text-muted text-sm font-medium">{title}</h3>
+      {rows.length ? (
+        <ol className="grid gap-2.5">
+          {rows.map((m) => (
+            <li key={m.id} className="flex items-baseline justify-between gap-3 text-sm">
+              <ArticleTitle siteId={site.id} article={m} />
+              <span className="flex-none">{value(m)}</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-muted text-small">{empty}</p>
+      )}
+    </div>
+  );
+}

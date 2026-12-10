@@ -1,0 +1,222 @@
+// Analityka → one article (L.2): its numbers for the last 28 days, weeks
+// since publication, the Search Console phrases that lead to it, where its
+// readers come from and their cities.
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { ExternalLink } from "lucide-react";
+import { KpiStrip, PageHeader, PageSkeleton, Panel, ui } from "@/components/ui.js";
+import { Delta } from "@/components/app/results-chart.js";
+import { AnalyticsChart } from "@/components/app/analytics-chart.js";
+import {
+  AnalyticsGate,
+  BarList,
+  Note,
+  analyticsHref,
+  clock,
+  numbers,
+  pctDelta,
+} from "@/components/app/analytics-ui.js";
+import { requireCustomer } from "@/lib/session.js";
+import { getCustomerSite } from "@/lib/sites.js";
+import { CHANNELS, KNOWN_EVENTS, getArticle } from "@/lib/google/ga-analytics.js";
+import { pageTitle } from "@/lib/page-title.js";
+
+export const generateMetadata = pageTitle("analyticsArticle");
+
+const UUID = /^[0-9a-f-]{36}$/;
+
+export default async function AnalyticsArticlePage({ params }) {
+  const t = await getTranslations("Common");
+  return (
+    <div className="max-w-page grid w-full content-start gap-8">
+      <Suspense fallback={<PageSkeleton label={t("loading")} />}>
+        <Article params={params} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Article({ params }) {
+  const { id, articleId } = await params;
+  if (!UUID.test(articleId)) notFound();
+  const { scope } = await requireCustomer();
+  const site = await getCustomerSite(scope, id);
+  if (!site) notFound();
+  const data = await getArticle(site, articleId);
+  if (data.state === "ready" && !data.article) notFound();
+  const gate = await AnalyticsGate({ site, data: { ...data, empty: false }, page: "articles" });
+  if (gate) return gate;
+
+  const t = await getTranslations("Analytics.subpages");
+  const ta = await getTranslations("Analytics.subpages.article");
+  const { num, pct, pos, longDay } = await numbers();
+  const a = data.article;
+  const c = pctDelta(a.change);
+  const total = CHANNELS.reduce((n, g) => n + data.channels[g], 0);
+  const events = data.events;
+  const keyTotal = events.reduce((n, [, v]) => n + v, 0);
+  const eventText = events
+    .slice(0, 2)
+    .map(([name, n]) => `${KNOWN_EVENTS.includes(name) ? t(`events.${name}`) : name} ${num(n)}`)
+    .join(" · ");
+  const actionsTotal = data.actions.total;
+  const meta = [
+    a.publishDay ? ta("published", { date: longDay(a.publishDay) }) : null,
+    a.keyword ? ta("keyword", { keyword: a.keyword }) : null,
+    a.groupName ? ta("group", { group: a.groupName }) : null,
+  ].filter(Boolean);
+
+  return (
+    <>
+      <nav aria-label={ta("breadcrumb")} className="text-muted text-small -mb-4">
+        <Link href={analyticsHref(site.id, "/articles")} className="hover:text-ink">
+          {t("titles.articles")}
+        </Link>
+        <span aria-hidden="true"> › </span>
+        <span>{ta("crumb")}</span>
+      </nav>
+      <PageHeader
+        title={a.title}
+        sub={meta.join(" · ")}
+        actions={
+          <>
+            <Link href={`/app/sites/${site.id}/articles/${a.id}`} className={ui.secondary}>
+              {ta("open")}
+            </Link>
+            <a href={a.url} target="_blank" rel="noreferrer" className={ui.secondary}>
+              {ta("view")}
+              <ExternalLink size={14} strokeWidth={2} aria-hidden="true" />
+            </a>
+          </>
+        }
+      />
+
+      <KpiStrip
+        label={ta("kpiLabel")}
+        items={[
+          {
+            key: "views",
+            label: ta("kpi.views"),
+            value: num(a.views),
+            sub: (
+              <span className="inline-flex flex-wrap items-center gap-x-1.5">
+                {c && !c.flat ? <Delta c={c} /> : null}
+                {data.sinceViews != null ? (
+                  <span>{ta("kpi.since", { n: num(data.sinceViews) })}</span>
+                ) : null}
+              </span>
+            ),
+          },
+          {
+            key: "users",
+            label: ta("kpi.users"),
+            value: num(a.users),
+            sub: data.sinceUsers != null ? ta("kpi.since", { n: num(data.sinceUsers) }) : null,
+          },
+          {
+            key: "time",
+            label: ta("kpi.time"),
+            value: a.users ? clock(a.perUser) : "—",
+            sub: t("sitePerUser", { time: clock(data.sitePerUser) }),
+          },
+          {
+            key: "conversions",
+            label: ta("kpi.conversions"),
+            value: num(keyTotal),
+            sub: actionsTotal
+              ? t("plusActions", { count: actionsTotal, n: num(actionsTotal) })
+              : eventText || ta("kpi.conversionsNone"),
+          },
+        ]}
+      />
+
+      <section className="grid gap-2">
+        {data.weeks.length ? (
+          <AnalyticsChart mode="weekly" weeks={data.weeks} label={ta("chart")} />
+        ) : null}
+        <Note>{ta("chartNote")}</Note>
+      </section>
+
+      <div className="grid gap-12 lg:grid-cols-[1.3fr_1fr] lg:gap-10">
+        <Panel title={ta("phrases.title")} context={ta("phrases.context")}>
+          {!data.gsc ? (
+            <p className="text-muted text-sm">
+              {ta("phrases.noGsc")}{" "}
+              <Link href={`/app/sites/${site.id}/connections/google`} className={ui.link}>
+                {ta("phrases.connect")}
+              </Link>
+            </p>
+          ) : data.search?.queries?.length ? (
+            <table className={`${ui.table} table-stack`}>
+              <thead>
+                <tr>
+                  <th className={ui.th}>{ta("phrases.query")}</th>
+                  <th className={`${ui.th} ${ui.num}`}>{ta("phrases.impressions")}</th>
+                  <th className={`${ui.th} ${ui.num}`}>{ta("phrases.clicks")}</th>
+                  <th className={`${ui.th} ${ui.num}`}>{ta("phrases.position")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.search.queries.map((q) => (
+                  <tr key={q.query}>
+                    <td className={`${ui.td} font-medium`} data-cell="main">
+                      {q.query}
+                    </td>
+                    <td className={`${ui.td} ${ui.num}`} data-label={ta("phrases.impressions")}>
+                      {num(q.impressions)}
+                    </td>
+                    <td className={`${ui.td} ${ui.num}`} data-label={ta("phrases.clicks")}>
+                      {num(q.clicks)}
+                    </td>
+                    <td className={`${ui.td} ${ui.num}`} data-label={ta("phrases.position")}>
+                      {pos(q.position)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="text-muted text-sm">{ta("phrases.empty")}</p>
+          )}
+        </Panel>
+
+        <div className="grid content-start gap-10">
+          <Panel title={ta("sources")} context={ta("last28")}>
+            {total ? (
+              <BarList
+                label={ta("sources")}
+                total={total}
+                items={CHANNELS.filter((g) => data.channels[g] > 0).map((g) => ({
+                  key: g,
+                  label: t(`channels.${g}`),
+                  value: data.channels[g],
+                  display: pct(data.channels[g] / total),
+                }))}
+              />
+            ) : (
+              <p className="text-muted text-sm">{ta("noViews")}</p>
+            )}
+          </Panel>
+          <Panel title={ta("cities")} context={ta("last28")}>
+            {data.cities.cities.length ? (
+              <ul className="grid gap-2 text-sm">
+                {data.cities.cities.slice(0, 5).map((x) => (
+                  <li key={x.city} className="flex justify-between gap-3">
+                    <span>{x.city}</span>
+                    <span className="text-muted tabular-nums">
+                      {pct(x.users / Math.max(1, data.cities.total))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted text-sm">{ta("noViews")}</p>
+            )}
+          </Panel>
+        </div>
+      </div>
+    </>
+  );
+}

@@ -30,7 +30,14 @@
     "connections": "Połączenia",
     "wordpress": "WordPress · Połączenia",
     "google": "Google · Połączenia",
-    "settings": "Ustawienia"
+    "settings": "Ustawienia",
+    "analytics": "Analityka",
+    "analyticsSources": "Źródła ruchu · Analityka",
+    "analyticsReaders": "Czytelnicy · Analityka",
+    "analyticsEngagement": "Zaangażowanie · Analityka",
+    "analyticsConversions": "Konwersje · Analityka",
+    "analyticsArticles": "Artykuły · Analityka",
+    "analyticsArticle": "Artykuł · Analityka"
   },
   "Errors": {
     "notFound": {
@@ -127,7 +134,14 @@
       "badge": {
         "articles": "{count, plural, one {artykuł czeka na Ciebie} few {artykuły czekają na Ciebie} other {artykułów czeka na Ciebie}}",
         "calendar": "{count, plural, one {temat lub materiał czeka na Ciebie} other {tematów lub materiałów czeka na Ciebie}}"
-      }
+      },
+      "analytics": "Analityka",
+      "analyticsOverview": "Podsumowanie",
+      "analyticsSources": "Źródła ruchu",
+      "analyticsReaders": "Czytelnicy",
+      "analyticsEngagement": "Zaangażowanie",
+      "analyticsConversions": "Konwersje",
+      "analyticsArticles": "Artykuły"
     },
     "site": {
       "switch": "Zmień stronę",
@@ -1738,8 +1752,7 @@
       "preparing": "W przygotowaniu",
       "scheduled": "Zaplanowane",
       "published": "Opublikowane",
-      "wordpress": "Z WordPressa",
-      "stats": "Statystyki"
+      "wordpress": "Z WordPressa"
     },
     "empty": {
       "review": "Nic nie czeka na Ciebie. Napiszemy e-mail, gdy kolejny artykuł będzie gotowy.",
@@ -3877,22 +3890,547 @@
       "setupLink": "Przejdź do Połączeń",
       "connectLine": "Dodaj Google Analytics, żeby zobaczyć, ile osób czyta ten artykuł.",
       "connectLink": "Dodaj w Połączeniach",
-      "locked": "Statystyki czytelników z Google Analytics są w planie Pro."
+      "locked": "Statystyki czytelników z Google Analytics są w planie Pro.",
+      "more": "Więcej w Analityce"
     },
-    "ranking": {
-      "title": "Które artykuły czytacie najczęściej",
-      "lead": "Nasze opublikowane artykuły według wyświetleń w ostatnich 28 dniach. Dane z Google Analytics do {date}.",
-      "share": "Nasze artykuły to {share} wszystkich wyświetleń strony w tym okresie.",
-      "article": "Artykuł",
-      "views": "Wyświetlenia (28 dni)",
-      "change": "Zmiana",
-      "users": "Czytelnicy",
-      "time": "Czas czytania",
-      "search": "Z wyszukiwarek",
-      "since": "Od publikacji",
-      "keyEvents": "Kluczowe zdarzenia",
-      "empty": "Nie ma jeszcze opublikowanych artykułów.",
-      "new": "nowy"
+    "subpages": {
+      "titles": {
+        "overview": "Analityka",
+        "sources": "Źródła ruchu",
+        "readers": "Czytelnicy",
+        "engagement": "Zaangażowanie",
+        "conversions": "Konwersje",
+        "articles": "Artykuły"
+      },
+      "leads": {
+        "overview": "Kto czyta artykuły, które dla Ciebie piszemy, i co z tego wynika.",
+        "sources": "Skąd ludzie trafiają na artykuły: wyszukiwarki, asystenci AI, media społecznościowe i inne strony.",
+        "readers": "Kim są ludzie, którzy czytają artykuły: skąd są, na czym czytają i czy wracają.",
+        "engagement": "Ile czasu ludzie poświęcają artykułom, czy czytają do końca i dokąd idą dalej.",
+        "conversions": "Co ludzie robią po przeczytaniu artykułu. Liczymy wizyty, które zaczęły się od artykułu, nawet jeśli formularz wysłali potem na innej stronie.",
+        "articles": "Każdy opublikowany artykuł z liczbami z Google Analytics i Search Console. Kliknij tytuł, żeby zobaczyć szczegóły."
+      },
+      "through": {
+        "ga": "Dane z Google Analytics do {ga}.",
+        "both": "Google Analytics do {ga}, Search Console do {gsc}."
+      },
+      "period": {
+        "28": "28 dni",
+        "90": "3 miesiące",
+        "label": "Okres",
+        "all": "Od startu",
+        "short": {
+          "28": "28 dni",
+          "90": "3 mies.",
+          "all": "Od startu"
+        }
+      },
+      "periodText": {
+        "28": "ostatnie 28 dni",
+        "90": "ostatnie 3 miesiące",
+        "all": "od pierwszego artykułu, {date}"
+      },
+      "vs": {
+        "28": "vs poprzednie 28 dni",
+        "90": "vs poprzednie 3 miesiące"
+      },
+      "sitePerUser": "cała strona: {time}",
+      "plusActions": "plus {n} {count, plural, one {inne działanie} few {inne działania} other {innych działań}}",
+      "points": "{n} pkt",
+      "new": "nowy",
+      "newSource": "nowe",
+      "channels": {
+        "search": "Wyszukiwarki",
+        "direct": "Bezpośrednio",
+        "social": "Media społecznościowe",
+        "ai": "Asystenci AI",
+        "referral": "Inne strony",
+        "other": "Pozostałe"
+      },
+      "channelNotes": {
+        "search": "Google, Bing",
+        "ai": "ChatGPT, Gemini"
+      },
+      "actions": {
+        "form": "Zaczęty formularz",
+        "phone": "Telefon",
+        "email": "E-mail",
+        "maps": "Dojazd",
+        "file": "Pobrany plik",
+        "social": "Media społecznościowe",
+        "signup": "Zapis",
+        "message": "Komunikator",
+        "outbound": "Link wychodzący"
+      },
+      "events": {
+        "generate_lead": "Formularz kontaktowy",
+        "purchase": "Zakup",
+        "sign_up": "Rejestracja",
+        "contact": "Kontakt",
+        "form_submit": "Wysłany formularz",
+        "close_convert_lead": "Pozyskany klient",
+        "qualify_lead": "Zakwalifikowany kontakt",
+        "begin_checkout": "Rozpoczęte zamówienie",
+        "add_to_cart": "Dodanie do koszyka",
+        "phone_call": "Telefon",
+        "click_to_call": "Kliknięty numer"
+      },
+      "gate": {
+        "openConnection": "Przejdź do Połączeń",
+        "working": "Łączymy z Google Analytics. To potrwa chwilę.",
+        "problem": "Google Analytics wymaga uwagi w Połączeniach, więc liczby się nie aktualizują.",
+        "syncingTitle": "Pobieramy pierwsze liczby",
+        "syncing": "Pobieramy dane z Google Analytics od pierwszego artykułu. Zwykle trwa to kilka minut, strona odświeży się sama.",
+        "emptyTitle": "Liczby pojawią się po pierwszym artykule",
+        "empty": "Analityka pokazuje, jak czytają się artykuły, które opublikowaliśmy. Google Analytics jest połączone, więc dane zaczniemy zbierać od dnia pierwszej publikacji."
+      },
+      "connect": {
+        "recommended": "Zalecane",
+        "title": "Zobacz, kto czyta Twoje artykuły i co robi potem",
+        "lead": "Połącz Google Analytics, a przy każdym artykule pokażemy czytelników, czas czytania i kontakt, który z niego przyszedł. Pozycje i kliknięcia z Google masz w zakładce Wyniki.",
+        "benefits": {
+          "readers": {
+            "title": "Ile osób czyta każdy artykuł i jak długo",
+            "text": "Dzień po dniu, z porównaniem do poprzedniego miesiąca."
+          },
+          "sources": {
+            "title": "Skąd przychodzą",
+            "text": "Google, ChatGPT i inni asystenci AI, Facebook, wejścia bezpośrednie."
+          },
+          "contact": {
+            "title": "Po których artykułach ludzie dzwonią albo piszą",
+            "text": "Kliknięte numery telefonów i adresy e-mail, formularze i kluczowe zdarzenia z Twojego Analytics."
+          },
+          "refresh": {
+            "title": "Co odświeżyć",
+            "text": "Widać, które artykuły tracą czytelników, a które rosną."
+          }
+        },
+        "noGa": "Nie masz Google Analytics? Jak je założyć →",
+        "readOnly": "Tylko odczyt. Odłączysz w każdej chwili w Połączeniach.",
+        "unavailable": "Połączenie z Google jest chwilowo niedostępne.",
+        "sample": {
+          "title": "Analityka",
+          "period": "ostatnie 28 dni",
+          "views": {
+            "label": "Wyświetlenia",
+            "value": "1 284",
+            "sub": "+36%"
+          },
+          "time": {
+            "label": "Czas czytania",
+            "value": "2:14",
+            "sub": "strona: 0:48"
+          },
+          "contact": {
+            "label": "Konwersje",
+            "value": "9",
+            "sub": "plus 63 działania"
+          },
+          "chart": "Przykładowy wykres wyświetleń dzień po dniu",
+          "caption": "Przykład z innej strony. Twoje liczby pojawią się kilka minut po połączeniu."
+        },
+        "steps": {
+          "title": "Jak to działa",
+          "login": {
+            "title": "Zaloguj się kontem Google",
+            "text": "Tym, na którym masz Analytics. Może być inne niż konto od Search Console."
+          },
+          "pick": {
+            "title": "Wybierz usługę",
+            "text": "Zwykle znajdziemy ją sami po adresie strony. Jeśli pasuje kilka, wskażesz właściwą."
+          },
+          "first": {
+            "title": "Pierwsze liczby po kilku minutach",
+            "text": "Pobierzemy dane wstecz od pierwszego artykułu i będziemy je odświeżać codziennie."
+          }
+        }
+      },
+      "chart": {
+        "legendCurrent": "{from} – {to}",
+        "legendPrev": "poprzednie 28 dni",
+        "legendPublished": "nowy artykuł",
+        "legendWeekend": "weekend",
+        "legendWeek": "pełny tydzień, pon.–niedz.",
+        "legendRunning": "bieżący tydzień ({count, plural, one {# dzień} other {# dni}})",
+        "running": "bieżący tydzień",
+        "colDay": "Dzień",
+        "colWeek": "Tydzień",
+        "colViews": "Wyświetlenia",
+        "colPrev": "28 dni wcześniej",
+        "tooltipViews": "Wyświetlenia: {value}",
+        "tooltipPrev": "28 dni wcześniej: {value}",
+        "tooltipPublished": "Tego dnia wyszedł artykuł",
+        "summaryDaily": "Wyświetlenia artykułów dzień po dniu od {from} do {to}: razem {total}, w poprzednich 28 dniach {prev}.",
+        "summaryWeekly": "Wyświetlenia artykułów w {weeks} tygodniach: razem {total}.",
+        "hint": "Strzałkami w lewo i w prawo przechodzisz między punktami.",
+        "showTable": "Pokaż jako tabelę",
+        "showChart": "Pokaż wykres"
+      },
+      "overview": {
+        "periodLabel": "Przegląd okresu",
+        "kpiLabel": "Najważniejsze liczby",
+        "kpi": {
+          "views": "Wyświetlenia artykułów",
+          "users": "Czytelnicy",
+          "time": "Średni czas czytania",
+          "conversions": "Konwersje",
+          "conversionsNote": "kluczowe zdarzenia po wejściu przez artykuł"
+        },
+        "chart": {
+          "28": "Wyświetlenia dzień po dniu",
+          "90": "Wyświetlenia tydzień po tygodniu",
+          "all": "Wyświetlenia tydzień po tygodniu, od pierwszego artykułu"
+        },
+        "chartNote": {
+          "28": "W weekendy ludzie czytają mniej, stąd regularne dołki. Kropka pod osią to dzień, w którym wyszedł artykuł.",
+          "90": "Przy 3 miesiącach pojedynczy dzień niewiele mówi, więc sumujemy pełne tygodnie od poniedziałku do niedzieli.",
+          "all": "Pełne tygodnie od poniedziałku do niedzieli. Przed pierwszym artykułem nie było czego liczyć."
+        },
+        "changes": {
+          "title": "Co się zmieniło",
+          "context": "ostatnie 28 dni wobec 28 wcześniejszych",
+          "growing": "Rosną najszybciej",
+          "losing": "Tracą czytelników",
+          "leading": "Prowadzą do konwersji",
+          "noneGrowing": "Żaden artykuł nie urósł wyraźnie.",
+          "noneLosing": "Żaden artykuł wyraźnie nie stracił.",
+          "noneLeading": "Jeszcze żaden artykuł nie dał konwersji.",
+          "losingNote": "Spadek liczymy przy co najmniej {min} wyświetleniach w poprzednich 28 dniach.",
+          "leadingNote": "Kluczowe zdarzenia z Analytics, np. wysłany formularz, w wizytach zaczętych od artykułu."
+        },
+        "sources": {
+          "title": "Skąd przychodzą czytelnicy",
+          "more": "Źródła ruchu →",
+          "empty": "Brak wyświetleń w tym okresie."
+        },
+        "share": {
+          "title": "Udział w ruchu strony",
+          "empty": "Brak danych o całej stronie.",
+          "bar": "{ours} wyświetleń całej strony to artykuły, {rest} reszta strony",
+          "text": "{ours} z {site} wyświetleń całej strony to nasze artykuły.",
+          "longer": "Czytelnicy zostają na nich {ratio} raza dłużej niż przeciętnie na stronie."
+        },
+        "top": {
+          "title": "Najczęściej czytane",
+          "context": "liczby: {period}, wykres: {weeks} pełnych tygodni",
+          "all": "Wszystkie artykuły ({count}) →"
+        },
+        "col": {
+          "article": "Artykuł",
+          "weeks": "{count} tygodni",
+          "views": "Wyświetlenia",
+          "change": "Zmiana",
+          "time": "Czas czytania",
+          "position": "Pozycja w Google",
+          "conversions": "Konwersje"
+        },
+        "howCounted": "Jak liczymy: wyświetlenia, czytelnicy i źródła z Google Analytics. Czas czytania to średni czas zaangażowania na czytelnika. Pozycja w Google ze Search Console za ostatnie 28 dni, strzałka pokazuje zmianę od poprzednich 28 dni. Konwersje to kluczowe zdarzenia ustawione w Twoim Analytics, w wizytach, które zaczęły się od artykułu. Zmianę pokazujemy tylko przy artykułach opublikowanych przed poprzednim okresem.",
+        "chartCut": "Wykres sięga 13 miesięcy wstecz, liczby nad nim obejmują cały okres."
+      },
+      "sources": {
+        "kpiLabel": "Najważniejsze liczby",
+        "kpi": {
+          "search": "Z wyszukiwarek",
+          "ai": "Z asystentów AI",
+          "aiNone": "jeszcze żadnych wejść",
+          "social": "Z mediów społecznościowych",
+          "mostly": "głównie {source}",
+          "rest": "Bezpośrednio i z innych stron",
+          "referral": "w tym {n} z {source}",
+          "restNote": "wpisany adres, zakładki, linki"
+        },
+        "channels": "Kanały",
+        "channelsContext": "wyświetlenia artykułów",
+        "overTime": "Kanały w czasie",
+        "overTimeContext": "tydzień po tygodniu",
+        "overTimeEmpty": "Za mało danych na wykres.",
+        "week": "Tydzień od",
+        "channel": {
+          "search": "Wyszukiwarki",
+          "social": "Media społecznościowe",
+          "ai": "Asystenci AI",
+          "direct": "Bezpośrednio",
+          "referral": "Inne strony"
+        },
+        "empty": "Brak wyświetleń w tym okresie.",
+        "direct": "Wejście bezpośrednie",
+        "unknown": "Nieznane",
+        "table": {
+          "title": "Konkretne źródła",
+          "source": "Źródło",
+          "channel": "Kanał",
+          "views": "Wyświetlenia",
+          "share": "Udział",
+          "change": "Zmiana",
+          "time": "Czas czytania",
+          "conversions": "Konwersje",
+          "more": "Plus {count, plural, one {# mniejsze źródło} few {# mniejsze źródła} other {# mniejszych źródeł}}."
+        },
+        "ai": {
+          "title": "Asystenci AI",
+          "context": "artykuły, do których prowadzą ChatGPT, Perplexity, Gemini i inni",
+          "article": "Artykuł",
+          "views": "Wyświetlenia z AI",
+          "assistant": "Asystent",
+          "empty": "W tym okresie asystenci AI nie przysłali nikogo na artykuły. To normalne na początku: takie wejścia przychodzą zwykle po kilku miesiącach."
+        },
+        "campaigns": {
+          "title": "Kampanie (UTM)",
+          "context": "wizyty zaczęte od artykułu",
+          "name": "Kampania",
+          "source": "Źródło",
+          "sessions": "Wizyty",
+          "conversions": "Konwersje",
+          "empty": "Brak wejść z oznaczonych kampanii. Jeśli wysyłasz link do artykułu w newsletterze albo poście, dopisz do niego parametry UTM, a zobaczysz tu, ile osób przyszło z każdej kampanii."
+        },
+        "howCounted": "Źródło to miejsce, z którego przyszła wizyta (Google Analytics: źródło sesji). Kanały grupujemy jak Analytics: wyszukiwarki to wyniki bez reklam, inne strony to linki z innych witryn. Konwersje liczymy w wizytach, które zaczęły się od artykułu."
+      },
+      "readers": {
+        "kpiLabel": "Najważniejsze liczby",
+        "kpi": {
+          "users": "Czytelnicy",
+          "new": "Nowi",
+          "newSub": "{n} osób pierwszy raz na stronie",
+          "returning": "Wracający",
+          "returningSub": "{n} osób, średnio {visits} wizyty",
+          "returningNone": "jeszcze nikt nie wrócił",
+          "region": "Z jednego regionu",
+          "regionSub": "{region}"
+        },
+        "devices": {
+          "title": "Urządzenia",
+          "mobile": "Telefon",
+          "desktop": "Komputer",
+          "tablet": "Tablet",
+          "smarttv": "Telewizor",
+          "other": "Inne"
+        },
+        "timeNote": "czas {time}",
+        "returning": {
+          "title": "Nowi i wracający",
+          "new": "Nowi",
+          "returning": "Wracający",
+          "note": "Wracający czytają średnio {ret}, nowi {fresh}."
+        },
+        "cities": {
+          "title": "Miasta",
+          "city": "Miasto",
+          "users": "Czytelnicy",
+          "share": "Udział",
+          "time": "Czas czytania",
+          "others": "Pozostałe i nieznane",
+          "note": "Pomijamy miasta centrów danych i ruch automatów (np. Boardman, Ashburn, Kashgar). Nazwy miejscowości podaje Google Analytics na podstawie adresu IP, więc bywają przybliżone."
+        },
+        "hours": {
+          "title": "Kiedy czytają",
+          "context": "wyświetlenia według dnia i godziny"
+        },
+        "hoursCaption": "Wyświetlenia artykułów według dnia tygodnia i godziny",
+        "day": "Dzień",
+        "weekdays": ["pon", "wt", "śr", "czw", "pt", "sob", "nd"],
+        "cell": "{day}, {hour}:00: {count, plural, one {# wyświetlenie} few {# wyświetlenia} other {# wyświetleń}}",
+        "empty": "Brak danych w tym okresie."
+      },
+      "engagement": {
+        "kpiLabel": "Najważniejsze liczby",
+        "kpi": {
+          "time": "Średni czas czytania",
+          "done": "Przeczytane do końca",
+          "doneSub": "przewinęli do 90% tekstu",
+          "pages": "Stron w wizycie",
+          "pagesSub": "w wizytach od artykułu",
+          "bounce": "Wychodzą od razu",
+          "bounceSub": "wizyty bez zaangażowania"
+        },
+        "done": {
+          "title": "Do końca",
+          "context": "czytelnicy, którzy przewinęli artykuł do 90%",
+          "empty": "Za mało czytelników, żeby porównać artykuły (potrzeba co najmniej 10 na artykuł)."
+        },
+        "next": {
+          "title": "Dokąd idą po artykule",
+          "from": "Wizyta zaczęła się od",
+          "to": "Potem otworzyli",
+          "users": "Osób",
+          "home": "Strona główna",
+          "empty": "W tym okresie nikt nie przeszedł z artykułu dalej na stronę.",
+          "note": "Inne strony obejrzane w wizytach, które zaczęły się od artykułu. Kolejności Google Analytics nie podaje, więc to nie zawsze strona otwarta zaraz po artykule."
+        },
+        "links": {
+          "title": "Kliknięte linki",
+          "link": "Link",
+          "kind": "Co to jest",
+          "clicks": "Kliknięcia",
+          "empty": "Brak kliknięć w linki prowadzące poza stronę. Google Analytics liczy tylko takie linki oraz pobrane pliki."
+        },
+        "howCounted": "Czas czytania to średni czas zaangażowania na czytelnika. „Do końca” to czytelnicy, którzy przewinęli stronę do 90% (zdarzenie „scroll” w Analytics; płytszego przewijania Analytics nie zapisuje). Wizyta bez zaangażowania trwa krócej niż 10 sekund, ma jedną stronę i żadnego kluczowego zdarzenia."
+      },
+      "conversions": {
+        "kpiLabel": "Najważniejsze liczby",
+        "kpi": {
+          "key": "Kluczowe zdarzenia",
+          "actions": "Inne działania",
+          "actionsNone": "telefon, e-mail, dojazd, pliki",
+          "rate": "Na 100 wizyt",
+          "rateSub": "zdarzenia i działania, z {n} wizyt od artykułów",
+          "best": "Najwięcej daje",
+          "bestNone": "żaden artykuł z co najmniej {min} wizytami"
+        },
+        "empty": {
+          "title": "Jeszcze nic do pokazania",
+          "text": "Tu zobaczysz, po których artykułach ludzie dzwonią, piszą, jadą do Ciebie albo wysyłają formularz. Działania wykrywamy sami z kliknięć, ale w tym okresie żadnego nie było. Jeśli masz formularz kontaktowy, oznacz jego wysłanie w Google Analytics jako kluczowe zdarzenie (Administracja → Zdarzenia → Oznacz jako kluczowe zdarzenie), a pojawi się tu jako konwersja."
+        },
+        "key": {
+          "title": "Kluczowe zdarzenia",
+          "context": "zdarzenia oznaczone w Twoim Analytics jako kluczowe",
+          "event": "Zdarzenie z Twojego Analytics",
+          "ours": "Po wejściu przez artykuł",
+          "site": "Na całej stronie",
+          "counted": "Liczymy?",
+          "yes": "Tak",
+          "imported": "Nie: zaimportowane spoza strony",
+          "importedNote": "Pomijamy zdarzenia bez strony i źródła: zwykle zaimportowane do Analytics spoza strony, np. ze sklepu albo systemu sprzedaży."
+        },
+        "actions": {
+          "title": "Inne działania",
+          "context": "wykryte automatycznie, bez ustawień w Analytics",
+          "empty": "W tym okresie nie wykryliśmy działań.",
+          "note": "Rozpoznajemy je po klikniętym linku (numer telefonu, adres e-mail, mapy, media społecznościowe, formularze zapisów) i po zdarzeniach, które Analytics zbiera sam (zaczęty formularz, pobrany plik).",
+          "notes": {
+            "form": "ktoś zaczął wypełniać",
+            "phone": "kliknięty numer",
+            "email": "kliknięty adres",
+            "maps": "Mapy Google, Waze",
+            "file": "PDF, cennik, dokument",
+            "social": "Facebook, Instagram, YouTube",
+            "signup": "formularz zapisu, rezerwacja",
+            "message": "WhatsApp, Messenger"
+          }
+        },
+        "articles": {
+          "title": "Które artykuły prowadzą do działań",
+          "context": "artykuły z co najmniej {min} wizytami",
+          "article": "Artykuł",
+          "sessions": "Wizyty od artykułu",
+          "key": "Kluczowe",
+          "actions": "Inne działania",
+          "top": "Najczęściej",
+          "empty": "Żaden artykuł nie ma jeszcze {min} wizyt w tym okresie."
+        },
+        "sources": {
+          "title": "Skąd przyszli",
+          "context": "wizyty z kluczowym zdarzeniem",
+          "direct": "Wejście bezpośrednie",
+          "unknown": "Nieznane"
+        },
+        "howCounted": "Kluczowe zdarzenia i działania liczymy w wizytach, które zaczęły się od artykułu (strona docelowa w Analytics), także gdy formularz wysłano później na innej stronie. Google Analytics podaje tylko sumy, więc nie pokazujemy pojedynczych osób ani ich ścieżek."
+      },
+      "articles": {
+        "csv": "Pobierz CSV",
+        "kpiLabel": "Najważniejsze liczby",
+        "kpi": {
+          "published": "Opublikowane",
+          "recent": "{n} w ostatnich 28 dniach",
+          "read": "Czytane w tym okresie",
+          "readValue": "{read} z {all}",
+          "firstPage": "Na pierwszej stronie Google",
+          "firstPageSub": "pozycja 10 lub lepsza, ostatnie 28 dni",
+          "conversions": "Mają konwersje",
+          "conversionsSub": "{n} {count, plural, one {konwersja} few {konwersje} other {konwersji}} łącznie"
+        },
+        "all": {
+          "title": "Wszystkie artykuły",
+          "context": "{period}, sortuj klikając w nagłówek",
+          "none": "Żaden artykuł nie pasuje do filtrów."
+        },
+        "filters": {
+          "search": "Szukaj artykułu",
+          "group": "Grupa tematów",
+          "allGroups": "Wszystkie",
+          "show": "Pokaż",
+          "everything": "Wszystkie",
+          "losing": "Tylko tracące czytelników",
+          "conversions": "Tylko z konwersjami",
+          "apply": "Pokaż",
+          "clear": "Wyczyść"
+        },
+        "col": {
+          "article": "Artykuł",
+          "published": "Opublikowany",
+          "views": "Wyświetlenia",
+          "change": "Zmiana",
+          "users": "Czytelnicy",
+          "time": "Czas czytania",
+          "done": "Do końca",
+          "search": "Z wyszukiwarek",
+          "position": "Pozycja",
+          "conversions": "Konwersje"
+        },
+        "groups": {
+          "title": "Grupy tematów",
+          "context": "z mapy tematów, według której planujemy artykuły",
+          "group": "Grupa tematów",
+          "count": "Artykuły",
+          "views": "Wyświetlenia",
+          "change": "Zmiana",
+          "time": "Czas czytania",
+          "conversions": "Konwersje",
+          "none": "Bez grupy"
+        },
+        "howCounted": "„Do końca”: ilu czytelników przewinęło artykuł do 90% (zdarzenie „scroll” w Analytics). „Z wyszukiwarek”: udział wyświetleń z wyników wyszukiwania. Pozycja ze Search Console za ostatnie 28 dni. Zmiana tylko przy artykułach opublikowanych przed poprzednim okresem.",
+        "csvCol": {
+          "title": "Tytuł",
+          "keyword": "Fraza",
+          "group": "Grupa tematów",
+          "published": "Opublikowany",
+          "views": "Wyświetlenia",
+          "change": "Zmiana (%)",
+          "users": "Czytelnicy",
+          "time": "Czas czytania (s)",
+          "done": "Do końca (%)",
+          "search": "Z wyszukiwarek (%)",
+          "position": "Pozycja w Google",
+          "conversions": "Konwersje",
+          "url": "Adres"
+        }
+      },
+      "article": {
+        "breadcrumb": "Ścieżka",
+        "crumb": "Artykuł",
+        "published": "Opublikowany {date}",
+        "keyword": "fraza „{keyword}”",
+        "group": "grupa {group}",
+        "open": "Otwórz artykuł",
+        "view": "Zobacz na stronie",
+        "kpiLabel": "Liczby z ostatnich 28 dni",
+        "kpi": {
+          "views": "Wyświetlenia (28 dni)",
+          "users": "Czytelnicy (28 dni)",
+          "since": "od publikacji {n}",
+          "time": "Czas czytania",
+          "conversions": "Konwersje (28 dni)",
+          "conversionsNone": "w wizytach od tego artykułu"
+        },
+        "chart": "Wyświetlenia od publikacji",
+        "chartNote": "Jeden artykuł ma zwykle kilka lub kilkanaście wyświetleń dziennie, więc pokazujemy pełne tygodnie: dzień po dniu wykres skakałby za bardzo. Najdalej 13 miesięcy wstecz.",
+        "phrases": {
+          "title": "Frazy z Google, które tu prowadzą",
+          "context": "Search Console, ostatnie 28 dni",
+          "query": "Fraza",
+          "impressions": "W wynikach",
+          "clicks": "Wejścia",
+          "position": "Pozycja",
+          "empty": "W ostatnich 28 dniach Google nie pokazał tego artykułu na żadną frazę albo dane jeszcze się pobierają.",
+          "noGsc": "Frazy pokażemy po połączeniu Search Console.",
+          "connect": "Przejdź do Połączeń"
+        },
+        "sources": "Skąd przychodzą czytelnicy",
+        "cities": "Miasta czytelników",
+        "last28": "ostatnie 28 dni",
+        "noViews": "Brak wyświetleń w ostatnich 28 dniach."
+      },
+      "noChange": "bez zmian"
     }
   }
 }

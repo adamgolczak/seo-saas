@@ -3229,7 +3229,7 @@ city, key events by name, per-page Search Console phrases).
       customer's access: log it as our error, keep the connection, retry
       (done 2026-12-10: `apiError` marks it `service_disabled`, `ours`,
       retryable; sync and locate open a `sweep_error` incident and rethrow)
-- [ ] Konwersje (D179) per article by the session's landing page
+- [x] Konwersje (D179) per article by the session's landing page
       (`landingPage` × `keyEvents`), not by the page where the event fired:
       on Lifehouse (2026-12-10, 28 days) all 28 `generate_lead` fired on
       /kontakt/. Skip key events with no page or source: Lifehouse has 115
@@ -3249,6 +3249,7 @@ city, key events by name, per-page Search Console phrases).
       measurement sends `click` for tel: and mailto: links (Google's docs
       only say "a link that leads away from the current domain"; Lifehouse
       has no such links). Test in GA4 Realtime/DebugView before relying on it
+      (built in L.2 2026-12-10: Analityka → Konwersje)
 - [ ] Połączenia: Search Console and Google Analytics 4 as two separate
       entries in the Połączenia submenu (like WordPress, Google), each
       with its own page and status, instead of one "Google" page where
@@ -3490,39 +3491,95 @@ first (D179 Starter unlock, 403 bug). Suggested effort: high.
       combination works, about 20 s per site a day, free. Lifehouse
       (lifehousepoznan.pl) has no published articles of ours yet, so its
       article panels will be empty; the probe used its top pages)
-- Next (not built yet, 2026-12-10): read side `src/lib/google/ga-analytics.js`
-  (sums from `ga_daily`, weeks via `weeks.js`, reads `ga_reports`; bot
-  city list per D180), pages `src/app/app/sites/[id]/analytics/{page.js,
-  sources,readers,engagement,conversions,articles,articles/[articleId]}`,
-  nav item under Wyniki (the menu has no "SEO" group; the canvas's group is
-  the top one with Przegląd and Wyniki), i18n namespace `Analytics`
-  (`subpages.*`). Search Console per-page phrases for the article page
-  need a new GSC report (page × query, 28 days); position per page is in
-  `gsc_lists.pages`. Topic groups = `keyword_clusters` via
-  `calendar_items.cluster_id`
-- [ ] Menu: "Analityka" in the SEO group, no Pro badge, expands like
+- [x] Menu: "Analityka" in the SEO group, no Pro badge, expands like
       Połączenia into Podsumowanie, Źródła ruchu, Czytelnicy,
       Zaangażowanie, Konwersje, Artykuły (last). Replaces Artykuły →
-      Statystyki (`ga-stats.js`)
-- [ ] Podsumowanie: period switch (28 dni = daily line with the previous
+      Statystyki (`ga-stats.js`) (built: under Wyniki in the top group,
+      the menu has no "SEO" group; the Statystyki tab and `gaRanking` are
+      gone; the article's Statystyki box links to its Analityka page)
+- [x] Podsumowanie: period switch (28 dni = daily line with the previous
       28 days dashed, weekends shaded, publication dots; 3 miesiące and
       Od startu = bars of complete Mon–Sun weeks, running week light;
       Od startu only after 90 days), KPI strip, Co się zmieniło (min. 50
       views for "Tracą"), sources, share of site traffic, top 7 articles
-- [ ] Artykuły: every article, filters, CSV, topic groups; click → the
+- [x] Artykuły: every article, filters, CSV, topic groups; click → the
       article page (chart of weeks since publication, Search Console
       phrases for that page, sources, cities)
-- [ ] Źródła ruchu, Czytelnicy, Zaangażowanie: as on the canvas. Hide
+- [x] Źródła ruchu, Czytelnicy, Zaangażowanie: as on the canvas. Hide
       bots-looking cities? Ask (Lifehouse shows Kashgar, Boardman)
-- [ ] Konwersje: see the Konwersje item above (landing page, two layers,
+      (D180: known list hidden)
+- [x] Konwersje: see the Konwersje item above (landing page, two layers,
       hide zero rows, 20-session threshold, skip imported key events,
       empty state)
-- [ ] Bez GA4: the connect page only (example + 3 steps)
-- [ ] Pro: which panels are Pro is undecided (D179). The canvas blurs one
+- [x] Bez GA4: the connect page only (example + 3 steps)
+- [x] Pro: which panels are Pro is undecided (D179). The canvas blurs one
       panel per subpage as a placeholder; ask before gating anything
-- [ ] Phone layout of every subpage; i18n keys for all copy
-- [ ] Tests: daily store sums (weeks, periods, sparklines), landing-page
+      (D180: nothing gated; campaigns and reading hours shown to all)
+- [x] Phone layout of every subpage; i18n keys for all copy
+- [x] Tests: daily store sums (weeks, periods, sparklines), landing-page
       attribution, imported key event filter, link-URL grouping
+
+**L.2: built 2026-12-10** (migration 0045 in the dev database; worker and
+dev server restarted). New: `src/lib/google/ga-analytics.js` (read side:
+periods, daily sums, weeks, sparklines, channels, sources, link actions,
+key events, bot cities, Polish place names, one builder per page),
+`ga-articles.js` (filters, sorting), pages under
+`src/app/app/sites/[id]/analytics/` (Podsumowanie, sources, readers,
+engagement, conversions, articles + `articles/export` CSV +
+`articles/[articleId]`), `analytics-ui.js` (header, period switch,
+states, bars, sparkline, channel chart, hours grid) and
+`analytics-chart.js` (daily line / weekly bars, tooltip, table), copy under
+`Analytics.subpages`, `gsc_lists.article_pages` (migration 0045: our
+articles' Search Console numbers and top 10 phrases, from the page and
+query × page lists the GSC sync already fetches, no new call),
+`scripts/ga-demo.mjs` now fills the daily store and every report, tests
+`tests/ga-analytics.test.js` (full suite: 986 pass). Notes:
+- Period switch in the URL (`?period=90`, `all`); "Od startu" shows once
+  the first article is 90 days old; charts reach back 13 months (the
+  daily store), the numbers above them cover the whole period
+- Readers are never summed over days or articles where a period report has
+  them (`ours` report); per-article tables add articles' users up (a
+  person reading two articles counts twice there)
+- Changes only for articles published before the previous period starts;
+  newer ones show "nowy"
+- Konwersje KPI on Podsumowanie and the article page = key events in
+  sessions that started on the article; detected actions are "plus N
+  innych działań"
+- Dropped from the canvas (D180): reading-time buckets, scroll at 25/50/75%,
+  paragraph drop-off, "Gdzie wysłali formularz" (GA4 has no landing × event
+  page); "Z okolicy (do 50 km)" became "Z jednego regionu" (top region's
+  share); "Przechodzą dalej" became pages per visit
+- The canvas's "Odświeżymy oba w grudniu" was left out: there is no
+  refresh plan feature yet
+- Real data: Lifehouse Poznań (lifehousepoznan.pl) has no published
+  article of ours, so its Analityka says "Liczby pojawią się po pierwszym
+  artykule"; the look is checked on demo data (lifehouse.com.pl)
+
+**L.2: you test**
+
+- [ ] Demo numbers: `node --env-file=.env scripts/ga-demo.mjs
+      01a2534c-0ac3-76ca-a7b9-6bf91b20932d` (already run). On lifehouse.com.pl:
+      menu Analityka opens with six sub-items; Podsumowanie (28 dni: daily
+      line, dashed previous 28 days, grey weekends; 3 miesiące and Od
+      startu: weekly bars, running week lighter; Co się zmieniło, sources,
+      share of site traffic, top articles with sparklines)
+- [ ] Each subpage on 28 dni / 3 miesiące / Od startu: Źródła ruchu,
+      Czytelnicy (Boardman and "(not set)" not listed as cities),
+      Zaangażowanie, Konwersje ("Zakup" marked "Nie: zaimportowane"),
+      Artykuły (search, Pokaż, column sort, Pobierz CSV opens in Excel)
+- [ ] Click an article title: its page with weekly bars since
+      publication, sources, cities; "Frazy z Google" says to connect Search
+      Console (the demo site has none)
+- [ ] Phone (390 px): every subpage, tables turn into cards
+- [ ] A site without GA4 (e.g. 192.168.1.237:8080): Analityka shows the
+      connect page with the example and 3 steps
+- [ ] Lifehouse Poznań: "Liczby pojawią się po pierwszym artykule"; after
+      the first published article and the next daily syncs (GA4 and Search
+      Console) its numbers and phrases appear
+- [ ] Artykuły: the "Statystyki" tab is gone; the article screen's
+      Statystyki box has "Więcej w Analityce"
+- [ ] Remove the demo before a real GA4 connection on that site:
+      `... ga-demo.mjs 01a2534c-0ac3-76ca-a7b9-6bf91b20932d --remove`
 
 ### Starter and Pro plans (D110)
 

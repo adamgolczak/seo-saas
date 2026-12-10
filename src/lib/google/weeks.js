@@ -176,3 +176,67 @@ export function listPeriods(lastDate) {
     previous: { startDate: addDays(start, -28), endDate: addDays(start, -1) },
   };
 }
+
+// Phrases kept per article on the Analityka article page (L.2).
+export const ARTICLE_QUERIES = 10;
+
+/**
+ * Search Console numbers of our articles for the 28-day list (L.2):
+ * `{ [pathKey]: { clicks, impressions, position, prevPosition, queries:
+ * [{ query, clicks, impressions, position }] } }`. `pathOf(url)` gives a
+ * page's path key (null: not one of ours); address variants of one page
+ * are added together, positions weighted by impressions.
+ */
+export function articleSearch({ pages, prevPages, queryPages }, pathOf) {
+  const out = {};
+  const add = (acc, r) => {
+    const imp = Number(r.impressions) || 0;
+    acc.clicks += Number(r.clicks) || 0;
+    acc.impressions += imp;
+    acc.posSum += (Number(r.position) || 0) * imp;
+  };
+  const blank = () => ({ clicks: 0, impressions: 0, posSum: 0 });
+  const pos = (a) => (a && a.impressions > 0 ? round2(a.posSum / a.impressions) : null);
+  const now = new Map();
+  const prev = new Map();
+  for (const [rows, into] of [
+    [pages, now],
+    [prevPages, prev],
+  ]) {
+    for (const r of rows ?? []) {
+      const key = pathOf(r.keys?.[0]);
+      if (!key) continue;
+      if (!into.has(key)) into.set(key, blank());
+      add(into.get(key), r);
+    }
+  }
+  const phrases = new Map();
+  for (const r of queryPages ?? []) {
+    const [query, page] = r.keys ?? [];
+    const key = query && pathOf(page);
+    if (!key) continue;
+    if (!phrases.has(key)) phrases.set(key, new Map());
+    const byQuery = phrases.get(key);
+    if (!byQuery.has(query)) byQuery.set(query, blank());
+    add(byQuery.get(query), r);
+  }
+  for (const key of new Set([...now.keys(), ...phrases.keys()])) {
+    const a = now.get(key) ?? blank();
+    out[key] = {
+      clicks: Math.round(a.clicks),
+      impressions: Math.round(a.impressions),
+      position: pos(a),
+      prevPosition: pos(prev.get(key)),
+      queries: [...(phrases.get(key) ?? new Map())]
+        .map(([query, q]) => ({
+          query,
+          clicks: Math.round(q.clicks),
+          impressions: Math.round(q.impressions),
+          position: pos(q),
+        }))
+        .sort((x, y) => y.clicks - x.clicks || y.impressions - x.impressions)
+        .slice(0, ARTICLE_QUERIES),
+    };
+  }
+  return out;
+}

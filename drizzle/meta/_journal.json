@@ -316,6 +316,13 @@
       "when": 1796859022070,
       "tag": "0044_ga4_daily",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796859904631,
+      "tag": "0045_gsc_article_pages",
+      "breakpoints": true
     }
   ]
 }
