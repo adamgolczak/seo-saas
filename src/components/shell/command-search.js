@@ -25,10 +25,10 @@ const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userA
 /** The search for the site the shell shows; none before the first site. */
 export function SiteSearch({ sites }) {
   const site = useCurrentSite(sites);
-  return site ? <CommandSearch key={site.id} siteId={site.id} /> : null;
+  return site ? <CommandSearch key={site.id} siteId={site.id} site={site} /> : null;
 }
 
-function CommandSearch({ siteId }) {
+function CommandSearch({ siteId, site }) {
   const t = useTranslations("Search");
   const tn = useTranslations("Shell.nav");
   const tAll = useTranslations();
@@ -76,7 +76,7 @@ function CommandSearch({ siteId }) {
 
   // A sub-page shows its parent ("Analityka › Źródła ruchu") and matches
   // on its name too; section headings open the page at that section.
-  const nav = navPages();
+  const nav = navPages(site);
   const pages = nav.map((i) => {
     const parent = i.parent ? tn(i.parent) : null;
     return {

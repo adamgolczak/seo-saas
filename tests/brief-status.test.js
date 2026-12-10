@@ -10,7 +10,16 @@ import {
   groupStatus,
   pageOfField,
 } from "@/lib/brief/status.js";
-import { PROFILE_PAGE_KEYS, navDot, navDotLabel, navPages } from "@/components/shell/nav.js";
+import {
+  NAV_GROUPS,
+  PROFILE_PAGE_KEYS,
+  navChildren,
+  navDot,
+  navDotLabel,
+  navPages,
+} from "@/components/shell/nav.js";
+
+const GA = { gaStatus: "connected" };
 
 const F = (value, source = "site", confidence = "high") => ({ value, source, confidence });
 
@@ -161,14 +170,25 @@ describe("sidebar dots", () => {
         "/connections/analytics",
       ]),
     );
-    const sources = navPages().find((p) => p.path === "/analytics/sources");
+    const sources = navPages(GA).find((p) => p.path === "/analytics/sources");
     expect(sources.parent).toBe("analytics");
     expect(navPages().find((p) => p.path === "/results").parent).toBe(null);
   });
 
+  it("Analityka's sub-pages only once Google Analytics is connected", () => {
+    const analytics = NAV_GROUPS.flatMap((g) => g.items).find((i) => i.key === "analytics");
+    expect(navChildren(analytics, { gaStatus: null })).toBe(null);
+    expect(navChildren(analytics, { gaStatus: "choose" })).toBe(null);
+    expect(navChildren(analytics, GA).length).toBe(6);
+    const without = navPages({ gaStatus: "none" }).map((p) => p.path);
+    expect(without).toContain("/analytics");
+    expect(without.some((p) => p.startsWith("/analytics/"))).toBe(false);
+    expect(navPages(GA).map((p) => p.path)).toContain("/analytics/conversions");
+  });
+
   it("search sections: the heading exists in the copy and its anchor on the page", () => {
     const messages = JSON.parse(readFileSync("messages/pl.json", "utf8"));
-    const pages = navPages().filter((p) => p.sections);
+    const pages = navPages(GA).filter((p) => p.sections);
     expect(pages.length).toBeGreaterThan(5);
     for (const p of pages) {
       const file = `src/app/app/sites/[id]${p.path}/page.js`;

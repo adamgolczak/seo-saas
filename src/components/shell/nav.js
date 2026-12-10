@@ -39,6 +39,9 @@ export const NAV_GROUPS = [
         key: "analytics",
         icon: BarChart3,
         path: "/analytics",
+        // Without Google Analytics the sub-pages have nothing to show: the
+        // menu (and ⌘K) keep only "Analityka" (Adam, 2026-12-10).
+        childrenWhen: "ga",
         children: [
           {
             key: "analyticsOverview",
@@ -224,13 +227,20 @@ export function badgeCount(badge, waiting) {
   return 0;
 }
 
+/** An item's sub-menu for this site, or null (`childrenWhen`). */
+export function navChildren(item, site) {
+  if (!item.children) return null;
+  if (item.childrenWhen === "ga" && site?.gaStatus !== "connected") return null;
+  return item.children;
+}
+
 /** Every page of the nav (items and sub-items, once each), for the search. */
-export function navPages() {
+export function navPages(site) {
   const out = [];
   const seen = new Map();
   for (const item of NAV_GROUPS.flatMap((g) => g.items)) {
     if (item.soon) continue;
-    for (const p of [item, ...(item.children ?? [])]) {
+    for (const p of [item, ...(navChildren(item, site) ?? [])]) {
       // A sub-page on its parent's path (Analityka → Podsumowanie) is the
       // parent's entry; its sections go with it.
       const same = seen.get(p.path);

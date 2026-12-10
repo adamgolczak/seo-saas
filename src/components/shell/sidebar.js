@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ChevronRight, Plug } from "lucide-react";
-import { NAV_GROUPS, badgeCount, navDot, navDotLabel, siteHref } from "./nav.js";
+import { NAV_GROUPS, badgeCount, navChildren, navDot, navDotLabel, siteHref } from "./nav.js";
 import { useCurrentSite } from "./use-current-site.js";
 import { StatusDot } from "@/components/ui.js";
 import { SiteSwitcher } from "./site-switcher.js";
@@ -137,13 +137,14 @@ function NavItem({ item, site, pathname, onNavigate }) {
     );
   }
   const dot = navDot(item.dot, site);
-  const open = item.children && pathname.startsWith(href);
+  const children = navChildren(item, site);
+  const open = children && pathname.startsWith(href);
   return (
     <div className="grid gap-px">
       <Link
-        href={item.children ? siteHref(site.id, item.children[0].path) : href}
+        href={children ? siteHref(site.id, children[0].path) : href}
         onClick={onNavigate}
-        aria-current={active && !item.children ? "page" : undefined}
+        aria-current={active && !children ? "page" : undefined}
         className={`${itemBase} ${
           active
             ? "bg-accent-soft text-accent-hover font-medium"
@@ -171,7 +172,7 @@ function NavItem({ item, site, pathname, onNavigate }) {
       </Link>
       {open ? (
         <ul className="grid gap-px pb-1">
-          {item.children.map((c) => {
+          {children.map((c) => {
             const cHref = siteHref(site.id, c.path);
             const cActive = c.exact ? pathname === cHref : pathname.startsWith(cHref);
             const cDot = navDot(c.dot, site);

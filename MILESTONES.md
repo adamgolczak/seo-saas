@@ -3610,6 +3610,13 @@ Fix progress (tick as done):
       "Jak to działa" steps no longer stretch. 999 tests pass, lint clean
       (no `next build`: the dev server runs)
 
+- [x] Menu (Adam, 2026-12-10): without Google Analytics connected the
+      sidebar and ⌘K show only "Analityka", not its six sub-pages
+      (`childrenWhen: "ga"`, `navChildren` in nav.js; test in
+      `tests/brief-status.test.js`)
+- [ ] Not done in session 1: the `impeccable` passes (critique with
+      scores, audit). The critique above was by hand from screenshots
+
 **You test** (step 19; the worker was restarted):
 - [ ] An article taken over from WordPress (lifehouse.com.pl "Czym jest
       Biblia?"): italics and bold sit inside their sentences; Statystyki
