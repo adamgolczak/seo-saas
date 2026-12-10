@@ -64,9 +64,17 @@ export function matchRange(text, q) {
 
 /**
  * Panel pages for the palette: every page when the query is empty,
- * else those whose name matches. pages: { key, label, ... }.
+ * else those whose name matches. pages: { key, label, match?, ... };
+ * `match` (default: the label) can add the parent's name, so "analityka"
+ * lists its sub-pages.
  */
 export function matchPages(pages, q) {
   if (!normalizeQuery(q)) return pages;
-  return pages.filter((p) => matches(p.label, q)).slice(0, GROUP_LIMIT);
+  return pages.filter((p) => matches(p.match ?? p.label, q)).slice(0, GROUP_LIMIT);
+}
+
+/** Sections of pages whose heading matches; none for an empty query. */
+export function matchSections(sections, q) {
+  if (!normalizeQuery(q)) return [];
+  return sections.filter((s) => matches(s.label, q)).slice(0, GROUP_LIMIT);
 }

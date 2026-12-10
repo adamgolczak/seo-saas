@@ -3250,11 +3250,36 @@ city, key events by name, per-page Search Console phrases).
       only say "a link that leads away from the current domain"; Lifehouse
       has no such links). Test in GA4 Realtime/DebugView before relying on it
       (built in L.2 2026-12-10: Analityka → Konwersje)
-- [ ] Połączenia: Search Console and Google Analytics 4 as two separate
+- [x] Połączenia: Search Console and Google Analytics 4 as two separate
       entries in the Połączenia submenu (like WordPress, Google), each
       with its own page and status, instead of one "Google" page where
       Search Console has a large heading and GA4 a small one (Adam
-      2026-12-09/10)
+      2026-12-09/10) (built 2026-12-10: `/connections/search-console` and
+      `/connections/analytics`, three cards on Przegląd połączeń, a dot
+      each (GA amber also for "choose"); the old `/connections/google`
+      redirects, `?ga=` flags to Analytics; Google's consent screen comes
+      back to the page it started from; "GA4 connected" in Dziennik pracy
+      opens Analityka (it pointed at the removed Statystyki tab))
+- [x] ⌘K search finds Analityka sections (Adam 2026-12-10): sub-pages show
+      their parent ("Analityka" under "Źródła ruchu") and match on its
+      name; nav items carry `sections` (anchor id + message key), listed
+      under "Sekcje stron" and opened scrolled to the section (the
+      palette keeps it in view until the page's Suspense content
+      arrives, stops if the person scrolls). A test checks every
+      section's copy and anchor. Only Analityka for now; Wyniki and
+      Ustawienia can get `sections` the same way
+
+**L.1 follow-up: you test**
+
+- [ ] Połączenia: three cards; sub-menu WordPress, Search Console, Google
+      Analytics, each with its own dot
+- [ ] Google Analytics page: not connected (Zalecane, four benefits,
+      "Dodaj Google Analytics"), connected ("Otwórz Analitykę →")
+- [ ] An old link `/connections/google` opens Search Console
+- [ ] Connect GA from Połączenia → Google Analytics: Google sends you back
+      there with "Połączono z kontem Google…"
+- [ ] ⌘K: "analityka" lists the six sub-pages; "miasta", "kliknięte
+      linki", "skąd przyszli" open the page at that section
 - [x] Article screen (review and editor): "Statystyki" box (views,
       users, average engagement time, Google / direct / other, key events
       when the property has any); Artykuły tab "Statystyki" ranking our

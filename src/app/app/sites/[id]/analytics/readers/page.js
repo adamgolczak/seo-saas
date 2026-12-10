@@ -106,7 +106,7 @@ async function Readers({ params, searchParams }) {
       />
 
       <div className="grid gap-12 lg:grid-cols-2 lg:gap-10">
-        <Panel title={tr("devices.title")} context={when}>
+        <Panel id="devices" title={tr("devices.title")} context={when}>
           {devices.length ? (
             <BarList
               label={tr("devices.title")}
@@ -122,7 +122,7 @@ async function Readers({ params, searchParams }) {
             <p className="text-muted text-sm">{tr("empty")}</p>
           )}
         </Panel>
-        <Panel title={tr("returning.title")} context={when}>
+        <Panel id="returning" title={tr("returning.title")} context={when}>
           {returning.length ? (
             <div className="grid gap-3">
               <BarList
@@ -149,7 +149,7 @@ async function Readers({ params, searchParams }) {
         </Panel>
       </div>
 
-      <Panel title={tr("cities.title")} context={when}>
+      <Panel id="cities" title={tr("cities.title")} context={when}>
         {shownCities.length ? (
           <table className={`${ui.table} table-stack`}>
             <thead>
@@ -204,7 +204,7 @@ async function Readers({ params, searchParams }) {
         <Note>{tr("cities.note")}</Note>
       </Panel>
 
-      <Panel title={tr("hours.title")} context={tr("hours.context")}>
+      <Panel id="hours" title={tr("hours.title")} context={tr("hours.context")}>
         {data.hours.flat().some(Boolean) ? (
           <HourGrid grid={data.hours} />
         ) : (

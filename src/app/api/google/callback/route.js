@@ -33,8 +33,11 @@ export async function GET(request) {
   if (!state) redirect("/app");
   const site = await getCustomerSite(scope, state.siteId);
   if (!site) redirect("/app");
-  const back = safeNext(state.back ?? `/app/sites/${site.id}/connections/google`);
   const { product } = state;
+  const back = safeNext(
+    state.back ??
+      `/app/sites/${site.id}/connections/${product === "ga" ? "analytics" : "search-console"}`,
+  );
 
   const code = url.searchParams.get("code");
   if (!code)

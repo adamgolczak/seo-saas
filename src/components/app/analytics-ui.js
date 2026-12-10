@@ -172,7 +172,7 @@ export async function AnalyticsGate({ site, data, page }) {
         <Notice
           tone={working ? "info" : "warn"}
           action={
-            <TextLink href={`/app/sites/${site.id}/connections/google`}>
+            <TextLink href={`/app/sites/${site.id}/connections/analytics`}>
               {t("gate.openConnection")}
             </TextLink>
           }

@@ -101,7 +101,7 @@ async function Engagement({ params, searchParams }) {
         ]}
       />
 
-      <Panel title={te("done.title")} context={te("done.context")}>
+      <Panel id="done" title={te("done.title")} context={te("done.context")}>
         {data.readToEnd.length ? (
           <BarList
             label={te("done.title")}
@@ -118,7 +118,7 @@ async function Engagement({ params, searchParams }) {
         )}
       </Panel>
 
-      <Panel title={te("next.title")} context={when}>
+      <Panel id="next" title={te("next.title")} context={when}>
         {data.next.length ? (
           <table className={`${ui.table} table-stack`}>
             <thead>
@@ -156,7 +156,7 @@ async function Engagement({ params, searchParams }) {
         <Note>{te("next.note")}</Note>
       </Panel>
 
-      <Panel title={te("links.title")} context={when}>
+      <Panel id="links" title={te("links.title")} context={when}>
         {data.links.length ? (
           <table className={`${ui.table} table-stack`}>
             <thead>

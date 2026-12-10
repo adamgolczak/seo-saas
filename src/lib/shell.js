@@ -9,6 +9,7 @@ import { getDb } from "../db/index.js";
 import {
   articles,
   briefVersions,
+  gaConnections,
   googleConnections,
   plans,
   revisionQuota,
@@ -42,7 +43,7 @@ export const getShellData = cache(async () => {
     .orderBy(sites.createdAt);
   const ids = siteRows.map((s) => s.id);
 
-  const [limits, planRow, articleCounts, revisionRows, waiting, briefRows, googleRows] =
+  const [limits, planRow, articleCounts, revisionRows, waiting, briefRows, googleRows, gaRows] =
     await Promise.all([
       planLimits(customerId, db),
       access?.planCode
@@ -105,6 +106,13 @@ export const getShellData = cache(async () => {
             .from(googleConnections)
             .where(inArray(googleConnections.siteId, ids))
         : [],
+      // And Google Analytics, for its own dot.
+      ids.length
+        ? db
+            .select({ siteId: gaConnections.siteId, status: gaConnections.status })
+            .from(gaConnections)
+            .where(inArray(gaConnections.siteId, ids))
+        : [],
     ]);
 
   // The site opened last (F11), for pages outside a site.
@@ -115,6 +123,7 @@ export const getShellData = cache(async () => {
   const revisedAllowed = byId(revisionRows, "allowed");
   const briefs = Object.fromEntries(briefRows.map((r) => [r.siteId, r]));
   const google = byId(googleRows, "status");
+  const ga = byId(gaRows, "status");
   const profileOf = (s) => {
     const v = briefs[s.id];
     if (!v?.content) return null;
@@ -143,6 +152,7 @@ export const getShellData = cache(async () => {
       url: s.url,
       connectionStatus: s.connectionStatus,
       googleStatus: google[s.id] ?? null,
+      gaStatus: ga[s.id] ?? null,
       usage: {
         articles: written[s.id] ?? 0,
         articlesAllowed: limits.articlesPerMonth,

@@ -6,9 +6,15 @@
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { CalendarDays, FileText, Search } from "lucide-react";
+import { CalendarDays, FileText, Hash, Search } from "lucide-react";
 import { searchAction } from "@/app/app/sites/search-actions.js";
-import { MIN_QUERY, matchPages, matchRange, normalizeQuery } from "@/lib/search-query.js";
+import {
+  MIN_QUERY,
+  matchPages,
+  matchRange,
+  matchSections,
+  normalizeQuery,
+} from "@/lib/search-query.js";
 import { navPages, siteHref } from "./nav.js";
 import { useCurrentSite } from "./use-current-site.js";
 
@@ -25,6 +31,7 @@ export function SiteSearch({ sites }) {
 function CommandSearch({ siteId }) {
   const t = useTranslations("Search");
   const tn = useTranslations("Shell.nav");
+  const tAll = useTranslations();
   const ta = useTranslations("Articles.tabs");
   const format = useFormatter();
   const router = useRouter();
@@ -67,12 +74,29 @@ function CommandSearch({ siteId }) {
     };
   }, [open]);
 
-  const pages = navPages().map((i) => ({
-    key: i.key,
-    label: tn(i.key),
-    icon: i.icon,
-    href: siteHref(siteId, i.path),
-  }));
+  // A sub-page shows its parent ("Analityka › Źródła ruchu") and matches
+  // on its name too; section headings open the page at that section.
+  const nav = navPages();
+  const pages = nav.map((i) => {
+    const parent = i.parent ? tn(i.parent) : null;
+    return {
+      key: i.key,
+      label: tn(i.key),
+      match: parent ? `${tn(i.key)} ${parent}` : tn(i.key),
+      sub: parent,
+      icon: i.icon,
+      href: siteHref(siteId, i.path),
+    };
+  });
+  const sections = nav.flatMap((i) =>
+    (i.sections ?? []).map((s) => ({
+      key: `${i.key}-${s.id}`,
+      label: tAll(s.label),
+      sub: [i.parent ? tn(i.parent) : null, tn(i.key)].filter(Boolean).join(" › "),
+      icon: i.icon,
+      href: `${siteHref(siteId, i.path)}#${s.id}`,
+    })),
+  );
 
   const q = normalizeQuery(query);
   const searched = result && result.query === q ? result : null;
@@ -84,7 +108,18 @@ function CommandSearch({ siteId }) {
         id: `page-${p.key}`,
         icon: p.icon,
         title: p.label,
+        sub: p.sub,
         href: p.href,
+      })),
+    },
+    {
+      key: "sections",
+      items: matchSections(sections, q).map((s) => ({
+        id: `section-${s.key}`,
+        icon: Hash,
+        title: s.label,
+        sub: s.sub,
+        href: s.href,
       })),
     },
     {
@@ -165,6 +200,8 @@ function CommandSearch({ siteId }) {
   function go(item) {
     dialogRef.current?.close();
     router.push(item.href);
+    const [path, hash] = item.href.split("#");
+    if (hash) scrollWhenShown(path, hash);
   }
 
   function onKeyDown(e) {
@@ -226,7 +263,7 @@ function CommandSearch({ siteId }) {
         onClick={(e) => {
           if (e.target === dialogRef.current) dialogRef.current.close(); // backdrop click
         }}
-        className="bg-surface text-ink shadow-float mx-auto mt-[12vh] w-[min(640px,calc(100vw-2rem))] max-w-none overflow-hidden rounded-xl p-0 backdrop:bg-scrim/40"
+        className="bg-surface text-ink shadow-float backdrop:bg-scrim/40 mx-auto mt-[12vh] w-[min(640px,calc(100vw-2rem))] max-w-none overflow-hidden rounded-xl p-0"
       >
         <div className="border-line focus-within:border-accent flex items-center gap-2.5 border-b px-4">
           <Search size={18} className="text-muted flex-none" aria-hidden="true" />
@@ -318,6 +355,38 @@ function CommandSearch({ siteId }) {
       </dialog>
     </>
   );
+}
+
+// A section is inside the page's Suspense, so it may arrive after Next's own
+// scroll (which then puts the new page at the top). Wait up to 8 s for the
+// new page and its section, then keep the section in view for 1.5 s more,
+// unless the person scrolls first. The pathname check skips a same-named
+// section on the page being left.
+function scrollWhenShown(path, id) {
+  const until = Date.now() + 8000;
+  let settle = 0;
+  let stopped = false;
+  // Not the Enter or click that opened the result (still on its way up).
+  const start = performance.now();
+  const stop = (e) => {
+    if (e.timeStamp > start) stopped = true;
+  };
+  const events = ["wheel", "touchmove", "keydown", "pointerdown"];
+  events.forEach((e) => window.addEventListener(e, stop, { passive: true }));
+  const done = () => events.forEach((e) => window.removeEventListener(e, stop));
+  const tick = () => {
+    if (stopped) return done();
+    const el = window.location.pathname === path ? document.getElementById(id) : null;
+    if (el) {
+      settle ||= Date.now() + 1500;
+      const top = el.getBoundingClientRect().top;
+      const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+      if (Math.abs(top - margin) > 4) el.scrollIntoView({ block: "start" });
+      if (Date.now() > settle) return done();
+    } else if (Date.now() > until) return done();
+    setTimeout(tick, 100);
+  };
+  tick();
 }
 
 function Key({ children }) {

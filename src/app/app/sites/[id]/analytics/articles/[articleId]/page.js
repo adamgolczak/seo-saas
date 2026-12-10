@@ -144,7 +144,7 @@ async function Article({ params }) {
           {!data.gsc ? (
             <p className="text-muted text-sm">
               {ta("phrases.noGsc")}{" "}
-              <Link href={`/app/sites/${site.id}/connections/google`} className={ui.link}>
+              <Link href={`/app/sites/${site.id}/connections/search-console`} className={ui.link}>
                 {ta("phrases.connect")}
               </Link>
             </p>

@@ -12,7 +12,7 @@ export async function ArticleStatsPanel({ site, article }) {
   const t = await getTranslations("Analytics");
   const format = await getFormatter();
   const stats = await articleGaStats(site, article);
-  const connections = `/app/sites/${site.id}/connections/google`;
+  const connections = `/app/sites/${site.id}/connections/analytics`;
 
   if (stats.state !== "ready") {
     const line = {

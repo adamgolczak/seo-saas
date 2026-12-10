@@ -131,6 +131,11 @@ html {
   scrollbar-color: var(--color-line-strong) transparent;
 }
 
+/* Sections the ⌘K search opens by anchor clear the sticky top bar (h-14). */
+section[id] {
+  scroll-margin-top: 5rem;
+}
+
 /* ⌘K search field: its row's border shows focus instead. */
 .search-input:focus-visible {
   outline: none;

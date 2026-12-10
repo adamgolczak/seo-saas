@@ -17,12 +17,12 @@ export async function GET(request) {
   const { user, scope, access } = await requireCustomer();
   const site = await getCustomerSite(scope, url.searchParams.get("site"));
   if (!site) redirect("/app");
-  const page = `/app/sites/${site.id}/connections/google`;
+  const product = url.searchParams.get("product") === "ga" ? "ga" : "gsc";
+  const page = `/app/sites/${site.id}/connections/${product === "ga" ? "analytics" : "search-console"}`;
   const backParam = url.searchParams.get("back");
   const back = backParam ? safeNext(backParam) : page;
   if (!access?.hasAccess) redirect("/app/billing");
   if (!googleConfigured()) redirect(`${page}?google=unavailable`);
-  const product = url.searchParams.get("product") === "ga" ? "ga" : "gsc";
   if (product === "ga" && !(await gaAllowed(site.customerId))) redirect(`${page}?ga=pro`);
 
   // Prefill the account: the one GA4 used before, else Search Console's.

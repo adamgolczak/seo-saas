@@ -1,4 +1,5 @@
 // Company profile pages and status dots (D80, D81).
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FIELDS, SECTIONS } from "@/lib/brief/fields.js";
 import {
@@ -130,6 +131,17 @@ describe("sidebar dots", () => {
     expect(navDotLabel("connections", both("stale", "failed"), "check")).toBe(
       "connectionDot.check",
     );
+    // Google Analytics has its own dot (L.1); "choose" waits for the customer.
+    expect(navDot("ga", { gaStatus: "connected" })).toBe("ok");
+    for (const s of ["choose", "reconnect", "failed"]) {
+      expect(navDot("ga", { gaStatus: s })).toBe("check");
+    }
+    for (const s of [null, "authorizing", "locating", "disconnected"]) {
+      expect(navDot("ga", { gaStatus: s })).toBe(null);
+    }
+    const three = { connectionStatus: "connected", googleStatus: "connected", gaStatus: "choose" };
+    expect(navDot("connections", three)).toBe("check");
+    expect(navDotLabel("connections", three, "check")).toBe("googleDot.check");
     expect(navDot("profile", { profile: null })).toBe("empty");
     expect(navDot("profile", { profile: { draft: true, status: "ok" } })).toBe("check");
     // Approved: done, even with optional fields left (F4).
@@ -141,7 +153,31 @@ describe("sidebar dots", () => {
     const paths = navPages().map((p) => p.path);
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths).toEqual(
-      expect.arrayContaining(["/brief", "/brief/tone", "/connections/wordpress"]),
+      expect.arrayContaining([
+        "/brief",
+        "/brief/tone",
+        "/connections/wordpress",
+        "/connections/search-console",
+        "/connections/analytics",
+      ]),
     );
+    const sources = navPages().find((p) => p.path === "/analytics/sources");
+    expect(sources.parent).toBe("analytics");
+    expect(navPages().find((p) => p.path === "/results").parent).toBe(null);
+  });
+
+  it("search sections: the heading exists in the copy and its anchor on the page", () => {
+    const messages = JSON.parse(readFileSync("messages/pl.json", "utf8"));
+    const pages = navPages().filter((p) => p.sections);
+    expect(pages.length).toBeGreaterThan(5);
+    for (const p of pages) {
+      const file = `src/app/app/sites/[id]${p.path}/page.js`;
+      const code = readFileSync(file, "utf8");
+      for (const s of p.sections) {
+        const text = s.label.split(".").reduce((o, k) => o?.[k], messages);
+        expect(typeof text, s.label).toBe("string");
+        expect(code, `${file} #${s.id}`).toContain(`id="${s.id}"`);
+      }
+    }
   });
 });

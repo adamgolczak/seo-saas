@@ -115,7 +115,7 @@ async function Sources({ params, searchParams }) {
       />
 
       <div className="grid gap-12 lg:grid-cols-2 lg:gap-10">
-        <Panel title={ts("channels")} context={ts("channelsContext")}>
+        <Panel id="channels" title={ts("channels")} context={ts("channelsContext")}>
           {total ? (
             <BarList
               label={ts("channels")}
@@ -131,7 +131,7 @@ async function Sources({ params, searchParams }) {
             <p className="text-muted text-sm">{ts("empty")}</p>
           )}
         </Panel>
-        <Panel title={ts("overTime")} context={ts("overTimeContext")}>
+        <Panel id="over-time" title={ts("overTime")} context={ts("overTimeContext")}>
           {lineGroups.length && data.weeks.length > 1 ? (
             <ChannelChart weeks={data.weeks} groups={lineGroups} />
           ) : (
@@ -140,7 +140,7 @@ async function Sources({ params, searchParams }) {
         </Panel>
       </div>
 
-      <Panel title={ts("table.title")} context={when}>
+      <Panel id="sources" title={ts("table.title")} context={when}>
         {shown.length ? (
           <div className="overflow-x-auto">
             <table className={`${ui.table} table-stack min-w-[48rem]`}>
@@ -205,7 +205,7 @@ async function Sources({ params, searchParams }) {
         ) : null}
       </Panel>
 
-      <Panel title={ts("ai.title")} context={ts("ai.context")}>
+      <Panel id="ai" title={ts("ai.title")} context={ts("ai.context")}>
         {data.ai.length ? (
           <table className={`${ui.table} table-stack`}>
             <thead>
@@ -236,7 +236,7 @@ async function Sources({ params, searchParams }) {
         )}
       </Panel>
 
-      <Panel title={ts("campaigns.title")} context={ts("campaigns.context")}>
+      <Panel id="campaigns" title={ts("campaigns.title")} context={ts("campaigns.context")}>
         {data.campaigns.length ? (
           <table className={`${ui.table} table-stack`}>
             <thead>

@@ -432,7 +432,7 @@ async function ConnectPanel({ site, conn }) {
         <Notice
           tone={working ? "info" : "warn"}
           action={
-            <TextLink href={`/app/sites/${site.id}/connections/google`}>
+            <TextLink href={`/app/sites/${site.id}/connections/search-console`}>
               {t("gsc.openConnection")}
             </TextLink>
           }

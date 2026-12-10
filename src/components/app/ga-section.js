@@ -1,10 +1,11 @@
-// Połączenia → Google: the Google Analytics 4 section (D176 to D178, L.1).
-// Every plan (D179); its own Google grant, so it may be another account
-// than Search Console. Server component.
+// Połączenia → Google Analytics: the page body (D176 to D178, L.1); the
+// page (connections/analytics) adds the header. Every plan (D179); its own
+// Google grant, so it may be another account than Search Console. Server
+// component.
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Check, Link2 } from "lucide-react";
-import { Notice, Panel, ui } from "@/components/ui.js";
+import { Notice, Panel, Pill, ui } from "@/components/ui.js";
 import { GaDisconnectButton, GaPropertyChoice, GaRelocateButton } from "./ga-forms.js";
 
 // Google's help page "Set up Analytics for a website and/or app".
@@ -37,14 +38,7 @@ export async function GaSection({ site, conn, allowed, configured, flag: rawFlag
   const email = conn?.googleEmail ?? "";
 
   return (
-    <section aria-labelledby="ga-title" className="grid gap-4">
-      <div className="grid gap-1">
-        <h2 id="ga-title" className="flex items-center gap-2 text-lg font-semibold">
-          {t("title")}
-        </h2>
-        <p className="text-muted text-sm">{t("sub")}</p>
-      </div>
-
+    <div className="grid gap-4">
       {flag ? (
         <Notice tone={["denied", "scopes", "error", "pro"].includes(flag) ? "warn" : "info"}>
           {t(`flags.${flag}`)}
@@ -63,10 +57,13 @@ export async function GaSection({ site, conn, allowed, configured, flag: rawFlag
       ) : status === "none" || status === "disconnected" ? (
         <Panel>
           <div className="grid gap-4">
+            <Pill tone="info" className="justify-self-start">
+              {t("recommended")}
+            </Pill>
             <div className="grid gap-2">
               <p className="text-sm font-medium">{t("benefits.title")}</p>
               <ul className="grid gap-2">
-                {["views", "time", "sources", "ranking"].map((k) => (
+                {["views", "time", "sources", "conversions"].map((k) => (
                   <li key={k} className="flex gap-2.5 text-sm leading-snug">
                     <Check
                       size={16}
@@ -176,6 +173,9 @@ export async function GaSection({ site, conn, allowed, configured, flag: rawFlag
           {conn.syncError ? (
             <p className="text-muted text-small mt-3">{t("details.syncError")}</p>
           ) : null}
+          <Link href={`/app/sites/${site.id}/analytics`} className={`${ui.link} mt-3 inline-block`}>
+            {t("openAnalytics")}
+          </Link>
         </Panel>
       ) : null}
 
@@ -202,6 +202,6 @@ export async function GaSection({ site, conn, allowed, configured, flag: rawFlag
           <p className="text-muted text-small">{t("disconnectNote")}</p>
         </div>
       ) : null}
-    </section>
+    </div>
   );
 }

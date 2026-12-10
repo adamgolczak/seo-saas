@@ -143,7 +143,7 @@ async function Articles({ params, searchParams }) {
         ]}
       />
 
-      <Panel title={ta("all.title")} context={ta("all.context", { period: when })}>
+      <Panel id="all" title={ta("all.title")} context={ta("all.context", { period: when })}>
         <form method="get" action={base} className="flex flex-wrap items-end gap-2">
           {period.key !== "28" ? <input type="hidden" name="period" value={period.key} /> : null}
           {sort !== "views" ? <input type="hidden" name="sort" value={sort} /> : null}
@@ -274,7 +274,7 @@ async function Articles({ params, searchParams }) {
       </Panel>
 
       {groups.length ? (
-        <Panel title={ta("groups.title")} context={ta("groups.context")}>
+        <Panel id="groups" title={ta("groups.title")} context={ta("groups.context")}>
           <div className="overflow-x-auto">
             <table className={`${ui.table} table-stack min-w-[40rem]`}>
               <thead>

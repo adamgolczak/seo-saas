@@ -4,6 +4,7 @@ import {
   escapeLike,
   foldText,
   matchPages,
+  matchSections,
   matchRange,
   matches,
   normalizeQuery,
@@ -53,5 +54,17 @@ describe("search query (⌘K, step 6d)", () => {
     expect(matchPages(pages, "slowa").map((p) => p.key)).toEqual(["keywords"]);
     const many = Array.from({ length: 12 }, (_, i) => ({ key: i, label: `Strona ${i}` }));
     expect(matchPages(many, "strona")).toHaveLength(GROUP_LIMIT);
+    // A sub-page matches on its parent's name too.
+    const sub = [{ key: "a", label: "Źródła ruchu", match: "Źródła ruchu Analityka" }];
+    expect(matchPages(sub, "analityka")).toEqual(sub);
+  });
+
+  it("sections only for a query, by their heading", () => {
+    const sections = [
+      { key: "cities", label: "Miasta" },
+      { key: "links", label: "Kliknięte linki" },
+    ];
+    expect(matchSections(sections, "")).toEqual([]);
+    expect(matchSections(sections, "klikniete").map((s) => s.key)).toEqual(["links"]);
   });
 });

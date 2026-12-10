@@ -132,7 +132,7 @@ async function Conversions({ params, searchParams }) {
       />
 
       {hasKey ? (
-        <Panel title={tc("key.title")} context={tc("key.context")}>
+        <Panel id="key-events" title={tc("key.title")} context={tc("key.context")}>
           <table className={`${ui.table} table-stack`}>
             <thead>
               <tr>
@@ -174,7 +174,7 @@ async function Conversions({ params, searchParams }) {
         </Panel>
       ) : null}
 
-      <Panel title={tc("actions.title")} context={tc("actions.context")}>
+      <Panel id="actions" title={tc("actions.title")} context={tc("actions.context")}>
         {hasActions ? (
           <BarList
             label={tc("actions.title")}
@@ -193,6 +193,7 @@ async function Conversions({ params, searchParams }) {
       </Panel>
 
       <Panel
+        id="articles"
         title={tc("articles.title")}
         context={tc("articles.context", { min: CONVERSION_MIN_SESSIONS })}
       >
@@ -250,7 +251,7 @@ async function Conversions({ params, searchParams }) {
       </Panel>
 
       {hasKey && data.sources.length ? (
-        <Panel title={tc("sources.title")} context={tc("sources.context")}>
+        <Panel id="sources" title={tc("sources.title")} context={tc("sources.context")}>
           <BarList
             label={tc("sources.title")}
             items={data.sources.slice(0, 8).map((s) => ({

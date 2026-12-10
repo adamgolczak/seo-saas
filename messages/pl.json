@@ -29,7 +29,6 @@
     "categoryNew": "Nowa kategoria",
     "connections": "Połączenia",
     "wordpress": "WordPress · Połączenia",
-    "google": "Google · Połączenia",
     "settings": "Ustawienia",
     "analytics": "Analityka",
     "analyticsSources": "Źródła ruchu · Analityka",
@@ -37,7 +36,9 @@
     "analyticsEngagement": "Zaangażowanie · Analityka",
     "analyticsConversions": "Konwersje · Analityka",
     "analyticsArticles": "Artykuły · Analityka",
-    "analyticsArticle": "Artykuł · Analityka"
+    "analyticsArticle": "Artykuł · Analityka",
+    "searchConsole": "Search Console · Połączenia",
+    "googleAnalytics": "Google Analytics · Połączenia"
   },
   "Errors": {
     "notFound": {
@@ -107,7 +108,6 @@
       "connections": "Połączenia",
       "connectionsOverview": "Przegląd połączeń",
       "connectionsWordpress": "WordPress",
-      "connectionsGoogle": "Google",
       "settings": "Ustawienia",
       "soon": "wkrótce",
       "groups": {
@@ -141,7 +141,9 @@
       "analyticsReaders": "Czytelnicy",
       "analyticsEngagement": "Zaangażowanie",
       "analyticsConversions": "Konwersje",
-      "analyticsArticles": "Artykuły"
+      "analyticsArticles": "Artykuły",
+      "connectionsSearchConsole": "Search Console",
+      "connectionsAnalytics": "Google Analytics"
     },
     "site": {
       "switch": "Zmień stronę",
@@ -2815,7 +2817,8 @@
       "pages": "Strony panelu",
       "articles": "Artykuły",
       "topics": "Tematy",
-      "keywords": "Słowa kluczowe"
+      "keywords": "Słowa kluczowe",
+      "sections": "Sekcje stron"
     },
     "short": "Wpisz co najmniej 2 znaki.",
     "loading": "Szukamy…",
@@ -2866,6 +2869,15 @@
       "none": "Niepołączone. Połącz, żeby widzieć wyświetlenia i wejścia z Google co tydzień.",
       "connected": "Połączone: {property}",
       "working": "Łączymy…",
+      "problem": "Wymaga Twojej uwagi",
+      "synced": "Dane do {date}"
+    },
+    "ga": {
+      "name": "Google Analytics",
+      "none": "Niepołączone. Połącz, żeby widzieć, kto czyta artykuły i co robi potem.",
+      "connected": "Połączone: {property}",
+      "working": "Łączymy…",
+      "choose": "Wybierz usługę Analytics",
       "problem": "Wymaga Twojej uwagi",
       "synced": "Dane do {date}"
     }
@@ -3800,7 +3812,7 @@
     }
   },
   "Analytics": {
-    "title": "Google Analytics 4",
+    "title": "Google Analytics",
     "sub": "Ile osób czyta każdy nasz artykuł, jak długo i skąd przychodzą. Dane z Twojego Google Analytics.",
     "pro": "Pro",
     "locked": "Statystyki z Google Analytics są w planie Pro.",
@@ -3809,11 +3821,11 @@
     "reconnect": "Połącz ponownie",
     "connectNote": "Zalogujesz się w Google i zgodzisz na odczyt danych Analytics. Może to być inne konto niż to od Search Console. Niczego nie zmieniamy w Twoim Analytics, tylko czytamy.",
     "benefits": {
-      "title": "Po dodaniu zobaczysz przy każdym artykule:",
-      "views": "Wyświetlenia i liczbę czytelników w ostatnich 28 dniach i od publikacji",
-      "time": "Średni czas czytania",
-      "sources": "Skąd przyszli czytelnicy: z wyszukiwarek, bezpośrednio, z asystentów AI, z innych miejsc",
-      "ranking": "Ranking artykułów, czyli które tematy działają najlepiej"
+      "title": "Po dodaniu zobaczysz w Analityce:",
+      "views": "Ilu ludzi czyta każdy artykuł i jak długo, z porównaniem do poprzedniego okresu",
+      "time": "Czy czytają do końca i dokąd idą potem",
+      "sources": "Skąd przychodzą: Google, asystenci AI, Facebook, wejścia bezpośrednie",
+      "conversions": "Po których artykułach ludzie dzwonią, piszą albo wysyłają formularz"
     },
     "noGa": "Nie masz jeszcze Google Analytics? Bez niego statystyki się nie pojawią.",
     "noGaLink": "Jak założyć Google Analytics",
@@ -4431,6 +4443,8 @@
         "noViews": "Brak wyświetleń w ostatnich 28 dniach."
       },
       "noChange": "bez zmian"
-    }
+    },
+    "recommended": "Zalecane",
+    "openAnalytics": "Otwórz Analitykę →"
   }
 }

@@ -589,7 +589,7 @@ function SetupChecklist({
       return <p className="text-muted text-sm">{to("setup.google.working")}</p>;
     }
     if (gStatus === "failed" || gStatus === "reconnect") {
-      return <TextLink href={`${base}/connections/google`}>{to("setup.google.problem")}</TextLink>;
+      return <TextLink href={`${base}/connections/search-console`}>{to("setup.google.problem")}</TextLink>;
     }
     return <ConnectGoogleLink siteId={site.id} back={base} className={ui.secondary} />;
   }

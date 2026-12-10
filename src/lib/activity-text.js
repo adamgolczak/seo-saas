@@ -168,9 +168,9 @@ export function hrefOf(siteId, ev) {
   if (ev.code === "headless_problem" || ev.code === "headless_ok")
     return `/app/sites/${siteId}/settings`;
   if (ev.code === "google_connected") return `/app/sites/${siteId}/results`;
-  if (ev.code === "google_reconnect" || ev.code === "ga_reconnect")
-    return `/app/sites/${siteId}/connections/google`;
-  if (ev.code === "ga_connected") return `/app/sites/${siteId}/articles?tab=stats`;
+  if (ev.code === "google_reconnect") return `/app/sites/${siteId}/connections/search-console`;
+  if (ev.code === "ga_reconnect") return `/app/sites/${siteId}/connections/analytics`;
+  if (ev.code === "ga_connected") return `/app/sites/${siteId}/analytics`;
   if (ev.code === "site_offline" || ev.code === "site_online")
     return `/app/sites/${siteId}/connections/wordpress`;
   return null;

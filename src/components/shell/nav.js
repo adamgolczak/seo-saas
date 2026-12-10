@@ -6,6 +6,8 @@
 // `badge`: an amber count of what waits for the customer there (J.1, F1).
 // `folded`: a group that opens on a click and stays shut otherwise, unless
 // its page is open (D147: SEO data screens for specialists).
+// `sections`: headings on a page the search finds (id = the section's
+// anchor on the page, label = its message key; a test checks both).
 import {
   BarChart3,
   Building2,
@@ -38,12 +40,65 @@ export const NAV_GROUPS = [
         icon: BarChart3,
         path: "/analytics",
         children: [
-          { key: "analyticsOverview", path: "/analytics", exact: true },
-          { key: "analyticsSources", path: "/analytics/sources" },
-          { key: "analyticsReaders", path: "/analytics/readers" },
-          { key: "analyticsEngagement", path: "/analytics/engagement" },
-          { key: "analyticsConversions", path: "/analytics/conversions" },
-          { key: "analyticsArticles", path: "/analytics/articles" },
+          {
+            key: "analyticsOverview",
+            path: "/analytics",
+            exact: true,
+            sections: [
+              { id: "changes", label: "Analytics.subpages.overview.changes.title" },
+              { id: "sources", label: "Analytics.subpages.overview.sources.title" },
+              { id: "share", label: "Analytics.subpages.overview.share.title" },
+              { id: "top", label: "Analytics.subpages.overview.top.title" },
+            ],
+          },
+          {
+            key: "analyticsSources",
+            path: "/analytics/sources",
+            sections: [
+              { id: "channels", label: "Analytics.subpages.sources.channels" },
+              { id: "over-time", label: "Analytics.subpages.sources.overTime" },
+              { id: "sources", label: "Analytics.subpages.sources.table.title" },
+              { id: "ai", label: "Analytics.subpages.sources.ai.title" },
+              { id: "campaigns", label: "Analytics.subpages.sources.campaigns.title" },
+            ],
+          },
+          {
+            key: "analyticsReaders",
+            path: "/analytics/readers",
+            sections: [
+              { id: "devices", label: "Analytics.subpages.readers.devices.title" },
+              { id: "returning", label: "Analytics.subpages.readers.returning.title" },
+              { id: "cities", label: "Analytics.subpages.readers.cities.title" },
+              { id: "hours", label: "Analytics.subpages.readers.hours.title" },
+            ],
+          },
+          {
+            key: "analyticsEngagement",
+            path: "/analytics/engagement",
+            sections: [
+              { id: "done", label: "Analytics.subpages.engagement.done.title" },
+              { id: "next", label: "Analytics.subpages.engagement.next.title" },
+              { id: "links", label: "Analytics.subpages.engagement.links.title" },
+            ],
+          },
+          {
+            key: "analyticsConversions",
+            path: "/analytics/conversions",
+            sections: [
+              { id: "key-events", label: "Analytics.subpages.conversions.key.title" },
+              { id: "actions", label: "Analytics.subpages.conversions.actions.title" },
+              { id: "articles", label: "Analytics.subpages.conversions.articles.title" },
+              { id: "sources", label: "Analytics.subpages.conversions.sources.title" },
+            ],
+          },
+          {
+            key: "analyticsArticles",
+            path: "/analytics/articles",
+            sections: [
+              { id: "all", label: "Analytics.subpages.articles.all.title" },
+              { id: "groups", label: "Analytics.subpages.articles.groups.title" },
+            ],
+          },
         ],
       },
     ],
@@ -76,12 +131,13 @@ export const NAV_GROUPS = [
         key: "connections",
         icon: Plug,
         path: "/connections",
-        // The worse of WordPress and Google, so a folded menu still shows it.
+        // The worst of the three, so a folded menu still shows it.
         dot: "connections",
         children: [
           { key: "connectionsOverview", path: "/connections", exact: true },
           { key: "connectionsWordpress", path: "/connections/wordpress", dot: "connection" },
-          { key: "connectionsGoogle", path: "/connections/google", dot: "google" },
+          { key: "connectionsSearchConsole", path: "/connections/search-console", dot: "google" },
+          { key: "connectionsAnalytics", path: "/connections/analytics", dot: "ga" },
         ],
       },
       { key: "settings", icon: SlidersHorizontal, path: "/settings" },
@@ -102,11 +158,7 @@ const DOT_RANK = { bad: 3, check: 2, empty: 1, ok: 0 };
 /** Status of a nav item's `dot` for a site: ok | check | empty | bad | null. */
 export function navDot(dot, site) {
   if (!dot || !site) return null;
-  if (dot === "connections") {
-    const wp = navDot("connection", site);
-    const google = navDot("google", site);
-    return google && DOT_RANK[google] > DOT_RANK[wp] ? google : wp;
-  }
+  if (dot === "connections") return worstConnection(site).status;
   if (dot === "google") {
     // D175: green when connected, amber when it waits for the customer
     // (connect again, or verification failed or needs the tag pasted by
@@ -114,6 +166,13 @@ export function navDot(dot, site) {
     // progress, so customers who chose not to connect aren't nagged.
     if (site.googleStatus === "connected") return "ok";
     if (site.googleStatus === "reconnect" || site.googleStatus === "failed") return "check";
+    return null;
+  }
+  if (dot === "ga") {
+    // Same rule for Google Analytics; "choose" waits for the customer too
+    // (several properties fit and the tag didn't settle it).
+    if (site.gaStatus === "connected") return "ok";
+    if (["reconnect", "failed", "choose"].includes(site.gaStatus)) return "check";
     return null;
   }
   if (dot === "connection") {
@@ -131,11 +190,21 @@ export function navDot(dot, site) {
   return null;
 }
 
+// WordPress first, so a tie keeps its label.
+function worstConnection(site) {
+  let worst = { dot: "connection", status: navDot("connection", site) };
+  for (const dot of ["google", "ga"]) {
+    const status = navDot(dot, site);
+    if (status && DOT_RANK[status] > DOT_RANK[worst.status]) worst = { dot, status };
+  }
+  return worst;
+}
+
 /** Message key (under Shell.nav) for a nav item's dot in `status`. */
 export function navDotLabel(dot, site, status) {
-  if (dot === "google") return `googleDot.${status}`;
+  if (dot === "google" || dot === "ga") return `googleDot.${status}`;
   if (dot === "connections") {
-    return navDot("connection", site) === status
+    return worstConnection(site).dot === "connection"
       ? `connectionDot.${status}`
       : `googleDot.${status}`;
   }
@@ -158,13 +227,20 @@ export function badgeCount(badge, waiting) {
 /** Every page of the nav (items and sub-items, once each), for the search. */
 export function navPages() {
   const out = [];
-  const seen = new Set();
+  const seen = new Map();
   for (const item of NAV_GROUPS.flatMap((g) => g.items)) {
     if (item.soon) continue;
     for (const p of [item, ...(item.children ?? [])]) {
-      if (seen.has(p.path)) continue;
-      seen.add(p.path);
-      out.push({ ...p, icon: p.icon ?? item.icon });
+      // A sub-page on its parent's path (Analityka → Podsumowanie) is the
+      // parent's entry; its sections go with it.
+      const same = seen.get(p.path);
+      if (same) {
+        if (p.sections) same.sections = [...(same.sections ?? []), ...p.sections];
+        continue;
+      }
+      const entry = { ...p, icon: p.icon ?? item.icon, parent: p === item ? null : item.key };
+      seen.set(p.path, entry);
+      out.push(entry);
     }
   }
   return out;

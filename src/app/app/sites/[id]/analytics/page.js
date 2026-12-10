@@ -123,7 +123,7 @@ async function Overview({ params, searchParams }) {
         </Note>
       </section>
 
-      <Panel title={to("changes.title")} context={to("changes.context")}>
+      <Panel id="changes" title={to("changes.title")} context={to("changes.context")}>
         <div className="grid gap-8 md:grid-cols-3">
           <MoveList
             title={to("changes.growing")}
@@ -157,6 +157,7 @@ async function Overview({ params, searchParams }) {
 
       <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr] lg:gap-10">
         <Panel
+          id="sources"
           title={to("sources.title")}
           context={when}
           actions={
@@ -179,7 +180,7 @@ async function Overview({ params, searchParams }) {
             <p className="text-muted text-sm">{to("sources.empty")}</p>
           )}
         </Panel>
-        <Panel title={to("share.title")} context={when}>
+        <Panel id="share" title={to("share.title")} context={when}>
           {siteShare == null ? (
             <p className="text-muted text-sm">{to("share.empty")}</p>
           ) : (
@@ -210,6 +211,7 @@ async function Overview({ params, searchParams }) {
       </div>
 
       <Panel
+        id="top"
         title={to("top.title")}
         context={to("top.context", { period: when, weeks: 12 })}
         actions={
