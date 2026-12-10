@@ -7,7 +7,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Check, ChevronRight } from "lucide-react";
-import { Notice, PageHeader, PageSkeleton, Panel, Pill, ui } from "@/components/ui.js";
+import { Notice, PageHeader, PageSkeleton, Panel, Pill, TextLink, ui } from "@/components/ui.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import {
   GoogleDisconnectButton,
@@ -66,7 +66,16 @@ async function SearchConsole({ params, searchParams }) {
           <ChevronRight size={14} strokeWidth={1.7} aria-hidden="true" />
           <span aria-current="page">{t("title")}</span>
         </nav>
-        <PageHeader title={t("title")} sub={t("sub")} />
+        {/* Where the numbers are, at the top where people look (S22). */}
+        <PageHeader
+          title={t("title")}
+          sub={t("sub")}
+          actions={
+            status === "connected" ? (
+              <TextLink href={`/app/sites/${site.id}/results`}>{t("openResults")}</TextLink>
+            ) : null
+          }
+        />
       </div>
 
       {flag ? (

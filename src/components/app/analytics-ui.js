@@ -147,7 +147,9 @@ export async function vsText(period) {
 /** The page header: title, site, data freshness, the scope and period switches. */
 export async function AnalyticsHeader({ site, data, page, keep = {}, actions }) {
   const base = await getTranslations("Analytics.subpages");
-  const t = scoped(base, data?.scope);
+  // Before numbers there is no scope yet: the whole site is the default
+  // (step 18), so the lead speaks of it (S21).
+  const t = scoped(base, data?.scope ?? "site");
   const { longDay } = await numbers();
   const ready = data?.state === "ready";
   const fresh = ready
@@ -337,7 +339,8 @@ async function ConnectGa({ site }) {
               <span className="bg-accent-soft text-accent-hover grid size-7 flex-none place-items-center rounded-full text-sm font-semibold">
                 {i + 1}
               </span>
-              <span className="grid gap-0.5">
+              {/* content-start: a taller neighbour must not stretch the rows (S23). */}
+              <span className="grid content-start gap-0.5">
                 <span className="text-sm font-medium">{t(`steps.${k}.title`)}</span>
                 <span className="text-muted text-small leading-normal">{t(`steps.${k}.text`)}</span>
               </span>

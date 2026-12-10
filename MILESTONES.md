@@ -3600,7 +3600,40 @@ Fix progress (tick as done):
       Not seen live: the Analityka article page and the article list with
       an app-written article (no such published article in the dev DB;
       lifehouse.com.pl and the test site only have adopted posts)
-- [ ] S20–S23 copy
+- [x] S20–S23 copy (2026-12-10): full Google product names in the menu,
+      cards, titles and buttons ("Google Search Console", "Odłącz Google
+      Search Console"); the Search Console card shows the host like the
+      Analytics card; Google Analytics texts speak of the whole site
+      (Połączenia lead and list, Analityka connect screen; the header lead
+      defaults to the whole-site text before numbers); "Otwórz Wyniki →" /
+      "Otwórz Analitykę →" in the page header of both connection pages;
+      "Jak to działa" steps no longer stretch. 999 tests pass, lint clean
+      (no `next build`: the dev server runs)
+
+**You test** (step 19; the worker was restarted):
+- [ ] An article taken over from WordPress (lifehouse.com.pl "Czym jest
+      Biblia?"): italics and bold sit inside their sentences; Statystyki
+      shows "Konwersje 11", times as 2:08, six channels, no "Więcej w
+      Analityce" link
+- [ ] Analityka on lifehouse.com.pl: no "Nasze artykuły" switch (its two
+      posts are taken over, D158); Źródła ruchu shows one small chart per
+      channel; Czytelnicy heatmap full width with "mniej … więcej
+      wyświetleń"; Zaangażowanie "bez zmian" under 46%, "Dokąd idą dalej"
+      grouped; Konwersje "42 / działania w wizytach od „Czym jest
+      Biblia?”", one source as a sentence
+- [ ] lifehousepoznan.pl Podsumowanie: no empty "Rosną najszybciej"
+      column, no "Udział w ruchu strony" box
+- [ ] Phone (390 px): KPI rows without a lone half cell; Pobierz CSV on
+      its own row
+- [ ] Once the first app-written article is published: the Analityka
+      article page (sources and cities side by side without Search
+      Console, views change in the KPI, total in the chart note) and
+      Analityka → Artykuły filters (a select applies at once)
+- [ ] Połączenia: menu "Google Search Console", card shows
+      "lifehousepoznan.pl", "Otwórz Wyniki →" top right
+- [ ] Przegląd → Pierwsze kroki (test site): Google step has a link icon,
+      not "4"
+- [ ] ⌘K "źród": no "1 wynik" line
 
 ## 6. Presets
 

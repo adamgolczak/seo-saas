@@ -89,7 +89,12 @@ async function Connections({ params }) {
               state={gState}
               text={
                 gState === "connected"
-                  ? t("google.connected", { property: propertyLabel(google.property).name })
+                  ? t("google.connected", {
+                      // The host, as the Google Analytics card shows it (S20).
+                      property: propertyLabel(google.property)
+                        .name.replace(/^https?:\/\//i, "")
+                        .replace(/\/$/, ""),
+                    })
                   : t(`google.${gState}`)
               }
             />

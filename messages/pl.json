@@ -142,7 +142,7 @@
       "analyticsEngagement": "Zaangażowanie",
       "analyticsConversions": "Konwersje",
       "analyticsArticles": "Artykuły",
-      "connectionsSearchConsole": "Search Console",
+      "connectionsSearchConsole": "Google Search Console",
       "connectionsAnalytics": "Google Analytics"
     },
     "site": {
@@ -2938,7 +2938,8 @@
       "tag": "Znacznik do sekcji <head>"
     },
     "reconnectNeeded": "Google cofnął dostęp aplikacji, więc dane się nie aktualizują. Połącz ponownie tym samym kontem Google.",
-    "disconnect": "Odłącz Google",
+    "openResults": "Otwórz Wyniki →",
+    "disconnect": "Odłącz Google Search Console",
     "disconnectConfirm": "Odłączyć Google Search Console? Usuniemy pobrane dane, Wyniki wrócą do comiesięcznego pomiaru. Usługa w Search Console zostaje na Twoim koncie Google.",
     "disconnectNote": "Odłączenie usuwa dane pobrane z Google. Usługa w Search Console zostaje na Twoim koncie Google.",
     "verify": {
@@ -3811,7 +3812,7 @@
   },
   "Analytics": {
     "title": "Google Analytics",
-    "sub": "Ile osób czyta każdy nasz artykuł, jak długo i skąd przychodzą. Dane z Twojego Google Analytics.",
+    "sub": "Ruch na całej stronie i przy każdym naszym artykule: ile osób przychodzi, skąd i co robi dalej. Dane z Twojego Google Analytics.",
     "pro": "Pro",
     "locked": "Statystyki z Google Analytics są w planie Pro.",
     "lockedLink": "Zobacz plany",
@@ -3820,7 +3821,7 @@
     "connectNote": "Zalogujesz się w Google i zgodzisz na odczyt danych Analytics. Może to być inne konto niż to od Search Console. Niczego nie zmieniamy w Twoim Analytics, tylko czytamy.",
     "benefits": {
       "title": "Po dodaniu zobaczysz w Analityce:",
-      "views": "Ilu ludzi czyta każdy artykuł i jak długo, z porównaniem do poprzedniego okresu",
+      "views": "Ile osób odwiedza stronę i czyta każdy artykuł, z porównaniem do poprzedniego okresu",
       "time": "Czy czytają do końca i dokąd idą potem",
       "sources": "Skąd przychodzą: Google, asystenci AI, Facebook, wejścia bezpośrednie",
       "conversions": "Po których artykułach ludzie dzwonią, piszą albo wysyłają formularz"
@@ -3987,11 +3988,11 @@
         "empty": "Ta zakładka pokazuje artykuły, które opublikowaliśmy, więc zacznie się zapełniać od pierwszej publikacji. Ruch całej strony jest już w pozostałych zakładkach Analityki."
       },
       "connect": {
-        "title": "Zobacz, kto czyta Twoje artykuły i co robi potem",
-        "lead": "Połącz Google Analytics, a przy każdym artykule pokażemy czytelników, czas czytania i kontakt, który z niego przyszedł. Pozycje i kliknięcia z Google masz w zakładce Wyniki.",
+        "title": "Zobacz, kto odwiedza Twoją stronę i co robi potem",
+        "lead": "Połącz Google Analytics, a pokażemy ruch na całej stronie, a przy każdym naszym artykule czytelników, czas czytania i kontakt, który z niego przyszedł. Pozycje i kliknięcia z Google masz w zakładce Wyniki.",
         "benefits": {
           "readers": {
-            "title": "Ile osób czyta każdy artykuł i jak długo",
+            "title": "Ile osób przychodzi i jak długo zostaje",
             "text": "Dzień po dniu, z porównaniem do poprzedniego miesiąca."
           },
           "sources": {

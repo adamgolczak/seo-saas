@@ -170,9 +170,6 @@ export async function GaSection({ site, conn, allowed, configured, flag: rawFlag
           {conn.syncError ? (
             <p className="text-muted text-small mt-3">{t("details.syncError")}</p>
           ) : null}
-          <Link href={`/app/sites/${site.id}/analytics`} className={`${ui.link} mt-3 inline-block`}>
-            {t("openAnalytics")}
-          </Link>
         </Panel>
       ) : null}
 

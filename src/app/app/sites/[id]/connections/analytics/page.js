@@ -7,7 +7,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ChevronRight } from "lucide-react";
-import { PageHeader, PageSkeleton, ui } from "@/components/ui.js";
+import { PageHeader, PageSkeleton, TextLink, ui } from "@/components/ui.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import { GaSection } from "@/components/app/ga-section.js";
 import { requireCustomer } from "@/lib/session.js";
@@ -58,7 +58,16 @@ async function GoogleAnalytics({ params, searchParams }) {
           <ChevronRight size={14} strokeWidth={1.7} aria-hidden="true" />
           <span aria-current="page">{t("title")}</span>
         </nav>
-        <PageHeader title={t("title")} sub={t("sub")} />
+        {/* Where the numbers are, at the top where people look (S22). */}
+        <PageHeader
+          title={t("title")}
+          sub={t("sub")}
+          actions={
+            status === "connected" ? (
+              <TextLink href={`/app/sites/${site.id}/analytics`}>{t("openAnalytics")}</TextLink>
+            ) : null
+          }
+        />
       </div>
       <GaSection
         site={site}
