@@ -2792,7 +2792,6 @@
       },
       "google": {
         "title": "Połącz z Google",
-        "recommended": "Zalecane",
         "lead": "Dzięki Google Search Console zobaczysz co tydzień, ile razy Google pokazał Twoją stronę i ile osób weszło. Możesz to zrobić teraz albo później w Połączeniach.",
         "working": "Łączymy z Google Search Console. To potrwa kilka minut.",
         "problem": "Połączenie z Google wymaga uwagi",
@@ -2866,7 +2865,7 @@
     "more": "Kolejne połączenia pojawią się tutaj.",
     "google": {
       "name": "Google Search Console",
-      "none": "Niepołączone. Połącz, żeby widzieć wyświetlenia i wejścia z Google co tydzień.",
+      "none": "Niepołączone",
       "connected": "Połączone: {property}",
       "working": "Łączymy…",
       "problem": "Wymaga Twojej uwagi",
@@ -2874,7 +2873,7 @@
     },
     "ga": {
       "name": "Google Analytics",
-      "none": "Niepołączone. Połącz, żeby widzieć, kto czyta artykuły i co robi potem.",
+      "none": "Niepołączone",
       "connected": "Połączone: {property}",
       "working": "Łączymy…",
       "choose": "Wybierz usługę Analytics",
@@ -2885,7 +2884,6 @@
   "Google": {
     "title": "Google Search Console",
     "sub": "Dane od samego Google: ile razy strona pokazała się w wynikach wyszukiwania, ile osób weszło i na jakie frazy.",
-    "recommended": "Zalecane",
     "connect": "Połącz z Google",
     "reconnect": "Połącz ponownie",
     "connectNote": "Około minuty. Zalogujesz się w Google i zgodzisz na dostęp do danych Search Console. Jeśli strona nie jest jeszcze w Search Console, dodamy ją sami przez wtyczkę, nic nie trzeba wklejać.",
@@ -3997,7 +3995,6 @@
         "empty": "Analityka pokazuje, jak czytają się artykuły, które opublikowaliśmy. Google Analytics jest połączone, więc dane zaczniemy zbierać od dnia pierwszej publikacji."
       },
       "connect": {
-        "recommended": "Zalecane",
         "title": "Zobacz, kto czyta Twoje artykuły i co robi potem",
         "lead": "Połącz Google Analytics, a przy każdym artykule pokażemy czytelników, czas czytania i kontakt, który z niego przyszedł. Pozycje i kliknięcia z Google masz w zakładce Wyniki.",
         "benefits": {
@@ -4444,7 +4441,6 @@
       },
       "noChange": "bez zmian"
     },
-    "recommended": "Zalecane",
     "openAnalytics": "Otwórz Analitykę →"
   }
 }

@@ -214,9 +214,6 @@ async function ConnectGa({ site }) {
     <>
       <section className="border-line grid overflow-hidden rounded-xl border lg:grid-cols-[1.1fr_1fr]">
         <div className="grid content-start gap-5 p-6 sm:p-7">
-          <Pill tone="info" className="justify-self-start">
-            {t("recommended")}
-          </Pill>
           <div className="grid gap-2">
             <h2 className="text-[1.25rem] leading-snug font-semibold tracking-[-0.01em]">
               {t("title")}

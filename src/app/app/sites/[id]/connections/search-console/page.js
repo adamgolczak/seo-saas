@@ -78,9 +78,6 @@ async function SearchConsole({ params, searchParams }) {
       {status === "none" || status === "disconnected" ? (
         <Panel>
           <div className="grid gap-4">
-            <Pill tone="info" className="justify-self-start">
-              {t("recommended")}
-            </Pill>
             <div className="grid gap-2">
               <p className="text-sm font-medium">{t("benefits.title")}</p>
               <ul className="grid gap-2">

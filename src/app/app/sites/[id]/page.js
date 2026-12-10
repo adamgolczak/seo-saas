@@ -685,10 +685,7 @@ function SetupChecklist({
               {gDone ? <span className="sr-only">{to("setup.done")}</span> : null}
             </span>
             <div className="grid gap-1.5">
-              <p className="flex flex-wrap items-center gap-2 font-semibold">
-                {to("setup.google.title")}
-                <Pill tone="info">{to("setup.google.recommended")}</Pill>
-              </p>
+              <p className="font-semibold">{to("setup.google.title")}</p>
               <p className="text-muted text-sm">{to("setup.google.lead")}</p>
               <div className="pt-1.5">{googleBody()}</div>
             </div>

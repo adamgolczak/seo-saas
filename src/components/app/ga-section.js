@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Check, Link2 } from "lucide-react";
-import { Notice, Panel, Pill, ui } from "@/components/ui.js";
+import { Notice, Panel, ui } from "@/components/ui.js";
 import { GaDisconnectButton, GaPropertyChoice, GaRelocateButton } from "./ga-forms.js";
 
 // Google's help page "Set up Analytics for a website and/or app".
@@ -57,9 +57,6 @@ export async function GaSection({ site, conn, allowed, configured, flag: rawFlag
       ) : status === "none" || status === "disconnected" ? (
         <Panel>
           <div className="grid gap-4">
-            <Pill tone="info" className="justify-self-start">
-              {t("recommended")}
-            </Pill>
             <div className="grid gap-2">
               <p className="text-sm font-medium">{t("benefits.title")}</p>
               <ul className="grid gap-2">

@@ -3357,6 +3357,54 @@ rail and the editor's rail (published only), Artykuły tab "Statystyki"
 - [ ] `/admin` → Koszty: Google calls with purpose "analytics", cost 0
 
 
+### M. Polish pass: screens built or changed since J (planned 2026-12-10)
+
+Asked by Adam 2026-12-10. The polish pass after J's top 5 was never done
+(see J item 10), and since then whole screens were added. One pass over
+all of them, the same way as B and E: screenshots at 1280 and 390 on real
+and demo data (lifehouse.com.pl has the GA demo, lifehousepoznan.pl real
+Search Console), a critique list first, Adam picks, then fixes. Effort
+high. No "Zalecane" or similar badges on connect prompts (Adam
+2026-12-10: removed everywhere except the approval option in Ustawienia,
+D140).
+
+Screens in scope:
+- [ ] Analityka (L.2): Podsumowanie, Źródła ruchu, Czytelnicy,
+      Zaangażowanie, Konwersje, Artykuły, the article page, the connect
+      screen without GA4, the "Liczby pojawią się…" state, phone layouts
+- [ ] Połączenia: overview with three cards, Search Console, Google
+      Analytics (connected, choosing a property, failed, reconnect)
+- [ ] Wyniki (step 17): positions, Search Console weeks and phrases, the
+      connect screen and the "Łączymy…" states
+- [ ] Przegląd → Pierwsze kroki: the Google step
+- [ ] K: article folder setting, category page, posts from WordPress
+- [ ] Article screen: the Statystyki box (L.1)
+- [ ] ⌘K search: the "Sekcje stron" group and the parent line under
+      sub-pages
+
+What I'd look at first (Claude's notes from the L.2 screenshots):
+- [ ] Without Search Console, "Pozycja w Google" is a column of dashes
+      (Podsumowanie top list, Artykuły): hide it, or one line saying where
+      the numbers come from
+- [ ] Article page without Search Console: "Frazy z Google" is one short
+      line next to a tall sources and cities column; unbalanced
+- [ ] Konwersje KPI "Najwięcej daje 43": a number with no unit; say "43
+      działania" or show the title as the value
+- [ ] KPI cells with no change read "bez zmian / vs poprzednie 28 dni" on
+      two lines, heavy on the phone
+- [ ] "Co się zmieniło" with one article per column looks empty; consider
+      hiding a column with nothing or merging into one list
+- [ ] Źródła ruchu "Kanały w czasie": still small at 1280 and hard to read
+      at 390; check the colours against the dataviz rules
+- [ ] Analityka phone: the period switch and "Pobierz CSV" share a row on
+      Artykuły; the table cards are dense (eight label-value pairs)
+- [ ] Google Analytics connected: a bare list plus a link; match Search
+      Console's panel and put "Otwórz Analitykę" where people look
+- [ ] Naming: the card says "Google Search Console", the menu "Search
+      Console"; pick one rule for both Google products
+- [ ] Dev overlay showed an intermittent hydration warning on panel pages
+      (2026-12-10, not reproduced on reload); find the cause
+
 ## 6. Presets
 
 Decided: D12, D102 to D106 (2026-12-06). Prompt edits approved 2026-12-06.
