@@ -3990,9 +3990,9 @@
         "working": "Łączymy z Google Analytics. To potrwa chwilę.",
         "problem": "Google Analytics wymaga uwagi w Połączeniach, więc liczby się nie aktualizują.",
         "syncingTitle": "Pobieramy pierwsze liczby",
-        "syncing": "Pobieramy dane z Google Analytics od pierwszego artykułu. Zwykle trwa to kilka minut, strona odświeży się sama.",
+        "syncing": "Pobieramy dane z Google Analytics. Zwykle trwa to kilka minut, strona odświeży się sama.",
         "emptyTitle": "Liczby pojawią się po pierwszym artykule",
-        "empty": "Analityka pokazuje, jak czytają się artykuły, które opublikowaliśmy. Google Analytics jest połączone, więc dane zaczniemy zbierać od dnia pierwszej publikacji."
+        "empty": "Ta zakładka pokazuje artykuły, które opublikowaliśmy, więc zacznie się zapełniać od pierwszej publikacji. Ruch całej strony jest już w pozostałych zakładkach Analityki."
       },
       "connect": {
         "title": "Zobacz, kto czyta Twoje artykuły i co robi potem",
@@ -4074,7 +4074,11 @@
         "summaryWeekly": "Wyświetlenia artykułów w {weeks} tygodniach: razem {total}.",
         "hint": "Strzałkami w lewo i w prawo przechodzisz między punktami.",
         "showTable": "Pokaż jako tabelę",
-        "showChart": "Pokaż wykres"
+        "showChart": "Pokaż wykres",
+        "site": {
+          "summaryDaily": "Wyświetlenia strony dzień po dniu od {from} do {to}: razem {total}, w poprzednich 28 dniach {prev}.",
+          "summaryWeekly": "Wyświetlenia strony w {weeks} tygodniach: razem {total}."
+        }
       },
       "overview": {
         "periodLabel": "Przegląd okresu",
@@ -4118,12 +4122,14 @@
           "empty": "Brak danych o całej stronie.",
           "bar": "{ours} wyświetleń całej strony to artykuły, {rest} reszta strony",
           "text": "{ours} z {site} wyświetleń całej strony to nasze artykuły.",
-          "longer": "Czytelnicy zostają na nich {ratio} raza dłużej niż przeciętnie na stronie."
+          "longer": "Czytelnicy zostają na nich {ratio} raza dłużej niż przeciętnie na stronie.",
+          "none": "Udział naszych artykułów w ruchu strony pokażemy tu po pierwszej publikacji."
         },
         "top": {
           "title": "Najczęściej czytane",
           "context": "liczby: {period}, wykres: {weeks} pełnych tygodni",
-          "all": "Wszystkie artykuły ({count}) →"
+          "all": "Wszystkie artykuły ({count}) →",
+          "ours": "nasz artykuł"
         },
         "col": {
           "article": "Artykuł",
@@ -4135,7 +4141,41 @@
           "conversions": "Konwersje"
         },
         "howCounted": "Jak liczymy: wyświetlenia, czytelnicy i źródła z Google Analytics. Czas czytania to średni czas zaangażowania na czytelnika. Pozycja w Google ze Search Console za ostatnie 28 dni, strzałka pokazuje zmianę od poprzednich 28 dni. Konwersje to kluczowe zdarzenia ustawione w Twoim Analytics, w wizytach, które zaczęły się od artykułu. Zmianę pokazujemy tylko przy artykułach opublikowanych przed poprzednim okresem.",
-        "chartCut": "Wykres sięga 13 miesięcy wstecz, liczby nad nim obejmują cały okres."
+        "chartCut": "Wykres sięga 13 miesięcy wstecz, liczby nad nim obejmują cały okres.",
+        "site": {
+          "kpi": {
+            "views": "Wyświetlenia strony",
+            "users": "Odwiedzający",
+            "time": "Średni czas na stronie",
+            "conversionsNote": "kluczowe zdarzenia na całej stronie"
+          },
+          "chartNote": {
+            "28": "W weekendy ruch zwykle spada, stąd regularne dołki. Kropka pod osią to dzień, w którym wyszedł nasz artykuł.",
+            "all": "Pełne tygodnie od poniedziałku do niedzieli, od dnia naszego pierwszego artykułu."
+          },
+          "changes": {
+            "losing": "Tracą odwiedzających",
+            "noneGrowing": "Żadna strona nie urosła wyraźnie.",
+            "noneLosing": "Żadna strona wyraźnie nie straciła.",
+            "noneLeading": "Jeszcze żadna strona nie dała konwersji.",
+            "leadingNote": "Kluczowe zdarzenia z Analytics, np. wysłany formularz, w wizytach zaczętych od tej strony."
+          },
+          "sources": {
+            "title": "Skąd przychodzą odwiedzający"
+          },
+          "top": {
+            "title": "Najczęściej oglądane strony"
+          },
+          "col": {
+            "article": "Strona",
+            "time": "Czas na stronie"
+          },
+          "howCounted": "Jak liczymy: wyświetlenia, odwiedzający i źródła z Google Analytics, dla całej strony. Czas na stronie to średni czas zaangażowania na osobę. Konwersje to kluczowe zdarzenia ustawione w Twoim Analytics, bez zaimportowanych spoza strony. Listy stron obejmują 500 najczęściej oglądanych.",
+          "chartNoteBefore": {
+            "28": "W weekendy ruch zwykle spada, stąd regularne dołki. Gdy opublikujemy pierwszy artykuł, dzień publikacji zaznaczymy kropką pod osią.",
+            "90": "Przy 3 miesiącach pojedynczy dzień niewiele mówi, więc sumujemy pełne tygodnie od poniedziałku do niedzieli."
+          }
+        }
       },
       "sources": {
         "kpiLabel": "Najważniejsze liczby",
@@ -4193,7 +4233,22 @@
           "conversions": "Konwersje",
           "empty": "Brak wejść z oznaczonych kampanii. Jeśli wysyłasz link do artykułu w newsletterze albo poście, dopisz do niego parametry UTM, a zobaczysz tu, ile osób przyszło z każdej kampanii."
         },
-        "howCounted": "Źródło to miejsce, z którego przyszła wizyta (Google Analytics: źródło sesji). Kanały grupujemy jak Analytics: wyszukiwarki to wyniki bez reklam, inne strony to linki z innych witryn. Konwersje liczymy w wizytach, które zaczęły się od artykułu."
+        "howCounted": "Źródło to miejsce, z którego przyszła wizyta (Google Analytics: źródło sesji). Kanały grupujemy jak Analytics: wyszukiwarki to wyniki bez reklam, inne strony to linki z innych witryn. Konwersje liczymy w wizytach, które zaczęły się od artykułu.",
+        "site": {
+          "channelsContext": "wyświetlenia strony",
+          "table": {
+            "time": "Czas na stronie"
+          },
+          "ai": {
+            "context": "strony, do których prowadzą ChatGPT, Perplexity, Gemini i inni",
+            "article": "Strona",
+            "empty": "W tym okresie asystenci AI nie przysłali nikogo na stronę."
+          },
+          "campaigns": {
+            "context": "wszystkie wizyty na stronie"
+          },
+          "howCounted": "Źródło to miejsce, z którego przyszła wizyta (Google Analytics: źródło sesji). Kanały grupujemy jak Analytics: wyszukiwarki to wyniki bez reklam, inne strony to linki z innych witryn. Konwersje to kluczowe zdarzenia w wizytach z danego źródła."
+        }
       },
       "readers": {
         "kpiLabel": "Najważniejsze liczby",
@@ -4239,7 +4294,23 @@
         "day": "Dzień",
         "weekdays": ["pon", "wt", "śr", "czw", "pt", "sob", "nd"],
         "cell": "{day}, {hour}:00: {count, plural, one {# wyświetlenie} few {# wyświetlenia} other {# wyświetleń}}",
-        "empty": "Brak danych w tym okresie."
+        "empty": "Brak danych w tym okresie.",
+        "site": {
+          "kpi": {
+            "users": "Odwiedzający"
+          },
+          "returning": {
+            "note": "Wracający spędzają na stronie średnio {ret}, nowi {fresh}."
+          },
+          "cities": {
+            "users": "Odwiedzający",
+            "time": "Czas na stronie"
+          },
+          "hours": {
+            "title": "Kiedy odwiedzają"
+          },
+          "hoursCaption": "Wyświetlenia strony według dnia tygodnia i godziny"
+        }
       },
       "engagement": {
         "kpiLabel": "Najważniejsze liczby",
@@ -4273,7 +4344,24 @@
           "clicks": "Kliknięcia",
           "empty": "Brak kliknięć w linki prowadzące poza stronę. Google Analytics liczy tylko takie linki oraz pobrane pliki."
         },
-        "howCounted": "Czas czytania to średni czas zaangażowania na czytelnika. „Do końca” to czytelnicy, którzy przewinęli stronę do 90% (zdarzenie „scroll” w Analytics; płytszego przewijania Analytics nie zapisuje). Wizyta bez zaangażowania trwa krócej niż 10 sekund, ma jedną stronę i żadnego kluczowego zdarzenia."
+        "howCounted": "Czas czytania to średni czas zaangażowania na czytelnika. „Do końca” to czytelnicy, którzy przewinęli stronę do 90% (zdarzenie „scroll” w Analytics; płytszego przewijania Analytics nie zapisuje). Wizyta bez zaangażowania trwa krócej niż 10 sekund, ma jedną stronę i żadnego kluczowego zdarzenia.",
+        "site": {
+          "kpi": {
+            "time": "Średni czas na stronie",
+            "doneSub": "przewinęli stronę do 90%",
+            "pagesSub": "średnio w jednej wizycie"
+          },
+          "done": {
+            "context": "osoby, które przewinęły stronę do 90%",
+            "empty": "Za mało odwiedzających, żeby porównać strony (potrzeba co najmniej 10 na stronę)."
+          },
+          "next": {
+            "title": "Dokąd idą dalej",
+            "empty": "W tym okresie nikt nie przeszedł dalej na stronie.",
+            "note": "Inne strony obejrzane w wizytach, które zaczęły się od danej strony. Kolejności Google Analytics nie podaje, więc to nie zawsze strona otwarta zaraz potem."
+          },
+          "howCounted": "Czas na stronie to średni czas zaangażowania na osobę. „Do końca” to osoby, które przewinęły stronę do 90% (zdarzenie „scroll” w Analytics; płytszego przewijania Analytics nie zapisuje). Wizyta bez zaangażowania trwa krócej niż 10 sekund, ma jedną stronę i żadnego kluczowego zdarzenia."
+        }
       },
       "conversions": {
         "kpiLabel": "Najważniejsze liczby",
@@ -4333,7 +4421,24 @@
           "direct": "Wejście bezpośrednie",
           "unknown": "Nieznane"
         },
-        "howCounted": "Kluczowe zdarzenia i działania liczymy w wizytach, które zaczęły się od artykułu (strona docelowa w Analytics), także gdy formularz wysłano później na innej stronie. Google Analytics podaje tylko sumy, więc nie pokazujemy pojedynczych osób ani ich ścieżek."
+        "howCounted": "Kluczowe zdarzenia i działania liczymy w wizytach, które zaczęły się od artykułu (strona docelowa w Analytics), także gdy formularz wysłano później na innej stronie. Google Analytics podaje tylko sumy, więc nie pokazujemy pojedynczych osób ani ich ścieżek.",
+        "site": {
+          "empty": {
+            "text": "Tu zobaczysz, ile osób na stronie dzwoni, pisze, sprawdza dojazd albo wysyła formularz. Działania wykrywamy sami z kliknięć, ale w tym okresie żadnego nie było. Jeśli masz formularz kontaktowy, oznacz jego wysłanie w Google Analytics jako kluczowe zdarzenie (Administracja → Zdarzenia → Oznacz jako kluczowe zdarzenie), a pojawi się tu jako konwersja."
+          },
+          "kpi": {
+            "rateSub": "zdarzenia i działania, z {n} wizyt",
+            "bestNone": "żadna strona z co najmniej {min} wizytami"
+          },
+          "articles": {
+            "title": "Które strony prowadzą do działań",
+            "context": "strony, od których zaczęło się co najmniej {min} wizyt",
+            "article": "Strona",
+            "sessions": "Wizyty od strony",
+            "empty": "Żadna strona nie ma jeszcze {min} wizyt w tym okresie."
+          },
+          "howCounted": "Kluczowe zdarzenia liczymy na całej stronie, bez zaimportowanych spoza strony. Działania i wiersze stron liczymy w wizytach, które zaczęły się od danej strony (strona docelowa w Analytics). Google Analytics podaje tylko sumy, więc nie pokazujemy pojedynczych osób ani ich ścieżek."
+        }
       },
       "articles": {
         "csv": "Pobierz CSV",
@@ -4439,7 +4544,22 @@
         "last28": "ostatnie 28 dni",
         "noViews": "Brak wyświetleń w ostatnich 28 dniach."
       },
-      "noChange": "bez zmian"
+      "noChange": "bez zmian",
+      "scope": {
+        "label": "Zakres",
+        "site": "Cała strona",
+        "ours": "Nasze artykuły"
+      },
+      "site": {
+        "leads": {
+          "overview": "Ruch na całej stronie: ile osób ją odwiedza, skąd przychodzą i co robią.",
+          "sources": "Skąd ludzie trafiają na stronę: wyszukiwarki, asystenci AI, media społecznościowe i inne strony.",
+          "readers": "Kim są ludzie, którzy odwiedzają stronę: skąd są, na czym ją oglądają i czy wracają.",
+          "engagement": "Ile czasu ludzie spędzają na stronie, czy przewijają do końca i co otwierają dalej.",
+          "conversions": "Co ludzie robią na stronie: wysyłają formularz, dzwonią, piszą albo sprawdzają dojazd."
+        },
+        "sitePerUser": "średnio na osobę"
+      }
     },
     "openAnalytics": "Otwórz Analitykę →"
   }

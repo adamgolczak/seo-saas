@@ -13,10 +13,12 @@ import {
   ArticleTitle,
   BarList,
   Note,
+  askedScope,
   clock,
   numbers,
   periodText,
   pointsDelta,
+  scoped,
   vsText,
 } from "@/components/app/analytics-ui.js";
 import { requireCustomer } from "@/lib/session.js";
@@ -43,12 +45,12 @@ async function Engagement({ params, searchParams }) {
   const { scope } = await requireCustomer();
   const site = await getCustomerSite(scope, id);
   if (!site) notFound();
-  const data = await getEngagement(site, sp?.period);
+  const data = await getEngagement(site, sp?.period, await askedScope(sp));
   const gate = await AnalyticsGate({ site, data, page: "engagement" });
   if (gate) return gate;
 
-  const t = await getTranslations("Analytics.subpages");
-  const te = await getTranslations("Analytics.subpages.engagement");
+  const t = scoped(await getTranslations("Analytics.subpages"), data.scope);
+  const te = scoped(await getTranslations("Analytics.subpages.engagement"), data.scope);
   const { num, pct, dec } = await numbers();
   const { period } = data;
   const vs = await vsText(period);

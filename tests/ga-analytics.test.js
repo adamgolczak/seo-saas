@@ -1,6 +1,7 @@
 // Analityka read side (L.2): daily sums, weeks, periods, sparklines,
 // landing-page attribution, the imported key event filter, link grouping,
-// bot cities, article filters and Search Console rows per article.
+// bot cities, article filters and Search Console rows per article; the
+// whole-site scope (step 18, D181).
 import { describe, expect, it } from "vitest";
 import {
   actionCounts,
@@ -9,11 +10,17 @@ import {
   changePct,
   cityTable,
   clickedLinks,
+  countedBySource,
+  countedKeyEvents,
   dailyLine,
   keyEventTable,
   keyEventsByPath,
+  landingTotals,
   oursTotals,
+  pageTitles,
   pickPeriod,
+  pickScope,
+  sitePageItems,
   sourceTable,
   sparkWeeks,
   weeklyBars,
@@ -298,5 +305,97 @@ describe("Search Console per article", () => {
         { query: "cena pompy", clicks: 2, impressions: 100, position: 5 },
       ],
     });
+  });
+});
+
+describe("whole-site scope (D181)", () => {
+  it("the whole site before the first article; after it the choice, else the whole site", () => {
+    expect(pickScope("ours", 0)).toBe("site");
+    expect(pickScope(null, 0)).toBe("site");
+    expect(pickScope("ours", 3)).toBe("ours");
+    expect(pickScope("site", 3)).toBe("site");
+    expect(pickScope(null, 3)).toBe("site");
+    expect(pickScope("nonsense", 3)).toBe("site");
+  });
+
+  it("page titles: the most viewed one, without the site's name most titles end with", () => {
+    const titles = pageTitles([
+      { dims: ["/", "Lifehouse – Kościół w Poznaniu"], values: [90] },
+      { dims: ["/oferta", "Oferta – Lifehouse"], values: [40] },
+      { dims: ["/oferta", "Oferta | stara"], values: [3] },
+      { dims: ["/kontakt", "Kontakt – Lifehouse"], values: [20] },
+      { dims: ["/o-nas", "O nas – Lifehouse"], values: [10] },
+      { dims: ["/x", "(not set)"], values: [5] },
+    ]);
+    expect(titles.get("/oferta")).toBe("Oferta");
+    expect(titles.get("/kontakt")).toBe("Kontakt");
+    expect(titles.get("/")).toBe("Lifehouse – Kościół w Poznaniu");
+    expect(titles.has("/x")).toBe(false);
+    // One title with a dash is not "the site's name".
+    expect(pageTitles([{ dims: ["/a", "Pompa – jak działa"], values: [1] }]).get("/a")).toBe(
+      "Pompa – jak działa",
+    );
+  });
+
+  it("site pages: our article when the path is one, else a page with its address", () => {
+    const article = { id: "a1", key: "/porady/pompa", title: "Pompa", publishDay: "2026-11-01" };
+    const items = sitePageItems(
+      { url: "https://firma.pl" },
+      [article],
+      ["/porady/pompa", "/oferta", "/oferta", "/bez-tytulu"],
+      new Map([["/oferta", "Oferta"]]),
+    );
+    expect([...items.keys()]).toEqual(["/porady/pompa", "/oferta", "/bez-tytulu"]);
+    expect(items.get("/porady/pompa")).toBe(article);
+    expect(items.get("/oferta")).toEqual({
+      id: "/oferta",
+      key: "/oferta",
+      title: "Oferta",
+      url: "https://firma.pl/oferta",
+      isPage: true,
+      publishDay: null,
+    });
+    expect(items.get("/bez-tytulu").title).toBe("/bez-tytulu");
+  });
+
+  it("site key events leave imported ones out; landing totals read in order", () => {
+    expect(
+      countedKeyEvents([
+        { dims: ["generate_lead", "/kontakt", "google"], values: [7] },
+        { dims: ["generate_lead", "/", "(direct)"], values: [2] },
+        { dims: ["purchase", "(not set)", "(unassigned imported)"], values: [40] },
+      ]),
+    ).toBe(9);
+    expect(countedKeyEvents(undefined)).toBe(0);
+    expect(landingTotals([{ dims: [], values: [100, 70, 180, 4] }])).toEqual({
+      landingSessions: 100,
+      landingEngaged: 70,
+      landingViews: 180,
+      landingKeyEvents: 4,
+    });
+    expect(landingTotals(null).landingSessions).toBe(0);
+  });
+
+  it("imported key events (landing page (not set)) stay uncounted; sources count only real ones", () => {
+    const site = [
+      { dims: ["purchase", "(not set)", "(unassigned imported)"], values: [32] },
+      { dims: ["purchase", "(not set)", "(not set)"], values: [83] },
+      { dims: ["generate_lead", "/kontakt", "google"], values: [13] },
+      { dims: ["generate_lead", "/", "(direct)"], values: [12] },
+    ];
+    const landing = [
+      { dims: ["/(not set)", "purchase"], values: [115] },
+      { dims: ["/", "generate_lead"], values: [25] },
+    ];
+    expect(keyEventTable(site, landing)).toEqual([
+      { name: "generate_lead", ours: 25, site: 25, counted: true },
+      { name: "purchase", ours: 0, site: 115, counted: false },
+    ]);
+    expect([...countedBySource(site)]).toEqual([
+      ["google", 13],
+      ["(direct)", 12],
+    ]);
+    const items = sitePageItems({ url: "https://firma.pl" }, [], ["/(not set)", "/"], null);
+    expect([...items.keys()]).toEqual(["/"]);
   });
 });

@@ -51,7 +51,13 @@ export async function articleGaStats(site, article, db = getDb()) {
   const rows = await db
     .select()
     .from(gaPageStats)
-    .where(and(eq(gaPageStats.siteId, site.id), eq(gaPageStats.pagePath, key)));
+    .where(
+      and(
+        eq(gaPageStats.siteId, site.id),
+        eq(gaPageStats.scope, "ours"),
+        eq(gaPageStats.pagePath, key),
+      ),
+    );
   return {
     state: "ready",
     ...shape(rows),

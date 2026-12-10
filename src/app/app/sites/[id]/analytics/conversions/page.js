@@ -15,8 +15,10 @@ import {
   ArticleTitle,
   BarList,
   Note,
+  askedScope,
   numbers,
   periodText,
+  scoped,
   vsText,
 } from "@/components/app/analytics-ui.js";
 import { requireCustomer } from "@/lib/session.js";
@@ -48,12 +50,12 @@ async function Conversions({ params, searchParams }) {
   const { scope } = await requireCustomer();
   const site = await getCustomerSite(scope, id);
   if (!site) notFound();
-  const data = await getConversions(site, sp?.period);
+  const data = await getConversions(site, sp?.period, await askedScope(sp));
   const gate = await AnalyticsGate({ site, data, page: "conversions" });
   if (gate) return gate;
 
-  const t = await getTranslations("Analytics.subpages");
-  const tc = await getTranslations("Analytics.subpages.conversions");
+  const t = scoped(await getTranslations("Analytics.subpages"), data.scope);
+  const tc = scoped(await getTranslations("Analytics.subpages.conversions"), data.scope);
   const { num, dec } = await numbers();
   const { period, events, actions } = data;
   const vs = await vsText(period);
@@ -80,7 +82,9 @@ async function Conversions({ params, searchParams }) {
           up: data.keyTotal > data.prevKey,
         }
       : null;
-  const topEvent = events.find((e) => e.counted && e.ours > 0);
+  const isSite = data.scope === "site";
+  // On the whole site (D181) one count per event: the site's.
+  const topEvent = events.find((e) => e.counted && (isSite ? e.site : e.ours) > 0);
   const kinds = topKinds(actions.byKind);
   const per100 = data.sessions ? ((data.keyTotal + actions.total) / data.sessions) * 100 : null;
 
@@ -137,7 +141,7 @@ async function Conversions({ params, searchParams }) {
             <thead>
               <tr>
                 <th className={ui.th}>{tc("key.event")}</th>
-                <th className={`${ui.th} ${ui.num}`}>{tc("key.ours")}</th>
+                {isSite ? null : <th className={`${ui.th} ${ui.num}`}>{tc("key.ours")}</th>}
                 <th className={`${ui.th} ${ui.num}`}>{tc("key.site")}</th>
                 <th className={ui.th}>{tc("key.counted")}</th>
               </tr>
@@ -153,10 +157,15 @@ async function Conversions({ params, searchParams }) {
                       ) : null}
                     </span>
                   </td>
-                  <td className={`${ui.td} ${ui.num} font-medium`} data-label={tc("key.ours")}>
-                    {e.counted ? num(e.ours) : <span className="text-muted">—</span>}
-                  </td>
-                  <td className={`${ui.td} ${ui.num}`} data-label={tc("key.site")}>
+                  {isSite ? null : (
+                    <td className={`${ui.td} ${ui.num} font-medium`} data-label={tc("key.ours")}>
+                      {e.counted ? num(e.ours) : <span className="text-muted">—</span>}
+                    </td>
+                  )}
+                  <td
+                    className={`${ui.td} ${ui.num} ${isSite ? "font-medium" : ""}`}
+                    data-label={tc("key.site")}
+                  >
                     {num(e.site)}
                   </td>
                   <td className={ui.td} data-label={tc("key.counted")}>

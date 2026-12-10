@@ -110,18 +110,49 @@ describe("finding the property (D178)", () => {
 describe("reports", () => {
   it("plans every period's reports; prev periods only what changes need; `since` only with a date", () => {
     const plan = syncPlan("2026-10-01", ["/a"]);
-    const kinds = (period) => plan.filter((r) => r.period === period).map((r) => r.kind);
-    expect(kinds("last28")).toHaveLength(18);
+    const kinds = (period, scope = "ours") =>
+      plan.filter((r) => r.period === period && r.scope === scope).map((r) => r.kind);
+    expect(kinds("last28")).toHaveLength(17);
+    expect(kinds("last28")).not.toContain("site_key_events");
     expect(kinds("since")).toEqual(kinds("last28"));
     expect(kinds("prev28")).toEqual(["site", "ours", "pages", "landing", "sources"]);
     expect(kinds("prev90")).toEqual(kinds("prev28"));
+    // The whole site (step 18): no path filter, titles once (3 months).
+    expect(kinds("last28", "site")).toHaveLength(17);
+    expect(kinds("last90", "site")).toEqual([...kinds("last28", "site"), "titles"]);
+    expect(kinds("prev28", "site")).toEqual([
+      "ours",
+      "landing_total",
+      "pages",
+      "landing",
+      "sources",
+      "site_key_events",
+    ]);
+    const sitePlan = plan.filter((r) => r.scope === "site");
+    // No page-path filter anywhere (event names are still filtered).
+    expect(
+      sitePlan.some((r) =>
+        /"fieldName":"(pagePath|landingPage)"/.test(
+          JSON.stringify(r.request.dimensionFilter ?? {}),
+        ),
+      ),
+    ).toBe(false);
+    expect(sitePlan.find((r) => r.kind === "pages").maxRows).toBe(500);
+    expect(sitePlan.find((r) => r.kind === "sources").pad).toBe(true);
     expect(plan.find((r) => r.period === "since").request.dateRanges[0]).toEqual({
       startDate: "2026-10-01",
       endDate: "yesterday",
     });
     expect(syncPlan(null, ["/a"]).some((r) => r.period === "since")).toBe(false);
-    // No articles yet: only the whole site's numbers.
-    expect(syncPlan(null, []).map((r) => r.kind)).toEqual(["site", "site", "site", "site"]);
+    // No articles yet: only the whole site's numbers, but all of the site scope.
+    const empty = syncPlan(null, []);
+    expect(empty.filter((r) => r.scope === "ours").map((r) => r.kind)).toEqual([
+      "site",
+      "site",
+      "site",
+      "site",
+    ]);
+    expect(empty.filter((r) => r.scope === "site" && r.period === "last28")).toHaveLength(17);
     expect(batches(plan).every((b) => b.length <= 5)).toBe(true);
     expect(batches(plan).flat()).toHaveLength(plan.length);
   });
@@ -142,12 +173,24 @@ describe("reports", () => {
       },
     });
     const daily = dailyReports("2025-11-05", ["/a"]);
-    expect(daily.map((r) => r.kind)).toEqual(["site_daily", "daily", "daily_channels"]);
-    expect(daily[1].request.dateRanges[0]).toEqual({
+    expect(daily.map((r) => r.kind)).toEqual([
+      "site_daily",
+      "site_daily_channels",
+      "daily",
+      "daily_channels",
+    ]);
+    expect(daily[2].request.dateRanges[0]).toEqual({
       startDate: "2025-11-05",
       endDate: "yesterday",
     });
-    expect(dailyReports("2025-11-05", []).map((r) => r.kind)).toEqual(["site_daily"]);
+    expect(dailyReports("2025-11-05", []).map((r) => r.kind)).toEqual([
+      "site_daily",
+      "site_daily_channels",
+    ]);
+    expect(dailyReports("2025-11-05", ["/a"], { site: false }).map((r) => r.kind)).toEqual([
+      "daily",
+      "daily_channels",
+    ]);
   });
 
   const row = (dimsList, ...values) => ({
@@ -270,6 +313,66 @@ describe("reports", () => {
     ).toEqual([
       { dims: ["purchase", "(not set)", "(unassigned imported)"], values: [115] },
       { dims: ["generate_lead", "/kontakt", "google"], values: [28] },
+    ]);
+  });
+
+  it("site scope: every page kept as a key; padded kinds get an empty path first", () => {
+    expect(storedRows("next_pages", { rows: [row(["/b/", "/Kontakt"], 3, 2, 1)] }, null)).toEqual([
+      { dims: ["/b", "/kontakt"], values: [3, 2, 1] },
+    ]);
+    expect(
+      storedRows(
+        "sources",
+        {
+          rows: [
+            row(["google", "Organic Search"], 10, 8, 800),
+            row(["(direct)", "Direct"], 4, 3, 90),
+          ],
+        },
+        null,
+        { pad: true },
+      ),
+    ).toEqual([
+      { dims: ["", "google", "Organic Search"], values: [10, 8, 800] },
+      { dims: ["", "(direct)", "Direct"], values: [4, 3, 90] },
+    ]);
+    const stats = periodPageStats(
+      {
+        pages: {
+          rows: [row(["/"], 50, 30, 900, 40, 1, 10), row(["/oferta/"], 20, 15, 300, 18, 0, 5)],
+        },
+        landing: null,
+        channels: null,
+      },
+      null,
+    );
+    expect([...stats.keys()]).toEqual(["/", "/oferta"]);
+    expect(stats.get("/").channels).toBeNull();
+  });
+
+  it("whole-site daily rows carry their channels", () => {
+    const out = dailyRows(
+      {
+        site: { rows: [row(["20261201"], 100, 60, 3000, 70, 1)] },
+        siteChannels: {
+          rows: [row(["20261201", "Organic Search"], 70), row(["20261201", "Direct"], 30)],
+        },
+        daily: null,
+        channels: null,
+      },
+      new Set(),
+    );
+    expect(out).toEqual([
+      {
+        pagePath: "",
+        day: "2026-12-01",
+        views: 100,
+        users: 60,
+        engagementSeconds: 3000,
+        sessions: 70,
+        keyEvents: 1,
+        channels: { "Organic Search": 70, Direct: 30 },
+      },
     ]);
   });
 

@@ -4,10 +4,13 @@
 // channel chart and the reading-hours grid. Text comes from
 // Analytics.subpages.
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { BarChart3, Compass, MousePointerClick, RefreshCw } from "lucide-react";
 import { Dash, EmptyState, Notice, PageHeader, Pill, TextLink, ui } from "@/components/ui.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
+import { ScopeSwitch } from "@/components/app/analytics-scope.js";
+import { SCOPE_COOKIE } from "@/lib/google/ga-scope.js";
 import { Delta } from "@/components/app/results-chart.js";
 import { ConnectGaLink, GA_SETUP_HELP } from "@/components/app/ga-section.js";
 import { googleConfigured } from "@/lib/google/client.js";
@@ -16,6 +19,21 @@ import { siteHost } from "@/lib/sites.js";
 const cx = (...c) => c.filter(Boolean).join(" ");
 
 export const analyticsHref = (siteId, page = "") => `/app/sites/${siteId}/analytics${page}`;
+
+/** The scope asked for (D181): `?scope=` first, then the remembered one. */
+export async function askedScope(sp) {
+  if (sp?.scope) return String(sp.scope);
+  return (await cookies()).get(SCOPE_COOKIE)?.value ?? null;
+}
+
+/**
+ * A translator that prefers the `site.<key>` text on the whole-site scope
+ * (copy that names articles has a whole-site version there), else `<key>`.
+ */
+export function scoped(t, scope) {
+  return (key, values) =>
+    scope === "site" && t.has(`site.${key}`) ? t(`site.${key}`, values) : t(key, values);
+}
 
 /** Seconds → "2:05" (reading time in tables and tiles). */
 export function clock(seconds) {
@@ -107,9 +125,10 @@ export async function vsText(period) {
   return period.prev ? t(`vs.${period.key}`) : null;
 }
 
-/** The page header: title, site, data freshness, the period switch. */
-export async function AnalyticsHeader({ site, data, page, keep, actions }) {
-  const t = await getTranslations("Analytics.subpages");
+/** The page header: title, site, data freshness, the scope and period switches. */
+export async function AnalyticsHeader({ site, data, page, keep = {}, actions }) {
+  const base = await getTranslations("Analytics.subpages");
+  const t = scoped(base, data?.scope);
   const { longDay } = await numbers();
   const ready = data?.state === "ready";
   const fresh = ready
@@ -131,10 +150,28 @@ export async function AnalyticsHeader({ site, data, page, keep, actions }) {
         ready && !data.empty && data.period ? (
           <>
             {actions}
+            {data.canSwitch ? (
+              <ScopeSwitch
+                label={base("scope.label")}
+                items={["site", "ours"].map((k) => {
+                  const qs = new URLSearchParams({
+                    ...keep,
+                    ...(data.period.key === "28" ? {} : { period: data.period.key }),
+                    scope: k,
+                  });
+                  return {
+                    key: k,
+                    label: base(`scope.${k}`),
+                    on: data.scope === k,
+                    href: `${analyticsHref(site.id, page === "overview" ? "" : `/${page}`)}?${qs}`,
+                  };
+                })}
+              />
+            ) : null}
             <PeriodSwitch
               href={analyticsHref(site.id, page === "overview" ? "" : `/${page}`)}
               period={data.period}
-              keep={keep}
+              keep={data.canSwitch ? { ...keep, scope: data.scope } : keep}
             />
           </>
         ) : (
@@ -379,14 +416,32 @@ export async function ChangeCell({ row }) {
   return c && !c.flat ? <Delta c={c} /> : <Dash />;
 }
 
-/** An article title that opens its Analityka page, with a muted line under it. */
+/**
+ * An article title that opens its Analityka page, with a muted line under
+ * it. A page of the site that isn't our article (whole-site scope, D181)
+ * opens on the site instead, with its address under the title.
+ */
 export function ArticleTitle({ siteId, article, sub }) {
+  const cls =
+    "text-ink hover:text-accent-hover truncate font-medium underline-offset-4 hover:underline";
+  if (article.isPage) {
+    const showPath = article.title !== article.key;
+    return (
+      <span className="grid min-w-0 gap-0.5">
+        {article.url ? (
+          <a href={article.url} target="_blank" rel="noreferrer" className={cls}>
+            {article.title}
+          </a>
+        ) : (
+          <span className="truncate font-medium">{article.title}</span>
+        )}
+        {showPath ? <span className="text-muted text-small truncate">{article.key}</span> : null}
+      </span>
+    );
+  }
   return (
     <span className="grid min-w-0 gap-0.5">
-      <Link
-        href={analyticsHref(siteId, `/articles/${article.id}`)}
-        className="text-ink hover:text-accent-hover truncate font-medium underline-offset-4 hover:underline"
-      >
+      <Link href={analyticsHref(siteId, `/articles/${article.id}`)} className={cls}>
         {article.title}
       </Link>
       {sub ? <span className="text-muted text-small truncate">{sub}</span> : null}

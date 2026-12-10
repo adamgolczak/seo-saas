@@ -1,6 +1,6 @@
 // Google Analytics 4 (D176 to D178, L.1): the grant, the property search,
 // the sync of our articles' numbers, every plan (D179) and the revoke guard
-// shared with Search Console.
+// shared with Search Console. Step 18 (D181): the whole-site scope.
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import {
@@ -25,6 +25,14 @@ import {
   syncGa,
 } from "@/lib/google/ga.js";
 import { articleGaStats } from "@/lib/google/ga-results.js";
+import {
+  getArticles,
+  getConversions,
+  getEngagement,
+  getOverview,
+  getReaders,
+  getSources,
+} from "@/lib/google/ga-analytics.js";
 import { disconnect, runConnectStep, saveAuthorization } from "@/lib/google/connection.js";
 import { QUEUES } from "@/jobs/queues.js";
 import { closeDb, getDb, resetDb } from "../helpers/db.js";
@@ -227,7 +235,8 @@ const PERIOD_VIEWS = { "28daysAgo": 40, "56daysAgo": 20, "90daysAgo": 90, "180da
 
 /**
  * Reports by their dimensions: per period the article path gets `views`
- * (since: 100), the site 10× more; daily reports answer for two days; any
+ * (since: 100), the site 10× more (totals without a path filter); daily
+ * reports answer for two days; any
  * other report one row with the article's path in its page dimensions.
  */
 function reports(req) {
@@ -239,8 +248,11 @@ function reports(req) {
     metricValues: metricValues(...values),
   });
   switch (dims) {
-    case "":
-      return { rows: [row([], views * 10, 300, 9000, 400, 3, 12)] };
+    case "": {
+      // Our articles' totals (a page-path filter) or the whole site's.
+      const ours = /"fieldName":"pagePath"/.test(JSON.stringify(req.dimensionFilter ?? {}));
+      return { rows: [row([], ours ? views : views * 10, 300, 9000, 400, 3, 12)] };
+    }
     case "date":
       return {
         rows: [row(["20261207"], 50, 20, 900, 30, 1), row(["20261208"], 60, 25, 1000, 35, 0)],
@@ -255,6 +267,10 @@ function reports(req) {
       };
     case "date,pagePath,sessionDefaultChannelGroup":
       return { rows: [row(["20261208", ARTICLE_PATH, "Organic Search"], 6)] };
+    case "date,sessionDefaultChannelGroup":
+      return {
+        rows: [row(["20261208", "Organic Search"], 40), row(["20261208", "Direct"], 20)],
+      };
     case "pagePath":
       return {
         rows: [
@@ -294,10 +310,18 @@ describe("sync", () => {
       now: new Date("2026-12-09T10:00:00Z"),
       opts: { fetchImpl: g.fetchImpl },
     });
-    expect(r).toMatchObject({ outcome: "synced", pages: 5, articles: 1 });
-    // 64 period reports in batches of 5, then one batch of 3 daily ones.
-    expect(g.calls.filter((c) => c.endsWith(":batchRunReports"))).toHaveLength(14);
-    const rows = await getDb().select().from(gaPageStats).where(eq(gaPageStats.siteId, site.id));
+    // Ours: one path × 5 periods; the whole site: two pages × 5 periods.
+    expect(r).toMatchObject({ outcome: "synced", pages: 15, articles: 1 });
+    // 61 + 64 period reports (ours, site) in batches of 5, then one batch of 4 daily ones.
+    expect(g.calls.filter((c) => c.endsWith(":batchRunReports"))).toHaveLength(26);
+    const all = await getDb().select().from(gaPageStats).where(eq(gaPageStats.siteId, site.id));
+    const rows = all.filter((x) => x.scope === "ours");
+    expect(
+      all
+        .filter((x) => x.scope === "site" && x.period === "last28")
+        .map((x) => `${x.pagePath}:${x.views}`)
+        .sort(),
+    ).toEqual(["/kontakt:500", "/porady/przeglad-pieca:40"]);
     expect(rows.map((x) => `${x.pagePath}:${x.period}:${x.views}`).sort()).toEqual([
       "/porady/przeglad-pieca:last28:40",
       "/porady/przeglad-pieca:last90:90",
@@ -351,20 +375,28 @@ describe("sync", () => {
       "|2026-12-07|50",
       "|2026-12-08|60",
     ]);
+    const siteDay = async () =>
+      (await getDb().select().from(gaDaily).where(eq(gaDaily.siteId, site.id))).find(
+        (r) => r.pagePath === "" && String(r.day) === "2026-12-08",
+      );
+    expect((await siteDay()).channels).toEqual({ "Organic Search": 40, Direct: 20 });
     let conn = await getGaConnection(site.id);
     expect(String(conn.dailyThrough)).toBe("2026-12-08");
-    expect(conn.dailyPaths).toEqual(["/porady/przeglad-pieca"]);
+    expect(conn.dailyPaths).toEqual(["", "/porady/przeglad-pieca"]);
     const kinds = await getDb()
-      .select({ kind: gaReports.kind, period: gaReports.period })
+      .select({ kind: gaReports.kind, period: gaReports.period, scope: gaReports.scope })
       .from(gaReports)
       .where(eq(gaReports.siteId, site.id));
-    expect(kinds.filter((k) => k.period === "last28")).toHaveLength(14);
-    expect(
+    const of = (scope, period) =>
       kinds
-        .filter((k) => k.period === "prev28")
+        .filter((k) => k.scope === scope && k.period === period)
         .map((k) => k.kind)
-        .sort(),
-    ).toEqual(["ours", "sources"]);
+        .sort();
+    expect(of("ours", "last28")).toHaveLength(13);
+    expect(of("site", "last28")).toHaveLength(15);
+    expect(of("site", "last90")).toContain("titles");
+    expect(of("ours", "prev28")).toEqual(["ours", "sources"]);
+    expect(of("site", "prev28")).toEqual(["landing_total", "ours", "site_key_events", "sources"]);
 
     // Next day: an older row stays, the last three days are fetched again.
     await getDb().insert(gaDaily).values({
@@ -390,27 +422,50 @@ describe("sync", () => {
       "2026-12-05",
       "2026-12-05",
       "2026-12-05",
+      "2026-12-05",
     ]);
     expect(await daily()).toContain("/porady/przeglad-pieca|2026-11-20|7");
 
     // A second published article: its whole history, without the site row.
     await getDb()
       .update(gaConnections)
-      .set({ dailyPaths: [] })
+      .set({ dailyPaths: [""] })
       .where(eq(gaConnections.siteId, site.id));
     requests.length = 0;
+    const shape = (list) =>
+      list
+        .filter((r) => r.dimensions?.[0]?.name === "date")
+        .map((r) => `${r.dimensions.map((d) => d.name).join("×")}@${r.dateRanges[0].startDate}`);
     await syncGa(site.id, { now: new Date("2026-12-11T10:00:00Z"), opts: spy });
-    const again = requests.filter((r) => r.dimensions?.[0]?.name === "date");
-    expect(
-      again.map((r) => `${r.dimensions.map((d) => d.name).join("×")}@${r.dateRanges[0].startDate}`),
-    ).toEqual([
+    expect(shape(requests)).toEqual([
       "date@2026-12-06",
+      "date×sessionDefaultChannelGroup@2026-12-06",
       "date×pagePath@2025-11-06",
       "date×pagePath×sessionDefaultChannelGroup@2025-11-06",
     ]);
     expect(await daily()).not.toContain("/porady/przeglad-pieca|2026-11-20|7");
     conn = await getGaConnection(site.id);
-    expect(conn.dailyPaths).toEqual(["/porady/przeglad-pieca"]);
+    expect(conn.dailyPaths).toEqual(["", "/porady/przeglad-pieca"]);
+
+    // A store from before step 18 (no "" in dailyPaths): the whole site's
+    // 13 months come again once, with their channels.
+    await getDb()
+      .update(gaConnections)
+      .set({ dailyPaths: ["/porady/przeglad-pieca"] })
+      .where(eq(gaConnections.siteId, site.id));
+    await getDb().update(gaDaily).set({ channels: null }).where(eq(gaDaily.pagePath, ""));
+    requests.length = 0;
+    await syncGa(site.id, { now: new Date("2026-12-12T10:00:00Z"), opts: spy });
+    expect(shape(requests)).toEqual([
+      "date@2026-12-07",
+      "date×sessionDefaultChannelGroup@2026-12-07",
+      "date×pagePath@2026-12-07",
+      "date×pagePath×sessionDefaultChannelGroup@2026-12-07",
+      "date@2025-11-07",
+      "date×sessionDefaultChannelGroup@2025-11-07",
+    ]);
+    expect((await siteDay()).channels).toEqual({ "Organic Search": 40, Direct: 20 });
+    expect((await getGaConnection(site.id)).dailyPaths).toEqual(["", "/porady/przeglad-pieca"]);
 
     // Disconnect: every number goes.
     await disconnectGa(site.id);
@@ -525,5 +580,57 @@ describe("disconnecting and the shared Google grant (D177)", () => {
       await runGaConnectStep(site.id, { action: "revoke", opts: { fetchImpl: g.fetchImpl } }),
     ).toMatchObject({ outcome: "revoked" });
     expect((await getGaConnection(site.id)).refreshCiphertext).toBeNull();
+  });
+});
+
+describe("Analityka scope (D181)", () => {
+  const sync = (siteId) =>
+    syncGa(siteId, {
+      now: new Date("2026-12-09T10:00:00Z"),
+      opts: { fetchImpl: fakeGoogle({ report: reports }).fetchImpl },
+    });
+
+  it("before our first article: the whole site on the five subpages; Artykuły waits", async () => {
+    const { site } = await authorizedSite();
+    await getDb()
+      .update(gaConnections)
+      .set({ status: "connected", property: "properties/7", measurementId: "G-ZZZZ999999" })
+      .where(eq(gaConnections.siteId, site.id));
+    expect(await sync(site.id)).toMatchObject({ outcome: "synced", articles: 0 });
+
+    const o = await getOverview(site, "28", "ours");
+    expect(o).toMatchObject({ state: "ready", scope: "site", canSwitch: false, empty: false });
+    expect(o.kpis.views).toBe(400);
+    expect(o.top.map((p) => `${p.key}:${p.views}:${p.isPage}`)).toEqual([
+      "/kontakt:500:true",
+      "/porady/przeglad-pieca:40:true",
+    ]);
+    expect(o.share).toBeNull();
+    expect(o.chart.days.at(-1)).toMatchObject({ day: "2026-12-08", views: 60 });
+    for (const get of [getSources, getReaders, getEngagement, getConversions]) {
+      expect(await get(site, "28", null)).toMatchObject({ scope: "site", empty: false });
+    }
+    expect(await getArticles(site, "28")).toMatchObject({ scope: "ours", empty: true });
+  });
+
+  it("after it: the whole site by default, our articles when asked", async () => {
+    const { site } = await connectedWithArticle();
+    await sync(site.id);
+    const siteView = await getOverview(site, "28", null);
+    expect(siteView).toMatchObject({ scope: "site", canSwitch: true });
+    expect(siteView.kpis.views).toBe(400);
+    expect(siteView.share).toMatchObject({ ours: 40, site: 400 });
+    // Our article in the site list opens its Analityka page.
+    expect(siteView.top.find((p) => p.key === "/porady/przeglad-pieca").isPage).toBeUndefined();
+
+    const ours = await getOverview(site, "28", "ours");
+    expect(ours).toMatchObject({ scope: "ours", canSwitch: true });
+    expect(ours.kpis.views).toBe(40);
+    expect(ours.top.map((a) => a.key)).toEqual(["/porady/przeglad-pieca"]);
+
+    // Konwersje on the whole site count every visit (landing_total), not
+    // only the ones that started on an article (20 here).
+    expect((await getConversions(site, "28", "site")).sessions).toBe(400);
+    expect((await getConversions(site, "28", "ours")).sessions).toBe(20);
   });
 });

@@ -1716,14 +1716,14 @@ articles are only tested after step 3.
            "Step 17c"; your checks are in "Step 17c: you test")
        Start the Google Cloud project and OAuth verification now (Adam),
        so (b) isn't blocked by Google's review
-18. [ ] NEXT (Adam 2026-12-10, D181): Analityka for the whole site, not
-       only our articles. Podsumowanie, Źródła ruchu, Czytelnicy,
+18. [x] Analityka for the whole site, not only our articles (Adam
+       2026-12-10, D181). Podsumowanie, Źródła ruchu, Czytelnicy,
        Zaangażowanie and Konwersje work as soon as GA4 is connected; after
        the first publication a "Cała strona / Nasze artykuły" switch.
-       Artykuły and the article page stay ours only. One session, effort
-       high; plan under "Analityka for the whole site" below. Before 19,
-       so the polish pass screenshots the new screens
-19. [ ] Second polish pass (Adam 2026-12-10): every screen built or
+       Artykuły and the article page stay ours only. Built 2026-12-10
+       (migration 0046); your checks are in "Step 18: you test" under
+       "Analityka for the whole site"
+19. [ ] NEXT: Second polish pass (Adam 2026-12-10): every screen built or
        changed since J (Analityka, Połączenia, Wyniki, K screens). One
        session, effort high; list and Claude's first notes under "Second
        polish pass" below. Not a lettered step: "M" would read as a
@@ -3380,24 +3380,71 @@ show. D179 ("detailed enough that a customer never needs to open Google
 Analytics") points the other way. Analityka describes traffic; results
 stay in Wyniki.
 
-- [ ] Read the GA4 Data API docs first: request quotas per property
-      (tokens per day and hour), row limits; size the extra reports
-- [ ] Sync: whole-site variants of the subpage report kinds (sources,
-      readers, engagement, conversions; top N rows, not cut to our
-      paths) for last28/prev28/last90/prev90; whole-site daily line
-      (`site_daily` is already fetched); works with zero articles
-- [ ] `ga_reports`: a scope column (`site` / `ours`), migration
-- [ ] UI: Podsumowanie, Źródła ruchu, Czytelnicy, Zaangażowanie,
-      Konwersje show the whole site from the first sync; the switch
-      "Cała strona / Nasze artykuły" appears after the first publication
-      (default: ask when built); the scope named in the header so a drop
-      on other pages isn't read as ours. "Udział w ruchu strony" stays
-- [ ] Artykuły and the article page: ours only; "Liczby pojawią się po
-      pierwszym artykule" stays there only
-- [ ] "Od startu" for the whole site: decide (13-month daily store, or
-      the first GA4 day we read)
-- [ ] `scripts/ga-demo.mjs` fills the site scope; tests for the scope
-      split and the zero-article case
+- [x] Read the GA4 Data API docs first (2026-12-10, quotas page and
+      batchRunReports): standard property 200,000 core tokens a day,
+      40,000 an hour, 14,000 per project per property an hour, 10
+      concurrent; most requests 10 tokens or fewer; 5 reports per batch;
+      10,000 rows default, 250,000 max. The sync is now about 125 reports
+      (25 batches) a site a day, roughly 1,250 tokens: under 1% of the day
+- [x] Sync: `siteReports` (src/lib/google/analytics.js), the same kinds
+      without a path filter, for last28/last90/since and the prev
+      periods; page-level kinds capped (`maxRows`: 500 pages, 2,000 list
+      rows; runReports stops paging there); `sources`, `landing_sources`
+      and `links` without the page dimension, stored under an empty path
+      (`pad`); site-only kinds `landing_total`, `ai_pages` (filter
+      sessionDefaultChannelGroup EXACT "AI Assistant") and `titles`
+      (pageTitle, with the 3 months); `site_key_events` moved to the site
+      scope. Whole-site daily line now with channels
+      (`site_daily_channels`); `daily_paths` gets "" once it has them, so
+      older stores backfill the 13 months once. Works with zero articles
+- [x] `ga_page_stats` and `ga_reports`: a `scope` column (`ours` /
+      `site`) in the primary key, migration 0046 (also moves
+      site_key_events and puts connected properties up for the next
+      sweep). The article's Statystyki box reads scope `ours`
+- [x] UI: the five subpages take `?scope=` (else the cookie
+      `seoa_ga_scope`, set on click, else the whole site); the switch
+      sits left of the period switch once an article is out. Copy that
+      names articles has a `site.*` version (`scoped()` in
+      analytics-ui.js); the lead names the whole site. Site pages that
+      aren't our articles link to the page on the site with their path
+      under the title; our articles in the site lists say "nasz
+      artykuł" and open their Analityka page. Podsumowanie on the whole
+      site: no sparkline and position columns; "Udział w ruchu strony"
+      stays (before the first article it says so)
+- [x] Artykuły and the article page: ours only; "Liczby pojawią się po
+      pierwszym artykule" stays there only (text now points to the other
+      tabs)
+- [x] "Od startu" for the whole site: from our first article (Adam
+      2026-12-10), the same date in both views; before it only 28 dni
+      and 3 miesiące
+- [x] `scripts/ga-demo.mjs` fills the site scope (made-up home, offer,
+      contact pages); tests: plan and storage of the site scope, padded
+      rows, the "" backfill, scope choice, page titles, imported key
+      events, both scopes read with and without articles (997 pass)
+
+Found on real data (lifehousepoznan.pl, 2026-12-10) and fixed: GA4's
+landing page "(not set)" (visits without a page view, and imported
+purchases) is left out of every page list, and imported key events no
+longer count as "Tak" on the whole site; Konwersje "Skąd przyszli" and
+the sources' Konwersje column count only counted key events there.
+
+**Step 18: you test** (the worker was restarted, migration 0046 is in the
+dev database; lifehousepoznan.pl synced from its real GA4, the
+lifehouse.com.pl demo refilled). Nothing here costs money.
+
+- [ ] lifehousepoznan.pl → Analityka: every subpage shows the whole site
+      (no switch, no article yet); page names are real titles without
+      "• Kościół LifeHouse Poznań"; Artykuły still says "Liczby pojawią
+      się po pierwszym artykule"
+- [ ] lifehouse.com.pl (demo, 2 articles): "Cała strona" first; the
+      switch keeps the period; choose "Nasze artykuły", open another
+      subpage from the menu: it stays on "Nasze artykuły" (cookie)
+- [ ] Whole site: click a page that isn't ours (opens on the site, new
+      tab) and one marked "nasz artykuł" (opens its Analityka page)
+- [ ] Konwersje on lifehousepoznan.pl: "Zakup" marked "Nie:
+      zaimportowane", "Najwięcej daje" a real page
+- [ ] Phone (390 px): the two switches stack under the lead
+- [ ] Article screen → Statystyki box: numbers as before
 
 ### Second polish pass: screens built or changed since J (step 19, planned 2026-12-10)
 
@@ -4426,4 +4473,4 @@ All decided 2026-12-01.
 | D178 | The app finds the GA4 measurement ID on the page (L.1) | Adam 2026-12-09, instead of the plugin reporting it (D176): the app reads the public home page for `G-…` IDs. No plugin release, works on headless sites; IDs added through Google Tag Manager aren't visible, then the customer picks the property |
 | D179 | GA4 analytics in every plan (supersedes the Pro-only part of D176) | Adam 2026-12-09: Analityka is in Starter and Pro, no Pro badge on the menu item. It should be detailed enough that a customer never needs to open Google Analytics. The menu item expands into subpages like Połączenia: Podsumowanie, Artykuły, Źródła ruchu, Czytelnicy, Zaangażowanie, Kontakt. Which parts are Pro is not decided yet; the mock-ups blur one panel per subpage with "Funkcja Pro" as a placeholder. GA4 costs us nothing (Data API free, no manual work). Code to change: `plans.analytics` true for Starter, the Pro lock in Połączenia → Google and on the article Statystyki box removed |
 | D180 | Analityka: what GA4 can't give, bot cities, no Pro gating yet (L.2) | Adam 2026-12-10, after checking the Lifehouse property: GA4 sends `scroll` only at 90% (`percentScrolled` "90"), counts only outbound `click`s, has no next-page dimension, no per-user time distribution and no coordinates. So: "Do końca" = users with scroll 90%; "Wychodzą od razu" = non-engaged sessions; "Dokąd idą po artykule" = other pages viewed in sessions that started on the article (`landingPage` × `pagePath`, compatible); "Z okolicy" = share of the top region/city; the paragraph and time-bucket panels are dropped. Finer data from our plugin (scroll every 25%, internal clicks) later, with the phone/e-mail events. Cities: a list of known data-center/bot cities is hidden (Kashgar, Boardman, Prineville, …), the rest shown as GA4 gives it. Pro: nothing gated now; every panel has a key so gating later is configuration, decided after the testers |
-| D181 | Analityka shows the whole site (step 18) | Adam 2026-12-10: Analityka is traffic, not our results, so a customer with existing GA4 data sees it from the first sync, not after our first article. Podsumowanie, Źródła ruchu, Czytelnicy, Zaangażowanie, Konwersje: whole site, with a "Cała strona / Nasze artykuły" switch once an article is published. Artykuły and the article page stay ours only. Supersedes the per-article-only scope of D176 for these subpages |
+| D181 | Analityka shows the whole site (step 18) | Adam 2026-12-10: Analityka is traffic, not our results, so a customer with existing GA4 data sees it from the first sync, not after our first article. Podsumowanie, Źródła ruchu, Czytelnicy, Zaangażowanie, Konwersje: whole site, with a "Cała strona / Nasze artykuły" switch once an article is published. Artykuły and the article page stay ours only. Supersedes the per-article-only scope of D176 for these subpages. Built 2026-12-10 (step 18): default after the first article is the whole site, remembered per browser; "Od startu" counts from our first article in both views |

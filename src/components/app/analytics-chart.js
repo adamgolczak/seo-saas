@@ -31,8 +31,17 @@ function niceTicks(max) {
  * mode "daily": days [{ day, views, prev, weekend }], published ["YYYY-MM-DD"].
  * mode "weekly": weeks [{ weekStart, views, days, partial }].
  */
-export function AnalyticsChart({ mode, days = [], published = [], weeks = [], label }) {
+export function AnalyticsChart({
+  mode,
+  days = [],
+  published = [],
+  weeks = [],
+  label,
+  scope = "ours",
+}) {
   const t = useTranslations("Analytics.subpages.chart");
+  // The whole site's views (D181) are described without "artykułów".
+  const sum = scope === "site" ? "site." : "";
   const fmt = useFormatter();
   const [active, setActive] = useState(-1);
   const [table, setTable] = useState(false);
@@ -112,13 +121,13 @@ export function AnalyticsChart({ mode, days = [], published = [], weeks = [], la
   const total = items.reduce((s, i) => s + i.views, 0);
   const summary = n
     ? daily
-      ? t("summaryDaily", {
+      ? t(`${sum}summaryDaily`, {
           from: dayText(days[0].day, "long"),
           to: dayText(days.at(-1).day, "long"),
           total: num(total),
           prev: num(days.reduce((s, d) => s + d.prev, 0)),
         })
-      : t("summaryWeekly", { weeks: n, total: num(total) })
+      : t(`${sum}summaryWeekly`, { weeks: n, total: num(total) })
     : "";
 
   return (

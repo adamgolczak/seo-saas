@@ -13,10 +13,12 @@ import {
   BarList,
   ChannelChart,
   Note,
+  askedScope,
   clock,
   numbers,
   pctDelta,
   periodText,
+  scoped,
   vsText,
 } from "@/components/app/analytics-ui.js";
 import { requireCustomer } from "@/lib/session.js";
@@ -45,12 +47,12 @@ async function Sources({ params, searchParams }) {
   const { scope } = await requireCustomer();
   const site = await getCustomerSite(scope, id);
   if (!site) notFound();
-  const data = await getSources(site, sp?.period);
+  const data = await getSources(site, sp?.period, await askedScope(sp));
   const gate = await AnalyticsGate({ site, data, page: "sources" });
   if (gate) return gate;
 
-  const t = await getTranslations("Analytics.subpages");
-  const ts = await getTranslations("Analytics.subpages.sources");
+  const t = scoped(await getTranslations("Analytics.subpages"), data.scope);
+  const ts = scoped(await getTranslations("Analytics.subpages.sources"), data.scope);
   const { num, pct } = await numbers();
   const { period, channels, prevChannels, total } = data;
   const vs = await vsText(period);

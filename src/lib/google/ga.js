@@ -25,6 +25,7 @@ import { getDb } from "../../db/index.js";
 import {
   GA_PERIODS,
   GA_REPORT_KINDS,
+  GA_SCOPES,
   articles,
   gaConnections,
   gaDaily,
@@ -416,7 +417,8 @@ async function runReports(token, property, list, m, opts) {
     for (const [i, g] of group.entries()) {
       const report = reports[i] ?? { rows: [] };
       const rows = [...(report.rows ?? [])];
-      const total = Number(report.rowCount ?? rows.length);
+      // Site-scope reports stop at `maxRows` (the top pages; siteReports).
+      const total = Math.min(Number(report.rowCount ?? rows.length), g.maxRows ?? Infinity);
       while (rows.length < total) {
         const [more] = await batchReports(
           token,
@@ -469,10 +471,12 @@ export async function syncGa(siteId, { pgbossJobId, db = getDb(), now = new Date
   const keys = [...new Set(paths.map((p) => p.pathKey))];
   const wanted = new Set(keys);
 
-  // Daily: what to fetch.
+  // Daily: what to fetch. "" in dailyPaths: the whole site's days have
+  // their channels (step 18); stores from before get them backfilled once.
   const keepFrom = daysAgo(now, DAILY_KEEP_DAYS);
   const known = new Set(conn.dailyThrough ? (conn.dailyPaths ?? []) : []);
   const fresh = keys.filter((k) => !known.has(k));
+  const siteFresh = Boolean(conn.dailyThrough) && !known.has("");
   const refetchFrom = conn.dailyThrough
     ? daysAgo(new Date(`${String(conn.dailyThrough)}T00:00:00Z`), DAILY_REFETCH_DAYS)
     : keepFrom;
@@ -482,10 +486,8 @@ export async function syncGa(siteId, { pgbossJobId, db = getDb(), now = new Date
       ...r,
       part: "recent",
     })),
-    ...(conn.dailyThrough && fresh.length
-      ? dailyReports(keepFrom, fresh)
-          .filter((r) => r.kind !== "site_daily")
-          .map((r) => ({ ...r, part: "fresh" }))
+    ...(conn.dailyThrough && (fresh.length || siteFresh)
+      ? dailyReports(keepFrom, fresh, { site: siteFresh }).map((r) => ({ ...r, part: "fresh" }))
       : []),
   ];
 
@@ -513,39 +515,48 @@ export async function syncGa(siteId, { pgbossJobId, db = getDb(), now = new Date
     throw err;
   }
 
-  const get = (period, kind) =>
-    results.find((r) => r.period === period && r.kind === kind)?.report ?? null;
+  const get = (scope, period, kind) =>
+    results.find((r) => r.scope === scope && r.period === period && r.kind === kind)?.report ??
+    null;
   const pageRows = [];
   const totals = {};
   const reportRowsOut = [];
   for (const period of GA_PERIODS) {
-    const siteReport = get(period, "site");
+    const siteReport = get("ours", period, "site");
     totals[period] = siteReport ? siteTotals(siteReport) : null;
-    const stats = periodPageStats(
-      {
-        pages: get(period, "pages"),
-        landing: get(period, "landing"),
-        channels: get(period, "channels"),
-      },
-      wanted,
-    );
-    for (const [pagePath, s] of stats)
-      pageRows.push({ siteId, pagePath, period, ...s, fetchedAt: now });
+    for (const scope of GA_SCOPES) {
+      const stats = periodPageStats(
+        {
+          pages: get(scope, period, "pages"),
+          landing: get(scope, period, "landing"),
+          channels: get(scope, period, "channels"),
+        },
+        scope === "ours" ? wanted : null,
+      );
+      for (const [pagePath, s] of stats)
+        pageRows.push({ siteId, scope, pagePath, period, ...s, fetchedAt: now });
+    }
   }
   for (const r of results) {
     if (!GA_REPORT_KINDS.includes(r.kind)) continue;
     reportRowsOut.push({
       siteId,
+      scope: r.scope,
       period: r.period,
       kind: r.kind,
-      rows: storedRows(r.kind, r.report, wanted),
+      rows: storedRows(r.kind, r.report, r.scope === "ours" ? wanted : null, { pad: r.pad }),
       fetchedAt: now,
     });
   }
   const dailyOf = (part) => {
     const of = (kind) => daily.find((d) => d.part === part && d.kind === kind)?.report ?? null;
     return dailyRows(
-      { site: of("site_daily"), daily: of("daily"), channels: of("daily_channels") },
+      {
+        site: of("site_daily"),
+        siteChannels: of("site_daily_channels"),
+        daily: of("daily"),
+        channels: of("daily_channels"),
+      },
       wanted,
     ).map((r) => ({ siteId, ...r }));
   };
@@ -570,10 +581,11 @@ export async function syncGa(siteId, { pgbossJobId, db = getDb(), now = new Date
           or(lt(gaDaily.day, keepFrom), sql`${gaDaily.day} >= ${recentFrom}`),
         ),
       );
-    if (fresh.length && conn.dailyThrough) {
+    const refill = [...fresh, ...(siteFresh ? [""] : [])];
+    if (refill.length && conn.dailyThrough) {
       await tx
         .delete(gaDaily)
-        .where(and(eq(gaDaily.siteId, siteId), inArray(gaDaily.pagePath, fresh)));
+        .where(and(eq(gaDaily.siteId, siteId), inArray(gaDaily.pagePath, refill)));
     }
     const merged = new Map();
     for (const r of [...backfill, ...recent]) merged.set(`${r.pagePath}|${r.day}`, r);
@@ -586,7 +598,7 @@ export async function syncGa(siteId, { pgbossJobId, db = getDb(), now = new Date
         sinceDate: since,
         dataThrough: through,
         dailyThrough: through,
-        dailyPaths: keys,
+        dailyPaths: ["", ...keys],
         syncedAt: now,
         syncError: null,
       })

@@ -1,7 +1,9 @@
 // Analityka → Podsumowanie (L.2, D179, D180): the period switch over the
 // KPI strip and the views chart, what changed in the last 28 days, where
 // readers come from, the articles' share of the site's traffic and the most
-// read articles. Without GA4 the connect page (AnalyticsGate).
+// read articles. Step 18 (D181): the whole site or our articles (switch);
+// the whole site before our first article. Without GA4 the connect page
+// (AnalyticsGate).
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -18,10 +20,12 @@ import {
   Position,
   Sparkline,
   analyticsHref,
+  askedScope,
   clock,
   numbers,
   pctDelta,
   periodText,
+  scoped,
   vsText,
 } from "@/components/app/analytics-ui.js";
 import { requireCustomer } from "@/lib/session.js";
@@ -48,12 +52,13 @@ async function Overview({ params, searchParams }) {
   const { scope } = await requireCustomer();
   const site = await getCustomerSite(scope, id);
   if (!site) notFound();
-  const data = await getOverview(site, sp?.period);
+  const data = await getOverview(site, sp?.period, await askedScope(sp));
   const gate = await AnalyticsGate({ site, data, page: "overview" });
   if (gate) return gate;
 
-  const t = await getTranslations("Analytics.subpages");
-  const to = await getTranslations("Analytics.subpages.overview");
+  const isSite = data.scope === "site";
+  const t = scoped(await getTranslations("Analytics.subpages"), data.scope);
+  const to = scoped(await getTranslations("Analytics.subpages.overview"), data.scope);
   const { num, pct, pos } = await numbers();
   const { period, kpis } = data;
   const vs = await vsText(period);
@@ -70,8 +75,9 @@ async function Overview({ params, searchParams }) {
     </span>
   );
   const totalChannels = CHANNELS.reduce((n, g) => n + data.channels[g], 0);
-  const siteShare = share(data.share.ours, data.share.site);
-  const ratio = data.share.sitePerUser > 0 ? data.share.oursPerUser / data.share.sitePerUser : null;
+  const siteShare = data.share ? share(data.share.ours, data.share.site) : null;
+  const ratio =
+    data.share?.sitePerUser > 0 ? data.share.oursPerUser / data.share.sitePerUser : null;
 
   return (
     <>
@@ -97,7 +103,7 @@ async function Overview({ params, searchParams }) {
               key: "time",
               label: to("kpi.time"),
               value: clock(kpis.perUser),
-              sub: t("sitePerUser", { time: clock(kpis.sitePerUser) }),
+              sub: isSite ? when : t("sitePerUser", { time: clock(kpis.sitePerUser) }),
             },
             {
               key: "conversions",
@@ -116,9 +122,10 @@ async function Overview({ params, searchParams }) {
           published={data.chart.published}
           weeks={data.chart.weeks}
           label={to(`chart.${period.key}`)}
+          scope={data.scope}
         />
         <Note>
-          {to(`chartNote.${period.key}`)}
+          {to(`${isSite && !data.count ? "chartNoteBefore" : "chartNote"}.${period.key}`)}
           {data.chart.cut ? ` ${to("chartCut")}` : null}
         </Note>
       </section>
@@ -181,7 +188,9 @@ async function Overview({ params, searchParams }) {
           )}
         </Panel>
         <Panel id="share" title={to("share.title")} context={when}>
-          {siteShare == null ? (
+          {!data.share ? (
+            <p className="text-muted text-sm">{to("share.none")}</p>
+          ) : siteShare == null ? (
             <p className="text-muted text-sm">{to("share.empty")}</p>
           ) : (
             <div className="grid gap-3">
@@ -213,11 +222,13 @@ async function Overview({ params, searchParams }) {
       <Panel
         id="top"
         title={to("top.title")}
-        context={to("top.context", { period: when, weeks: 12 })}
+        context={isSite ? when : to("top.context", { period: when, weeks: 12 })}
         actions={
-          <TextLink href={analyticsHref(site.id, "/articles")}>
-            {to("top.all", { count: data.count })}
-          </TextLink>
+          data.count ? (
+            <TextLink href={analyticsHref(site.id, "/articles")}>
+              {to("top.all", { count: data.count })}
+            </TextLink>
+          ) : null
         }
       >
         <div className="overflow-x-auto">
@@ -225,11 +236,11 @@ async function Overview({ params, searchParams }) {
             <thead>
               <tr>
                 <th className={ui.th}>{to("col.article")}</th>
-                <th className={ui.th}>{to("col.weeks", { count: 12 })}</th>
+                {isSite ? null : <th className={ui.th}>{to("col.weeks", { count: 12 })}</th>}
                 <th className={`${ui.th} ${ui.num}`}>{to("col.views")}</th>
                 {period.prev ? <th className={`${ui.th} ${ui.num}`}>{to("col.change")}</th> : null}
                 <th className={`${ui.th} ${ui.num}`}>{to("col.time")}</th>
-                <th className={`${ui.th} ${ui.num}`}>{to("col.position")}</th>
+                {isSite ? null : <th className={`${ui.th} ${ui.num}`}>{to("col.position")}</th>}
                 <th className={`${ui.th} ${ui.num}`}>{to("col.conversions")}</th>
               </tr>
             </thead>
@@ -240,12 +251,18 @@ async function Overview({ params, searchParams }) {
                     <ArticleTitle
                       siteId={site.id}
                       article={a}
-                      sub={[a.keyword, a.groupName].filter(Boolean).join(" · ")}
+                      sub={
+                        isSite
+                          ? to("top.ours")
+                          : [a.keyword, a.groupName].filter(Boolean).join(" · ")
+                      }
                     />
                   </td>
-                  <td className={ui.td} data-label={to("col.weeks", { count: 12 })}>
-                    <Sparkline values={a.spark} />
-                  </td>
+                  {isSite ? null : (
+                    <td className={ui.td} data-label={to("col.weeks", { count: 12 })}>
+                      <Sparkline values={a.spark} />
+                    </td>
+                  )}
                   <td className={`${ui.td} ${ui.num} font-medium`} data-label={to("col.views")}>
                     {num(a.views)}
                   </td>
@@ -257,9 +274,11 @@ async function Overview({ params, searchParams }) {
                   <td className={`${ui.td} ${ui.num}`} data-label={to("col.time")}>
                     {a.users ? clock(a.perUser) : <Dash />}
                   </td>
-                  <td className={`${ui.td} ${ui.num}`} data-label={to("col.position")}>
-                    <Position now={a.position} before={a.prevPosition} pos={pos} />
-                  </td>
+                  {isSite ? null : (
+                    <td className={`${ui.td} ${ui.num}`} data-label={to("col.position")}>
+                      <Position now={a.position} before={a.prevPosition} pos={pos} />
+                    </td>
+                  )}
                   <td className={`${ui.td} ${ui.num}`} data-label={to("col.conversions")}>
                     {a.conversions ? num(a.conversions) : <span className="text-muted">0</span>}
                   </td>

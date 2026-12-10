@@ -224,6 +224,10 @@ export const gaConnections = pgTable(
 // before; since starts a day before the oldest published article (L.2).
 export const GA_PERIODS = ["last28", "prev28", "last90", "prev90", "since"];
 
+// Step 18 (D181): "ours" = rows limited to our published articles; "site" =
+// the whole site (Analityka's "Cała strona", no path filter, top rows only).
+export const GA_SCOPES = ["ours", "site"];
+
 export const gaPageStats = pgTable(
   "ga_page_stats",
   {
@@ -231,6 +235,7 @@ export const gaPageStats = pgTable(
       .notNull()
       .references(() => sites.id, { onDelete: "cascade" }),
     // GA4 `pagePath` as reported (no host, no query string).
+    scope: text("scope").notNull().default("ours"),
     pagePath: text("page_path").notNull(),
     period: text("period").notNull(),
     views: integer("views").notNull(),
@@ -253,8 +258,9 @@ export const gaPageStats = pgTable(
     fetchedAt: tstz("fetched_at").notNull().defaultNow(),
   },
   (t) => [
-    primaryKey({ columns: [t.siteId, t.pagePath, t.period] }),
+    primaryKey({ columns: [t.siteId, t.scope, t.pagePath, t.period] }),
     inCheck("ga_page_stats_period_check", t.period, GA_PERIODS),
+    inCheck("ga_page_stats_scope_check", t.scope, GA_SCOPES),
   ],
 );
 
@@ -284,9 +290,12 @@ export const gaDaily = pgTable(
   ],
 );
 
-// L.2: the subpages' per-period reports, rows already limited to our
-// articles (D180). One row per site, period and kind; `rows` is the parsed
-// report ([{ dims: [...], values: [...] }]) in the order its request names.
+// L.2: the subpages' per-period reports. Scope "ours": rows already limited
+// to our articles (D180); "site": the whole site (step 18, D181). One row per
+// site, scope, period and kind; `rows` is the parsed report ([{ dims: [...],
+// values: [...] }]) in the order its request names. Site-only kinds:
+// landing_total (sessions, engaged, views, key events of every visit),
+// ai_pages (pages reached from AI assistants), titles (page titles).
 export const GA_REPORT_KINDS = [
   "ours",
   "sources",
@@ -302,6 +311,9 @@ export const GA_REPORT_KINDS = [
   "next_pages",
   "landing_key_events",
   "site_key_events",
+  "landing_total",
+  "ai_pages",
+  "titles",
 ];
 
 export const gaReports = pgTable(
@@ -310,14 +322,16 @@ export const gaReports = pgTable(
     siteId: uuid("site_id")
       .notNull()
       .references(() => sites.id, { onDelete: "cascade" }),
+    scope: text("scope").notNull().default("ours"),
     period: text("period").notNull(),
     kind: text("kind").notNull(),
     rows: jsonb("rows").notNull(),
     fetchedAt: tstz("fetched_at").notNull().defaultNow(),
   },
   (t) => [
-    primaryKey({ columns: [t.siteId, t.period, t.kind] }),
+    primaryKey({ columns: [t.siteId, t.scope, t.period, t.kind] }),
     inCheck("ga_reports_period_check", t.period, GA_PERIODS),
     inCheck("ga_reports_kind_check", t.kind, GA_REPORT_KINDS),
+    inCheck("ga_reports_scope_check", t.scope, GA_SCOPES),
   ],
 );

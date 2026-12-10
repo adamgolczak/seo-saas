@@ -12,10 +12,12 @@ import {
   BarList,
   HourGrid,
   Note,
+  askedScope,
   clock,
   numbers,
   pctDelta,
   periodText,
+  scoped,
   vsText,
 } from "@/components/app/analytics-ui.js";
 import { requireCustomer } from "@/lib/session.js";
@@ -44,11 +46,11 @@ async function Readers({ params, searchParams }) {
   const { scope } = await requireCustomer();
   const site = await getCustomerSite(scope, id);
   if (!site) notFound();
-  const data = await getReaders(site, sp?.period);
+  const data = await getReaders(site, sp?.period, await askedScope(sp));
   const gate = await AnalyticsGate({ site, data, page: "readers" });
   if (gate) return gate;
 
-  const tr = await getTranslations("Analytics.subpages.readers");
+  const tr = scoped(await getTranslations("Analytics.subpages.readers"), data.scope);
   const { num, pct, dec } = await numbers();
   const { period, devices, returning, cities } = data;
   const vs = await vsText(period);

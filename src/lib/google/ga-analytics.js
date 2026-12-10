@@ -1,9 +1,12 @@
 // Analityka (L.2, D179, D180): the read side of the GA4 subpages
 // (Podsumowanie, Źródła ruchu, Czytelnicy, Zaangażowanie, Konwersje,
 // Artykuły, one article). Everything comes from what the daily sync stored
-// (src/lib/google/ga.js): `ga_daily` (views per article and day, summed into
-// days, weeks and sparklines), `ga_page_stats` (per article and period) and
-// `ga_reports` (per site, period and kind, already cut to our articles).
+// (src/lib/google/ga.js): `ga_daily` (views per article and day, and the
+// whole site as path "", summed into days, weeks and sparklines),
+// `ga_page_stats` (per page and period) and `ga_reports` (per site, period
+// and kind). Both come in two scopes (step 18, D181): "ours" (cut to our
+// articles) and "site" (the whole site, top pages only); the first five
+// subpages switch between them, Artykuły and one article are "ours" only.
 // Users are never summed over days or articles where a period report has
 // them: a person who reads two articles is one reader.
 //
@@ -447,11 +450,42 @@ export function keyEventTable(siteRows, landingRows) {
     e.site += n;
     if (dims[1] && dims[1] !== NOT_SET) e.withPage += n;
   }
-  for (const { dims, values } of landingRows ?? []) get(dims[1]).ours += values[0] ?? 0;
+  for (const { dims, values } of landingRows ?? []) {
+    // Visits without a known landing page are not "after an article" or a
+    // page of the site (imported key events land there on the whole site).
+    if (isNotSetPath(dims[0])) continue;
+    get(dims[1]).ours += values[0] ?? 0;
+  }
   return [...m.values()]
     .map(({ withPage, ...e }) => ({ ...e, counted: withPage > 0 || e.ours > 0 }))
     .sort((a, b) => b.ours - a.ours || b.site - a.site);
 }
+
+/** GA4's "(not set)" as a page, before or after pathKey. */
+export const isNotSetPath = (p) => p === NOT_SET || p === `/${NOT_SET}`;
+
+/**
+ * Counted key events (imported ones left out) by session source, from
+ * site_key_events ([event, page, source] → [n]): Map source → n.
+ */
+export function countedBySource(siteRows) {
+  const counted = new Set(
+    keyEventTable(siteRows, null)
+      .filter((e) => e.counted)
+      .map((e) => e.name),
+  );
+  const out = new Map();
+  for (const { dims, values } of siteRows ?? []) {
+    if (!counted.has(dims[0])) continue;
+    const source = dims[2] || NOT_SET;
+    out.set(source, (out.get(source) ?? 0) + (values[0] ?? 0));
+  }
+  return out;
+}
+
+/** Map source → n as `landing_sources`-shaped rows ([path, source] → [0, n]) for sourceTable. */
+export const sourceEventRows = (bySource) =>
+  [...(bySource ?? [])].map(([source, n]) => ({ dims: ["", source], values: [0, n] }));
 
 /** Key events per article (landing_key_events), counted events only: Map path → n. */
 export function keyEventsByPath(landingRows, counted = null) {
@@ -673,12 +707,18 @@ export async function ourArticles(site, db = getDb()) {
   return out.reverse();
 }
 
-/** ga_page_stats of the site → Map path → { [period]: row }. */
-async function pageStats(siteId, periods, db) {
+/** ga_page_stats of the site and scope → Map path → { [period]: row }. */
+async function pageStats(siteId, periods, db, scope = "ours") {
   const rows = await db
     .select()
     .from(gaPageStats)
-    .where(and(eq(gaPageStats.siteId, siteId), inArray(gaPageStats.period, periods)));
+    .where(
+      and(
+        eq(gaPageStats.siteId, siteId),
+        eq(gaPageStats.scope, scope),
+        inArray(gaPageStats.period, periods),
+      ),
+    );
   const out = new Map();
   for (const r of rows) {
     if (!out.has(r.pagePath)) out.set(r.pagePath, {});
@@ -687,14 +727,15 @@ async function pageStats(siteId, periods, db) {
   return out;
 }
 
-/** ga_reports of the site → { [period]: { [kind]: rows } }. */
-async function reports(siteId, periods, kinds, db) {
+/** ga_reports of the site and scope → { [period]: { [kind]: rows } }. */
+async function reports(siteId, periods, kinds, db, scope = "ours") {
   const rows = await db
     .select({ period: gaReports.period, kind: gaReports.kind, rows: gaReports.rows })
     .from(gaReports)
     .where(
       and(
         eq(gaReports.siteId, siteId),
+        eq(gaReports.scope, scope),
         inArray(gaReports.period, periods),
         inArray(gaReports.kind, kinds),
       ),
@@ -704,7 +745,7 @@ async function reports(siteId, periods, kinds, db) {
   return out;
 }
 
-/** ga_daily rows of `paths` from `from` on. */
+/** ga_daily rows of `paths` from `from` on ("" = the whole site). */
 async function daily(siteId, paths, from, db) {
   if (!paths.length) return [];
   return db
@@ -754,23 +795,143 @@ export function ymd(v) {
 }
 const keepFrom = (through) => addDays(through, -(DAILY_KEEP_DAYS - 1));
 
+// ---------------------------------------------------------------------------
+// Scope (step 18, D181): "site" = the whole site, "ours" = our articles.
+
+// The subpages with the "Cała strona / Nasze artykuły" switch.
+export const SCOPES = ["site", "ours"];
+// The default once an article is out (D181: the whole site).
+export const DEFAULT_SCOPE = "site";
+// "Rosną najszybciej" on the whole site: pages need this many views before.
+export const SITE_GROWING_MIN_VIEWS = 20;
+
+/**
+ * The scope a subpage shows: always the whole site before our first
+ * article; after it the one asked for (URL or cookie), else DEFAULT_SCOPE.
+ */
+export function pickScope(asked, articleCount) {
+  if (!articleCount) return "site";
+  return SCOPES.includes(asked) ? asked : DEFAULT_SCOPE;
+}
+
+// Separators between a page's title and the site's name ("Tytuł – Firma").
+const TITLE_TAIL = /\s+[-–—|·•]\s+([^-–—|·•]+)$/;
+
+/**
+ * `titles` rows ([path, title] → [views]) → Map path → title: the title
+ * most views had, without the site's name at the end when most titles end
+ * with the same one.
+ */
+export function pageTitles(rows) {
+  const best = new Map();
+  for (const { dims, values } of rows ?? []) {
+    const [path, title] = dims;
+    if (!title || title === NOT_SET) continue;
+    const views = values[0] ?? 0;
+    const b = best.get(path);
+    if (!b || views > b.views) best.set(path, { title: String(title).trim(), views });
+  }
+  const tails = new Map();
+  for (const { title } of best.values()) {
+    const m = title.match(TITLE_TAIL);
+    if (m) tails.set(m[1], (tails.get(m[1]) ?? 0) + 1);
+  }
+  const [common] = [...tails].sort((a, b) => b[1] - a[1]);
+  const cut = common && common[1] >= Math.max(2, best.size / 2) ? common[0] : null;
+  const out = new Map();
+  for (const [path, { title }] of best) {
+    const m = cut ? title.match(TITLE_TAIL) : null;
+    const short = m && m[1] === cut ? title.slice(0, m.index).trim() : title;
+    out.set(path, short || title);
+  }
+  return out;
+}
+
+/** The public address of a path on the site, or null. */
+function pageUrl(site, key) {
+  try {
+    return new URL(key, site.url).href;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Site pages as list items, by path: our article when the path is one
+ * (it opens its Analityka page), else `{ id: path, key, title, url,
+ * isPage: true }` (it opens the page on the site).
+ */
+export function sitePageItems(site, articlesList, paths, titles) {
+  const ours = new Map(articlesList.map((a) => [a.key, a]));
+  const out = new Map();
+  for (const key of paths) {
+    if (key == null || out.has(key) || isNotSetPath(key)) continue;
+    out.set(
+      key,
+      ours.get(key) ?? {
+        id: key,
+        key,
+        title: titles?.get(key) ?? key,
+        url: pageUrl(site, key),
+        isPage: true,
+        publishDay: null,
+      },
+    );
+  }
+  return out;
+}
+
+/** Counted key events of a site_key_events report (imported ones left out). */
+export function countedKeyEvents(rows) {
+  return keyEventTable(rows, null)
+    .filter((e) => e.counted)
+    .reduce((n, e) => n + e.site, 0);
+}
+
+/** The site-scope `landing_total` row → { landingSessions, landingEngaged, landingViews, landingKeyEvents }. */
+export function landingTotals(rows) {
+  const v = rows?.[0]?.values ?? [];
+  return {
+    landingSessions: v[0] ?? 0,
+    landingEngaged: v[1] ?? 0,
+    landingViews: v[2] ?? 0,
+    landingKeyEvents: v[3] ?? 0,
+  };
+}
+
+/** Page titles of the site (from the 3-month report). */
+async function siteTitles(siteId, db) {
+  const rep = await reports(siteId, ["last90"], ["titles"], db, "site");
+  return pageTitles(rep.last90?.titles);
+}
+
 /**
  * What every subpage needs: `{ state, conn }` when GA4 isn't ready, else
- * `{ state: "ready", conn, articles, through, sinceDate, period, gsc }`
- * (`period` from pickPeriod; `empty` when there is no published article).
+ * `{ state: "ready", conn, articles, through, sinceDate, period, gsc,
+ * scope, canSwitch }` (`period` from pickPeriod). `scoped`: a subpage with
+ * the scope switch (D181); the others (Artykuły, one article) are about our
+ * articles only and `empty` when there is no published article.
  */
-export async function analyticsBase(site, periodParam, db = getDb()) {
+export async function analyticsBase(
+  site,
+  periodParam,
+  db = getDb(),
+  { scoped = false, scope = null } = {},
+) {
   const { state, conn } = await gaState(site, db);
   if (state !== "ready") return { state, conn };
   const list = await ourArticles(site, db);
   const through =
     ymd(conn.dailyThrough) ?? ymd(conn.dataThrough) ?? ymd(new Date(Date.now() - DAY_MS));
   const sinceDate = ymd(conn.sinceDate);
+  const chosen = scoped ? pickScope(scope, list.length) : "ours";
   return {
     state,
     conn,
     articles: list,
-    empty: list.length === 0,
+    empty: chosen === "ours" && list.length === 0,
+    scope: chosen,
+    canSwitch: scoped && list.length > 0,
     through,
     sinceDate,
     period: pickPeriod(periodParam, { sinceDate, through }),
@@ -814,65 +975,105 @@ function articleRows(base, stats, extra = {}) {
   });
 }
 
+/** Per-page numbers of the whole site (items from sitePageItems). */
+function siteRows(base, stats, items) {
+  const { period } = base;
+  return [...items.values()].map((p) => {
+    const s = stats.get(p.key) ?? {};
+    const cur = s[period.cur] ?? null;
+    const prev = period.prev ? (s[period.prev] ?? null) : null;
+    const views = cur?.views ?? 0;
+    return {
+      ...p,
+      views,
+      users: cur?.users ?? 0,
+      seconds: cur?.engagementSeconds ?? 0,
+      perUser: perUser(cur),
+      prevViews: prev?.views ?? null,
+      // Below the top pages before (or new): no change to show.
+      change: prev?.views ? changePct(views, prev.views) : null,
+      isNew: false,
+      done: cur?.users ? share(cur.scrolledUsers, cur.users) : null,
+      position: null,
+      prevPosition: null,
+      conversions: cur?.landingKeyEvents ?? 0,
+      landingSessions: cur?.landingSessions ?? 0,
+      since: s.since ?? null,
+    };
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Pages
 
-/** Podsumowanie. */
-export async function getOverview(site, periodParam, db = getDb()) {
-  const base = await analyticsBase(site, periodParam, db);
+/** Podsumowanie (scope: "site" or "ours", D181). */
+export async function getOverview(site, periodParam, scopeParam, db = getDb()) {
+  const base = await analyticsBase(site, periodParam, db, { scoped: true, scope: scopeParam });
   if (base.state !== "ready" || base.empty) return base;
-  const { period, through, conn } = base;
+  const { period, through, conn, scope } = base;
+  const isSite = scope === "site";
   const keys = base.articles.map((a) => a.key);
   const periods = [...new Set([...periodsOf(period), "last28", "prev28"])];
-  const [stats, rep] = await Promise.all([
-    pageStats(site.id, periods, db),
-    reports(site.id, periodsOf(period), ["ours", "sources", "landing_actions"], db),
+  const [stats, rep, keyRep, titles, oursRep] = await Promise.all([
+    pageStats(site.id, periods, db, scope),
+    reports(site.id, periodsOf(period), ["ours", "sources", "landing_actions"], db, scope),
+    isSite ? reports(site.id, periodsOf(period), ["site_key_events"], db, "site") : null,
+    isSite ? siteTitles(site.id, db) : null,
+    isSite && keys.length ? reports(site.id, [period.cur], ["ours"], db) : null,
   ]);
   // Weeks reach back at most as far as ga_daily keeps days.
   const chartFrom = [period.start, keepFrom(through)].sort().at(-1);
   const from = period.key === "28" ? addDays(through, -55) : mondayOf(chartFrom);
   const sparkFrom = addDays(through, -(SPARK_WEEKS * 7 + 7));
-  const rows = await daily(site.id, keys, from < sparkFrom ? from : sparkFrom, db);
+  const rows = isSite
+    ? await daily(site.id, [""], from, db)
+    : await daily(site.id, keys, from < sparkFrom ? from : sparkFrom, db);
   const days = byDay(rows);
 
   const ours = oursTotals(rep[period.cur]?.ours);
   const prevOurs = period.prev ? oursTotals(rep[period.prev]?.ours) : null;
-  const siteTotals = conn.totals?.[period.cur] ?? null;
-  const all = articleRows(base, stats);
-  const conversions = all.reduce((n, a) => n + a.conversions, 0);
-  const prevConversions = period.prev
-    ? base.articles.reduce(
-        (n, a) => n + (stats.get(a.key)?.[period.prev]?.landingKeyEvents ?? 0),
-        0,
-      )
-    : null;
+  const siteTotals = isSite ? ours : (conn.totals?.[period.cur] ?? null);
+  const items = isSite
+    ? sitePageItems(site, base.articles, stats.keys(), titles)
+    : new Map(base.articles.map((a) => [a.key, a]));
+  const list = [...items.values()];
+  const all = isSite ? siteRows(base, stats, items) : articleRows(base, stats);
+  const conversions = isSite
+    ? countedKeyEvents(keyRep[period.cur]?.site_key_events)
+    : all.reduce((n, a) => n + a.conversions, 0);
+  const prevConversions = !period.prev
+    ? null
+    : isSite
+      ? countedKeyEvents(keyRep[period.prev]?.site_key_events)
+      : base.articles.reduce(
+          (n, a) => n + (stats.get(a.key)?.[period.prev]?.landingKeyEvents ?? 0),
+          0,
+        );
   const actions = actionCounts(rep[period.cur]?.landing_actions);
 
   // "Co się zmieniło": always the last 28 days against the 28 before.
   const p28 = pickPeriod("28", base);
-  const moves = base.articles
-    .filter((a) => a.publishDay && a.publishDay < p28.prevStart)
+  const moves = list
+    // Our articles only when out for all of the 28 days before; other pages always.
+    .filter((a) => (isSite && !a.publishDay) || (a.publishDay && a.publishDay < p28.prevStart))
     .map((a) => {
       const s = stats.get(a.key) ?? {};
       const now = s.last28?.views ?? 0;
       const before = s.prev28?.views ?? 0;
-      return { id: a.id, title: a.title, now, before, change: changePct(now, before) };
+      return { ...a, now, before, change: changePct(now, before) };
     })
     .filter((m) => m.change != null);
+  const growMin = isSite ? SITE_GROWING_MIN_VIEWS : GROWING_MIN_VIEWS;
   const growing = moves
-    .filter((m) => m.before >= GROWING_MIN_VIEWS && m.change > 0)
+    .filter((m) => m.before >= growMin && m.change > 0)
     .sort((a, b) => b.change - a.change)
     .slice(0, 3);
   const losing = moves
     .filter((m) => m.before >= LOSING_MIN_VIEWS && m.change < 0)
     .sort((a, b) => a.change - b.change)
     .slice(0, 3);
-  const leading = base.articles
-    .map((a) => ({
-      id: a.id,
-      title: a.title,
-      count: stats.get(a.key)?.last28?.landingKeyEvents ?? 0,
-    }))
+  const leading = list
+    .map((a) => ({ ...a, count: stats.get(a.key)?.last28?.landingKeyEvents ?? 0 }))
     .filter((a) => a.count > 0)
     .sort((a, b) => b.count - a.count)
     .slice(0, 3);
@@ -885,7 +1086,10 @@ export async function getOverview(site, periodParam, db = getDb()) {
   const top = all
     .sort((a, b) => b.views - a.views || (b.since?.views ?? 0) - (a.since?.views ?? 0))
     .slice(0, 7)
-    .map((a) => ({ ...a, spark: sparkWeeks(byDay(byPath.get(a.key)), through) }));
+    .map((a) => ({ ...a, spark: isSite ? null : sparkWeeks(byDay(byPath.get(a.key)), through) }));
+
+  // Our articles' share of the site: always against the whole site.
+  const oursForShare = isSite ? (oursRep ? oursTotals(oursRep[period.cur]?.ours) : null) : ours;
 
   return {
     ...base,
@@ -918,12 +1122,14 @@ export async function getOverview(site, periodParam, db = getDb()) {
     losing,
     leading,
     channels: channelViews(rep[period.cur]?.sources),
-    share: {
-      ours: ours.views,
-      site: siteTotals?.views ?? 0,
-      oursPerUser: perUser(ours),
-      sitePerUser: perUser(siteTotals),
-    },
+    share: oursForShare
+      ? {
+          ours: oursForShare.views,
+          site: siteTotals?.views ?? 0,
+          oursPerUser: perUser(oursForShare),
+          sitePerUser: perUser(siteTotals),
+        }
+      : null,
     top,
     count: base.articles.length,
   };
@@ -993,14 +1199,15 @@ export async function getArticle(site, articleId, db = getDb()) {
   const article = base.articles.find((a) => a.id === articleId);
   if (!article) return { ...base, article: null };
   const { through } = base;
-  const [stats, rep] = await Promise.all([
+  const [stats, rep, siteRep] = await Promise.all([
     pageStats(site.id, ["last28", "prev28", "since"], db),
     reports(
       site.id,
       ["last28"],
-      ["sources", "page_cities", "landing_key_events", "landing_actions", "site_key_events"],
+      ["sources", "page_cities", "landing_key_events", "landing_actions"],
       db,
     ),
+    reports(site.id, ["last28"], ["site_key_events"], db, "site"),
   ]);
   const [row] = articleRows({ ...base, articles: [article] }, stats);
   const from = article.publishDay
@@ -1008,7 +1215,7 @@ export async function getArticle(site, articleId, db = getDb()) {
     : keepFrom(through);
   const days = byDay(await daily(site.id, [article.key], from, db));
   const r = rep.last28 ?? {};
-  const table = keyEventTable(r.site_key_events, r.landing_key_events);
+  const table = keyEventTable(siteRep.last28?.site_key_events, r.landing_key_events);
   const counted = new Set(table.filter((e) => e.counted).map((e) => e.name));
   const events = new Map();
   for (const { dims, values } of r.landing_key_events ?? []) {
@@ -1031,17 +1238,23 @@ export async function getArticle(site, articleId, db = getDb()) {
   };
 }
 
-/** Źródła ruchu. */
-export async function getSources(site, periodParam, db = getDb()) {
-  const base = await analyticsBase(site, periodParam, db);
+/** Źródła ruchu (scope: "site" or "ours"). */
+export async function getSources(site, periodParam, scopeParam, db = getDb()) {
+  const base = await analyticsBase(site, periodParam, db, { scoped: true, scope: scopeParam });
   if (base.state !== "ready" || base.empty) return base;
-  const { period, through } = base;
-  const rep = await reports(
-    site.id,
-    periodsOf(period),
-    ["sources", "landing_sources", "campaigns"],
-    db,
-  );
+  const { period, through, scope } = base;
+  const isSite = scope === "site";
+  const [rep, titles, keyRep] = await Promise.all([
+    reports(
+      site.id,
+      periodsOf(period),
+      ["sources", "landing_sources", "campaigns", ...(isSite ? ["ai_pages"] : [])],
+      db,
+      scope,
+    ),
+    isSite ? siteTitles(site.id, db) : null,
+    isSite ? reports(site.id, [period.cur], ["site_key_events"], db, "site") : null,
+  ]);
   const cur = rep[period.cur] ?? {};
   const prev = period.prev ? (rep[period.prev] ?? {}) : null;
   const channels = channelViews(cur.sources);
@@ -1051,20 +1264,24 @@ export async function getSources(site, periodParam, db = getDb()) {
       ? [period.start, keepFrom(through)].sort().at(-1)
       : addDays(through, -(SPARK_WEEKS * 7 + 6));
   const days = byDay(
-    await daily(
-      site.id,
-      base.articles.map((a) => a.key),
-      from,
-      db,
-    ),
+    await daily(site.id, isSite ? [""] : base.articles.map((a) => a.key), from, db),
   );
-  const titles = new Map(base.articles.map((a) => [a.key, a]));
+  // AI assistants by page: the site's ai_pages, or our articles' sources.
+  const aiRows = isSite ? (cur.ai_pages ?? []) : (cur.sources ?? []);
+  const titlesOf = isSite
+    ? sitePageItems(
+        site,
+        base.articles,
+        aiRows.map((r) => r.dims[0]),
+        titles,
+      )
+    : new Map(base.articles.map((a) => [a.key, a]));
   const ai = new Map();
-  for (const { dims, values } of cur.sources ?? []) {
+  for (const { dims, values } of aiRows) {
     if (channelOf(dims[2]) !== "ai") continue;
-    const a = titles.get(dims[0]);
+    const a = titlesOf.get(dims[0]);
     if (!a) continue;
-    const e = ai.get(a.key) ?? { id: a.id, title: a.title, views: 0, names: new Map() };
+    const e = ai.get(a.key) ?? { ...a, views: 0, names: new Map() };
     e.views += values[0] ?? 0;
     const name = aiName(dims[1]);
     e.names.set(name, (e.names.get(name) ?? 0) + (values[0] ?? 0));
@@ -1084,7 +1301,14 @@ export async function getSources(site, periodParam, db = getDb()) {
     channels,
     prevChannels,
     total: Object.values(channels).reduce((n, v) => n + v, 0),
-    sources: sourceTable(cur.sources, prev?.sources ?? null, cur.landing_sources),
+    sources: sourceTable(
+      cur.sources,
+      prev?.sources ?? null,
+      // The whole site: counted key events by source (imported ones left out).
+      isSite
+        ? sourceEventRows(countedBySource(keyRep?.[period.cur]?.site_key_events))
+        : cur.landing_sources,
+    ),
     weeks: weeklyChannels(days, from, through),
     ai: [...ai.values()]
       .map((e) => ({ ...e, names: [...e.names].sort((a, b) => b[1] - a[1]).map(([n]) => n) }))
@@ -1093,16 +1317,17 @@ export async function getSources(site, periodParam, db = getDb()) {
   };
 }
 
-/** Czytelnicy. */
-export async function getReaders(site, periodParam, db = getDb()) {
-  const base = await analyticsBase(site, periodParam, db);
+/** Czytelnicy (scope: "site" or "ours"). */
+export async function getReaders(site, periodParam, scopeParam, db = getDb()) {
+  const base = await analyticsBase(site, periodParam, db, { scoped: true, scope: scopeParam });
   if (base.state !== "ready" || base.empty) return base;
-  const { period } = base;
+  const { period, scope } = base;
   const rep = await reports(
     site.id,
     periodsOf(period),
     ["ours", "devices", "returning", "cities", "hours"],
     db,
+    scope,
   );
   const cur = rep[period.cur] ?? {};
   const ours = oursTotals(cur.ours);
@@ -1146,23 +1371,37 @@ export async function getReaders(site, periodParam, db = getDb()) {
   };
 }
 
-/** Zaangażowanie. */
-export async function getEngagement(site, periodParam, db = getDb()) {
-  const base = await analyticsBase(site, periodParam, db);
+/** Zaangażowanie (scope: "site" or "ours"). */
+export async function getEngagement(site, periodParam, scopeParam, db = getDb()) {
+  const base = await analyticsBase(site, periodParam, db, { scoped: true, scope: scopeParam });
   if (base.state !== "ready" || base.empty) return base;
-  const { period, conn } = base;
-  const [stats, rep] = await Promise.all([
-    pageStats(site.id, periodsOf(period), db),
-    reports(site.id, periodsOf(period), ["ours", "next_pages", "links"], db),
+  const { period, conn, scope } = base;
+  const isSite = scope === "site";
+  const [stats, rep, titles] = await Promise.all([
+    pageStats(site.id, periodsOf(period), db, scope),
+    reports(
+      site.id,
+      periodsOf(period),
+      ["ours", "next_pages", "links", ...(isSite ? ["landing_total"] : [])],
+      db,
+      scope,
+    ),
+    isSite ? siteTitles(site.id, db) : null,
   ]);
   const cur = rep[period.cur] ?? {};
   const ours = oursTotals(cur.ours);
   const prevOurs = period.prev ? oursTotals(rep[period.prev]?.ours) : null;
-  const land = sumStats(base.articles.map((a) => stats.get(a.key)?.[period.cur]));
-  const prevLand = period.prev
-    ? sumStats(base.articles.map((a) => stats.get(a.key)?.[period.prev]))
-    : null;
-  const byKey = new Map(base.articles.map((a) => [a.key, a]));
+  const land = isSite
+    ? landingTotals(cur.landing_total)
+    : sumStats(base.articles.map((a) => stats.get(a.key)?.[period.cur]));
+  const prevLand = !period.prev
+    ? null
+    : isSite
+      ? landingTotals(rep[period.prev]?.landing_total)
+      : sumStats(base.articles.map((a) => stats.get(a.key)?.[period.prev]));
+  const byKey = isSite
+    ? sitePageItems(site, base.articles, stats.keys(), titles)
+    : new Map(base.articles.map((a) => [a.key, a]));
   const next = (cur.next_pages ?? [])
     .filter(({ dims }) => dims[0] !== dims[1] && byKey.has(dims[0]))
     .map(({ dims, values }) => ({
@@ -1174,13 +1413,13 @@ export async function getEngagement(site, periodParam, db = getDb()) {
     }))
     .sort((a, b) => b.users - a.users || b.views - a.views)
     .slice(0, 12);
-  const rows = articleRows(base, stats)
+  const rows = (isSite ? siteRows(base, stats, byKey) : articleRows(base, stats))
     .filter((a) => a.users >= 10 && a.done != null)
     .sort((a, b) => b.done - a.done);
   return {
     ...base,
     perUser: perUser(ours),
-    sitePerUser: perUser(conn.totals?.[period.cur]),
+    sitePerUser: perUser(isSite ? ours : conn.totals?.[period.cur]),
     done: share(ours.scrolledUsers, ours.users),
     prevDone: prevOurs ? share(prevOurs.scrolledUsers, prevOurs.users) : null,
     pagesPerVisit: land.landingSessions ? land.landingViews / land.landingSessions : null,
@@ -1197,40 +1436,58 @@ export async function getEngagement(site, periodParam, db = getDb()) {
   };
 }
 
-/** Konwersje. */
-export async function getConversions(site, periodParam, db = getDb()) {
-  const base = await analyticsBase(site, periodParam, db);
+/** Konwersje (scope: "site" or "ours"). */
+export async function getConversions(site, periodParam, scopeParam, db = getDb()) {
+  const base = await analyticsBase(site, periodParam, db, { scoped: true, scope: scopeParam });
   if (base.state !== "ready" || base.empty) return base;
-  const { period } = base;
-  const [stats, rep] = await Promise.all([
-    pageStats(site.id, periodsOf(period), db),
+  const { period, scope } = base;
+  const isSite = scope === "site";
+  const [stats, rep, keyRep, titles] = await Promise.all([
+    pageStats(site.id, periodsOf(period), db, scope),
     reports(
       site.id,
       [period.cur],
-      ["landing_key_events", "site_key_events", "landing_actions", "landing_sources"],
+      [
+        "landing_key_events",
+        "landing_actions",
+        "landing_sources",
+        ...(isSite ? ["landing_total"] : []),
+      ],
       db,
+      scope,
     ),
+    reports(site.id, periodsOf(period), ["site_key_events"], db, "site"),
+    isSite ? siteTitles(site.id, db) : null,
   ]);
   const cur = rep[period.cur] ?? {};
-  const events = keyEventTable(cur.site_key_events, cur.landing_key_events);
+  const events = keyEventTable(keyRep[period.cur]?.site_key_events, cur.landing_key_events);
+  if (isSite) events.sort((a, b) => b.site - a.site);
   const counted = new Set(events.filter((e) => e.counted).map((e) => e.name));
   const perPath = keyEventsByPath(cur.landing_key_events, counted);
   const actions = actionCounts(cur.landing_actions);
-  const land = sumStats(base.articles.map((a) => stats.get(a.key)?.[period.cur]));
-  const keyTotal = [...perPath.values()].reduce((n, v) => n + v, 0);
-  const prevKey = period.prev
-    ? base.articles.reduce(
-        (n, a) => n + (stats.get(a.key)?.[period.prev]?.landingKeyEvents ?? 0),
-        0,
-      )
-    : null;
-  const articlesRows = base.articles
+  const items = isSite
+    ? sitePageItems(site, base.articles, stats.keys(), titles)
+    : new Map(base.articles.map((a) => [a.key, a]));
+  const sessions = isSite
+    ? landingTotals(cur.landing_total).landingSessions
+    : sumStats(base.articles.map((a) => stats.get(a.key)?.[period.cur])).landingSessions;
+  const keyTotal = isSite
+    ? countedKeyEvents(keyRep[period.cur]?.site_key_events)
+    : [...perPath.values()].reduce((n, v) => n + v, 0);
+  const prevKey = !period.prev
+    ? null
+    : isSite
+      ? countedKeyEvents(keyRep[period.prev]?.site_key_events)
+      : base.articles.reduce(
+          (n, a) => n + (stats.get(a.key)?.[period.prev]?.landingKeyEvents ?? 0),
+          0,
+        );
+  const pageRowsOut = [...items.values()]
     .map((a) => {
       const s = stats.get(a.key)?.[period.cur];
       const act = actions.byPath.get(a.key) ?? { total: 0, byKind: {} };
       return {
-        id: a.id,
-        title: a.title,
+        ...a,
         sessions: s?.landingSessions ?? 0,
         keyEvents: perPath.get(a.key) ?? 0,
         actions: act.total,
@@ -1241,11 +1498,13 @@ export async function getConversions(site, periodParam, db = getDb()) {
     })
     .filter((a) => a.sessions >= CONVERSION_MIN_SESSIONS)
     .sort((a, b) => b.keyEvents + b.actions - (a.keyEvents + a.actions) || b.sessions - a.sessions);
-  const best = [...articlesRows].sort(
+  const best = [...pageRowsOut].sort(
     (a, b) => b.keyEvents + b.actions - (a.keyEvents + a.actions),
   )[0];
-  const sources = new Map();
-  for (const { dims, values } of cur.landing_sources ?? []) {
+  // The whole site: counted key events by source (imported ones left out);
+  // our articles: key events of visits that started on one.
+  const sources = isSite ? countedBySource(keyRep[period.cur]?.site_key_events) : new Map();
+  for (const { dims, values } of isSite ? [] : (cur.landing_sources ?? [])) {
     const n = values[1] ?? 0;
     if (!n) continue;
     const name = dims[1] || "(not set)";
@@ -1257,8 +1516,8 @@ export async function getConversions(site, periodParam, db = getDb()) {
     keyTotal,
     prevKey,
     actions,
-    sessions: land.landingSessions,
-    rows: articlesRows,
+    sessions,
+    rows: isSite ? pageRowsOut.slice(0, 20) : pageRowsOut,
     best: best && best.keyEvents + best.actions > 0 ? best : null,
     sources: [...sources].map(([source, n]) => ({ source, n })).sort((a, b) => b.n - a.n),
   };
