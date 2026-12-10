@@ -398,11 +398,7 @@ export function BarList({ items, total, label, wide = false }) {
           {/* On the phone a long note wraps instead of being cut (F34). */}
           <span className="min-w-0 truncate max-sm:whitespace-normal">
             {it.label}
-            {it.note ? (
-              <span className="text-muted text-small ml-1.5">
-                {it.note}
-              </span>
-            ) : null}
+            {it.note ? <span className="text-muted text-small ml-1.5">{it.note}</span> : null}
           </span>
           <span className="bg-ground h-2 overflow-hidden rounded-full max-sm:order-last max-sm:col-span-2">
             <span
