@@ -1716,7 +1716,14 @@ articles are only tested after step 3.
            "Step 17c"; your checks are in "Step 17c: you test")
        Start the Google Cloud project and OAuth verification now (Adam),
        so (b) isn't blocked by Google's review
-18. [ ] Second polish pass (Adam 2026-12-10): every screen built or
+18. [ ] NEXT (Adam 2026-12-10, D181): Analityka for the whole site, not
+       only our articles. Podsumowanie, Źródła ruchu, Czytelnicy,
+       Zaangażowanie and Konwersje work as soon as GA4 is connected; after
+       the first publication a "Cała strona / Nasze artykuły" switch.
+       Artykuły and the article page stay ours only. One session, effort
+       high; plan under "Analityka for the whole site" below. Before 19,
+       so the polish pass screenshots the new screens
+19. [ ] Second polish pass (Adam 2026-12-10): every screen built or
        changed since J (Analityka, Połączenia, Wyniki, K screens). One
        session, effort high; list and Claude's first notes under "Second
        polish pass" below. Not a lettered step: "M" would read as a
@@ -3362,7 +3369,37 @@ rail and the editor's rail (published only), Artykuły tab "Statystyki"
 - [ ] `/admin` → Koszty: Google calls with purpose "analytics", cost 0
 
 
-### Second polish pass: screens built or changed since J (step 18, planned 2026-12-10)
+### Analityka for the whole site (step 18, planned 2026-12-10, D181)
+
+Asked by Adam 2026-12-10: why is Analityka empty until our first article
+when the customer may have years of GA4 data? Cause: D176 framed GA4 as
+per-article statistics, so `articlePaths()` (`src/lib/google/ga.js`)
+gives the paths, "since" starts at the first publication and every
+`ga_reports` row is cut to our paths. With no article there is nothing to
+show. D179 ("detailed enough that a customer never needs to open Google
+Analytics") points the other way. Analityka describes traffic; results
+stay in Wyniki.
+
+- [ ] Read the GA4 Data API docs first: request quotas per property
+      (tokens per day and hour), row limits; size the extra reports
+- [ ] Sync: whole-site variants of the subpage report kinds (sources,
+      readers, engagement, conversions; top N rows, not cut to our
+      paths) for last28/prev28/last90/prev90; whole-site daily line
+      (`site_daily` is already fetched); works with zero articles
+- [ ] `ga_reports`: a scope column (`site` / `ours`), migration
+- [ ] UI: Podsumowanie, Źródła ruchu, Czytelnicy, Zaangażowanie,
+      Konwersje show the whole site from the first sync; the switch
+      "Cała strona / Nasze artykuły" appears after the first publication
+      (default: ask when built); the scope named in the header so a drop
+      on other pages isn't read as ours. "Udział w ruchu strony" stays
+- [ ] Artykuły and the article page: ours only; "Liczby pojawią się po
+      pierwszym artykule" stays there only
+- [ ] "Od startu" for the whole site: decide (13-month daily store, or
+      the first GA4 day we read)
+- [ ] `scripts/ga-demo.mjs` fills the site scope; tests for the scope
+      split and the zero-article case
+
+### Second polish pass: screens built or changed since J (step 19, planned 2026-12-10)
 
 Asked by Adam 2026-12-10. The polish pass after J's top 5 was never done
 (see J item 10), and since then whole screens were added. One pass over
@@ -4389,3 +4426,4 @@ All decided 2026-12-01.
 | D178 | The app finds the GA4 measurement ID on the page (L.1) | Adam 2026-12-09, instead of the plugin reporting it (D176): the app reads the public home page for `G-…` IDs. No plugin release, works on headless sites; IDs added through Google Tag Manager aren't visible, then the customer picks the property |
 | D179 | GA4 analytics in every plan (supersedes the Pro-only part of D176) | Adam 2026-12-09: Analityka is in Starter and Pro, no Pro badge on the menu item. It should be detailed enough that a customer never needs to open Google Analytics. The menu item expands into subpages like Połączenia: Podsumowanie, Artykuły, Źródła ruchu, Czytelnicy, Zaangażowanie, Kontakt. Which parts are Pro is not decided yet; the mock-ups blur one panel per subpage with "Funkcja Pro" as a placeholder. GA4 costs us nothing (Data API free, no manual work). Code to change: `plans.analytics` true for Starter, the Pro lock in Połączenia → Google and on the article Statystyki box removed |
 | D180 | Analityka: what GA4 can't give, bot cities, no Pro gating yet (L.2) | Adam 2026-12-10, after checking the Lifehouse property: GA4 sends `scroll` only at 90% (`percentScrolled` "90"), counts only outbound `click`s, has no next-page dimension, no per-user time distribution and no coordinates. So: "Do końca" = users with scroll 90%; "Wychodzą od razu" = non-engaged sessions; "Dokąd idą po artykule" = other pages viewed in sessions that started on the article (`landingPage` × `pagePath`, compatible); "Z okolicy" = share of the top region/city; the paragraph and time-bucket panels are dropped. Finer data from our plugin (scroll every 25%, internal clicks) later, with the phone/e-mail events. Cities: a list of known data-center/bot cities is hidden (Kashgar, Boardman, Prineville, …), the rest shown as GA4 gives it. Pro: nothing gated now; every panel has a key so gating later is configuration, decided after the testers |
+| D181 | Analityka shows the whole site (step 18) | Adam 2026-12-10: Analityka is traffic, not our results, so a customer with existing GA4 data sees it from the first sync, not after our first article. Podsumowanie, Źródła ruchu, Czytelnicy, Zaangażowanie, Konwersje: whole site, with a "Cała strona / Nasze artykuły" switch once an article is published. Artykuły and the article page stay ours only. Supersedes the per-article-only scope of D176 for these subpages |
