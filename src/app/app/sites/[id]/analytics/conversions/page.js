@@ -150,7 +150,7 @@ async function Conversions({ params, searchParams }) {
 
       {hasKey ? (
         <Panel id="key-events" title={tc("key.title")} context={tc("key.context")}>
-          <table className={`${ui.table} table-stack`}>
+          <table className={`${ui.table} table-stack stack-grid`}>
             <thead>
               <tr>
                 <th className={ui.th}>{tc("key.event")}</th>
@@ -222,7 +222,7 @@ async function Conversions({ params, searchParams }) {
       >
         {data.rows.length ? (
           <div className="relative overflow-x-auto">
-            <table className={`${ui.table} table-stack min-w-[44rem]`}>
+            <table className={`${ui.table} table-stack stack-grid min-w-[44rem]`}>
               <thead>
                 <tr>
                   <th className={ui.th}>{tc("articles.article")}</th>

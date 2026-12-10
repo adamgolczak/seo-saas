@@ -202,7 +202,7 @@ async function GscResults({ site, g, sp }) {
           </p>
         ) : tab === "queries" ? (
           <div className="relative overflow-x-auto">
-            <table className={`${ui.table} table-stack min-w-[52rem]`}>
+            <table className={`${ui.table} table-stack stack-grid min-w-[52rem]`}>
               <thead>
                 <tr>
                   <th className={ui.th}>{tg("col.query")}</th>
@@ -250,7 +250,7 @@ async function GscResults({ site, g, sp }) {
           </div>
         ) : (
           <div className="relative overflow-x-auto">
-            <table className={`${ui.table} table-stack min-w-[44rem]`}>
+            <table className={`${ui.table} table-stack stack-grid min-w-[44rem]`}>
               <thead>
                 <tr>
                   <th className={ui.th}>{tg("col.page")}</th>
@@ -588,7 +588,7 @@ async function SnapshotResults({ site, conn }) {
       <Panel title={t("shows.title")} context={t("shows.context", { date: measured(latest) })}>
         {data.shows.length ? (
           <div className="relative overflow-x-auto">
-            <table className={`${ui.table} table-stack min-w-[36rem]`}>
+            <table className={`${ui.table} table-stack stack-grid min-w-[36rem]`}>
               <thead>
                 <tr>
                   <th className={ui.th}>{t("shows.colPhrase")}</th>

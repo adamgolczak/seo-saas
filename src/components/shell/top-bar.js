@@ -77,7 +77,7 @@ function UserMenu({ user, planName, supportEmail }) {
       <button
         {...menu.buttonProps}
         aria-label={t("menu")}
-        className="hover:bg-ground aria-expanded:bg-ground text-small flex h-9 items-center gap-2 rounded-full pr-2 pl-1 font-medium"
+        className="hover:bg-ground aria-expanded:bg-ground text-small flex h-9 items-center gap-2 rounded-full pr-2 pl-1 font-medium max-sm:h-11"
       >
         <span className="bg-accent-soft text-accent-hover inline-grid size-7 place-items-center rounded-full text-xs font-semibold">
           {short}
@@ -182,7 +182,7 @@ function MobileNav({ data, monthLabel, brand }) {
         type="button"
         onClick={() => ref.current?.showModal()}
         aria-label={t("openMenu")}
-        className="hover:bg-ground -ml-1.5 inline-grid size-9 flex-none place-items-center rounded-lg lg:hidden"
+        className="hover:bg-ground -ml-2.5 inline-grid size-9 flex-none place-items-center rounded-lg max-sm:size-11 lg:hidden"
       >
         <Menu size={20} />
       </button>

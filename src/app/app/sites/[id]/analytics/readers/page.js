@@ -153,7 +153,7 @@ async function Readers({ params, searchParams }) {
 
       <Panel id="cities" title={tr("cities.title")} context={when}>
         {shownCities.length ? (
-          <table className={`${ui.table} table-stack`}>
+          <table className={`${ui.table} table-stack stack-grid`}>
             <thead>
               <tr>
                 <th className={ui.th}>{tr("cities.city")}</th>
@@ -182,14 +182,17 @@ async function Readers({ params, searchParams }) {
                       {num(x.users)}
                     </td>
                     <td className={`${ui.td} w-[34%]`} data-label={tr("cities.share")}>
-                      <span className="flex items-center gap-2">
-                        <span className="bg-ground h-2 flex-1 overflow-hidden rounded-full">
+                      {/* On the phone just "Udział 51%": the bar needs width (F12). */}
+                      <span className="flex items-center gap-2 max-sm:inline">
+                        <span className="bg-ground h-2 flex-1 overflow-hidden rounded-full max-sm:hidden">
                           <span
                             className="bg-accent block h-full rounded-full"
                             style={{ width: `${Math.max(2, s * 100)}%` }}
                           />
                         </span>
-                        <span className="text-muted w-10 text-right tabular-nums">{pct(s)}</span>
+                        <span className="text-muted max-sm:text-ink w-10 text-right tabular-nums max-sm:w-auto">
+                          {pct(s)}
+                        </span>
                       </span>
                     </td>
                     <td className={`${ui.td} ${ui.num}`} data-label={tr("cities.time")}>

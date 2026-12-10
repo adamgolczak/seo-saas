@@ -395,9 +395,14 @@ export function BarList({ items, total, label, wide = false }) {
               : "grid-cols-[minmax(0,15rem)_minmax(0,1fr)_auto]",
           )}
         >
-          <span className="min-w-0 truncate">
+          {/* On the phone a long note wraps instead of being cut (F34). */}
+          <span className="min-w-0 truncate max-sm:whitespace-normal">
             {it.label}
-            {it.note ? <span className="text-muted text-small ml-1.5">{it.note}</span> : null}
+            {it.note ? (
+              <span className="text-muted text-small ml-1.5">
+                {it.note}
+              </span>
+            ) : null}
           </span>
           <span className="bg-ground h-2 overflow-hidden rounded-full max-sm:order-last max-sm:col-span-2">
             <span
@@ -501,7 +506,7 @@ export async function ChannelChart({ weeks: all, groups }) {
               key={g}
               className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_6.5rem] items-center gap-3 text-sm"
             >
-              <span className="min-w-0 truncate">{t(`channel.${g}`)}</span>
+              <span className="min-w-0 leading-snug break-words">{t(`channel.${g}`)}</span>
               <svg
                 viewBox={`0 0 ${W} ${H}`}
                 preserveAspectRatio="none"
@@ -566,47 +571,33 @@ export async function ChannelChart({ weeks: all, groups }) {
 /** Views by day of week and hour, Monday first; darker = more. */
 export async function HourGrid({ grid }) {
   const t = await getTranslations("Analytics.subpages.readers");
-  const max = Math.max(1, ...grid.flat());
   const days = t.raw("weekdays");
+  // The phone gets 3-hour blocks: 8 columns fit 390px, so the evening
+  // isn't cut off behind a sideways scroll (F11, T13).
+  const binned = grid.map((row) =>
+    Array.from({ length: 8 }, (_, b) => row.slice(b * 3, b * 3 + 3).reduce((a, v) => a + v, 0)),
+  );
   return (
     // The whole width, with a legend for the shades (S13).
     <div className="grid gap-3">
-      <div className="relative overflow-x-auto">
-        <table className="w-full min-w-[34rem] table-fixed border-separate border-spacing-[3px] text-xs">
-          <caption className="sr-only">{t("hoursCaption")}</caption>
-          <thead>
-            <tr>
-              <th scope="col" className="w-9">
-                <span className="sr-only">{t("day")}</span>
-              </th>
-              {grid[0].map((_, h) => (
-                <th key={h} scope="col" className="text-muted font-normal">
-                  {h % 3 === 0 ? h : <span className="sr-only">{h}</span>}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {grid.map((row, d) => (
-              <tr key={d}>
-                <th scope="row" className="text-muted pr-2 text-left font-normal">
-                  {days[d]}
-                </th>
-                {row.map((v, h) => (
-                  <td
-                    key={h}
-                    title={t("cell", { day: days[d], hour: h, count: v })}
-                    className="bg-accent h-6 rounded-[3px]"
-                    style={{ opacity: v ? 0.12 + 0.88 * (v / max) : 0.05 }}
-                  >
-                    <span className="sr-only">{v}</span>
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <HourTable
+        rows={grid}
+        days={days}
+        className="max-sm:hidden"
+        caption={t("hoursCaption")}
+        dayLabel={t("day")}
+        head={(h) => (h % 3 === 0 ? h : <span className="sr-only">{h}</span>)}
+        title={(d, h, v) => t("cell", { day: days[d], hour: h, count: v })}
+      />
+      <HourTable
+        rows={binned}
+        days={days}
+        className="sm:hidden"
+        caption={t("hoursCaption")}
+        dayLabel={t("day")}
+        head={(b) => b * 3}
+        title={(d, b, v) => t("cellRange", { day: days[d], from: b * 3, to: b * 3 + 2, count: v })}
+      />
       <p className="text-muted text-small flex items-center gap-1.5" aria-hidden="true">
         {t("legendLess")}
         {[0.12, 0.34, 0.56, 0.78, 1].map((o) => (
@@ -615,6 +606,48 @@ export async function HourGrid({ grid }) {
         {t("legendMore")}
       </p>
     </div>
+  );
+}
+
+function HourTable({ rows, days, className, caption, dayLabel, head, title }) {
+  const max = Math.max(1, ...rows.flat());
+  return (
+    <table
+      className={cx("w-full table-fixed border-separate border-spacing-[3px] text-xs", className)}
+    >
+      <caption className="sr-only">{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col" className="w-9">
+            <span className="sr-only">{dayLabel}</span>
+          </th>
+          {rows[0].map((_, h) => (
+            <th key={h} scope="col" className="text-muted text-left font-normal">
+              {head(h)}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row, d) => (
+          <tr key={d}>
+            <th scope="row" className="text-muted pr-2 text-left font-normal">
+              {days[d]}
+            </th>
+            {row.map((v, h) => (
+              <td
+                key={h}
+                title={title(d, h, v)}
+                className="bg-accent h-6 rounded-[3px]"
+                style={{ opacity: v ? 0.12 + 0.88 * (v / max) : 0.05 }}
+              >
+                <span className="sr-only">{v}</span>
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

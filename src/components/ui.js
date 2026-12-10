@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { AlertTriangle, Check, ChevronRight, Clock, Info } from "lucide-react";
 import { knownKd } from "../lib/keyword-metrics.js";
+import { ActiveTabScroll } from "./active-tab-scroll.js";
 
 const cx = (...parts) => parts.filter(Boolean).join(" ");
 
@@ -273,17 +274,19 @@ export function Panel({
       {...props}
     >
       {title ? (
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="panel-title">{title}</h2>
-          {/* On the phone the context drops under the title, so the title
-              and its link keep one row (J.9). */}
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-start">
+          <h2 className="panel-title max-sm:self-center">{title}</h2>
+          {/* On the phone a long title wraps beside its link, and the
+              context sits under both (J.9, F33). */}
           {context ? (
-            <span className="text-muted text-small max-sm:order-last max-sm:basis-full">
+            <span className="text-muted text-small max-sm:order-last max-sm:col-span-2">
               {context}
             </span>
           ) : null}
           {actions ? (
-            <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>
+            <div className="ml-auto flex flex-wrap items-center gap-2 max-sm:-my-2.5 max-sm:justify-end">
+              {actions}
+            </div>
           ) : null}
         </div>
       ) : null}
@@ -429,7 +432,10 @@ export function EmptyState({ title, children, action, compact = false, className
 export function TabNav({ items, current, label, className }) {
   return (
     <nav
-      className={cx("border-line relative flex gap-6 overflow-x-auto border-b max-sm:gap-4", className)}
+      className={cx(
+        "border-line relative flex gap-6 overflow-x-auto border-b max-sm:gap-4",
+        className,
+      )}
       aria-label={label}
     >
       {items.map((it) => {
@@ -455,6 +461,7 @@ export function TabNav({ items, current, label, className }) {
           </Link>
         );
       })}
+      <ActiveTabScroll current={current} />
     </nav>
   );
 }

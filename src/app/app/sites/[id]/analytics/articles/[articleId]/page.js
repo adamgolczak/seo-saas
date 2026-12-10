@@ -153,7 +153,7 @@ async function Article({ params }) {
         <div className="grid gap-12 lg:grid-cols-[1.3fr_1fr] lg:gap-10">
           <Panel title={ta("phrases.title")} context={ta("phrases.context")}>
             {data.search?.queries?.length ? (
-              <table className={`${ui.table} table-stack`}>
+              <table className={`${ui.table} table-stack stack-grid`}>
                 <thead>
                   <tr>
                     <th className={ui.th}>{ta("phrases.query")}</th>

@@ -60,7 +60,8 @@ export function InfoTip({ label, children }) {
         onPointerLeave={(e) => e.pointerType === "mouse" && close()}
         onFocus={(e) => e.currentTarget.matches(":focus-visible") && open()}
         onBlur={close}
-        className="text-muted hover:text-ink focus-visible:ring-accent grid size-5 place-items-center rounded-full outline-none focus-visible:ring-2"
+        // 24px, and a 44px hit area on the phone that doesn't move the layout (T10).
+        className="text-muted hover:text-ink focus-visible:ring-accent relative grid size-6 place-items-center rounded-full outline-none focus-visible:ring-2 max-sm:before:absolute max-sm:before:-inset-2.5 max-sm:before:content-['']"
       >
         <Info size={14} strokeWidth={1.8} aria-hidden="true" />
       </button>

@@ -25,14 +25,16 @@ export async function ArticleStatsPanel({ site, article }) {
     }[stats.state] ?? [t("stats.syncing"), null];
     return (
       <Panel title={t("stats.title")}>
-        <p className="text-muted text-sm">
-          {line[0]}{" "}
+        {/* The link on its own line: its 44px phone height would
+            double a line of text (F25). */}
+        <div className="grid justify-items-start gap-1">
+          <p className="text-muted text-sm">{line[0]}</p>
           {line[1] ? (
             <Link href={connections} className={ui.link}>
               {line[1]}
             </Link>
           ) : null}
-        </p>
+        </div>
       </Panel>
     );
   }
@@ -60,13 +62,16 @@ export async function ArticleStatsPanel({ site, article }) {
         <dl className="grid gap-2">
           {row(
             t("stats.views"),
-            format.number(last28.views),
+            format.number(last28.views, { useGrouping: "always" }),
             c && !c.flat ? <Delta c={c} className="text-small" /> : null,
           )}
-          {row(t("stats.users"), format.number(last28.users))}
+          {row(t("stats.users"), format.number(last28.users, { useGrouping: "always" }))}
           {row(t("stats.time"), last28.users ? clock(last28.perUser) : "—")}
           {stats.keyEventsUsed
-            ? row(t("stats.conversions"), format.number(last28.landingKeyEvents))
+            ? row(
+                t("stats.conversions"),
+                format.number(last28.landingKeyEvents, { useGrouping: "always" }),
+              )
             : null}
         </dl>
         {total > 0 ? (
@@ -86,7 +91,11 @@ export async function ArticleStatsPanel({ site, article }) {
         ) : (
           <p className="text-muted">{t("stats.none")}</p>
         )}
-        {since ? <p>{t("stats.since", { views: format.number(since.views) })}</p> : null}
+        {since ? (
+          <p>
+            {t("stats.since", { views: format.number(since.views, { useGrouping: "always" }) })}
+          </p>
+        ) : null}
         <div className="grid gap-1">
           {article.origin !== "wordpress" ? (
             <Link

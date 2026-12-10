@@ -400,7 +400,9 @@ export function AnalyticsChart({
       <div className="flex justify-end">
         <button
           type="button"
-          className="text-accent-hover text-sm font-medium underline-offset-4 hover:underline"
+          // The label says what a press does, so no aria-pressed; 44px tall
+          // on the phone like every text control (T10).
+          className="text-accent-hover inline-flex min-h-6 items-center text-sm font-medium underline-offset-4 hover:underline max-sm:min-h-11"
           onClick={() => setTable((v) => !v)}
         >
           {table ? t("showChart") : t("showTable")}

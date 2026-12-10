@@ -155,7 +155,7 @@ async function Sources({ params, searchParams }) {
       <Panel id="sources" title={ts("table.title")} context={when}>
         {shown.length ? (
           <div className="relative overflow-x-auto">
-            <table className={`${ui.table} table-stack min-w-[48rem]`}>
+            <table className={`${ui.table} table-stack stack-grid min-w-[48rem]`}>
               <thead>
                 <tr>
                   <th className={ui.th}>{ts("table.source")}</th>
@@ -219,7 +219,7 @@ async function Sources({ params, searchParams }) {
 
       <Panel id="ai" title={ts("ai.title")} context={ts("ai.context")}>
         {data.ai.length ? (
-          <table className={`${ui.table} table-stack`}>
+          <table className={`${ui.table} table-stack stack-grid`}>
             <thead>
               <tr>
                 <th className={ui.th}>{ts("ai.article")}</th>
@@ -250,7 +250,7 @@ async function Sources({ params, searchParams }) {
 
       <Panel id="campaigns" title={ts("campaigns.title")} context={ts("campaigns.context")}>
         {data.campaigns.length ? (
-          <table className={`${ui.table} table-stack`}>
+          <table className={`${ui.table} table-stack stack-grid`}>
             <thead>
               <tr>
                 <th className={ui.th}>{ts("campaigns.name")}</th>

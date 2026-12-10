@@ -4295,6 +4295,7 @@
         "day": "Dzień",
         "weekdays": ["pon", "wt", "śr", "czw", "pt", "sob", "nd"],
         "cell": "{day}, {hour}:00: {count, plural, one {# wyświetlenie} few {# wyświetlenia} other {# wyświetleń}}",
+        "cellRange": "{day}, {from}:00–{to}:59: {count, plural, one {# wyświetlenie} few {# wyświetlenia} other {# wyświetleń}}",
         "empty": "Brak danych w tym okresie.",
         "site": {
           "kpi": {

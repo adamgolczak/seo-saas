@@ -262,7 +262,7 @@ async function Overview({ params, searchParams }) {
         }
       >
         <div className="relative overflow-x-auto">
-          <table className={`${ui.table} table-stack min-w-[54rem]`}>
+          <table className={`${ui.table} table-stack stack-grid min-w-[54rem]`}>
             <thead>
               <tr>
                 <th className={ui.th}>{to("col.article")}</th>

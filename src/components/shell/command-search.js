@@ -244,7 +244,7 @@ function CommandSearch({ siteId, site }) {
         onClick={open}
         aria-label={t("open")}
         aria-keyshortcuts="Meta+K Control+K"
-        className="border-line bg-surface hover:bg-ground text-muted text-small flex h-9 items-center gap-2 rounded-lg border px-3 max-sm:size-9 max-sm:justify-center max-sm:border-0 max-sm:px-0 sm:w-64 lg:w-80"
+        className="border-line bg-surface hover:bg-ground text-muted text-small flex h-9 items-center gap-2 rounded-lg border px-3 max-sm:size-11 max-sm:justify-center max-sm:border-0 max-sm:px-0 sm:w-64 lg:w-80"
       >
         <Search size={16} className="flex-none" />
         <span className="max-sm:hidden">{t("open")}</span>

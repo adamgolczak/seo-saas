@@ -172,6 +172,7 @@ section[id] {
     padding: 0 !important;
     min-width: 0 !important;
     max-width: none !important;
+    width: auto !important;
     text-align: left !important;
   }
   .table-stack td[data-cell="main"] {
@@ -186,6 +187,17 @@ section[id] {
   }
   .table-stack td[data-cell="hide-sm"] {
     display: none;
+  }
+  /* `stack-grid`: number cells in a 2-column label/value grid, so four
+     numbers make 2×2 instead of 3+1 (F35). */
+  .table-stack.stack-grid tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: baseline;
+  }
+  .table-stack.stack-grid td[data-cell="main"],
+  .table-stack.stack-grid td[data-cell="actions"] {
+    grid-column: 1 / -1;
   }
   .table-stack td[data-label]::before {
     content: attr(data-label) " ";
