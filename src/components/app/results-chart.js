@@ -205,6 +205,7 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, periodRange }
   }
 
   const a = active >= 0 ? series[active] : null;
+  const selectedBefore = kpis.find((k) => k.metric === metric)?.before ?? null;
   const aChange =
     a && active > 0 ? change(metric, a[metric], series[active - 1][metric], fmt) : null;
   const tip = a ? (
@@ -279,11 +280,6 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, periodRange }
                     </>
                   ) : null}
                 </span>
-                {k.before != null ? (
-                  <span className="text-muted text-small">
-                    {t("before", { value: value(k.metric, k.before) })}
-                  </span>
-                ) : null}
               </button>
             );
           })}
@@ -520,6 +516,13 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, periodRange }
             </div>
           </div>
         )}
+        {/* One baseline per tile (the previous 28 days); the level before
+            the start is told here, under the chart (F18). */}
+        {selectedBefore != null && startLabel ? (
+          <p className="text-muted text-small">
+            {t("before", { metric, date: startLabel, value: value(metric, selectedBefore) })}
+          </p>
+        ) : null}
         <div className="flex justify-end">
           <button
             type="button"

@@ -316,7 +316,7 @@ describe("monthly summary (D146)", () => {
     e.text = e.text.replace(/\u00a0/g, " ");
     expect(e.text).toContain("W Google (dane z Google Search Console):");
     expect(e.text).toContain(
-      "- Wyświetlenia w wynikach Google w ostatnich 4 tygodniach: 13 680 (4 tygodnie wcześniej: 9 120).",
+      "- Pokazania w wynikach Google w ostatnich 4 tygodniach: 13 680 (4 tygodnie wcześniej: 9 120).",
     );
     expect(e.text).toContain("- Wejścia z Google w ostatnich 4 tygodniach: 384.");
     expect(e.text).toContain(

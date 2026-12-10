@@ -128,12 +128,36 @@ export async function latestEvent(siteId, code, db = getDb()) {
 
 /** Newest first, `before` (an event's `at`) pages back. */
 export async function listEvents(siteId, { limit = 50, before = null } = {}, db = getDb()) {
-  return db
+  const rows = await db
     .select()
     .from(siteEvents)
     .where(
       and(eq(siteEvents.siteId, siteId), before ? lt(siteEvents.at, new Date(before)) : undefined),
     )
     .orderBy(desc(siteEvents.at), desc(siteEvents.id))
-    .limit(limit);
+    .limit(limit + 20);
+  return dedupeEvents(rows).slice(0, limit);
+}
+
+const REPEAT_MS = 60 * 60 * 1000;
+
+/**
+ * The same event again within an hour (e.g. "Połączono z Google
+ * Analytics" three times while reconnecting) shows once, the newest (F31).
+ * `events` newest first. Pure.
+ */
+export function dedupeEvents(events) {
+  const kept = [];
+  for (const ev of events) {
+    const twin = kept.findLast(
+      (k) =>
+        k.code === ev.code &&
+        (k.articleId ?? null) === (ev.articleId ?? null) &&
+        (k.calendarItemId ?? null) === (ev.calendarItemId ?? null) &&
+        JSON.stringify(k.params ?? {}) === JSON.stringify(ev.params ?? {}) &&
+        new Date(k.at) - new Date(ev.at) < REPEAT_MS,
+    );
+    if (!twin) kept.push(ev);
+  }
+  return kept;
 }

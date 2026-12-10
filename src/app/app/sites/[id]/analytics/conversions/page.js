@@ -27,6 +27,7 @@ import {
   CONVERSION_MIN_SESSIONS,
   KNOWN_EVENTS,
   getConversions,
+  sourceLabel,
   topKinds,
 } from "@/lib/google/ga-analytics.js";
 import { pageTitle } from "@/lib/page-title.js";
@@ -93,7 +94,7 @@ async function Conversions({ params, searchParams }) {
       ? tc("sources.direct")
       : source === "(not set)"
         ? tc("sources.unknown")
-        : source;
+        : sourceLabel(source);
 
   return (
     <>
@@ -163,11 +164,13 @@ async function Conversions({ params, searchParams }) {
               {events.map((e) => (
                 <tr key={e.name}>
                   <td className={ui.td} data-cell="main">
-                    <span className="grid gap-0.5">
-                      <span className="font-medium">{eventLabel(e.name)}</span>
-                      {KNOWN_EVENTS.includes(e.name) ? (
-                        <span className="text-muted text-small">{e.name}</span>
-                      ) : null}
+                    {/* The GA code ("generate_lead") only on hover, for
+                        whoever set it up (F13). */}
+                    <span
+                      className="font-medium"
+                      title={KNOWN_EVENTS.includes(e.name) ? e.name : undefined}
+                    >
+                      {eventLabel(e.name)}
                     </span>
                   </td>
                   {isSite ? null : (

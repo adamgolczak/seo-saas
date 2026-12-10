@@ -33,6 +33,7 @@ import { getResults, startText, vsStart } from "@/lib/ranks/results.js";
 import { googleResults } from "@/lib/google/results.js";
 import { googleConfigured } from "@/lib/google/client.js";
 import { addDays } from "@/lib/google/weeks.js";
+import { siteDomain } from "@/lib/ranks/tracking.js";
 import { pageTitle } from "@/lib/page-title.js";
 
 export const generateMetadata = pageTitle("results");
@@ -551,8 +552,21 @@ async function SnapshotResults({ site, conn }) {
         <LiveRefresh active={data.running} />
         {header}
         {panel}
-        <EmptyState title={data.running ? t("empty.runningTitle") : t("empty.waitingTitle")}>
-          {data.running ? t("empty.running") : t("empty.waiting")}
+        {/* When, not "wkrótce" (F19); an address Google can't rank says so. */}
+        <EmptyState
+          title={
+            data.running
+              ? t("empty.runningTitle")
+              : siteDomain(site.url)
+                ? t("empty.waitingTitle")
+                : t("empty.privateTitle")
+          }
+        >
+          {data.running
+            ? t("empty.running")
+            : siteDomain(site.url)
+              ? t("empty.waiting")
+              : t("empty.private")}
         </EmptyState>
       </>
     );

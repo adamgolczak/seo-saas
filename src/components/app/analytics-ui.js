@@ -152,8 +152,11 @@ export async function AnalyticsHeader({ site, data, page, keep = {}, actions }) 
   const t = scoped(base, data?.scope ?? "site");
   const { longDay } = await numbers();
   const ready = data?.state === "ready";
+  // Search Console only where the page shows its numbers (positions of
+  // our articles), not on pages of GA numbers alone (F32).
+  const usesGsc = page === "articles" || (page === "overview" && data?.scope === "ours");
   const fresh = ready
-    ? data.gsc?.through
+    ? usesGsc && data.gsc?.through
       ? t("through.both", { ga: longDay(data.gaThrough), gsc: longDay(data.gsc.through) })
       : t("through.ga", { ga: longDay(data.gaThrough) })
     : null;

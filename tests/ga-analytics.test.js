@@ -13,14 +13,15 @@ import {
   countedBySource,
   countedKeyEvents,
   dailyLine,
-  keyEventTable,
   keyEventsByPath,
+  keyEventTable,
   landingTotals,
   oursTotals,
   pageTitles,
   pickPeriod,
   pickScope,
   sitePageItems,
+  sourceLabel,
   sourceTable,
   sparkWeeks,
   weeklyBars,
@@ -406,5 +407,17 @@ describe("whole-site scope (D181)", () => {
     ]);
     const items = sitePageItems({ url: "https://firma.pl" }, [], ["/(not set)", "/"], null);
     expect([...items.keys()]).toEqual(["/"]);
+  });
+});
+
+describe("sourceLabel (F13)", () => {
+  it("names known sources and trims hosts", () => {
+    expect(sourceLabel("google")).toBe("Google");
+    expect(sourceLabel("duckduckgo")).toBe("DuckDuckGo");
+    expect(sourceLabel("l.instagram.com")).toBe("Instagram");
+    expect(sourceLabel("m.facebook.com")).toBe("Facebook");
+    expect(sourceLabel("chatgpt.com")).toBe("ChatGPT");
+    expect(sourceLabel("www.forum.example.pl")).toBe("forum.example.pl");
+    expect(sourceLabel("(direct)")).toBe("(direct)");
   });
 });

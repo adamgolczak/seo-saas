@@ -262,7 +262,8 @@ async function Review({ params, searchParams }) {
                 href={`${reviewHref}/edit`}
                 className={`${ui.secondary} ${decisionBar ? "max-sm:w-full" : ""}`}
               >
-                {t("edit")}
+                {/* The customer wrote a WordPress post: plain "Edytuj" (F22). */}
+                {article.origin === "wordpress" ? t("editOwn") : t("edit")}
               </Link>
             ) : null}
             {REVISABLE.includes(article.status) || revising ? (

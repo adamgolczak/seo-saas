@@ -147,7 +147,17 @@ async function AddressPanel({ site }) {
           {fields}
           <PostsFolder site={site} />
           <HeadlessResult site={site} />
-          <p className="text-muted text-xs">{t("note")}</p>
+          {/* One plain sentence; the REST field names are for whoever
+              builds the front (F20). */}
+          <div className="grid gap-1.5">
+            <p className="text-muted text-xs">{t("note")}</p>
+            <details className="text-muted text-xs">
+              <summary className="text-ink w-fit cursor-pointer font-medium">
+                {t("specialists")}
+              </summary>
+              <p className="mt-1.5">{t("noteTech")}</p>
+            </details>
+          </div>
         </>
       ) : (
         <details className="grid gap-3">

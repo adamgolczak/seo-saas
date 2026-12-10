@@ -8,7 +8,6 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { BarChart3, ChevronRight, Globe, LineChart } from "lucide-react";
 import { PageHeader, PageSkeleton, StatusDot } from "@/components/ui.js";
-import { ConnectionBadge } from "@/components/app/connection-badge.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite, siteHost } from "@/lib/sites.js";
 import { pageTitle } from "@/lib/page-title.js";
@@ -72,7 +71,15 @@ async function Connections({ params }) {
           icon={Globe}
           name={t("wordpress.name")}
           who={siteHost(site.url) || site.name}
-          state={<ConnectionBadge status={status} />}
+          // One pattern on all three cards: dot, then the state (F27).
+          state={
+            <StateLine
+              state={
+                status === "connected" ? "connected" : status === "pending" ? "none" : "problem"
+              }
+              text={t(`wordpress.state.${status}`)}
+            />
+          }
           note={
             status === "pending"
               ? t("wordpress.pending")
@@ -99,7 +106,14 @@ async function Connections({ params }) {
               }
             />
           }
-          note={gState === "connected" ? synced(google.dataThrough) : null}
+          // Not connected yet: what it gives, not just "Nie połączone" (F49).
+          note={
+            gState === "connected"
+              ? synced(google.dataThrough)
+              : gState === "none"
+                ? t("google.noneNote")
+                : null
+          }
         />
         <Card
           href={`${base}/analytics`}
@@ -116,7 +130,13 @@ async function Connections({ params }) {
               }
             />
           }
-          note={aState === "connected" ? synced(ga.dataThrough) : null}
+          note={
+            aState === "connected"
+              ? synced(ga.dataThrough)
+              : aState === "none"
+                ? t("ga.noneNote")
+                : null
+          }
         />
       </ul>
       <p className="text-muted text-small">{t("more")}</p>

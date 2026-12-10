@@ -195,10 +195,22 @@ async function Engagement({ params, searchParams }) {
               </tr>
             </thead>
             <tbody>
-              {data.links.map((l) => (
-                <tr key={l.url}>
+              {groupLinks(data.links).map((l) => (
+                <tr key={l.key}>
                   <td className={`${ui.td} max-w-[26rem]`} data-cell="main">
-                    <span className="block truncate font-medium">{linkText(l.url)}</span>
+                    <span className="grid gap-0.5">
+                      <span
+                        className="block truncate font-medium"
+                        title={l.count > 1 ? undefined : l.url}
+                      >
+                        {l.count > 1 ? l.host : linkText(l.url)}
+                      </span>
+                      {l.count > 1 ? (
+                        <span className="text-muted text-small">
+                          {te("links.group", { count: l.count })}
+                        </span>
+                      ) : null}
+                    </span>
                   </td>
                   <td className={ui.td} data-label={te("links.kind")}>
                     {t(`actions.${l.kind}`)}
@@ -221,6 +233,30 @@ async function Engagement({ params, searchParams }) {
 }
 
 /** A clicked link without the scheme ("tel:+48…" stays as it is). */
+/**
+ * Links of one kind to one host as one row ("elvanto.eu · 4 linki"), so
+ * form addresses with long IDs don't fill the list (F13). By clicks.
+ */
+function groupLinks(links) {
+  const groups = new Map();
+  for (const l of links) {
+    let host = null;
+    try {
+      const u = new URL(l.url);
+      if (u.protocol === "http:" || u.protocol === "https:")
+        host = u.hostname.replace(/^www\./, "");
+    } catch {
+      host = null;
+    }
+    const key = host ? `${l.kind}|${host}` : `${l.kind}|${l.url}`;
+    const g = groups.get(key) ?? { key, kind: l.kind, host, url: l.url, clicks: 0, count: 0 };
+    g.clicks += l.clicks;
+    g.count += 1;
+    groups.set(key, g);
+  }
+  return [...groups.values()].sort((a, b) => b.clicks - a.clicks);
+}
+
 function linkText(url) {
   return String(url)
     .replace(/^https?:\/\/(www\.)?/, "")

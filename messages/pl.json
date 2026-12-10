@@ -32,10 +32,10 @@
     "settings": "Ustawienia",
     "analytics": "Analityka",
     "analyticsSources": "Źródła ruchu · Analityka",
-    "analyticsReaders": "Czytelnicy · Analityka",
+    "analyticsReaders": "Odwiedzający · Analityka",
     "analyticsEngagement": "Zaangażowanie · Analityka",
     "analyticsConversions": "Konwersje · Analityka",
-    "analyticsArticles": "Artykuły · Analityka",
+    "analyticsArticles": "Nasze artykuły · Analityka",
     "analyticsArticle": "Artykuł · Analityka",
     "searchConsole": "Search Console · Połączenia",
     "googleAnalytics": "Google Analytics · Połączenia"
@@ -138,10 +138,10 @@
       "analytics": "Analityka",
       "analyticsOverview": "Podsumowanie",
       "analyticsSources": "Źródła ruchu",
-      "analyticsReaders": "Czytelnicy",
+      "analyticsReaders": "Odwiedzający",
       "analyticsEngagement": "Zaangażowanie",
       "analyticsConversions": "Konwersje",
-      "analyticsArticles": "Artykuły",
+      "analyticsArticles": "Nasze artykuły",
       "connectionsSearchConsole": "Google Search Console",
       "connectionsAnalytics": "Google Analytics"
     },
@@ -658,7 +658,7 @@
         },
         "gsc": {
           "heading": "W Google (dane z Google Search Console):",
-          "impressions": "Wyświetlenia w wynikach Google w ostatnich 4 tygodniach: {value}{prev, select, none {} other { (4 tygodnie wcześniej: {prev})}}.",
+          "impressions": "Pokazania w wynikach Google w ostatnich 4 tygodniach: {value}{prev, select, none {} other { (4 tygodnie wcześniej: {prev})}}.",
           "clicks": "Wejścia z Google w ostatnich 4 tygodniach: {value}{prev, select, none {} other { (4 tygodnie wcześniej: {prev})}}.",
           "queries": "W ostatnim tygodniu strona pokazała się w Google na {count, plural, one {# frazę} few {# frazy} many {# fraz} other {# frazy}}{start, select, none {} other { (przed startem: {start} tygodniowo)}}."
         },
@@ -1288,7 +1288,7 @@
   },
   "Categories": {
     "title": "Kategorie",
-    "lead": "Kategorie porządkują wpisy na Twojej stronie. Zmiany zapisujemy od razu w WordPressie, bez logowania do panelu.",
+    "lead": "Kategorie porządkują wpisy na Twojej stronie. Zmiany zapisujemy od razu w Twoim WordPressie, nie musisz się do niego logować.",
     "listLabel": "Kategorie strony",
     "none": "Strona nie ma jeszcze kategorii.",
     "noneYet": "Strona nie ma jeszcze kategorii.",
@@ -1374,7 +1374,8 @@
     "newPage": {
       "title": "Nowa kategoria",
       "lead": "Kategoria trafi do WordPressa przy najbliższym połączeniu wtyczki, zwykle w kilka minut. Potem możesz jej używać w artykułach."
-    }
+    },
+    "aiDefaultEmpty": "Do każdego artykułu dobierzemy kategorię z Twojego WordPressa. Nową zaproponujemy tylko dla tematu, o którym planujemy kilka artykułów; zobaczysz ją przy sprawdzaniu artykułu."
   },
   "Calendar": {
     "title": "Kalendarz",
@@ -2010,7 +2011,8 @@
     "end": {
       "title": "Co dalej z tym artykułem?",
       "approved": "Artykuł zaakceptowany"
-    }
+    },
+    "editOwn": "Edytuj"
   },
   "Editor": {
     "back": "Wróć do podglądu",
@@ -2417,7 +2419,7 @@
           "public_wp_address": "Adres kanoniczny albo og:url na stronie publicznej wskazuje adres WordPressa. Google uzna wtedy WordPress za właściwą stronę."
         }
       },
-      "note": "Tytuł, opis, adres kanoniczny i dane strukturalne ustawiamy w WordPressie przez Yoast SEO albo Rank Math. Strona headless pokaże je tylko wtedy, gdy front je wyświetla, np. pole yoast_head_json z REST API WordPressa, z adresem publicznym zamiast adresu WordPressa w canonical i og:url.",
+      "note": "Tytuł, opis i dane dla Google ustawiamy w WordPressie przez Yoast SEO albo Rank Math. Strona headless pokaże je, jeśli jej front je wyświetla.",
       "save": "Zapisz adres",
       "posts": {
         "label": "Adres artykułów na stronie publicznej",
@@ -2432,7 +2434,9 @@
         },
         "save": "Zapisz adres artykułów",
         "saved": "Zapisano. Za chwilę sprawdzimy stronę artykułu."
-      }
+      },
+      "specialists": "Dla specjalistów",
+      "noteTech": "Front powinien czytać pole yoast_head_json z REST API WordPressa i wstawiać adres publiczny zamiast adresu WordPressa w canonical i og:url."
     },
     "siteAuth": {
       "title": "Hasło do strony",
@@ -2672,7 +2676,7 @@
       },
       "ga_connected": {
         "title": "Połączono z Google Analytics",
-        "detail": "Usługa {property}. Statystyki czytelników są przy każdym artykule i w Artykułach, w zakładce Statystyki."
+        "detail": "Usługa {property}. Statystyki są w Analityce i przy każdym artykule."
       },
       "ga_reconnect": {
         "title": "Połącz ponownie z Google Analytics",
@@ -2792,11 +2796,14 @@
         "waiting": "Zaczniemy zaraz po zatwierdzeniu profilu."
       },
       "google": {
-        "title": "Połącz z Google",
-        "lead": "Nie jest potrzebne do pisania. Dzięki Google Search Console zobaczysz co tydzień, ile razy Google pokazał Twoją stronę i ile osób weszło. Google Analytics, które pokazuje, kto czyta i co robi dalej, dodasz w Połączeniach.",
+        "title": "Połącz Google",
+        "lead": "Nie jest potrzebne do pisania. Search Console pokaże co tydzień, ile razy Google pokazał Twoją stronę i ile osób weszło. Analytics pokaże, kto odwiedza stronę i co na niej robi. To dwie osobne zgody w Google.",
         "working": "Łączymy z Google Search Console. To potrwa kilka minut.",
         "problem": "Połączenie z Google wymaga uwagi",
-        "open": "Zobacz wyniki"
+        "open": "Zobacz wyniki",
+        "gaWorking": "Łączymy z Google Analytics. To potrwa chwilę.",
+        "gaProblem": "Google Analytics wymaga uwagi",
+        "gaOpen": "Zobacz Analitykę"
       }
     },
     "actions": {
@@ -2857,42 +2864,50 @@
   },
   "Connections": {
     "title": "Połączenia",
-    "sub": "Usługi, z którymi łączy się panel, żeby publikować i sprawdzać Twoje artykuły.",
+    "sub": "Usługi, z którymi łączy się panel: WordPress publikuje artykuły, Google pokazuje wyniki w wyszukiwarce i ruch na stronie.",
     "wordpress": {
       "name": "WordPress",
       "lastCheckin": "Ostatni kontakt wtyczki: {when}",
-      "pending": "Zainstaluj wtyczkę i kliknij „Połącz”. Instrukcja jest w szczegółach."
+      "pending": "Zainstaluj wtyczkę i kliknij „Połącz”. Instrukcja jest w szczegółach.",
+      "state": {
+        "connected": "Połączone",
+        "pending": "Czeka na połączenie",
+        "stale": "Nie łączy się",
+        "disconnected": "Rozłączone"
+      }
     },
     "never": "jeszcze nie było",
     "more": "Kolejne połączenia pojawią się tutaj.",
     "google": {
       "name": "Google Search Console",
-      "none": "Niepołączone",
-      "connected": "Połączone: {property}",
+      "none": "Nie połączone",
+      "connected": "Połączone · {property}",
       "working": "Łączymy…",
       "problem": "Wymaga Twojej uwagi",
-      "synced": "Dane do {date}"
+      "synced": "Dane do {date}",
+      "noneNote": "Pozycje, pokazania i wejścia z Google co tydzień."
     },
     "ga": {
       "name": "Google Analytics",
-      "none": "Niepołączone",
-      "connected": "Połączone: {property}",
+      "none": "Nie połączone",
+      "connected": "Połączone · {property}",
       "working": "Łączymy…",
       "choose": "Wybierz usługę Analytics",
       "problem": "Wymaga Twojej uwagi",
-      "synced": "Dane do {date}"
+      "synced": "Dane do {date}",
+      "noneNote": "Kto odwiedza stronę, skąd przychodzi i co na niej robi."
     }
   },
   "Google": {
     "title": "Google Search Console",
     "sub": "Dane od samego Google: ile razy strona pokazała się w wynikach wyszukiwania, ile osób weszło i na jakie frazy.",
-    "connect": "Połącz z Google",
+    "connect": "Połącz Google Search Console",
     "reconnect": "Połącz ponownie",
     "connectNote": "Około minuty. Zalogujesz się w Google i zgodzisz na dostęp do danych Search Console. Jeśli strona nie jest jeszcze w Search Console, dodamy ją sami przez wtyczkę, nic nie trzeba wklejać.",
     "unavailable": "Połączenie z Google uruchomimy wkrótce. Do tego czasu Wyniki pokazują nasz comiesięczny pomiar.",
     "benefits": {
       "title": "Po połączeniu zobaczysz:",
-      "weekly": "Wyświetlenia i wejścia z Google co tydzień, a nie raz w miesiącu",
+      "weekly": "Pokazania w Google i wejścia co tydzień, a nie raz w miesiącu",
       "all": "Wszystkie frazy, na które strona się pokazuje, nie tylko te, które sprawdzamy",
       "articles": "Wyniki każdego naszego artykułu osobno",
       "history": "Historię do 16 miesięcy wstecz, także sprzed współpracy"
@@ -3681,13 +3696,15 @@
   },
   "Results": {
     "title": "Wyniki",
-    "lead": "Jak Twoja strona radzi sobie w Google. Mierzymy to sami, nic nie musisz robić.",
-    "leadSince": "Jak Twoja strona radzi sobie w Google od początku współpracy ({date}). Mierzymy to sami, nic nie musisz robić.",
+    "lead": "Jak Twoja strona radzi sobie w Google. Raz w miesiącu mierzymy to sami, z Search Console zobaczysz wyniki co tydzień.",
+    "leadSince": "Jak Twoja strona radzi sobie w Google od początku współpracy ({date}). Raz w miesiącu mierzymy to sami, z Search Console zobaczysz wyniki co tydzień.",
     "empty": {
       "runningTitle": "Trwa pierwszy pomiar",
       "running": "Sprawdzamy, na jakie frazy Twoja strona już pojawia się w Google i na których miejscach. Wyniki zobaczysz tu za kilka minut. To punkt startowy, do którego będziemy porównywać kolejne miesiące.",
-      "waitingTitle": "Pierwszy pomiar zrobimy wkrótce",
-      "waiting": "Sprawdzimy, na jakie frazy Twoja strona już pojawia się w Google. To będzie punkt startowy, do którego porównamy kolejne miesiące. Nic nie musisz robić."
+      "waitingTitle": "Pierwszy pomiar zrobimy w ciągu doby",
+      "waiting": "Sprawdzimy, na jakie frazy Twoja strona już pojawia się w Google. To będzie punkt startowy, do którego porównamy kolejne miesiące. Nic nie musisz robić.",
+      "privateTitle": "Ten adres nie pojawia się w Google",
+      "private": "Google pokazuje tylko strony pod publicznym adresem, a ta strona ma adres w sieci lokalnej. Gdy będzie pod swoją domeną, zmierzymy ją sami."
     },
     "kpi": {
       "label": "Wyniki w Google",
@@ -3723,26 +3740,26 @@
       "leadSince": "Jak Twoja strona radzi sobie w Google, tydzień po tygodniu. Współpracujemy od {date}.",
       "connected": "Google Search Console połączone",
       "collectingTitle": "Google zbiera dane o Twojej stronie",
-      "collecting": "Strona jest w Google Search Console od niedawna. Google zaczyna liczyć wyświetlenia i wejścia od dnia dodania strony, a pierwsze dane podaje po 2–3 dniach. Wyniki uzupełnią się same.",
+      "collecting": "Strona jest w Google Search Console od niedawna. Google zaczyna liczyć pokazania i wejścia od dnia dodania strony, a pierwsze dane podaje po 2–3 dniach. Wyniki uzupełnią się same.",
       "syncingTitle": "Pobieramy dane z Google",
       "syncing": "To potrwa kilka minut. Strona odświeży się sama.",
       "lastPeriod": "Ostatnie 28 dni",
       "lastPeriodRange": "{range}, w porównaniu z 28 dniami wcześniej",
       "metric": {
-        "impressions": "Wyświetlenia w Google",
+        "impressions": "Pokazania w Google",
         "queries": "Frazy w Google",
         "clicks": "Wejścia z Google",
         "position": "Średnia pozycja"
       },
       "chartTitle": {
-        "impressions": "Wyświetlenia w Google, tydzień po tygodniu",
+        "impressions": "Pokazania w Google, tydzień po tygodniu",
         "queries": "Frazy, na które strona się pokazuje, tydzień po tygodniu",
         "clicks": "Wejścia z Google, tydzień po tygodniu",
         "position": "Średnia pozycja, tydzień po tygodniu (wyżej znaczy lepiej)"
       },
       "vsPrev": "vs poprzednie 28 dni",
       "noChange": "bez zmian",
-      "before": "przed startem {value}",
+      "before": "{metric, select, position {Średnia pozycja przed startem współpracy ({date}): {value}.} other {Przed startem współpracy ({date}): {value} na 28 dni.}}",
       "legendBefore": "przed startem",
       "legendAfter": "od startu współpracy",
       "startLine": "Start współpracy, {date}",
@@ -3767,7 +3784,7 @@
         "query": "Fraza",
         "page": "Strona",
         "clicks": "Wejścia",
-        "impressions": "Wyświetlenia",
+        "impressions": "Pokazania",
         "position": "Śr. pozycja",
         "positionChange": "Zmiana pozycji",
         "clicksChange": "Zmiana wejść"
@@ -3790,23 +3807,23 @@
         "colBefore": "Przed startem",
         "colNow": "Teraz",
         "colChange": "Zmiana",
-        "impressions": "Wyświetlenia / 28 dni",
+        "impressions": "Pokazania / 28 dni",
         "clicks": "Wejścia z Google / 28 dni",
         "queries": "Frazy, na które strona się pokazuje",
         "position": "Średnia pozycja"
       },
-      "howCounted": "Jak liczymy: dane pochodzą z Google Search Console, czyli od samego Google. Wyświetlenie to pokazanie strony w wynikach wyszukiwania, wejście to kliknięcie w wynik. Google podaje dane z 2–3-dniowym opóźnieniem. Liczby na górze to ostatnie 28 dni (do {day}) w porównaniu z 28 dniami wcześniej, tak jak w Search Console. Wykres pokazuje pełne tygodnie, ostatni kończy się {date}. Pojedynczy tydzień potrafi skoczyć w górę albo w dół, liczy się kierunek z kilku tygodni.",
+      "howCounted": "Jak liczymy: dane pochodzą z Google Search Console, czyli od samego Google. Pokazanie to wyświetlenie strony w wynikach wyszukiwania, wejście to kliknięcie w wynik. Google podaje dane z 2–3-dniowym opóźnieniem. Liczby na górze to ostatnie 28 dni (do {day}) w porównaniu z 28 dniami wcześniej, tak jak w Search Console. Wykres pokazuje pełne tygodnie, ostatni kończy się {date}. Pojedynczy tydzień potrafi skoczyć w górę albo w dół, liczy się kierunek z kilku tygodni.",
       "problem": "Połączenie z Google wymaga Twojej uwagi, dlatego pokazujemy comiesięczny pomiar.",
       "working": "Łączymy z Google Search Console. Gdy skończymy, zobaczysz tu dane od Google.",
       "openConnection": "Przejdź do połączenia"
     },
     "connect": {
-      "title": "Połącz z Google, żeby widzieć wyniki co tydzień",
+      "title": "Połącz Google Search Console, żeby widzieć wyniki co tydzień",
       "lead": "Teraz sprawdzamy stronę sami, raz w miesiącu, na frazy, które znamy. Google Search Console pokazuje wszystko, co Google wie o Twojej stronie. Po połączeniu zobaczysz:",
       "sample": "Przykład",
-      "sampleTitle": "Wyświetlenia w Google, tygodniowo",
+      "sampleTitle": "Pokazania w Google, tygodniowo",
       "sampleNote": "Tak wygląda ta strona po połączeniu. Dane przykładowe.",
-      "sampleChart": "Przykładowy wykres wyświetleń po połączeniu z Google"
+      "sampleChart": "Przykładowy wykres pokazań w Google po połączeniu"
     },
     "monthly": {
       "title": "Pomiar miesięczny"
@@ -3823,7 +3840,7 @@
     "pro": "Pro",
     "locked": "Statystyki z Google Analytics nie wchodzą w Twój plan.",
     "lockedLink": "Zobacz plany",
-    "connect": "Dodaj Google Analytics",
+    "connect": "Połącz Google Analytics",
     "reconnect": "Połącz ponownie",
     "connectNote": "Zalogujesz się w Google i zgodzisz na odczyt danych Analytics. Może to być inne konto niż to od Search Console. Niczego nie zmieniamy w Twoim Analytics, tylko czytamy.",
     "benefits": {
@@ -3886,7 +3903,7 @@
       "last28": "ostatnie 28 dni",
       "views": "Wyświetlenia",
       "users": "Czytelnicy",
-      "time": "Średni czas czytania",
+      "time": "Czas czytania",
       "conversions": "Konwersje",
       "since": "Od publikacji: {views} wyświetleń",
       "sources": "Skąd przyszli",
@@ -3896,8 +3913,8 @@
       "syncing": "Pobieramy statystyki z Google Analytics…",
       "setup": "Google Analytics wymaga uwagi w Połączeniach.",
       "setupLink": "Przejdź do Połączeń",
-      "connectLine": "Dodaj Google Analytics, żeby zobaczyć, ile osób czyta ten artykuł.",
-      "connectLink": "Dodaj w Połączeniach",
+      "connectLine": "Połącz Google Analytics, żeby zobaczyć, ile osób czyta ten artykuł.",
+      "connectLink": "Przejdź do Połączeń",
       "locked": "Statystyki z Google Analytics nie wchodzą w Twój plan.",
       "more": "Więcej w Analityce"
     },
@@ -3905,10 +3922,10 @@
       "titles": {
         "overview": "Analityka",
         "sources": "Źródła ruchu",
-        "readers": "Czytelnicy",
+        "readers": "Odwiedzający",
         "engagement": "Zaangażowanie",
         "conversions": "Konwersje",
-        "articles": "Artykuły"
+        "articles": "Nasze artykuły"
       },
       "leads": {
         "overview": "Kto czyta artykuły, które dla Ciebie piszemy, i co z tego wynika.",
@@ -4022,7 +4039,7 @@
           "views": {
             "label": "Wyświetlenia",
             "value": "1 284",
-            "sub": "+36%"
+            "sub": "cała strona"
           },
           "time": {
             "label": "Czas czytania",
@@ -4035,7 +4052,7 @@
             "sub": "plus 63 działania"
           },
           "chart": "Przykładowy wykres wyświetleń dzień po dniu",
-          "caption": "Przykład z innej strony. Twoje liczby pojawią się kilka minut po połączeniu."
+          "caption": "Dane przykładowe. Twoje liczby pojawią się kilka minut po połączeniu."
         },
         "steps": {
           "title": "Jak to działa",
@@ -4049,7 +4066,7 @@
           },
           "first": {
             "title": "Pierwsze liczby po kilku minutach",
-            "text": "Pobierzemy dane wstecz od pierwszego artykułu i będziemy je odświeżać codziennie."
+            "text": "Pobierzemy dane z ostatnich miesięcy i będziemy je odświeżać codziennie."
           }
         }
       },
@@ -4172,7 +4189,18 @@
           "chartNoteBefore": {
             "28": "W weekendy ruch zwykle spada, stąd regularne dołki. Gdy opublikujemy pierwszy artykuł, dzień publikacji zaznaczymy kropką pod osią.",
             "90": "Przy 3 miesiącach pojedynczy dzień niewiele mówi, więc sumujemy pełne tygodnie od poniedziałku do niedzieli."
+          },
+          "context": {
+            "up": "Wyświetlenia strony {period, select, 90 {w ostatnich 3 miesiącach} other {w ostatnich 28 dniach}} wzrosły o {pct}% wobec okresu wcześniej{hasTop, select, yes {, najbardziej na stronie „{top}”.} other {.}}",
+            "down": "Wyświetlenia strony {period, select, 90 {w ostatnich 3 miesiącach} other {w ostatnich 28 dniach}} spadły o {pct}% wobec okresu wcześniej{hasTop, select, yes {, najwięcej na stronie „{top}”.} other {.}}",
+            "flat": "Wyświetlenia strony {period, select, 90 {w ostatnich 3 miesiącach} other {w ostatnich 28 dniach}} są na podobnym poziomie jak w okresie wcześniej."
           }
+        },
+        "context": {
+          "up": "Wyświetlenia naszych artykułów {period, select, 90 {w ostatnich 3 miesiącach} other {w ostatnich 28 dniach}} wzrosły o {pct}% wobec okresu wcześniej{hasTop, select, yes {, najbardziej „{top}”.} other {.}}",
+          "down": "Wyświetlenia naszych artykułów {period, select, 90 {w ostatnich 3 miesiącach} other {w ostatnich 28 dniach}} spadły o {pct}% wobec okresu wcześniej{hasTop, select, yes {, najwięcej stracił „{top}”.} other {.}}",
+          "flat": "Wyświetlenia naszych artykułów {period, select, 90 {w ostatnich 3 miesiącach} other {w ostatnich 28 dniach}} są na podobnym poziomie jak w okresie wcześniej.",
+          "next": "Następny artykuł, „{title}”, opublikujemy {date}."
         }
       },
       "sources": {
@@ -4224,7 +4252,7 @@
           "empty": "W tym okresie asystenci AI nie przysłali nikogo na artykuły. To normalne na początku: takie wejścia przychodzą zwykle po kilku miesiącach."
         },
         "campaigns": {
-          "title": "Kampanie (UTM)",
+          "title": "Kampanie (oznaczone linki)",
           "context": "wizyty zaczęte od artykułu",
           "name": "Kampania",
           "source": "Źródło",
@@ -4334,7 +4362,7 @@
           "title": "Dokąd idą po artykule",
           "from": "Wizyta zaczęła się od",
           "to": "Potem otworzyli",
-          "users": "Osób",
+          "users": "Wizyt",
           "home": "Strona główna",
           "empty": "W tym okresie nikt nie przeszedł z artykułu dalej na stronę.",
           "note": "Inne strony obejrzane w wizytach, które zaczęły się od artykułu. Kolejności Google Analytics nie podaje, więc to nie zawsze strona otwarta zaraz po artykule."
@@ -4344,7 +4372,8 @@
           "link": "Link",
           "kind": "Co to jest",
           "clicks": "Kliknięcia",
-          "empty": "Brak kliknięć w linki prowadzące poza stronę. Google Analytics liczy tylko takie linki oraz pobrane pliki."
+          "empty": "Brak kliknięć w linki prowadzące poza stronę. Google Analytics liczy tylko takie linki oraz pobrane pliki.",
+          "group": "{count, plural, one {# link} few {# linki} many {# linków} other {# linku}}"
         },
         "howCounted": "Czas czytania to średni czas zaangażowania na czytelnika. „Do końca” to czytelnicy, którzy przewinęli stronę do 90% (zdarzenie „scroll” w Analytics; płytszego przewijania Analytics nie zapisuje). Wizyta bez zaangażowania trwa krócej niż 10 sekund, ma jedną stronę i żadnego kluczowego zdarzenia.",
         "site": {
@@ -4368,7 +4397,7 @@
       "conversions": {
         "kpiLabel": "Najważniejsze liczby",
         "kpi": {
-          "key": "Kluczowe zdarzenia",
+          "key": "Konwersje",
           "actions": "Inne działania",
           "actionsNone": "telefon, e-mail, dojazd, pliki",
           "rate": "Na 100 wizyt",
@@ -4382,7 +4411,7 @@
           "text": "Tu zobaczysz, po których artykułach ludzie dzwonią, piszą, jadą do Ciebie albo wysyłają formularz. Działania wykrywamy sami z kliknięć, ale w tym okresie żadnego nie było. Jeśli masz formularz kontaktowy, oznacz jego wysłanie w Google Analytics jako kluczowe zdarzenie (Administracja → Zdarzenia → Oznacz jako kluczowe zdarzenie), a pojawi się tu jako konwersja."
         },
         "key": {
-          "title": "Kluczowe zdarzenia",
+          "title": "Konwersje według rodzaju",
           "context": "zdarzenia oznaczone w Twoim Analytics jako kluczowe",
           "event": "Zdarzenie z Twojego Analytics",
           "ours": "Po wejściu przez artykuł",
@@ -4413,7 +4442,7 @@
           "context": "artykuły z co najmniej {min} wizytami",
           "article": "Artykuł",
           "sessions": "Wizyty od artykułu",
-          "key": "Kluczowe",
+          "key": "Konwersje",
           "actions": "Inne działania",
           "top": "Najczęściej",
           "empty": "Żaden artykuł nie ma jeszcze {min} wizyt w tym okresie."
@@ -4525,11 +4554,10 @@
         "view": "Zobacz na stronie",
         "kpiLabel": "Liczby z ostatnich 28 dni",
         "kpi": {
-          "views": "Wyświetlenia (28 dni)",
-          "users": "Czytelnicy (28 dni)",
-          "since": "od publikacji {n}",
+          "views": "Wyświetlenia",
+          "users": "Czytelnicy",
           "time": "Czas czytania",
-          "conversions": "Konwersje (28 dni)",
+          "conversions": "Konwersje",
           "conversionsNone": "w wizytach od tego artykułu"
         },
         "chart": "Wyświetlenia od publikacji",
@@ -4539,7 +4567,7 @@
           "title": "Frazy z Google, które tu prowadzą",
           "context": "Search Console, ostatnie 28 dni",
           "query": "Fraza",
-          "impressions": "W wynikach",
+          "impressions": "Pokazania w Google",
           "clicks": "Wejścia",
           "position": "Pozycja",
           "empty": "W ostatnich 28 dniach Google nie pokazał tego artykułu na żadną frazę albo dane jeszcze się pobierają.",

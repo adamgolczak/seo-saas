@@ -101,15 +101,13 @@ async function Article({ params }) {
             key: "views",
             label: ta("kpi.views"),
             value: num(a.views),
-            // One fact per line (S15): the change, else the total since
-            // publication (the chart note always gives the total).
+            // Every cell is the last 28 days; the total since publication is
+            // in the chart note only (F48).
             sub: (
               <ChangeSub
                 c={c}
                 vs={t("vs.28")}
-                fallback={
-                  data.sinceViews != null ? ta("kpi.since", { n: num(data.sinceViews) }) : null
-                }
+                fallback={t("periodText.28")}
                 noChange={t("noChange")}
               />
             ),
@@ -118,7 +116,7 @@ async function Article({ params }) {
             key: "users",
             label: ta("kpi.users"),
             value: num(a.users),
-            sub: data.sinceUsers != null ? ta("kpi.since", { n: num(data.sinceUsers) }) : null,
+            sub: t("periodText.28"),
           },
           {
             key: "time",

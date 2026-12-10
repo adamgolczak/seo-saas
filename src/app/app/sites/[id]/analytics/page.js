@@ -6,7 +6,7 @@
 // (AnalyticsGate).
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { Dash, KpiStrip, PageSkeleton, Panel, TextLink, ui } from "@/components/ui.js";
 import { Delta } from "@/components/app/results-chart.js";
 import { AnalyticsChart } from "@/components/app/analytics-chart.js";
@@ -33,6 +33,7 @@ import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
 import { CHANNELS, changePct, getOverview, share } from "@/lib/google/ga-analytics.js";
 import { pageTitle } from "@/lib/page-title.js";
+import { nextPublication, siteTopics } from "@/lib/overview.js";
 
 const CHANGE_GRID = { 1: "md:max-w-[28rem]", 2: "md:grid-cols-2", 3: "md:grid-cols-3" };
 
@@ -77,6 +78,30 @@ async function Overview({ params, searchParams }) {
       <span>{text}</span>
     </span>
   );
+  // One plain line on top (step 20): the main change and what comes next,
+  // from real numbers and the calendar only.
+  const next = nextPublication(await siteTopics(site.id));
+  const fmt = await getFormatter();
+  const change = period.prev ? changePct(kpis.views, kpis.prevViews) : null;
+  const top = change >= 5 ? data.growing[0] : change <= -5 ? data.losing[0] : null;
+  const contextLine = [
+    change == null
+      ? null
+      : to(change >= 5 ? "context.up" : change <= -5 ? "context.down" : "context.flat", {
+          period: period.key,
+          pct: Math.abs(change),
+          top: top?.title ?? "",
+          hasTop: top ? "yes" : "no",
+        }),
+    next
+      ? to("context.next", {
+          title: next.title,
+          date: fmt.dateTime(next.at, { day: "numeric", month: "long", timeZone: site.timezone }),
+        })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
   const totalChannels = CHANNELS.reduce((n, g) => n + data.channels[g], 0);
   const siteShare = data.share ? share(data.share.ours, data.share.site) : null;
   const ratio =
@@ -108,6 +133,7 @@ async function Overview({ params, searchParams }) {
   return (
     <>
       <AnalyticsHeader site={site} data={data} page="overview" />
+      {contextLine ? <p className="max-w-[70ch] text-base leading-normal">{contextLine}</p> : null}
 
       <section className="grid gap-6" aria-label={to("periodLabel")}>
         <KpiStrip

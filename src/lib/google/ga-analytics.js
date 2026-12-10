@@ -273,6 +273,42 @@ export function aiName(source) {
   return AI_NAMES.find(([re]) => re.test(s))?.[1] ?? source;
 }
 
+const SOURCE_NAMES = [
+  [/^google(\.|$)/, "Google"],
+  [/^bing(\.|$)/, "Bing"],
+  [/^duckduckgo(\.|$)/, "DuckDuckGo"],
+  [/^yahoo(\.|$)/, "Yahoo"],
+  [/^ecosia(\.|$)/, "Ecosia"],
+  [/^yandex(\.|$)/, "Yandex"],
+  [/^baidu(\.|$)/, "Baidu"],
+  [/^brave(\.|$)|^search\.brave\.com$/, "Brave"],
+  [/^onet(\.|$)/, "Onet"],
+  [/^wp\.pl$/, "WP.pl"],
+  [/^(facebook|fb)(\.|$)/, "Facebook"],
+  [/^instagram(\.|$)/, "Instagram"],
+  [/^youtube(\.|$)|^youtu\.be$/, "YouTube"],
+  [/^linkedin(\.|$)|^lnkd\.in$/, "LinkedIn"],
+  [/^(t\.co|x\.com|twitter\.com)$/, "X (Twitter)"],
+  [/^pinterest(\.|$)/, "Pinterest"],
+  [/^tiktok(\.|$)/, "TikTok"],
+  [/^threads\.net$/, "Threads"],
+];
+
+/**
+ * A GA4 session source in words (F13): "google" → "Google",
+ * "l.instagram.com" → "Instagram", "chatgpt.com" → "ChatGPT"; any other
+ * host without "www.", "m.", "l.", "lm.". "(direct)" and "(not set)" stay
+ * for the caller, which words them per page.
+ */
+export function sourceLabel(source) {
+  const raw = String(source ?? "").trim();
+  if (!raw || raw.startsWith("(")) return raw;
+  const host = raw.toLowerCase().replace(/^(www|m|l|lm|mobile)\./, "");
+  const ai = AI_NAMES.find(([re]) => re.test(host));
+  if (ai) return ai[1];
+  return SOURCE_NAMES.find(([re]) => re.test(host))?.[1] ?? host;
+}
+
 /**
  * Sources of our articles: `[{ source, channel, views, users, seconds,
  * prevViews, keyEvents }]` by views. `keyEvents` come from the sessions

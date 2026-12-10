@@ -18,13 +18,14 @@ import {
   clock,
   numbers,
   pctDelta,
+  pointsDelta,
   periodText,
   scoped,
   vsText,
 } from "@/components/app/analytics-ui.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
-import { CHANNELS, changePct, getSources, share } from "@/lib/google/ga-analytics.js";
+import { CHANNELS, changePct, getSources, share, sourceLabel } from "@/lib/google/ga-analytics.js";
 import { pageTitle } from "@/lib/page-title.js";
 
 export const generateMetadata = pageTitle("analyticsSources");
@@ -58,11 +59,19 @@ async function Sources({ params, searchParams }) {
   const { period, channels, prevChannels, total } = data;
   const vs = await vsText(period);
   const when = await periodText(period);
+  // The tiles show shares, so their change is in points of the share, not
+  // the change of views ("64% ↓3%" read as a 3-point drop, F5).
+  const prevTotal = prevChannels ? CHANNELS.reduce((a, g) => a + (prevChannels[g] ?? 0), 0) : 0;
+  const points = (n) => t("points", { n });
+  const shareDelta = (g) =>
+    prevChannels && prevTotal
+      ? pointsDelta(share(channels[g], total) ?? 0, share(prevChannels[g], prevTotal) ?? 0, points)
+      : null;
   const change = (g) => {
     if (!prevChannels) return null;
     if (!prevChannels[g] && channels[g])
       return <span className="text-muted">{t("newSource")}</span>;
-    const c = pctDelta(changePct(channels[g], prevChannels[g]));
+    const c = shareDelta(g);
     if (c?.flat) return <span>{t("noChange")}</span>;
     return c ? <Delta c={c} /> : null;
   };
@@ -93,7 +102,7 @@ async function Sources({ params, searchParams }) {
             value: pct(share(channels.search, total) ?? 0),
             sub: (
               <ChangeSub
-                c={prevChannels ? pctDelta(changePct(channels.search, prevChannels.search)) : null}
+                c={shareDelta("search")}
                 vs={vs}
                 fallback={when}
                 noChange={t("noChange")}
@@ -112,7 +121,7 @@ async function Sources({ params, searchParams }) {
             value: pct(share(channels.social, total) ?? 0),
             sub: sub(
               change("social"),
-              topSocial ? ts("kpi.mostly", { source: topSocial.source }) : null,
+              topSocial ? ts("kpi.mostly", { source: sourceLabel(topSocial.source) }) : null,
             ),
           },
           {
@@ -120,7 +129,10 @@ async function Sources({ params, searchParams }) {
             label: ts("kpi.rest"),
             value: pct(share(rest, total) ?? 0),
             sub: topReferral
-              ? ts("kpi.referral", { n: num(topReferral.views), source: topReferral.source })
+              ? ts("kpi.referral", {
+                  n: num(topReferral.views),
+                  source: sourceLabel(topReferral.source),
+                })
               : ts("kpi.restNote"),
           },
         ]}
@@ -266,7 +278,7 @@ async function Sources({ params, searchParams }) {
                     {c.name}
                   </td>
                   <td className={ui.td} data-label={ts("campaigns.source")}>
-                    {c.source}
+                    {sourceName(c.source, ts)}
                   </td>
                   <td className={`${ui.td} ${ui.num}`} data-label={ts("campaigns.sessions")}>
                     {num(c.sessions)}
@@ -292,5 +304,5 @@ async function Sources({ params, searchParams }) {
 function sourceName(source, ts) {
   if (source === "(direct)") return ts("direct");
   if (source === "(not set)" || !source) return ts("unknown");
-  return source;
+  return sourceLabel(source);
 }

@@ -137,7 +137,7 @@ export function SidePanel({
         onClick={(e) => {
           if (e.target === ref.current) close(); // backdrop click
         }}
-        className="bg-surface text-ink shadow-float m-0 ml-auto h-dvh max-h-none w-[min(30rem,100vw)] max-w-none p-0 backdrop:bg-scrim/30"
+        className="bg-surface text-ink shadow-float backdrop:bg-scrim/30 m-0 ml-auto h-dvh max-h-none w-[min(30rem,100vw)] max-w-none p-0"
       >
         <div className="flex h-full flex-col">
           <div className="border-line flex flex-none items-start gap-3 border-b px-5 py-4">

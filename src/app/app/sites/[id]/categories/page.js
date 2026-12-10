@@ -182,7 +182,12 @@ async function Categories({ params }) {
         <div className={ui.sections}>
           <Panel title={t("aiTitle")}>
             <p className="text-muted text-sm">
-              {site.onlyOwnCategories ? t("aiStrict") : t("aiDefault")}
+              {/* "these categories" only when there is a list above (F43). */}
+              {site.onlyOwnCategories
+                ? t("aiStrict")
+                : empty
+                  ? t("aiDefaultEmpty")
+                  : t("aiDefault")}
             </p>
             <TextLink href={`/app/sites/${site.id}/settings`} className="justify-self-start">
               {t("aiSettingsLink")}

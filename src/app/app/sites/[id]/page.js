@@ -45,6 +45,8 @@ import { googleSummary } from "@/lib/google/results.js";
 import { getConnection } from "@/lib/google/connection.js";
 import { googleConfigured } from "@/lib/google/client.js";
 import { ConnectGoogleLink } from "@/components/app/google-connect.js";
+import { ConnectGaLink } from "@/components/app/ga-section.js";
+import { getGaConnection } from "@/lib/google/ga.js";
 import { listEvents } from "@/lib/events.js";
 import { firstWaiting } from "@/lib/waiting.js";
 import { briefProgress, planProgress, progressProps } from "@/lib/progress.js";
@@ -94,7 +96,7 @@ async function Site({ params }) {
   const live = site.connectionStatus === "connected" || site.connectionStatus === "stale";
   const hasBrief = Boolean(site.activeBriefVersionId);
 
-  const [briefVersion, briefRun, runs, map, overview, shell, phrases, results, gsc, google] =
+  const [briefVersion, briefRun, runs, map, overview, shell, phrases, results, gsc, google, ga] =
     await Promise.all([
       getLatestVersion(site.id),
       getLatestRun(site.id),
@@ -106,6 +108,7 @@ async function Site({ params }) {
       overviewResults(site),
       googleSummary(site),
       getConnection(site.id),
+      getGaConnection(site.id),
     ]);
   // What waits for the customer (J.1, F1): one figure, one primary action.
   const shellSite = shell.sites.find((s) => s.id === site.id);
@@ -173,6 +176,7 @@ async function Site({ params }) {
           planSteps={planSteps}
           hasPlan={hasPlan}
           google={google}
+          ga={ga}
           t={t}
           to={to}
           tp={tp}
@@ -555,6 +559,7 @@ function SetupChecklist({
   planSteps,
   hasPlan,
   google,
+  ga,
   t,
   to,
   tp,
@@ -570,7 +575,9 @@ function SetupChecklist({
   // "Połącz z Google" (17b): recommended, not required, so it stays out
   // of the count and never becomes the current step.
   const gStatus = google?.status ?? "none";
-  const gDone = gStatus === "connected";
+  const aStatus = ga?.status ?? "none";
+  // Done when both are connected; each has its own button (F16).
+  const gDone = gStatus === "connected" && aStatus === "connected";
   const gShown = googleConfigured() || (gStatus !== "none" && gStatus !== "disconnected");
 
   // The current step's action is the page's one filled button (F19);
@@ -583,8 +590,20 @@ function SetupChecklist({
     </div>
   );
 
+  // Two consents, the same verb on both buttons, side by side (F16).
   function googleBody() {
-    if (gDone) return <TextLink href={`${base}/results`}>{to("setup.google.open")}</TextLink>;
+    return (
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {scBody()}
+        {gaBody()}
+      </div>
+    );
+  }
+
+  function scBody() {
+    if (gStatus === "connected") {
+      return <TextLink href={`${base}/results`}>{to("setup.google.open")}</TextLink>;
+    }
     if (gStatus === "locating" || gStatus === "verifying") {
       return <p className="text-muted text-sm">{to("setup.google.working")}</p>;
     }
@@ -596,6 +615,21 @@ function SetupChecklist({
       );
     }
     return <ConnectGoogleLink siteId={site.id} back={base} className={ui.secondary} />;
+  }
+
+  function gaBody() {
+    if (aStatus === "connected") {
+      return <TextLink href={`${base}/analytics`}>{to("setup.google.gaOpen")}</TextLink>;
+    }
+    if (aStatus === "authorizing" || aStatus === "locating") {
+      return <p className="text-muted text-sm">{to("setup.google.gaWorking")}</p>;
+    }
+    if (["failed", "reconnect", "choose"].includes(aStatus)) {
+      return (
+        <TextLink href={`${base}/connections/analytics`}>{to("setup.google.gaProblem")}</TextLink>
+      );
+    }
+    return <ConnectGaLink siteId={site.id} back={base} className={ui.secondary} />;
   }
 
   function body(key) {
