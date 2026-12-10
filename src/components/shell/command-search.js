@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { CalendarDays, FileText, Hash, Search } from "lucide-react";
+import { CalendarDays, FileText, Hash, Search, X } from "lucide-react";
 import { searchAction } from "@/app/app/sites/search-actions.js";
 import {
   MIN_QUERY,
@@ -166,9 +166,11 @@ function CommandSearch({ siteId, site }) {
   const current = flat[Math.min(active, flat.length - 1)] ?? null;
   const optionId = (item) => `${listId}-${item.id}`;
 
+  // Only when the highlighted row changes, not on every render (T14).
+  const currentId = current ? optionId(current) : null;
   useEffect(() => {
-    if (current) document.getElementById(optionId(current))?.scrollIntoView({ block: "nearest" });
-  });
+    if (currentId) document.getElementById(currentId)?.scrollIntoView({ block: "nearest" });
+  }, [currentId]);
 
   function onChange(e) {
     const value = e.target.value;
@@ -225,15 +227,15 @@ function CommandSearch({ siteId, site }) {
     }
   }
 
-  const found = flat.length - (groups.find((g) => g.key === "pages")?.items.length ?? 0);
   let status = "";
   let countOnly = false;
   if (q.length > 0 && q.length < MIN_QUERY) status = t("short");
   else if (loading) status = t("loading");
   else if (searched && !searched.ok) status = t("error");
   else if (searched && !flat.length) status = t("none", { query: q });
-  else if (searched && found) {
-    status = t("count", { count: found });
+  else if (searched && flat.length) {
+    // Every row the list shows, panel pages included (T7).
+    status = t("count", { count: flat.length });
     countOnly = true;
   }
 
@@ -291,11 +293,22 @@ function CommandSearch({ siteId, site }) {
             // here (rule in globals.css; an inline style broke hydration).
             className="search-input h-12 min-w-0 flex-1 bg-transparent text-base"
           />
+          {/* The phone has no Esc key and the key hints are hidden there (T7). */}
+          <button
+            type="button"
+            onClick={() => dialogRef.current?.close()}
+            aria-label={t("close")}
+            className="text-muted hover:text-ink -mr-2.5 inline-grid size-11 flex-none place-items-center rounded-lg sm:hidden"
+          >
+            <X size={20} aria-hidden="true" />
+          </button>
         </div>
         <div
           id={listId}
           role="listbox"
           aria-label={t("results")}
+          // Arrows in the field move through it; no extra Tab stop (T7).
+          tabIndex={-1}
           className="max-h-[52vh] overflow-y-auto p-1.5"
         >
           {groups.map((g) => (

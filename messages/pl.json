@@ -2158,6 +2158,7 @@
       "manyVerses": "Odnośników do wersetów: {count} (najwyżej 6).",
       "versesOff": "Odnośniki do wersetów działają tylko na stronach kościołów.",
       "tk": "{count, plural, one {# miejsce [TK] czeka na uzupełnienie.} few {# miejsca [TK] czekają na uzupełnienie.} other {# miejsc [TK] czeka na uzupełnienie.}}",
+      "entity": "W treści widać kod „{entity}” zamiast znaku. Zamień go w edytorze na sam znak.",
       "other": "{text}"
     },
     "versions": {
@@ -2817,8 +2818,9 @@
       "articles": "Artykuły",
       "topics": "Tematy",
       "keywords": "Słowa kluczowe",
-      "sections": "Sekcje stron"
+      "sections": "Sekcje"
     },
+    "close": "Zamknij wyszukiwanie",
     "short": "Wpisz co najmniej 2 znaki.",
     "loading": "Szukamy…",
     "none": "Nic nie znaleźliśmy dla „{query}”.",
@@ -2916,7 +2918,7 @@
       "prefix": "{name}",
       "addedByApp": "Dodaliśmy ją dla Ciebie {date}. Google zbiera dane od tego dnia.",
       "dataThrough": "Dane do",
-      "dataThroughValue": "{date} (Google podaje dane z 2–3 dniowym opóźnieniem)",
+      "dataThroughValue": "{date} (Google podaje dane z 2–3-dniowym opóźnieniem)",
       "synced": "Ostatnie pobranie",
       "syncError": "Ostatnie pobranie danych się nie udało. Spróbujemy ponownie automatycznie."
     },
@@ -3793,7 +3795,7 @@
         "queries": "Frazy, na które strona się pokazuje",
         "position": "Średnia pozycja"
       },
-      "howCounted": "Jak liczymy: dane pochodzą z Google Search Console, czyli od samego Google. Wyświetlenie to pokazanie strony w wynikach wyszukiwania, wejście to kliknięcie w wynik. Google podaje dane z 2–3 dniowym opóźnieniem. Liczby na górze to ostatnie 28 dni (do {day}) w porównaniu z 28 dniami wcześniej, tak jak w Search Console. Wykres pokazuje pełne tygodnie, ostatni kończy się {date}. Pojedynczy tydzień potrafi skoczyć w górę albo w dół, liczy się kierunek z kilku tygodni.",
+      "howCounted": "Jak liczymy: dane pochodzą z Google Search Console, czyli od samego Google. Wyświetlenie to pokazanie strony w wynikach wyszukiwania, wejście to kliknięcie w wynik. Google podaje dane z 2–3-dniowym opóźnieniem. Liczby na górze to ostatnie 28 dni (do {day}) w porównaniu z 28 dniami wcześniej, tak jak w Search Console. Wykres pokazuje pełne tygodnie, ostatni kończy się {date}. Pojedynczy tydzień potrafi skoczyć w górę albo w dół, liczy się kierunek z kilku tygodni.",
       "problem": "Połączenie z Google wymaga Twojej uwagi, dlatego pokazujemy comiesięczny pomiar.",
       "working": "Łączymy z Google Search Console. Gdy skończymy, zobaczysz tu dane od Google.",
       "openConnection": "Przejdź do połączenia"
@@ -3819,7 +3821,7 @@
     "title": "Google Analytics",
     "sub": "Ruch na całej stronie i przy każdym naszym artykule: ile osób przychodzi, skąd i co robi dalej. Dane z Twojego Google Analytics.",
     "pro": "Pro",
-    "locked": "Statystyki z Google Analytics są w planie Pro.",
+    "locked": "Statystyki z Google Analytics nie wchodzą w Twój plan.",
     "lockedLink": "Zobacz plany",
     "connect": "Dodaj Google Analytics",
     "reconnect": "Połącz ponownie",
@@ -3838,7 +3840,7 @@
       "denied": "Nie udzielono zgody w Google. Możesz spróbować ponownie, kiedy zechcesz.",
       "scopes": "Google nie dał dostępu do danych Analytics. Połącz ponownie i zostaw zaznaczone uprawnienie do Google Analytics.",
       "error": "Nie udało się połączyć z Google. Spróbuj ponownie za chwilę.",
-      "pro": "Statystyki z Google Analytics są w planie Pro."
+      "pro": "Statystyki z Google Analytics nie wchodzą w Twój plan."
     },
     "state": {
       "authorizing": "Czekamy na zgodę w Google…",
@@ -3849,7 +3851,6 @@
     "choose": {
       "title": "Którą usługę Google Analytics pokazywać?",
       "lead": "Do Twojej strony pasuje kilka usług. Wybierz tę, która zbiera dane z tej strony.",
-      "option": "{property} ({id})",
       "account": "konto {name}",
       "save": "Zapisz"
     },
@@ -3865,7 +3866,6 @@
     "details": {
       "account": "Konto Google",
       "property": "Usługa",
-      "propertyValue": "{name} ({id})",
       "dataThrough": "Dane do",
       "synced": "Ostatnie pobranie",
       "syncError": "Ostatnie pobranie statystyk się nie udało. Spróbujemy ponownie automatycznie."
@@ -3898,7 +3898,7 @@
       "setupLink": "Przejdź do Połączeń",
       "connectLine": "Dodaj Google Analytics, żeby zobaczyć, ile osób czyta ten artykuł.",
       "connectLink": "Dodaj w Połączeniach",
-      "locked": "Statystyki czytelników z Google Analytics są w planie Pro.",
+      "locked": "Statystyki z Google Analytics nie wchodzą w Twój plan.",
       "more": "Więcej w Analityce"
     },
     "subpages": {

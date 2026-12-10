@@ -69,10 +69,7 @@ export function mergeTops(base = [], extra = []) {
   for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
     for (const r of [a[i], b[i]]) {
       if (!r?.url) continue;
-      const key = r.url
-        .replace(/#.*$/, "")
-        .replace(/\/+$/, "")
-        .toLowerCase();
+      const key = r.url.replace(/#.*$/, "").replace(/\/+$/, "").toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
       out.push({ ...r, position: out.length + 1 });

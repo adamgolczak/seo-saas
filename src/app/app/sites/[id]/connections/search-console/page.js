@@ -195,7 +195,7 @@ async function SearchConsole({ params, searchParams }) {
                 current={conn.property}
                 options={conn.candidates.map((c) => ({
                   value: c.siteUrl,
-                  label: propertyText(t, c.siteUrl),
+                  label: propertyText(t, c.siteUrl, { full: true }),
                 }))}
               />
             </Panel>

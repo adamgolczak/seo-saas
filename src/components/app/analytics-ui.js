@@ -214,7 +214,20 @@ export async function AnalyticsGate({ site, data, page }) {
   if (data.state === "ready" && !data.empty) return null;
   const t = await getTranslations("Analytics.subpages");
   const header = <AnalyticsHeader site={site} data={data} page={page} />;
-  if (data.state === "none" || data.state === "locked") {
+  // A plan without GA gets the plan notice, not a connect button that ends
+  // in "not in your plan" after Google's consent screen (F15).
+  if (data.state === "locked") {
+    const ta = await getTranslations("Analytics");
+    return (
+      <>
+        <AnalyticsHeader site={site} data={data} page="overview" />
+        <Notice tone="info" action={<TextLink href="/app/billing">{ta("lockedLink")}</TextLink>}>
+          {ta("locked")}
+        </Notice>
+      </>
+    );
+  }
+  if (data.state === "none") {
     return (
       <>
         <AnalyticsHeader site={site} data={data} page="overview" />

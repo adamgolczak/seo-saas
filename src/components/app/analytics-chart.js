@@ -44,6 +44,8 @@ export function AnalyticsChart({
   const sum = scope === "site" ? "site." : "";
   const fmt = useFormatter();
   const [active, setActive] = useState(-1);
+  // Moved there by the arrow keys: then the point is read out (T6).
+  const [keyed, setKeyed] = useState(false);
   const [table, setTable] = useState(false);
   const hintId = useId();
   const box = useRef(null);
@@ -114,10 +116,28 @@ export function AnalyticsChart({
     }
     if (next == null) return;
     e.preventDefault();
+    setKeyed(true);
     setActive(next);
   }
 
   const a = active >= 0 ? items[active] : null;
+  const tip = a ? (
+    <>
+      <span className="text-muted">
+        {daily ? dayText(a.day, "long") : weekText(a)}
+        {!daily && a.partial ? ` · ${t("running")}` : null}
+      </span>
+      <span className="text-ink text-[0.8125rem] font-semibold tabular-nums">
+        {t("tooltipViews", { value: num(a.views) })}
+      </span>
+      {daily ? (
+        <span className="text-muted tabular-nums">{t("tooltipPrev", { value: num(a.prev) })}</span>
+      ) : null}
+      {daily && pubSet.has(a.day) ? (
+        <span className="text-accent-hover">{t("tooltipPublished")}</span>
+      ) : null}
+    </>
+  ) : null;
   const total = items.reduce((s, i) => s + i.views, 0);
   const summary = n
     ? daily
@@ -245,7 +265,10 @@ export function AnalyticsChart({
               className="block h-auto w-full touch-pan-y select-none"
               // Vertical swipes scroll the page; a tap or a sideways drag picks a point (T2).
               onPointerDown={onMove}
-              onPointerMove={onMove}
+              onPointerMove={(e) => {
+                setKeyed(false);
+                onMove(e);
+              }}
               onPointerLeave={() => setActive(-1)}
               onPointerCancel={() => setActive(-1)}
               aria-hidden="true"
@@ -368,6 +391,7 @@ export function AnalyticsChart({
           </div>
           {a ? (
             <div
+              aria-hidden="true"
               className="border-line bg-surface shadow-float pointer-events-none absolute top-2 z-10 grid gap-0.5 rounded-lg border px-3 py-2 text-xs"
               style={
                 x(active) > W * 0.6
@@ -375,26 +399,17 @@ export function AnalyticsChart({
                   : { left: `${(x(active) / W) * 100 + 1.5}%` }
               }
             >
-              <span className="text-muted">
-                {daily ? dayText(a.day, "long") : weekText(a)}
-                {!daily && a.partial ? ` · ${t("running")}` : null}
-              </span>
-              <span className="text-ink text-[0.8125rem] font-semibold tabular-nums">
-                {t("tooltipViews", { value: num(a.views) })}
-              </span>
-              {daily ? (
-                <span className="text-muted tabular-nums">
-                  {t("tooltipPrev", { value: num(a.prev) })}
-                </span>
-              ) : null}
-              {daily && pubSet.has(a.day) ? (
-                <span className="text-accent-hover">{t("tooltipPublished")}</span>
-              ) : null}
+              {tip}
             </div>
           ) : null}
           <p id={hintId} className="sr-only">
             {t("hint")}
           </p>
+          {/* The tooltip is drawn for the eye; this copy is read out when
+              the arrow keys move the point (T6). */}
+          <div className="sr-only grid" aria-live="polite" aria-atomic="true">
+            {keyed && a ? tip : null}
+          </div>
         </div>
       )}
       <div className="flex justify-end">

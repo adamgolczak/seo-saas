@@ -83,5 +83,6 @@ export function hasVerificationTag(html, content) {
 export function propertyLabel(siteUrl) {
   const p = String(siteUrl ?? "");
   if (p.toLowerCase().startsWith("sc-domain:")) return { kind: "domain", name: p.slice(10) };
-  return { kind: "prefix", name: p.replace(/\/$/, "") };
+  // The address without "https://", like everywhere else in the panel (F28).
+  return { kind: "prefix", name: p.replace(/^https?:\/\//, "").replace(/\/$/, "") };
 }

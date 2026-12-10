@@ -588,3 +588,25 @@ const PREVIEW_INLINE = new Set([
 export const htmlText = (html) =>
   parse(String(html ?? ""), { comment: false, blockTextElements: { script: true, style: true } })
     .text;
+
+const ENTITY_RE = /&(?:[a-z][a-z0-9]{1,30}|#\d{1,7}|#x[0-9a-f]{1,6});/gi;
+
+/**
+ * HTML entities a reader sees as code ("głębszego &ndash; to"): in post
+ * HTML the source holds "&amp;ndash;", in Markdown "&amp;ndash;" renders as
+ * the code too. Lint warnings (D22 class), one per distinct entity (F1).
+ */
+export function entityFindings(v) {
+  const text =
+    v?.bodyFormat === "markdown"
+      ? [
+          ...String(v.bodyMarkdown ?? "").matchAll(
+            /&amp;((?:[a-z][a-z0-9]{1,30}|#\d{1,7}|#x[0-9a-f]{1,6});)/gi,
+          ),
+        ]
+          .map((m) => `&${m[1]}`)
+          .join(" ")
+      : htmlText(v?.bodyHtml);
+  const found = [...new Set(String(text).match(ENTITY_RE) ?? [])];
+  return found.map((e) => `literal HTML entity in body: ${e}`);
+}

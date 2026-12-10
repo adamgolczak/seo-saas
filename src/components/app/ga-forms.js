@@ -2,18 +2,24 @@
 // Połączenia → Google Analytics 4 (D176): the property choice, "Szukaj
 // ponownie" and "Odłącz". Connecting is a plain link to
 // /api/google/connect?product=ga.
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   chooseGaPropertyAction,
   disconnectGaAction,
   relocateGaAction,
 } from "@/app/app/sites/google-actions.js";
-import { ui } from "@/components/ui.js";
+import { Button } from "@/components/ui.js";
 
 function Result({ state }) {
   const t = useTranslations("Analytics");
-  if (state?.error) return <span className="text-bad text-sm">{t(`errors.${state.error}`)}</span>;
+  // role="alert": a failure is read out, not only shown (T9).
+  if (state?.error)
+    return (
+      <span className="text-bad text-sm" role="alert">
+        {t(`errors.${state.error}`)}
+      </span>
+    );
   if (state?.message)
     return (
       <span className="text-ok text-sm" role="status">
@@ -27,18 +33,21 @@ function Result({ state }) {
 export function GaPropertyChoice({ siteId, current, options }) {
   const t = useTranslations("Analytics");
   const [state, action, pending] = useActionState(chooseGaPropertyAction, null);
+  // Nothing picked until the person picks, unless the address matched (F14).
+  const [picked, setPicked] = useState(current ?? null);
   return (
     <form action={action} className="grid gap-3">
       <input type="hidden" name="siteId" value={siteId} />
       <fieldset className="grid gap-2">
         <legend className="sr-only">{t("choose.title")}</legend>
-        {options.map((o, i) => (
+        {options.map((o) => (
           <label key={o.value} className="flex items-start gap-2.5 text-sm">
             <input
               type="radio"
               name="property"
               value={o.value}
-              defaultChecked={current ? o.value === current : i === 0}
+              defaultChecked={o.value === current}
+              onChange={() => setPicked(o.value)}
               className="mt-1"
             />
             <span className="grid gap-0.5">
@@ -49,9 +58,9 @@ export function GaPropertyChoice({ siteId, current, options }) {
         ))}
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">
-        <button className={ui.smallPrimary} disabled={pending}>
+        <Button variant="smallPrimary" loading={pending} disabled={!picked}>
           {t("choose.save")}
-        </button>
+        </Button>
         <Result state={state} />
       </div>
     </form>
@@ -64,9 +73,9 @@ export function GaRelocateButton({ siteId }) {
   return (
     <form action={action} className="flex flex-wrap items-center gap-3">
       <input type="hidden" name="siteId" value={siteId} />
-      <button className={ui.small} disabled={pending}>
+      <Button variant="small" loading={pending}>
         {t("relocate")}
-      </button>
+      </Button>
       <Result state={state} />
     </form>
   );
@@ -84,9 +93,9 @@ export function GaDisconnectButton({ siteId }) {
       }}
     >
       <input type="hidden" name="siteId" value={siteId} />
-      <button className={ui.smallDanger} disabled={pending}>
+      <Button variant="smallDanger" loading={pending}>
         {t("disconnect")}
-      </button>
+      </Button>
       <Result state={state} />
     </form>
   );

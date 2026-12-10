@@ -59,6 +59,7 @@ const RULES = [
   [/^(\d+) verse placeholders \(max 6\)/, "manyVerses", (m) => ({ count: Number(m[1]) })],
   [/^verse placeholders used but the verse preset is off/, "versesOff"],
   [/^(\d+) \[TK\] marker/, "tk", (m) => ({ count: Number(m[1]) })],
+  [/^literal HTML entity in body: (.*)$/, "entity", (m) => ({ entity: m[1] })],
   // Not about the customer's text.
   [/^preset requires requires_manual_approval/, null],
   [/^no table;/, null],

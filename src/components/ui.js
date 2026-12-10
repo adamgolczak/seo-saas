@@ -92,6 +92,7 @@ export function Button({
   variant = "primary",
   size,
   loading = false,
+  disabled,
   className,
   children,
   ...props
@@ -100,7 +101,7 @@ export function Button({
   return (
     <button
       className={cx(size === "lg" ? large(base) : base, className)}
-      disabled={loading || props.disabled}
+      disabled={loading || disabled}
       aria-busy={loading || undefined}
       {...props}
     >
@@ -369,6 +370,10 @@ export function KpiStrip({ items, label, className }) {
                   title={it.linkTitle}
                   className="group inline-flex items-center gap-1 underline-offset-4 hover:underline"
                 >
+                  {/* The link says what the number is, not just "30" (T8). */}
+                  {typeof it.label === "string" ? (
+                    <span className="sr-only">{it.label}: </span>
+                  ) : null}
                   <span>{value}</span>
                   <ChevronRight
                     size={20}

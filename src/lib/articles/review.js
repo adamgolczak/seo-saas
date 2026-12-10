@@ -31,6 +31,7 @@ import { queueUpdate, updateBlock } from "./publish.js";
 import { articleTitle, logPersonEvent } from "../events.js";
 import { approvalBlock, resumeDue, tabOf } from "./status.js";
 import { importIfChanged } from "./wp-import.js";
+import { entityFindings } from "./wp-html.js";
 import { pendingTopicCount } from "./handoff.js";
 import { toPublicUrl } from "../site-address.js";
 import { authorConsent } from "../author-consent.js";
@@ -572,7 +573,7 @@ export async function saveCustomerVersion(
       ok: lint.ok && !missing.length,
       blocking: broken.length > 0,
       failures: [...lint.failures, ...missing],
-      warnings: lint.warnings,
+      warnings: [...lint.warnings, ...entityFindings(version)],
     });
 
     // D145: a text the author must consent to goes back to them after any edit.

@@ -93,6 +93,8 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, periodRange }
   const [metric, setMetric] = useState("impressions");
   const [range, setRange] = useState(26);
   const [active, setActive] = useState(-1);
+  // Moved there by the arrow keys: then the point is read out (T6).
+  const [keyed, setKeyed] = useState(false);
   const [table, setTable] = useState(false);
   const hintId = useId();
   const box = useRef(null);
@@ -198,12 +200,27 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, periodRange }
     }
     if (next == null) return;
     e.preventDefault();
+    setKeyed(true);
     setActive(next);
   }
 
   const a = active >= 0 ? series[active] : null;
   const aChange =
     a && active > 0 ? change(metric, a[metric], series[active - 1][metric], fmt) : null;
+  const tip = a ? (
+    <>
+      <span className="text-muted">{weekRange(a.weekStart)}</span>
+      <span className="text-ink text-[0.8125rem] font-semibold tabular-nums">
+        {t(`metric.${metric}`)}: {value(metric, a[metric])}
+      </span>
+      {aChange && !aChange.flat ? (
+        <span className="text-muted flex items-center gap-1">
+          <Delta c={aChange} />
+          {t("tooltipChange")}
+        </span>
+      ) : null}
+    </>
+  ) : null;
   const last = series.at(-1);
   const summary = last
     ? t("chartLabel", {
@@ -364,7 +381,10 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, periodRange }
                 className="block h-auto w-full touch-pan-y select-none"
                 // Vertical swipes scroll the page; a tap or a sideways drag picks a point (T2).
                 onPointerDown={onMove}
-                onPointerMove={onMove}
+                onPointerMove={(e) => {
+                  setKeyed(false);
+                  onMove(e);
+                }}
                 onPointerLeave={() => setActive(-1)}
                 onPointerCancel={() => setActive(-1)}
                 aria-hidden="true"
@@ -480,6 +500,7 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, periodRange }
             </div>
             {a ? (
               <div
+                aria-hidden="true"
                 className="border-line bg-surface shadow-float pointer-events-none absolute top-6 z-10 grid gap-0.5 rounded-lg border px-3 py-2 text-xs"
                 style={
                   x(active) > W * 0.6
@@ -487,21 +508,16 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, periodRange }
                     : { left: `${(x(active) / W) * 100 + 1.5}%` }
                 }
               >
-                <span className="text-muted">{weekRange(a.weekStart)}</span>
-                <span className="text-ink text-[0.8125rem] font-semibold tabular-nums">
-                  {t(`metric.${metric}`)}: {value(metric, a[metric])}
-                </span>
-                {aChange && !aChange.flat ? (
-                  <span className="text-muted flex items-center gap-1">
-                    <Delta c={aChange} />
-                    {t("tooltipChange")}
-                  </span>
-                ) : null}
+                {tip}
               </div>
             ) : null}
             <p id={hintId} className="sr-only">
               {t("chartHint")}
             </p>
+            {/* Read out when the arrow keys move the point (T6). */}
+            <div className="sr-only grid" aria-live="polite" aria-atomic="true">
+              {keyed && a ? tip : null}
+            </div>
           </div>
         )}
         <div className="flex justify-end">

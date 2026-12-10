@@ -2,7 +2,14 @@
 // panel's cleaned preview of WordPress HTML.
 import { describe, expect, it } from "vitest";
 import { renderPublishHtml } from "@/lib/articles/publish-html.js";
-import { canonicalHtml, importBody, previewHtml, wpToMarkdown } from "@/lib/articles/wp-html.js";
+import {
+  canonicalHtml,
+  entityFindings,
+  importBody,
+  previewHtml,
+  wpToMarkdown,
+} from "@/lib/articles/wp-html.js";
+import { lintMessage } from "@/lib/articles/lint-messages.js";
 import { goodArticle } from "./helpers/writer.js";
 
 const SITE = "https://firma.pl";
@@ -144,5 +151,30 @@ describe("previewing WordPress HTML in the panel", () => {
     expect(out).toBe(
       "<p>Wstęp.</p><h2>Nazwa</h2><p>Od greckiego <em>biblia</em>, czyli księgi.</p><ul>\r\n \t<li><strong>Tora</strong> – pięć ksiąg</li>\r\n</ul><p>Koniec.</p>",
     );
+  });
+});
+
+describe("entityFindings (F1)", () => {
+  it("finds an entity a reader sees as code in post HTML, once each", () => {
+    const v = {
+      bodyFormat: "html",
+      bodyHtml:
+        "<p>głębszego &amp;ndash; to &amp;ndash; i &amp;#8211;</p><p>A &ndash; B &amp; C</p>",
+    };
+    expect(entityFindings(v)).toEqual([
+      "literal HTML entity in body: &ndash;",
+      "literal HTML entity in body: &#8211;",
+    ]);
+    expect(lintMessage(entityFindings(v)[0])).toEqual({
+      key: "entity",
+      values: { entity: "&ndash;" },
+    });
+  });
+
+  it("finds an escaped entity in Markdown, not a plain one", () => {
+    expect(entityFindings({ bodyFormat: "markdown", bodyMarkdown: "A &ndash; B" })).toEqual([]);
+    expect(entityFindings({ bodyFormat: "markdown", bodyMarkdown: "A &amp;nbsp; B & C" })).toEqual([
+      "literal HTML entity in body: &nbsp;",
+    ]);
   });
 });

@@ -128,19 +128,8 @@ export async function GaSection({ site, conn, allowed, configured, flag: rawFlag
             <p className="text-muted text-sm">{t("choose.lead")}</p>
             <GaPropertyChoice
               siteId={site.id}
-              options={(conn.candidates ?? []).map((c) => ({
-                value: candidateValue(c),
-                label: t("choose.option", {
-                  property: c.propertyName ?? c.property,
-                  id: c.measurementId ?? "—",
-                }),
-                hint: [
-                  c.defaultUri,
-                  c.accountName ? t("choose.account", { name: c.accountName }) : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · "),
-              }))}
+              current={siteMatch(conn.candidates, site.url)}
+              options={(conn.candidates ?? []).map((c) => candidateOption(c, t))}
             />
           </div>
         </Panel>
@@ -152,11 +141,12 @@ export async function GaSection({ site, conn, allowed, configured, flag: rawFlag
             <dt className="text-muted">{t("details.account")}</dt>
             <dd className="break-all">{email || "—"}</dd>
             <dt className="text-muted">{t("details.property")}</dt>
-            <dd className="break-all">
-              {t("details.propertyValue", {
-                name: conn.propertyName ?? conn.property,
-                id: conn.measurementId ?? "—",
-              })}
+            {/* The name first; the measurement ID is for specialists (F28). */}
+            <dd className="grid gap-0.5 break-all">
+              <span>{conn.propertyName ?? conn.property}</span>
+              {conn.measurementId ? (
+                <span className="text-muted text-small">{conn.measurementId}</span>
+              ) : null}
             </dd>
             <dt className="text-muted">{t("details.dataThrough")}</dt>
             <dd>{conn.dataThrough ? day(conn.dataThrough) : t("state.syncing")}</dd>
@@ -178,24 +168,60 @@ export async function GaSection({ site, conn, allowed, configured, flag: rawFlag
           <GaPropertyChoice
             siteId={site.id}
             current={`${conn.property}|${conn.measurementId}`}
-            options={conn.candidates.map((c) => ({
-              value: candidateValue(c),
-              label: t("choose.option", {
-                property: c.propertyName ?? c.property,
-                id: c.measurementId ?? "—",
-              }),
-              hint: c.defaultUri || null,
-            }))}
+            options={conn.candidates.map((c) => candidateOption(c, t))}
           />
         </Panel>
       ) : null}
 
+      {/* The same 48px (32px on the phone) above "Odłącz" as on the
+          Search Console page (F29). */}
       {conn && status !== "disconnected" && status !== "none" ? (
-        <div className="grid gap-2">
+        <div className="mt-8 grid gap-2 max-sm:mt-4">
           <GaDisconnectButton siteId={site.id} />
           <p className="text-muted text-small">{t("disconnectNote")}</p>
         </div>
       ) : null}
     </div>
   );
+}
+
+/** "lifehouse.com.pl" from any address, without "www.", for matching. */
+function hostOf(url) {
+  if (!url) return "";
+  try {
+    return new URL(url).hostname.replace(/^www\./, "").toLowerCase();
+  } catch {
+    return String(url)
+      .replace(/^https?:\/\//, "")
+      .split("/")[0]
+      .replace(/^www\./, "")
+      .toLowerCase();
+  }
+}
+
+/**
+ * The candidate whose address is this site, so "Zapisz" can't confirm a
+ * stranger's property by default; none when no address matches (F14).
+ */
+function siteMatch(candidates, siteUrl) {
+  const host = hostOf(siteUrl);
+  const hit = (candidates ?? []).filter((c) => host && hostOf(c.defaultUri) === host);
+  return hit.length === 1 ? candidateValue(hit[0]) : null;
+}
+
+/** A radio: the address first, then the name, ID and account, muted. */
+function candidateOption(c, t) {
+  const host = hostOf(c.defaultUri);
+  const name = c.propertyName ?? c.property;
+  return {
+    value: candidateValue(c),
+    label: host || name,
+    hint: [
+      host ? name : null,
+      c.measurementId,
+      c.accountName ? t("choose.account", { name: c.accountName }) : null,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  };
 }

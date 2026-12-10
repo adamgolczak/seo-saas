@@ -8,11 +8,17 @@ import {
   disconnectGoogleAction,
   retryGoogleVerificationAction,
 } from "@/app/app/sites/google-actions.js";
-import { ui } from "@/components/ui.js";
+import { Button, ui } from "@/components/ui.js";
 
 function Result({ state }) {
   const t = useTranslations("Google");
-  if (state?.error) return <span className="text-bad text-sm">{t(`errors.${state.error}`)}</span>;
+  // role="alert": a failure is read out, not only shown (T9).
+  if (state?.error)
+    return (
+      <span className="text-bad text-sm" role="alert">
+        {t(`errors.${state.error}`)}
+      </span>
+    );
   if (state?.message)
     return (
       <span className="text-ok text-sm" role="status">
@@ -38,9 +44,9 @@ export function PropertyChoice({ siteId, current, options }) {
           ))}
         </select>
       </label>
-      <button className={ui.small} disabled={pending}>
+      <Button variant="small" loading={pending}>
         {t("property.save")}
-      </button>
+      </Button>
       <Result state={state} />
     </form>
   );
@@ -52,9 +58,9 @@ export function RetryVerificationButton({ siteId, primary = false }) {
   return (
     <form action={action} className="flex flex-wrap items-center gap-3">
       <input type="hidden" name="siteId" value={siteId} />
-      <button className={primary ? ui.smallPrimary : ui.small} disabled={pending}>
+      <Button variant={primary ? "smallPrimary" : "small"} loading={pending}>
         {t("verify.retry")}
-      </button>
+      </Button>
       <Result state={state} />
     </form>
   );
@@ -72,9 +78,9 @@ export function GoogleDisconnectButton({ siteId }) {
       }}
     >
       <input type="hidden" name="siteId" value={siteId} />
-      <button className={ui.smallDanger} disabled={pending}>
+      <Button variant="smallDanger" loading={pending}>
         {t("disconnect")}
-      </button>
+      </Button>
       <Result state={state} />
     </form>
   );

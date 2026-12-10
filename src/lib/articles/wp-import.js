@@ -39,7 +39,7 @@ import { brokenVerses, countWords, VERSE_RE } from "./markdown.js";
 import { verseFailures } from "../bible/verses.js";
 import { sha256 } from "./publish-html.js";
 import { COPY, lintContext, lintShape } from "./review.js";
-import { htmlText, importBody } from "./wp-html.js";
+import { entityFindings, htmlText, importBody } from "./wp-html.js";
 import { indexCheckSoon } from "./indexing.js";
 import { reportSweepError } from "../incidents.js";
 
@@ -160,7 +160,7 @@ async function insertImport(tx, { article, site, p, now }) {
     ok: lint.ok && !missing.length,
     blocking: broken.length > 0,
     failures: [...lint.failures, ...missing],
-    warnings: lint.warnings,
+    warnings: [...lint.warnings, ...entityFindings(version)],
   });
   return version;
 }
@@ -201,7 +201,7 @@ export async function insertAdoptedVersion(tx, { article, site, p, now = new Dat
     ok: lint.ok && !missing.length,
     blocking: broken.length > 0,
     failures: [...lint.failures, ...missing],
-    warnings: lint.warnings,
+    warnings: [...lint.warnings, ...entityFindings(version)],
   });
   return version;
 }

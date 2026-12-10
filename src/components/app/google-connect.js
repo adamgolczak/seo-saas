@@ -17,8 +17,12 @@ export async function ConnectGoogleLink({ siteId, back, again = false, className
   );
 }
 
-/** "sc-domain:firma.pl" → "firma.pl (cała domena)". */
-export function propertyText(t, siteUrl) {
+/**
+ * "sc-domain:firma.pl" → "firma.pl (cała domena)", "https://firma.pl/" →
+ * "firma.pl". `full` keeps "https://" where two choices may differ only by it.
+ */
+export function propertyText(t, siteUrl, { full = false } = {}) {
   const l = propertyLabel(siteUrl);
-  return t(`details.${l.kind}`, { name: l.name });
+  const name = full && l.kind === "prefix" ? String(siteUrl).replace(/\/$/, "") : l.name;
+  return t(`details.${l.kind}`, { name });
 }
