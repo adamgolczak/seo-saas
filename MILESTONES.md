@@ -3614,8 +3614,8 @@ Fix progress (tick as done):
       sidebar and ⌘K show only "Analityka", not its six sub-pages
       (`childrenWhen: "ga"`, `navChildren` in nav.js; test in
       `tests/brief-status.test.js`)
-- [ ] Not done in session 1: the `impeccable` passes (critique with
-      scores, audit). The critique above was by hand from screenshots
+- Not done in step 19: the `impeccable` passes; moved to step 20. The
+  critique above was by hand from screenshots
 
 **You test** (step 19; the worker was restarted):
 - [ ] An article taken over from WordPress (lifehouse.com.pl "Czym jest
@@ -3641,6 +3641,27 @@ Fix progress (tick as done):
 - [ ] Przegląd → Pierwsze kroki (test site): Google step has a link icon,
       not "4"
 - [ ] ⌘K "źród": no "1 wynik" line
+
+### impeccable critique and audit of step 19's screens (step 20, planned 2026-12-10)
+
+Asked by Adam 2026-12-10. Step 19's critique was done by hand; run the
+`impeccable` tools on the same screens, after step 19's fixes: `critique`
+(scored, ranked findings, as in E and J) and `audit` (accessibility,
+contrast, states, consistency with `DESIGN.md`). Fresh session, effort
+high. Same screens and sites as step 19 (see its list); screenshots at
+1280 and 390 as `ui-audit` with a temporary `auth_sessions` row, deleted
+afterwards (cookie `__Secure-better-auth.session_token` signed with
+`BETTER_AUTH_SECRET`, Basic auth from `SITE_BASIC_AUTH` only for the app's
+origin; never print either). No published app-written article exists in
+the dev DB, so the Analityka article page and list can only be judged
+from code. Rules: no "Zalecane" or similar badges on connect prompts;
+neutral panel copy (no church words).
+
+- [ ] 1. `impeccable critique` of the step 19 screens: score, findings
+      with IDs, skip what step 19 already fixed
+- [ ] 2. `impeccable audit` of the same screens
+- [ ] 3. Adam picks which findings to fix
+- [ ] 4. Fixes, with before/after screenshots; tests and lint
 
 ## 6. Presets
 
