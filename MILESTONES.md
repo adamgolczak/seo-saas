@@ -1716,6 +1716,11 @@ articles are only tested after step 3.
            "Step 17c"; your checks are in "Step 17c: you test")
        Start the Google Cloud project and OAuth verification now (Adam),
        so (b) isn't blocked by Google's review
+18. [ ] Second polish pass (Adam 2026-12-10): every screen built or
+       changed since J (Analityka, Połączenia, Wyniki, K screens). One
+       session, effort high; list and Claude's first notes under "Second
+       polish pass" below. Not a lettered step: "M" would read as a
+       milestone (M1 to M7)
 
 **Step 13: you test** (restart `npm run dev` and the worker: migration
 0031). Nothing here costs money. Easiest on lifehouse.com.pl, or locally:
@@ -3357,7 +3362,7 @@ rail and the editor's rail (published only), Artykuły tab "Statystyki"
 - [ ] `/admin` → Koszty: Google calls with purpose "analytics", cost 0
 
 
-### M. Polish pass: screens built or changed since J (planned 2026-12-10)
+### Second polish pass: screens built or changed since J (step 18, planned 2026-12-10)
 
 Asked by Adam 2026-12-10. The polish pass after J's top 5 was never done
 (see J item 10), and since then whole screens were added. One pass over
