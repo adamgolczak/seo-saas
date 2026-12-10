@@ -1,7 +1,7 @@
 // GA4 read side (D176, L.1): the connection state and the article's
 // "Statystyki" box. The Analityka pages read ga-analytics.js (L.2).
 // Written by src/lib/google/ga.js.
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
 import { gaPageStats } from "../../db/schema/index.js";
 import { toPublicUrl } from "../site-address.js";
@@ -22,7 +22,14 @@ export async function gaState(site, db = getDb()) {
   return { state: conn.syncedAt && conn.totals ? "ready" : "syncing", conn };
 }
 
-const EMPTY = { views: 0, users: 0, engagementSeconds: 0, sessions: 0, keyEvents: 0 };
+const EMPTY = {
+  views: 0,
+  users: 0,
+  engagementSeconds: 0,
+  sessions: 0,
+  keyEvents: 0,
+  landingKeyEvents: 0,
+};
 
 /** Average engagement time per user, in seconds (GA4's own definition). */
 export const perUser = (s) => (s?.users ? Math.round(s.engagementSeconds / s.users) : 0);
@@ -48,16 +55,21 @@ export async function articleGaStats(site, article, db = getDb()) {
       ? urlPathKey(toPublicUrl(site, article.wpPermalink))
       : null;
   if (!key) return { state: "unpublished" };
-  const rows = await db
+  // Our articles have "ours" rows; a post taken over from WordPress isn't
+  // ours (D158), its numbers come from the whole-site rows when it is among
+  // the site's most viewed pages.
+  const all = await db
     .select()
     .from(gaPageStats)
     .where(
       and(
         eq(gaPageStats.siteId, site.id),
-        eq(gaPageStats.scope, "ours"),
+        inArray(gaPageStats.scope, ["ours", "site"]),
         eq(gaPageStats.pagePath, key),
       ),
     );
+  const ours = all.filter((r) => r.scope === "ours");
+  const rows = ours.length ? ours : all.filter((r) => r.scope === "site");
   return {
     state: "ready",
     ...shape(rows),

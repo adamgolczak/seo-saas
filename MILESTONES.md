@@ -3494,6 +3494,97 @@ What I'd look at first (Claude's notes from the L.2 screenshots):
 - [ ] Dev overlay showed an intermittent hydration warning on panel pages
       (2026-12-10, not reproduced on reload); find the cause
 
+Critique 2026-12-10 (session 1 of step 19): 82 screenshots at 1280 and 390
+as `ui-audit` (temporary `auth_sessions` row, deleted), three sites:
+lifehouse.com.pl (GA demo, no Search Console, 2 adopted posts),
+lifehousepoznan.pl (real GA + Search Console, no published article),
+192.168.1.237:8080 (nothing connected). Script kept outside the repo.
+Already fine: the "Pozycja w Google" column is hidden without Search
+Console; no hydration warning in 82 page loads (only Next's dev "server
+caches disabled" note). Findings, IDs for picking:
+
+Bugs and wrong numbers
+- S1. Article screen, post imported from WordPress as HTML: text without
+  `<p>` (classic editor, wpautop happens at render) shows every inline
+  `<em>`/`<strong>` as its own line ("z greckiego / biblia / ,
+  oznaczającego"). Cause: `.article-body` is a grid, so bare text nodes
+  and inline tags become separate rows. Fix: `previewHtml` wraps top-level
+  inline runs into paragraphs (wpautop rules)
+- S2. Same article, same 28 days: Statystyki box "Kluczowe zdarzenia 4",
+  Analityka article page "Konwersje 11" (box counts events on the page,
+  Analityka counts visits that started on it). One measure and one name
+- S3. Zaangażowanie KPI "Przeczytane do końca 46% / vs poprzednie 28 dni"
+  with no change value: the line dangles
+- S4. Analityka → Artykuły footer explains "Pozycja ze Search Console"
+  while that column is hidden
+- S5. Adopted WordPress posts: Analityka counts them as "nasz artykuł"
+  (Opublikowane 2), Treści → Artykuły "Opublikowane 0" (D158 says they
+  never count toward stats). Pick one rule
+- S6. ⌘K: a stray "1 wynik" line under "Sekcje stron"
+- S7. Pierwsze kroki: "1 z 3 gotowe" and "Trzy kroki" over four steps; the
+  Google step names only Search Console
+
+Layout
+- S8. Analityka article page without Search Console: "Frazy z Google" is
+  one line beside a tall sources + cities column
+- S9. Podsumowanie "Udział w ruchu strony" before the first article: one
+  sentence in a half column beside the tall sources list
+- S10. "Co się zmieniło" with an empty column ("Żadna strona nie urosła
+  wyraźnie")
+- S11. Konwersje: "Najwięcej daje 42" has no unit; "Inne działania"
+  labels cut ("ktoś zaczął wypeł…", "Facebook, I…"); "Skąd przyszli" is a
+  bar chart of one row
+- S12. Źródła ruchu "Kanały w czasie": search dwarfs the rest (flat lines
+  near 0), last x label clipped ("30 li"), 3 of 6 channels
+- S13. Czytelnicy "Kiedy odwiedzają": heatmap half width, no colour legend
+- S14. Zaangażowanie "Dokąd idą dalej": the start page repeats on every
+  row; group by start page
+- S15. Analityka article KPI "↑5% od publikacji 21 685": two facts on one
+  line
+- S16. Statystyki box: 11px text, "2 min 08 s" where Analityka says
+  "2:08", "Inne 14%" where Analityka lists the channels
+- S17. Phone: section header order is title, link, then the period line;
+  Artykuły KPI leaves a lone third cell; "Pobierz CSV" shares a row with
+  the period switch; table cards are dense
+- S18. Analityka → Artykuły filters: label "Pokaż" and button "Pokaż";
+  the search needs a button press
+- S19. Treści → Artykuły opens on "Do akceptacji 0" (empty) when another
+  tab has rows; "Poprawki w tym miesiącu: 0 z 16" as the page lead
+
+Copy and naming
+- S20. Naming: card "Google Search Console", menu "Search Console";
+  "Odłącz Google" vs "Odłącz Google Analytics"; overview cards show
+  "https://lifehousepoznan.pl" vs "lifehousepoznan.pl"
+- S21. Google Analytics texts still speak of articles only ("Ile osób
+  czyta każdy nasz artykuł", connect screen "Kto czyta artykuły, które dla
+  Ciebie piszemy") though Analityka covers the whole site (step 18)
+- S22. Połączenia → Search Console has no "Otwórz Wyniki →" to match
+  Google Analytics' "Otwórz Analitykę →"; both sit under the facts
+- S23. Analityka connect screen "Jak to działa": step 3's text sits
+  higher than steps 1 and 2
+
+Adam's picks 2026-12-10: fix all 23. S2: one measure everywhere, visits
+that started on the article ("Konwersje", as Analityka already counts).
+S5: adopted posts are not "ours" (D158): Analityka doesn't mark or count
+them; lifehouse.com.pl's "Nasze artykuły" demo goes empty until it has an
+app article.
+
+Fix progress (tick as done):
+- [x] S1–S7 bugs (2026-12-10): `previewHtml` groups loose text into
+      paragraphs itself (wpautop rules; `autop` split only on blank lines
+      and wrapped headings in <p>), tests in `tests/wp-html.test.js`;
+      Statystyki box: "Konwersje" = `landingKeyEvents`, `clock()` times,
+      the six Analityka channels, context "ostatnie 28 dni", no link to
+      Analityka for adopted posts, reads whole-site rows when the post
+      isn't ours; `ChangeSub` in analytics-ui.js (arrow + "vs …", "bez
+      zmian" alone, else the period) on Podsumowanie, Źródła, Zaangażowanie;
+      position note only with Search Console; `origin = 'app'` in
+      `articlePaths` (ga.js), the Analityka article list and
+      `ourArticleKeys` (results.js); ⌘K count is sr-only when results
+      show; the Google first step has a link icon, not "4", and names
+      Analytics
+- [ ] S8–S19 layout  - [ ] S20–S23 copy
+
 ## 6. Presets
 
 Decided: D12, D102 to D106 (2026-12-06). Prompt edits approved 2026-12-06.

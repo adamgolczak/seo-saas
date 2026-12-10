@@ -4,9 +4,10 @@
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Panel, ui } from "@/components/ui.js";
-import { articleGaStats, change, duration } from "@/lib/google/ga-results.js";
-
-const SPLIT = ["search", "direct", "ai", "other"];
+import { Delta } from "@/components/app/results-chart.js";
+import { clock, pctDelta } from "@/components/app/analytics-ui.js";
+import { articleGaStats, change } from "@/lib/google/ga-results.js";
+import { CHANNELS, groupChannels } from "@/lib/google/ga-analytics.js";
 
 export async function ArticleStatsPanel({ site, article }) {
   const t = await getTranslations("Analytics");
@@ -37,48 +38,46 @@ export async function ArticleStatsPanel({ site, article }) {
   }
 
   const { last28, prev28, since } = stats;
-  const pct = change(last28.views, prev28?.views);
-  const total = SPLIT.reduce((n, k) => n + last28.split[k], 0);
+  const c = pctDelta(change(last28.views, prev28?.views));
+  // Same channel groups and conversions (visits that started here) as the
+  // article's Analityka page (S2, S16).
+  const channels = groupChannels(last28.channels);
+  const total = CHANNELS.reduce((n, g) => n + channels[g], 0);
   const day = (d) => format.dateTime(new Date(d), { day: "numeric", month: "long" });
+  const row = (label, value, extra = null) => (
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="text-muted">{label}</dt>
+      <dd className="flex items-baseline gap-2 text-right font-medium tabular-nums">
+        {extra}
+        {value}
+      </dd>
+    </div>
+  );
 
   return (
-    <Panel title={t("stats.title")}>
-      <div className="grid gap-3 text-sm">
-        <p className="text-muted text-xs">{t("stats.last28")}</p>
+    <Panel title={t("stats.title")} context={t("stats.last28")}>
+      <div className="grid gap-4 text-sm">
         <dl className="grid gap-2">
-          <div className="flex justify-between gap-3">
-            <dt className="text-muted">{t("stats.views")}</dt>
-            <dd className="text-right font-medium tabular-nums">{format.number(last28.views)}</dd>
-          </div>
-          <p className="text-muted -mt-1.5 text-right text-xs">
-            {pct == null
-              ? t("stats.noPrev")
-              : t("stats.vsPrev", { sign: pct > 0 ? "+" : "", value: `${pct}%` })}
-          </p>
-          <div className="flex justify-between gap-3">
-            <dt className="text-muted">{t("stats.users")}</dt>
-            <dd className="text-right tabular-nums">{format.number(last28.users)}</dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-muted">{t("stats.time")}</dt>
-            <dd className="text-right tabular-nums">{duration(last28.perUser)}</dd>
-          </div>
-          {stats.keyEventsUsed ? (
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted">{t("stats.keyEvents")}</dt>
-              <dd className="text-right tabular-nums">{format.number(last28.keyEvents)}</dd>
-            </div>
-          ) : null}
+          {row(
+            t("stats.views"),
+            format.number(last28.views),
+            c && !c.flat ? <Delta c={c} className="text-small" /> : null,
+          )}
+          {row(t("stats.users"), format.number(last28.users))}
+          {row(t("stats.time"), last28.users ? clock(last28.perUser) : "—")}
+          {stats.keyEventsUsed
+            ? row(t("stats.conversions"), format.number(last28.landingKeyEvents))
+            : null}
         </dl>
         {total > 0 ? (
-          <div className="grid gap-1.5">
-            <p className="text-muted text-xs">{t("stats.sources")}</p>
-            <ul className="grid gap-1">
-              {SPLIT.filter((k) => last28.split[k] > 0).map((k) => (
-                <li key={k} className="flex justify-between gap-3">
-                  <span>{t(`stats.split.${k}`)}</span>
+          <div className="grid gap-2">
+            <p className="text-muted">{t("stats.sources")}</p>
+            <ul className="grid gap-1.5">
+              {CHANNELS.filter((g) => channels[g] > 0).map((g) => (
+                <li key={g} className="flex justify-between gap-3">
+                  <span>{t(`subpages.channels.${g}`)}</span>
                   <span className="text-muted tabular-nums">
-                    {format.number(last28.split[k] / total, { style: "percent" })}
+                    {format.number(channels[g] / total, { style: "percent" })}
                   </span>
                 </li>
               ))}
@@ -87,15 +86,22 @@ export async function ArticleStatsPanel({ site, article }) {
         ) : (
           <p className="text-muted">{t("stats.none")}</p>
         )}
-        {since ? (
-          <p className="text-sm">{t("stats.since", { views: format.number(since.views) })}</p>
-        ) : null}
-        {stats.dataThrough ? (
-          <p className="text-muted text-xs">{t("stats.note", { date: day(stats.dataThrough) })}</p>
-        ) : null}
-        <Link href={`/app/sites/${site.id}/analytics/articles/${article.id}`} className={ui.link}>
-          {t("stats.more")}
-        </Link>
+        {since ? <p>{t("stats.since", { views: format.number(since.views) })}</p> : null}
+        <div className="grid gap-1">
+          {article.origin !== "wordpress" ? (
+            <Link
+              href={`/app/sites/${site.id}/analytics/articles/${article.id}`}
+              className={ui.link}
+            >
+              {t("stats.more")}
+            </Link>
+          ) : null}
+          {stats.dataThrough ? (
+            <p className="text-muted text-small">
+              {t("stats.note", { date: day(stats.dataThrough) })}
+            </p>
+          ) : null}
+        </div>
       </div>
     </Panel>
   );

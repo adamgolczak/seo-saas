@@ -141,6 +141,8 @@ async function ourArticleKeys(site, db) {
       and(
         eq(articles.siteId, site.id),
         eq(articles.status, "published"),
+        // A post taken over from WordPress isn't ours (D158).
+        eq(articles.origin, "app"),
         isNotNull(articles.wpPermalink),
       ),
     );

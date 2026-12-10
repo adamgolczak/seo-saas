@@ -16,6 +16,7 @@ import {
   ArticleTitle,
   BarList,
   ChangeCell,
+  ChangeSub,
   Note,
   Position,
   Sparkline,
@@ -91,13 +92,27 @@ async function Overview({ params, searchParams }) {
               key: "views",
               label: to("kpi.views"),
               value: num(kpis.views),
-              sub: sub(delta(kpis.views, kpis.prevViews), vs ?? when),
+              sub: (
+                <ChangeSub
+                  c={pctDelta(changePct(kpis.views, kpis.prevViews))}
+                  vs={vs}
+                  fallback={when}
+                  noChange={t("noChange")}
+                />
+              ),
             },
             {
               key: "users",
               label: to("kpi.users"),
               value: num(kpis.users),
-              sub: sub(delta(kpis.users, kpis.prevUsers), vs ?? when),
+              sub: (
+                <ChangeSub
+                  c={pctDelta(changePct(kpis.users, kpis.prevUsers))}
+                  vs={vs}
+                  fallback={when}
+                  noChange={t("noChange")}
+                />
+              ),
             },
             {
               key: "time",

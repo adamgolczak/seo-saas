@@ -56,6 +56,25 @@ export function pointsDelta(now, before, label, goodUp = true) {
   return { text: label(Math.abs(d)), good: goodUp ? d > 0 : d < 0, up: d > 0 };
 }
 
+/**
+ * A KPI's line under the number (S3): an arrow and "vs poprzednie 28 dni"
+ * when there is a change, "bez zmian" alone when there is none, else
+ * `fallback` (no earlier period to compare with). `c` from pctDelta or
+ * pointsDelta; `lead` replaces the delta (e.g. "nowe źródło").
+ */
+export function ChangeSub({ c, vs, fallback, noChange, lead }) {
+  if (lead) return lead;
+  if (c?.flat) return <span>{noChange}</span>;
+  if (c)
+    return (
+      <span className="inline-flex flex-wrap items-center gap-x-1.5">
+        <Delta c={c} />
+        {vs || fallback ? <span>{vs ?? fallback}</span> : null}
+      </span>
+    );
+  return fallback ? <span>{fallback}</span> : null;
+}
+
 /** Number formatters of one request. */
 export async function numbers() {
   const format = await getFormatter();

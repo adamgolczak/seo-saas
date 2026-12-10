@@ -343,7 +343,10 @@ async function Articles({ params, searchParams }) {
         </Panel>
       ) : null}
 
-      <Note>{ta("howCounted")}</Note>
+      <Note>
+        {ta("howCounted")}
+        {data.gsc ? ` ${ta("howCountedGsc")}` : null}
+      </Note>
     </>
   );
 }

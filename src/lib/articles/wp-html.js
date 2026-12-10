@@ -536,8 +536,53 @@ export function previewHtml(html) {
     comment: false,
     blockTextElements: { script: true, noscript: true, style: true },
   });
-  return root.childNodes.map(clean).join("");
+  return previewBlocks(root.childNodes);
 }
+
+/** Top-level nodes as blocks: loose inline runs become <p>, wrappers (div…) are opened. */
+function previewBlocks(nodes) {
+  const out = [];
+  let run = "";
+  // Classic-editor posts have no <p> (WordPress adds them when it shows the
+  // post, S1): loose text and inline tags become paragraphs the way
+  // wpautop makes them, a blank line between paragraphs, a single newline
+  // inside one a <br>. Otherwise the panel's block layout would put every
+  // inline tag on its own line.
+  const flush = () => {
+    for (const para of run.replace(/\r\n?/g, "\n").split(/\n[ \t]*\n/)) {
+      const text = para.trim();
+      if (text) out.push(`<p>${text.replace(/[ \t]*\n[ \t]*/g, "<br>")}</p>`);
+    }
+    run = "";
+  };
+  for (const n of nodes) {
+    if (n.nodeType === NodeType.TEXT_NODE || (isEl(n) && PREVIEW_INLINE.has(tagOf(n)))) {
+      run += clean(n);
+    } else if (isEl(n) && !KEEP.has(tagOf(n)) && !DROP.has(tagOf(n))) {
+      flush();
+      out.push(previewBlocks(n.childNodes));
+    } else {
+      flush();
+      out.push(clean(n));
+    }
+  }
+  flush();
+  return out.join("");
+}
+
+const PREVIEW_INLINE = new Set([
+  ...INLINE,
+  "span",
+  "sup",
+  "sub",
+  "u",
+  "s",
+  "mark",
+  "small",
+  "abbr",
+  "ins",
+  "img",
+]);
 
 /** The visible text of post HTML (word counts). */
 export const htmlText = (html) =>

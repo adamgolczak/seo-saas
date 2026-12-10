@@ -120,11 +120,29 @@ describe("previewing WordPress HTML in the panel", () => {
       ].join(""),
     );
     expect(out).toBe(
-      '<h2>Tytuł</h2><p>Tekst zły i <a href="https://gov.pl" target="_blank" rel="noopener nofollow">dobry</a></p>[Kocioł]w środku',
+      '<h2>Tytuł</h2><p>Tekst zły i <a href="https://gov.pl" target="_blank" rel="noopener nofollow">dobry</a></p><p>[Kocioł]</p><p>w środku</p>',
     );
   });
 
   it("escapes text", () => {
     expect(previewHtml("<p>a &lt;b&gt; &amp; c</p>")).toBe("<p>a &lt;b&gt; &amp; c</p>");
+  });
+
+  it("keeps inline tags inside their sentence in classic-editor posts without <p>", () => {
+    const out = previewHtml(
+      "Słowo pochodzi od greckiego <em>biblia</em>, oznaczającego.\n\n<h2>Tytuł</h2>\n\n<strong>Religijne</strong> – podstawa wiary.\nDruga linia.",
+    );
+    expect(out).toBe(
+      "<p>Słowo pochodzi od greckiego <em>biblia</em>, oznaczającego.</p><h2>Tytuł</h2><p><strong>Religijne</strong> – podstawa wiary.<br>Druga linia.</p>",
+    );
+  });
+
+  it("keeps blocks apart when the classic editor separates them by one newline", () => {
+    const out = previewHtml(
+      "Wstęp.\r\n<h2>Nazwa</h2>\r\nOd greckiego <em>biblia</em>, czyli księgi.\r\n<ul>\r\n \t<li><strong>Tora</strong> – pięć ksiąg</li>\r\n</ul>\r\nKoniec.",
+    );
+    expect(out).toBe(
+      "<p>Wstęp.</p><h2>Nazwa</h2><p>Od greckiego <em>biblia</em>, czyli księgi.</p><ul>\r\n \t<li><strong>Tora</strong> – pięć ksiąg</li>\r\n</ul><p>Koniec.</p>",
+    );
   });
 });

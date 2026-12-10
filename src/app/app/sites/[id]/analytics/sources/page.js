@@ -9,6 +9,7 @@ import { Delta } from "@/components/app/results-chart.js";
 import {
   AnalyticsGate,
   AnalyticsHeader,
+  ChangeSub,
   ArticleTitle,
   BarList,
   ChannelChart,
@@ -88,7 +89,14 @@ async function Sources({ params, searchParams }) {
             key: "search",
             label: ts("kpi.search"),
             value: pct(share(channels.search, total) ?? 0),
-            sub: sub(change("search"), vs ?? when),
+            sub: (
+              <ChangeSub
+                c={prevChannels ? pctDelta(changePct(channels.search, prevChannels.search)) : null}
+                vs={vs}
+                fallback={when}
+                noChange={t("noChange")}
+              />
+            ),
           },
           {
             key: "ai",

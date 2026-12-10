@@ -8,7 +8,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Check } from "lucide-react";
+import { Check, Link2 } from "lucide-react";
 import {
   ButtonLink,
   Dash,
@@ -589,7 +589,11 @@ function SetupChecklist({
       return <p className="text-muted text-sm">{to("setup.google.working")}</p>;
     }
     if (gStatus === "failed" || gStatus === "reconnect") {
-      return <TextLink href={`${base}/connections/search-console`}>{to("setup.google.problem")}</TextLink>;
+      return (
+        <TextLink href={`${base}/connections/search-console`}>
+          {to("setup.google.problem")}
+        </TextLink>
+      );
     }
     return <ConnectGoogleLink siteId={site.id} back={base} className={ui.secondary} />;
   }
@@ -681,7 +685,12 @@ function SetupChecklist({
                 gDone ? "bg-ok-soft text-ok" : "bg-neutral-soft text-muted"
               }`}
             >
-              {gDone ? <Check className="size-4" aria-hidden="true" /> : steps.length + 1}
+              {/* Not one of the three steps (S7): an icon, not "4". */}
+              {gDone ? (
+                <Check className="size-4" aria-hidden="true" />
+              ) : (
+                <Link2 className="size-3.5" aria-hidden="true" />
+              )}
               {gDone ? <span className="sr-only">{to("setup.done")}</span> : null}
             </span>
             <div className="grid gap-1.5">

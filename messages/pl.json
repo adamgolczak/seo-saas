@@ -2792,7 +2792,7 @@
       },
       "google": {
         "title": "Połącz z Google",
-        "lead": "Dzięki Google Search Console zobaczysz co tydzień, ile razy Google pokazał Twoją stronę i ile osób weszło. Możesz to zrobić teraz albo później w Połączeniach.",
+        "lead": "Nie jest potrzebne do pisania. Dzięki Google Search Console zobaczysz co tydzień, ile razy Google pokazał Twoją stronę i ile osób weszło. Google Analytics, które pokazuje, kto czyta i co robi dalej, dodasz w Połączeniach.",
         "working": "Łączymy z Google Search Console. To potrwa kilka minut.",
         "problem": "Połączenie z Google wymaga uwagi",
         "open": "Zobacz wyniki"
@@ -3877,21 +3877,13 @@
     },
     "stats": {
       "title": "Statystyki",
-      "last28": "Ostatnie 28 dni",
+      "last28": "ostatnie 28 dni",
       "views": "Wyświetlenia",
       "users": "Czytelnicy",
       "time": "Średni czas czytania",
-      "keyEvents": "Kluczowe zdarzenia",
-      "vsPrev": "{sign}{value} vs poprzednie 28 dni",
-      "noPrev": "brak danych za poprzednie 28 dni",
+      "conversions": "Konwersje",
       "since": "Od publikacji: {views} wyświetleń",
-      "sources": "Skąd przyszli (28 dni)",
-      "split": {
-        "search": "Wyszukiwarki",
-        "direct": "Bezpośrednio",
-        "ai": "Asystenci AI",
-        "other": "Inne"
-      },
+      "sources": "Skąd przyszli",
       "none": "Brak wyświetleń w ostatnich 28 dniach.",
       "note": "Dane z Google Analytics do {date}.",
       "unpublished": "Statystyki pojawią się po publikacji artykułu.",
@@ -4492,7 +4484,8 @@
           "conversions": "Konwersje",
           "none": "Bez grupy"
         },
-        "howCounted": "„Do końca”: ilu czytelników przewinęło artykuł do 90% (zdarzenie „scroll” w Analytics). „Z wyszukiwarek”: udział wyświetleń z wyników wyszukiwania. Pozycja ze Search Console za ostatnie 28 dni. Zmiana tylko przy artykułach opublikowanych przed poprzednim okresem.",
+        "howCounted": "„Do końca”: ilu czytelników przewinęło artykuł do 90% (zdarzenie „scroll” w Analytics). „Z wyszukiwarek”: udział wyświetleń z wyników wyszukiwania. Zmiana tylko przy artykułach opublikowanych przed poprzednim okresem.",
+        "howCountedGsc": "Pozycja ze Search Console za ostatnie 28 dni.",
         "csvCol": {
           "title": "Tytuł",
           "keyword": "Fraza",

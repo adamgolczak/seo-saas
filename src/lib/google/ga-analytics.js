@@ -682,7 +682,14 @@ export async function ourArticles(site, db = getDb()) {
     .leftJoin(articleVersions, eq(articleVersions.id, articles.publishedVersionId))
     .leftJoin(calendarItems, eq(calendarItems.id, articles.calendarItemId))
     .leftJoin(keywordClusters, eq(keywordClusters.id, calendarItems.clusterId))
-    .where(and(eq(articles.siteId, site.id), eq(articles.status, "published")))
+    // A post taken over from WordPress isn't ours (D158).
+    .where(
+      and(
+        eq(articles.siteId, site.id),
+        eq(articles.status, "published"),
+        eq(articles.origin, "app"),
+      ),
+    )
     .orderBy(asc(articles.publishAt));
   const out = [];
   const seen = new Set();

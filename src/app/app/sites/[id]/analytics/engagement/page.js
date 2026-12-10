@@ -10,6 +10,7 @@ import { Delta } from "@/components/app/results-chart.js";
 import {
   AnalyticsGate,
   AnalyticsHeader,
+  ChangeSub,
   ArticleTitle,
   BarList,
   Note,
@@ -86,7 +87,14 @@ async function Engagement({ params, searchParams }) {
             key: "done",
             label: te("kpi.done"),
             value: data.done == null ? "—" : pct(data.done),
-            sub: sub(pointsDelta(data.done, data.prevDone, points), vs ?? te("kpi.doneSub")),
+            sub: (
+              <ChangeSub
+                c={pointsDelta(data.done, data.prevDone, points)}
+                vs={vs}
+                fallback={te("kpi.doneSub")}
+                noChange={t("noChange")}
+              />
+            ),
           },
           {
             key: "pages",

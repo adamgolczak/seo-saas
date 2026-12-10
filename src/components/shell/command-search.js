@@ -227,11 +227,15 @@ function CommandSearch({ siteId }) {
 
   const found = flat.length - (groups.find((g) => g.key === "pages")?.items.length ?? 0);
   let status = "";
+  let countOnly = false;
   if (q.length > 0 && q.length < MIN_QUERY) status = t("short");
   else if (loading) status = t("loading");
   else if (searched && !searched.ok) status = t("error");
   else if (searched && !flat.length) status = t("none", { query: q });
-  else if (searched && found) status = t("count", { count: found });
+  else if (searched && found) {
+    status = t("count", { count: found });
+    countOnly = true;
+  }
 
   return (
     <>
@@ -335,7 +339,11 @@ function CommandSearch({ siteId }) {
             </div>
           ))}
         </div>
-        <p role="status" className={`text-muted px-4 text-sm ${status ? "pb-3" : ""}`}>
+        {/* The result count is for screen readers; the list shows it (S6). */}
+        <p
+          role="status"
+          className={countOnly ? "sr-only" : `text-muted px-4 text-sm ${status ? "pb-3" : ""}`}
+        >
           {status}
         </p>
         <p
