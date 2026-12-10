@@ -154,7 +154,7 @@ async function Sources({ params, searchParams }) {
 
       <Panel id="sources" title={ts("table.title")} context={when}>
         {shown.length ? (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className={`${ui.table} table-stack min-w-[48rem]`}>
               <thead>
                 <tr>

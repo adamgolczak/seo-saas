@@ -188,7 +188,7 @@ async function Articles({ params, searchParams }) {
         />
 
         {rows.length ? (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className={`${ui.table} table-stack min-w-[58rem]`}>
               <thead>
                 <tr>
@@ -280,7 +280,7 @@ async function Articles({ params, searchParams }) {
 
       {groups.length ? (
         <Panel id="groups" title={ta("groups.title")} context={ta("groups.context")}>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className={`${ui.table} table-stack min-w-[40rem]`}>
               <thead>
                 <tr>

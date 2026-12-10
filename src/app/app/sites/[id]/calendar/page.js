@@ -584,7 +584,7 @@ async function Calendar({ params, searchParams }) {
                 other={{ list: cal.scheduled, href: base, key: "approveAll.inSchedule" }}
               />
               {cal.reserve.length ? (
-                <div className="overflow-x-auto">
+                <div className="relative overflow-x-auto">
                   <table className={`${ui.table} table-stack min-w-[48rem]`}>
                     <thead>
                       <tr>
@@ -625,7 +625,7 @@ async function Calendar({ params, searchParams }) {
 
           {tab === "skipped" ? (
             skipped.length ? (
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table className={`${ui.table} table-stack min-w-[36rem]`}>
                   <thead>
                     <tr>

@@ -24,6 +24,7 @@ import {
   sourceTable,
   sparkWeeks,
   weeklyBars,
+  weeklyChannels,
   ymd,
 } from "@/lib/google/ga-analytics.js";
 import { filterArticles, sortArticles } from "@/lib/google/ga-articles.js";
@@ -100,6 +101,14 @@ describe("daily store sums", () => {
     expect(weeks).toEqual([
       { weekStart: "2026-11-30", views: 9, days: 7, partial: false },
       { weekStart: "2026-12-07", views: 11, days: 2, partial: true },
+    ]);
+  });
+
+  it("a channel week that starts before the data does is partial (F3)", () => {
+    const weeks = weeklyChannels(days, "2026-12-01", "2026-12-13");
+    expect(weeks.map((w) => [w.weekStart, w.partial])).toEqual([
+      ["2026-11-30", true],
+      ["2026-12-07", false],
     ]);
   });
 

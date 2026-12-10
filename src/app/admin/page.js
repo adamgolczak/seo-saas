@@ -173,7 +173,7 @@ function TabSkeleton({ label }) {
 function TablePanel({ title, context, actions, children }) {
   return (
     <Panel title={title} context={context} actions={actions} padded={false}>
-      <div className="overflow-x-auto">{children}</div>
+      <div className="relative overflow-x-auto">{children}</div>
     </Panel>
   );
 }
@@ -362,7 +362,7 @@ async function Costs({ month: monthParam }) {
         {r.customers.length === 0 ? (
           <PanelEmpty>{t("costsEmpty")}</PanelEmpty>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className={ui.table}>
               <thead>
                 <tr>

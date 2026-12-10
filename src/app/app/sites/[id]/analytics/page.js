@@ -261,7 +261,7 @@ async function Overview({ params, searchParams }) {
           ) : null
         }
       >
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className={`${ui.table} table-stack min-w-[54rem]`}>
             <thead>
               <tr>

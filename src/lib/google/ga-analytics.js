@@ -207,10 +207,13 @@ export function sparkWeeks(days, end, n = SPARK_WEEKS) {
   return weeklyBars(days, firstMonday, lastSunday).map((w) => w.views);
 }
 
-/** Weekly views by channel group: `[{ weekStart, partial, search, social, ai, … }]`. */
+/**
+ * Weekly views by channel group: `[{ weekStart, partial, search, social, ai, … }]`.
+ * A week that starts before `from` has days with no data, so it is partial too.
+ */
 export function weeklyChannels(days, from, end) {
   return weeklyBars(days, from, end).map((w) => {
-    const out = { weekStart: w.weekStart, partial: w.partial, days: w.days };
+    const out = { weekStart: w.weekStart, partial: w.partial || w.weekStart < from, days: w.days };
     for (const g of CHANNELS) out[g] = 0;
     for (let i = 0; i < w.days; i++) {
       const d = days.get(addDays(w.weekStart, i));
@@ -1266,10 +1269,12 @@ export async function getSources(site, periodParam, scopeParam, db = getDb()) {
   const prev = period.prev ? (rep[period.prev] ?? {}) : null;
   const channels = channelViews(cur.sources);
   const prevChannels = prev ? channelViews(prev.sources) : null;
-  const from =
+  // From a Monday, so the first week of "Kanały w czasie" is whole (F3).
+  const from = mondayOf(
     period.key === "all"
       ? [period.start, keepFrom(through)].sort().at(-1)
-      : addDays(through, -(SPARK_WEEKS * 7 + 6));
+      : addDays(through, -(SPARK_WEEKS * 7 + 6)),
+  );
   const days = byDay(
     await daily(site.id, isSite ? [""] : base.articles.map((a) => a.key), from, db),
   );

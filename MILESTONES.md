@@ -3683,6 +3683,22 @@ neutral panel copy (no church words).
       the top that puts the main change in context with real data only
       (e.g. what is planned next from the calendar)
 - [ ] 4. Fixes, with before/after screenshots; tests and lint
+  - [x] P1 (2026-12-10): F2/T1 every `overflow-x-auto` wrapper is
+        `relative` and the hidden channel table sits in an sr-only div;
+        T2 charts `touch-pan-y`, tap picks a point, cancel clears; F3
+        `getSources` reads from a Monday, `weeklyChannels` marks a week
+        that starts before the data partial (test); T3 `Delta` says
+        "wzrost/spadek" to screen readers, positions in words ("o 0,5
+        miejsca wyżej", `Results.delta`, F46 too); T4 `KeywordFilters`
+        fields stay mounted (`useSynced`), focus kept after a change.
+        Checked live: no page overflow on 9 pages at 390 and 1280
+        (Wyniki "Od startu" table now scrolls in its own box)
+  - [ ] P2/P3 groups: adapt (F10–F12, F25, F33–F35, T5, T10, T13),
+        harden (T6–T9, F1, F14, F15), clarify (F5–F9, F13, F16, F18,
+        F19, F20, F22, F27, F28, F30–F32, F37, F39, F42, F43, F48–F50,
+        Podsumowanie context line), typeset/layout (F21, F29, F36, F40,
+        F41/T12, F44, F45, F47, T11), optimize (T14), polish (F4, F17,
+        F23, F24, F26, F38)
 
 ## 6. Presets
 

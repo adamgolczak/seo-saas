@@ -416,7 +416,7 @@ async function ShortTopicMap({ map, base, planSteps, to, format }) {
       {!shown.length ? (
         <EmptyState compact>{to("map.empty")}</EmptyState>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className={`${ui.table} table-stack`}>
             <thead>
               <tr>

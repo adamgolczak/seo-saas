@@ -143,7 +143,7 @@ export function SortableSchedule({ siteId, items, rows, head, fixed = [] }) {
         }}
         onDragEnd={onDragEnd}
       >
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table
             className={`${ui.table} table-stack min-w-[52rem] transition-opacity ${pending ? "opacity-60" : ""}`}
             aria-busy={pending}

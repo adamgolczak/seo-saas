@@ -44,32 +44,44 @@ function change(metric, now, prev, fmt) {
   const d = now - prev;
   if (Math.abs(d) < (metric === "position" ? 0.05 : 0.5)) return { flat: true };
   const good = metric === "position" ? d < 0 : d > 0;
-  // Position: the arrow shows the direction on the page (a lower number is
-  // up), as in the mock-ups.
-  const up = metric === "position" ? good : d > 0;
+  // Position: said in words, "o 0,5 miejsca wyżej" (F46).
+  if (metric === "position") return { places: Math.round(Math.abs(d) * 10) / 10, good, up: good };
+  const up = d > 0;
   let text;
   if ((metric === "impressions" || metric === "clicks") && prev > 0) {
     text = fmt.number(Math.abs(d) / prev, { style: "percent", maximumFractionDigits: 0 });
-  } else if (metric === "position") {
-    text = fmt.number(Math.abs(d), { maximumFractionDigits: 1, minimumFractionDigits: 1 });
   } else {
     text = fmt.number(Math.abs(d), { useGrouping: "always" });
   }
   return { text, good, up };
 }
 
+/**
+ * A change: arrow + value, with "wzrost"/"spadek" for screen readers (T3).
+ * A position change (`places`) is said in words, with no arrow (F46).
+ */
 export function Delta({ c, className }) {
+  const t = useTranslations("Results.delta");
   if (!c || c.flat) return null;
+  const tone = c.good ? "text-ok" : "text-bad";
+  if (c.places != null) {
+    return (
+      <span className={cx("font-medium tabular-nums", tone, className)}>
+        {t("places", { n: c.places, dir: c.up ? "up" : "down" })}
+      </span>
+    );
+  }
   const Icon = c.up ? ArrowUp : ArrowDown;
   return (
     <span
       className={cx(
         "inline-flex items-center gap-0.5 font-medium whitespace-nowrap tabular-nums",
-        c.good ? "text-ok" : "text-bad",
+        tone,
         className,
       )}
     >
       <Icon size={13} strokeWidth={2.4} aria-hidden="true" />
+      <span className="sr-only">{t(c.up ? "up" : "down")} </span>
       {c.text}
     </span>
   );
@@ -349,9 +361,12 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, periodRange }
             >
               <svg
                 viewBox={`0 0 ${W} ${H}`}
-                className="block h-auto w-full touch-none select-none"
+                className="block h-auto w-full touch-pan-y select-none"
+                // Vertical swipes scroll the page; a tap or a sideways drag picks a point (T2).
+                onPointerDown={onMove}
                 onPointerMove={onMove}
                 onPointerLeave={() => setActive(-1)}
+                onPointerCancel={() => setActive(-1)}
                 aria-hidden="true"
               >
                 {ticks.map((v) => (

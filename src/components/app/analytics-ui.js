@@ -533,29 +533,32 @@ export async function ChannelChart({ weeks: all, groups }) {
           <span className="text-right">{t("lastWeek")}</span>
         </p>
       ) : null}
-      <table className="sr-only">
-        <caption>{t("overTime")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("week")}</th>
-            {groups.map((g) => (
-              <th key={g} scope="col">
-                {t(`channel.${g}`)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {weeks.map((w) => (
-            <tr key={w.weekStart}>
-              <th scope="row">{day(w.weekStart)}</th>
+      {/* A table ignores width:1px, so the wrapper is what hides it (T1). */}
+      <div className="sr-only">
+        <table>
+          <caption>{t("overTime")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("week")}</th>
               {groups.map((g) => (
-                <td key={g}>{num(w[g])}</td>
+                <th key={g} scope="col">
+                  {t(`channel.${g}`)}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {weeks.map((w) => (
+              <tr key={w.weekStart}>
+                <th scope="row">{day(w.weekStart)}</th>
+                {groups.map((g) => (
+                  <td key={g}>{num(w[g])}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -568,7 +571,7 @@ export async function HourGrid({ grid }) {
   return (
     // The whole width, with a legend for the shades (S13).
     <div className="grid gap-3">
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[34rem] table-fixed border-separate border-spacing-[3px] text-xs">
           <caption className="sr-only">{t("hoursCaption")}</caption>
           <thead>

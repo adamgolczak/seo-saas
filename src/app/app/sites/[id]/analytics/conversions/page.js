@@ -221,7 +221,7 @@ async function Conversions({ params, searchParams }) {
         context={tc("articles.context", { min: CONVERSION_MIN_SESSIONS })}
       >
         {data.rows.length ? (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className={`${ui.table} table-stack min-w-[44rem]`}>
               <thead>
                 <tr>

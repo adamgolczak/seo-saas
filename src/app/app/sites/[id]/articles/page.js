@@ -241,7 +241,7 @@ async function Articles({ params, searchParams }) {
           <EmptyState>{t(`empty.${tab}`)}</EmptyState>
         )
       ) : (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className={`${ui.table} table-stack min-w-[48rem]`}>
             <thead>
               <tr>
@@ -378,7 +378,7 @@ async function WordpressTab({ site, posts }) {
       {posts.length === 0 ? (
         <EmptyState>{t("empty")}</EmptyState>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className={`${ui.table} table-stack min-w-[40rem]`}>
             <thead>
               <tr>

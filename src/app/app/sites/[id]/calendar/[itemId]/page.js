@@ -252,7 +252,7 @@ async function Topic({ params }) {
             context={tk("count", { count: data.phrases.length })}
             padded={false}
           >
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className={ui.table}>
                 <thead>
                   <tr>

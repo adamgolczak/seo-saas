@@ -226,7 +226,7 @@ async function Keywords({ params, searchParams }) {
     // Sticky header from 1024px: the table then needs no scroll box of its own.
     const th = `${ui.th} lg:sticky lg:top-14 lg:z-10`;
     return (
-      <div className="overflow-x-auto lg:overflow-visible">
+      <div className="relative overflow-x-auto lg:overflow-visible">
         <table className={`${ui.table} table-stack min-w-[48rem]`}>
           {caption ? <caption className="sr-only">{caption}</caption> : null}
           <thead>

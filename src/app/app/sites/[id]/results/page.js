@@ -78,16 +78,12 @@ function rangeText(format, from, to) {
   return `${format.dateTime(a, same ? { ...opts, day: "numeric" } : { ...opts, day: "numeric", month: "long" })} – ${format.dateTime(b, { ...opts, day: "numeric", month: "long" })}`;
 }
 
-/** Position change (lower is better): an up arrow when the phrase moved up. */
-function positionDelta(now, prev, format) {
+/** Position change (lower is better), said in words by <Delta> (F46). */
+function positionDelta(now, prev) {
   if (now == null || prev == null) return null;
   const d = now - prev;
   if (Math.abs(d) < 0.05) return { flat: true };
-  return {
-    text: format.number(Math.abs(d), { maximumFractionDigits: 1, minimumFractionDigits: 1 }),
-    good: d < 0,
-    up: d < 0,
-  };
+  return { places: Math.round(Math.abs(d) * 10) / 10, good: d < 0, up: d < 0 };
 }
 
 function countDelta(now, prev, format) {
@@ -205,7 +201,7 @@ async function GscResults({ site, g, sp }) {
             {tg(tab === "queries" ? "emptyQueries" : tab === "pages" ? "emptyPages" : "emptyOurs")}
           </p>
         ) : tab === "queries" ? (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className={`${ui.table} table-stack min-w-[52rem]`}>
               <thead>
                 <tr>
@@ -219,7 +215,7 @@ async function GscResults({ site, g, sp }) {
               </thead>
               <tbody>
                 {rows.map((r) => {
-                  const c = positionDelta(r.position, r.prevPosition, format);
+                  const c = positionDelta(r.position, r.prevPosition);
                   return (
                     <tr key={r.query}>
                       <td className={`${ui.td} min-w-56 font-medium`} data-cell="main">
@@ -253,7 +249,7 @@ async function GscResults({ site, g, sp }) {
             </table>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className={`${ui.table} table-stack min-w-[44rem]`}>
               <thead>
                 <tr>
@@ -345,40 +341,42 @@ async function GscResults({ site, g, sp }) {
             <p className="text-muted text-sm leading-normal">
               {tg("sinceStart.lead", { date: startShort })}
             </p>
-            <table className={ui.table}>
-              <thead>
-                <tr>
-                  <th className={ui.th}>
-                    <span className="sr-only">{tg("colValue")}</span>
-                  </th>
-                  <th className={`${ui.th} ${ui.num}`}>{tg("sinceStart.colBefore")}</th>
-                  <th className={`${ui.th} ${ui.num}`}>{tg("sinceStart.colNow")}</th>
-                  <th className={`${ui.th} ${ui.num}`}>{tg("sinceStart.colChange")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {["impressions", "clicks", "queries", "position"].map((m) => {
-                  const x = k[m];
-                  const c =
-                    m === "position"
-                      ? positionDelta(x.now, x.before, format)
-                      : m === "queries"
-                        ? countDelta(x.now, x.before, format)
-                        : percentDelta(x.now, x.before, format);
-                  const f = m === "position" ? pos : num;
-                  return (
-                    <tr key={m}>
-                      <td className={ui.td}>{tg(`sinceStart.${m}`)}</td>
-                      <td className={`${ui.td} ${ui.num}`}>{f(x.before)}</td>
-                      <td className={`${ui.td} ${ui.num}`}>{f(x.now)}</td>
-                      <td className={`${ui.td} ${ui.num}`}>
-                        {c && !c.flat ? <Delta c={c} /> : <Dash />}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <div className="relative overflow-x-auto">
+              <table className={ui.table}>
+                <thead>
+                  <tr>
+                    <th className={ui.th}>
+                      <span className="sr-only">{tg("colValue")}</span>
+                    </th>
+                    <th className={`${ui.th} ${ui.num}`}>{tg("sinceStart.colBefore")}</th>
+                    <th className={`${ui.th} ${ui.num}`}>{tg("sinceStart.colNow")}</th>
+                    <th className={`${ui.th} ${ui.num}`}>{tg("sinceStart.colChange")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {["impressions", "clicks", "queries", "position"].map((m) => {
+                    const x = k[m];
+                    const c =
+                      m === "position"
+                        ? positionDelta(x.now, x.before)
+                        : m === "queries"
+                          ? countDelta(x.now, x.before, format)
+                          : percentDelta(x.now, x.before, format);
+                    const f = m === "position" ? pos : num;
+                    return (
+                      <tr key={m}>
+                        <td className={ui.td}>{tg(`sinceStart.${m}`)}</td>
+                        <td className={`${ui.td} ${ui.num}`}>{f(x.before)}</td>
+                        <td className={`${ui.td} ${ui.num}`}>{f(x.now)}</td>
+                        <td className={`${ui.td} ${ui.num}`}>
+                          {c && !c.flat ? <Delta c={c} /> : <Dash />}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </section>
         ) : null}
       </div>
@@ -589,7 +587,7 @@ async function SnapshotResults({ site, conn }) {
 
       <Panel title={t("shows.title")} context={t("shows.context", { date: measured(latest) })}>
         {data.shows.length ? (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className={`${ui.table} table-stack min-w-[36rem]`}>
               <thead>
                 <tr>

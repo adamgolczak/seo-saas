@@ -138,7 +138,7 @@ async function Topics({ params, searchParams }) {
           padded={false}
           className="border-line border-t pt-6"
         >
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className={ui.table}>
               <thead>
                 <tr>
@@ -281,7 +281,7 @@ function ClusterRow({ c, base, t, tk, num, numText, none, date, pageLabel }) {
 
 function KeywordTable({ rows, caption, t, tk, num, none }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       {/* Fixed widths so every cluster lines up its columns. */}
       <table className={`${ui.table} min-w-[40rem] table-fixed`}>
         <caption className="sr-only">{caption}</caption>

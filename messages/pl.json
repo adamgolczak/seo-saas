@@ -3808,6 +3808,11 @@
     },
     "monthly": {
       "title": "Pomiar miesięczny"
+    },
+    "delta": {
+      "up": "wzrost",
+      "down": "spadek",
+      "places": "{dir, select, up {o {n, plural, one {# miejsce} few {# miejsca} many {# miejsc} other {# miejsca}} wyżej} other {o {n, plural, one {# miejsce} few {# miejsca} many {# miejsc} other {# miejsca}} niżej}}"
     }
   },
   "Analytics": {

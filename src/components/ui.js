@@ -63,7 +63,7 @@ export const ui = {
   table: "w-full border-collapse text-left text-sm",
   th: "border-b border-line bg-surface px-3 py-2 text-xs font-medium whitespace-nowrap text-muted first:pl-0 last:pr-0",
   td: "border-b border-line-soft px-3 py-3 align-middle first:pl-0 last:pr-0",
-  tableBox: "overflow-x-auto px-4",
+  tableBox: "relative overflow-x-auto px-4",
   num: "text-right tabular-nums",
   // Items of a dropdown menu (ActionMenu, avatar menu).
   menuItem:
@@ -429,7 +429,7 @@ export function EmptyState({ title, children, action, compact = false, className
 export function TabNav({ items, current, label, className }) {
   return (
     <nav
-      className={cx("border-line flex gap-6 overflow-x-auto border-b max-sm:gap-4", className)}
+      className={cx("border-line relative flex gap-6 overflow-x-auto border-b max-sm:gap-4", className)}
       aria-label={label}
     >
       {items.map((it) => {

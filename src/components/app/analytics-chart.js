@@ -242,9 +242,12 @@ export function AnalyticsChart({
           >
             <svg
               viewBox={`0 0 ${W} ${H}`}
-              className="block h-auto w-full touch-none select-none"
+              className="block h-auto w-full touch-pan-y select-none"
+              // Vertical swipes scroll the page; a tap or a sideways drag picks a point (T2).
+              onPointerDown={onMove}
               onPointerMove={onMove}
               onPointerLeave={() => setActive(-1)}
+              onPointerCancel={() => setActive(-1)}
               aria-hidden="true"
             >
               {daily
