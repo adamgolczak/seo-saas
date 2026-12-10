@@ -3657,10 +3657,31 @@ the dev DB, so the Analityka article page and list can only be judged
 from code. Rules: no "Zalecane" or similar badges on connect prompts;
 neutral panel copy (no church words).
 
-- [ ] 1. `impeccable critique` of the step 19 screens: score, findings
-      with IDs, skip what step 19 already fixed
-- [ ] 2. `impeccable audit` of the same screens
-- [ ] 3. Adam picks which findings to fix
+- [x] 1. `impeccable critique` of the step 19 screens (2026-12-10): 26/40
+      (Acceptable; trend on src/app/app 22 → 25 → 26), dual agent (design
+      review + detector). F1–F50; F49, F50 added from test site D (site C
+      is not visible to `ui-audit`; its screens were reshot on D, same
+      address). Report: `.impeccable/critique/2026-12-10T17-23-29Z__src-app-app.md`
+- [x] 2. `impeccable audit` (2026-12-10): 14/20 (Good), T1–T14, measured
+      live at 390 and 1280 (overflow, contrast, targets, touch, keyboard,
+      CLS). Report: `.impeccable/audit/2026-12-10T17-23-29Z__src-app-app.md`.
+      Overlaps: F2 = T1, F41 = T12. P1: F2/T1 sideways scroll (sr-only
+      table and unpositioned overflow wrappers), T2 charts `touch-none`,
+      F3 partial first week in "Kanały w czasie", T3 `Delta` direction by
+      colour only, T4 `KeywordFilters` remount loses focus. Screenshots
+      and scripts in the session scratchpad (not kept). The temporary
+      `ui-audit` session row (id `s20-…`) is still in the DB: delete it
+      after the fixes
+- [x] 3. Adam picks which findings to fix (2026-12-10): all F and T
+      findings, P1 first. F16: two separate consents, same verb on both
+      buttons everywhere ("Połącz Google Search Console", "Połącz Google
+      Analytics"), side by side in Pierwsze kroki and Połączenia. F18 +
+      F46: one baseline per KPI cell (vs the previous period; "przed
+      startem" moves to the chart note); positions in words ("o 0,5
+      miejsca wyżej/niżej"), no arrow; views and clicks keep arrows.
+      Analityka keeps its six tabs; Podsumowanie gets one plain line at
+      the top that puts the main change in context with real data only
+      (e.g. what is planned next from the calendar)
 - [ ] 4. Fixes, with before/after screenshots; tests and lint
 
 ## 6. Presets
