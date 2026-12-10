@@ -3759,7 +3759,7 @@
       },
       "vsPrev": "vs poprzednie 28 dni",
       "noChange": "bez zmian",
-      "before": "{metric, select, position {Średnia pozycja przed startem współpracy ({date}): {value}.} other {Przed startem współpracy ({date}): {value} na 28 dni.}}",
+      "before": "przed startem {value}",
       "legendBefore": "przed startem",
       "legendAfter": "od startu współpracy",
       "startLine": "Start współpracy, {date}",
@@ -3815,7 +3815,8 @@
       "howCounted": "Jak liczymy: dane pochodzą z Google Search Console, czyli od samego Google. Pokazanie to wyświetlenie strony w wynikach wyszukiwania, wejście to kliknięcie w wynik. Google podaje dane z 2–3-dniowym opóźnieniem. Liczby na górze to ostatnie 28 dni (do {day}) w porównaniu z 28 dniami wcześniej, tak jak w Search Console. Wykres pokazuje pełne tygodnie, ostatni kończy się {date}. Pojedynczy tydzień potrafi skoczyć w górę albo w dół, liczy się kierunek z kilku tygodni.",
       "problem": "Połączenie z Google wymaga Twojej uwagi, dlatego pokazujemy comiesięczny pomiar.",
       "working": "Łączymy z Google Search Console. Gdy skończymy, zobaczysz tu dane od Google.",
-      "openConnection": "Przejdź do połączenia"
+      "openConnection": "Przejdź do połączenia",
+      "beforeNote": "{metric, select, position {Średnia pozycja przed startem współpracy ({date}): {value}.} other {Przed startem współpracy ({date}): {value} na 28 dni.}}"
     },
     "connect": {
       "title": "Połącz Google Search Console, żeby widzieć wyniki co tydzień",
@@ -4218,7 +4219,7 @@
         "channels": "Kanały",
         "channelsContext": "wyświetlenia artykułów",
         "overTime": "Kanały w czasie",
-        "overTimeContext": "tydzień po tygodniu",
+        "overTimeContext": "{weeks, plural, one {ostatni tydzień} few {ostatnie # tygodnie} other {ostatnie # tygodni}} · liczby z ostatniego tygodnia",
         "lastWeek": "ostatni tydzień",
         "overTimeEmpty": "Za mało danych na wykres.",
         "week": "Tydzień od",
@@ -4281,13 +4282,14 @@
         "kpiLabel": "Najważniejsze liczby",
         "kpi": {
           "users": "Czytelnicy",
-          "new": "Nowi",
-          "newSub": "{n} osób pierwszy raz na stronie",
           "returning": "Wracający",
           "returningSub": "{n} osób, średnio {visits} wizyty",
           "returningNone": "jeszcze nikt nie wrócił",
           "region": "Z jednego regionu",
-          "regionSub": "{region}"
+          "regionSub": "{region}",
+          "device": "{device, select, mobile {Na telefonie} desktop {Na komputerze} tablet {Na tablecie} smarttv {Na telewizorze} other {Na innych urządzeniach}}",
+          "deviceNone": "Urządzenia",
+          "deviceSub": "{n} osób"
         },
         "devices": {
           "title": "Urządzenia",
@@ -4577,7 +4579,12 @@
         "sources": "Skąd przychodzą czytelnicy",
         "cities": "Miasta czytelników",
         "last28": "ostatnie 28 dni",
-        "noViews": "Brak wyświetleń w ostatnich 28 dniach."
+        "noViews": "Brak wyświetleń w ostatnich 28 dniach.",
+        "adopted": {
+          "title": "Ten wpis pochodzi z Twojego WordPressa",
+          "text": "Osobne strony w Analityce mają artykuły, które napisaliśmy. Liczby tego wpisu są w Podsumowaniu, w widoku całej strony.",
+          "link": "Otwórz Podsumowanie"
+        }
       },
       "noChange": "bez zmian",
       "scope": {

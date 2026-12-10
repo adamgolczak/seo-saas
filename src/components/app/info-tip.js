@@ -70,7 +70,7 @@ export function InfoTip({ label, children }) {
           role="tooltip"
           id={id}
           style={{ top: pos.top, left: pos.left, width: WIDTH }}
-          className="bg-surface text-ink fixed z-50 rounded-[10px] p-3 text-left text-xs leading-relaxed font-normal whitespace-normal shadow-[0_12px_32px_rgba(15,23,41,.16)]"
+          className="bg-surface text-ink shadow-float fixed z-50 rounded-xl p-3 text-left text-xs leading-relaxed font-normal whitespace-normal"
         >
           {children}
         </span>

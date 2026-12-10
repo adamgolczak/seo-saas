@@ -29,6 +29,9 @@ export async function ReviewLinksPanel({ site, articleId, versionId }) {
   const day = (d) => format.dateTime(d, { day: "numeric", month: "long", timeZone: site.timezone });
   const waiting = data.comments.filter((c) => !c.handledAt);
   const handled = data.comments.filter((c) => c.handledAt);
+  // Published with no links or comments: nothing to do here, so the panel
+  // makes way for Statystyki (F23).
+  if (data.status === "published" && !data.links.length && !data.comments.length) return null;
   // Nothing to show on Starter without history: one quiet line.
   if (!data.allowed && !data.links.length && !data.comments.length) {
     return (

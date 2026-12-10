@@ -3670,8 +3670,7 @@ neutral panel copy (no church words).
       F3 partial first week in "Kanały w czasie", T3 `Delta` direction by
       colour only, T4 `KeywordFilters` remount loses focus. Screenshots
       and scripts in the session scratchpad (not kept). The temporary
-      `ui-audit` session row (id `s20-…`) is still in the DB: delete it
-      after the fixes
+      `ui-audit` session row (id `s20-…`) was deleted after the fixes
 - [x] 3. Adam picks which findings to fix (2026-12-10): all F and T
       findings, P1 first. F16: two separate consents, same verb on both
       buttons everywhere ("Połącz Google Search Console", "Połącz Google
@@ -3682,7 +3681,7 @@ neutral panel copy (no church words).
       Analityka keeps its six tabs; Podsumowanie gets one plain line at
       the top that puts the main change in context with real data only
       (e.g. what is planned next from the calendar)
-- [ ] 4. Fixes, with before/after screenshots; tests and lint
+- [x] 4. Fixes, with before/after screenshots; tests and lint (2026-12-10)
   - [x] P1 (2026-12-10): F2/T1 every `overflow-x-auto` wrapper is
         `relative` and the hidden channel table sits in an sr-only div;
         T2 charts `touch-pan-y`, tap picks a point, cancel clears; F3
@@ -3693,12 +3692,81 @@ neutral panel copy (no church words).
         fields stay mounted (`useSynced`), focus kept after a change.
         Checked live: no page overflow on 9 pages at 390 and 1280
         (Wyniki "Od startu" table now scrolls in its own box)
-  - [ ] P2/P3 groups: adapt (F10–F12, F25, F33–F35, T5, T10, T13),
-        harden (T6–T9, F1, F14, F15), clarify (F5–F9, F13, F16, F18,
-        F19, F20, F22, F27, F28, F30–F32, F37, F39, F42, F43, F48–F50,
-        Podsumowanie context line), typeset/layout (F21, F29, F36, F40,
-        F41/T12, F44, F45, F47, T11), optimize (T14), polish (F4, F17,
-        F23, F24, F26, F38)
+  - [x] adapt: F10 `TabNav` scrolls the active tab into view
+        (`ActiveTabScroll`); F11/T13 heatmap in 3-hour blocks below 640px,
+        channel names wrap; F12 Miasta "Udział 51%" without the bar on the
+        phone; F25 Statystyki link on its own line; F33 `Panel` header on
+        the phone: title wraps beside its link, context below; F34 bar
+        notes wrap; F35 `stack-grid` (2×2 cards) on Analityka and Wyniki
+        tables; T5 top bar 44px on the phone; T10 chart toggle 44px,
+        InfoTip 24px with a 44px hit area (no `aria-pressed`: the label
+        changes instead)
+  - [x] harden: T6 charts read the point out (`aria-live`) after arrow
+        keys; T7 ⌘K counts every row, close button on the phone, listbox
+        not a Tab stop; T8 KPI links carry their label; T9 Google forms
+        use `Button loading`, errors `role="alert"`, `Button` no longer
+        lets `disabled` override `loading`; F14 GA property preselected
+        only when its address is the site's, Zapisz off until a pick;
+        F15 "locked" shows the plan notice, plan-neutral copy; F1
+        literal entities ("&ndash;") as a lint warning (`entityFindings`,
+        on import and customer saves; the review rail reads it from the
+        shown text, so old versions show it too)
+  - [x] clarify: F5 share changes in points; F6 "Konwersje"; F7
+        sub-page "Odwiedzający", box "Czas czytania"; F8 "Pokazania w
+        Google" for impressions (also the monthly e-mail); F9 "Nasze
+        artykuły"; F13 `sourceLabel` (Google, Instagram…), links grouped
+        by host, event codes on hover, "Kampanie (oznaczone linki)"; F16
+        "Połącz Google Search Console" / "Połącz Google Analytics", both
+        in Pierwsze kroki; F18 "przed startem" under the Wyniki chart
+        (`beforeNote`); F19 "w ciągu doby", LAN addresses say why there
+        is no measurement; F20 REST details under "Dla specjalistów";
+        F22 "Edytuj" for WordPress posts; F27/F49 one status pattern on
+        Połączenia cards plus what an unconnected one gives; F28 host
+        only, ID muted; F30 "2–3-dniowym"; F31 Dziennik text, same event
+        within an hour shown once (`dedupeEvents`, test); F32 Search
+        Console date only where its numbers show; F37 "Wizyt"; F39
+        "Sekcje"; F42 Wyniki lead; F43 Kategorie lead and empty-list
+        text; F48 no "(28 dni)"; F50 step 3 text; Podsumowanie context
+        line (change of views, biggest mover, next article from the
+        calendar)
+  - [x] typeset/layout: F21 address prefix inline, preview breaks only
+        after "/"; F29 same gap above Odłącz; F36 device KPI instead of
+        "Nowi"; F40 one `Breadcrumb`; F41/T12 panel-title, `text-small`,
+        tokens in InfoTip, notes 70ch; F44 fixed bar value column, sources
+        list full width when alone; F45 admin state lines wrap; F47
+        weekend swatch border; T11 chart title is an h2
+  - [x] optimize: T14 ⌘K scroll effect only on a new row; Statystyki in
+        its own Suspense
+  - [x] polish: F4 "ostatnie 13 tygodni · liczby z ostatniego tygodnia";
+        F17 flat sample charts, "Dane przykładowe"; F23 no Opinie on
+        WordPress posts or published posts without links; F24 grouped
+        thousands in the box; F26 a WordPress post's Analityka address
+        says where its numbers are; F38 ⌘K matches word starts, the
+        parent is highlighted
+  - [x] Checked live (2026-12-10): 83 + 17 after screenshots (all 200,
+        no page errors), no page overflow at 390 and 1280, focus kept;
+        1006 tests pass, lint clean. Worker restarted. The temporary
+        `ui-audit` session row was deleted
+
+**You test** (step 20; the worker was restarted):
+- [ ] Phone (390 px): Treści → Artykuły opens with the active tab in
+      view; Odwiedzający heatmap fits (3-hour blocks); Analityka cards
+      2×2; top bar buttons easy to tap; ⌘K has a close button
+- [ ] lifehouse.com.pl "Czym jest post?": Kontrola jakości says "kod
+      „&ndash;” zamiast znaku"; button "Edytuj"; no Opinie box
+- [ ] Analityka Podsumowanie: the line on top (change, biggest mover,
+      next article); sidebar "Odwiedzający" and "Nasze artykuły"
+- [ ] Źródła ruchu: "Google", "Instagram" instead of raw names; tile
+      changes in "pkt"
+- [ ] Wyniki: "Pokazania w Google"; one line under each number; "Przed
+      startem współpracy (…)" under the chart
+- [ ] Połączenia: "Połączone · host", "Nie połączone" with a line on what
+      it gives; GA property choice (when several) has nothing picked
+      unless one matches the site
+- [ ] Pierwsze kroki (test site): two buttons, "Połącz Google Search
+      Console" and "Połącz Google Analytics"
+- [ ] Dziennik pracy: "Połączono z Google Analytics" once, not three
+      times
 
 ## 6. Presets
 

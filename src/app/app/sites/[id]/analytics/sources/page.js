@@ -155,7 +155,13 @@ async function Sources({ params, searchParams }) {
             <p className="text-muted text-sm">{ts("empty")}</p>
           )}
         </Panel>
-        <Panel id="over-time" title={ts("overTime")} context={ts("overTimeContext")}>
+        {/* The range and which week the numbers are, next to the title: the
+            left panel counts the whole period (F4). */}
+        <Panel
+          id="over-time"
+          title={ts("overTime")}
+          context={ts("overTimeContext", { weeks: data.weeks.filter((w) => !w.partial).length })}
+        >
           {lineGroups.length && data.weeks.length > 1 ? (
             <ChannelChart weeks={data.weeks} groups={lineGroups} />
           ) : (

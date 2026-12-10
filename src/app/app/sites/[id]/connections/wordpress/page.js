@@ -1,11 +1,9 @@
 // "Połączenia" → "WordPress" (D81): plugin connection, sync, data read
 // from the site, and the admin test post. Was /connection until D81.
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Notice, PageHeader, PageSkeleton, Panel, ui } from "@/components/ui.js";
+import { Breadcrumb, Notice, PageHeader, PageSkeleton, Panel, ui } from "@/components/ui.js";
 import { DisconnectButton, SyncButton, TestPostForm } from "@/components/app/site-forms.js";
 import { ConnectionNotice } from "@/components/app/connection-notice.js";
 import { PluginUpdateNotice } from "@/components/app/plugin-update-notice.js";
@@ -50,13 +48,12 @@ async function Connection({ params }) {
   return (
     <div className="max-w-form grid w-full content-start gap-8">
       <div className="grid gap-3">
-        <nav aria-label={tb("crumb")} className="text-muted text-small flex items-center gap-1">
-          <Link href={`/app/sites/${site.id}/connections`} className={`${ui.link} text-muted`}>
-            {tc("title")}
-          </Link>
-          <ChevronRight size={14} strokeWidth={1.7} aria-hidden="true" />
-          <span aria-current="page">{tc("wordpress.name")}</span>
-        </nav>
+        <Breadcrumb
+          label={tb("crumb")}
+          href={`/app/sites/${site.id}/connections`}
+          parent={tc("title")}
+          current={tc("wordpress.name")}
+        />
         <PageHeader
           title={t("connectionPage.title")}
           sub={t("connectionPage.sub", {

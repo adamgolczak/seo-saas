@@ -1570,3 +1570,16 @@ export async function getConversions(site, periodParam, scopeParam, db = getDb()
     sources: [...sources].map(([source, n]) => ({ source, n })).sort((a, b) => b.n - a.n),
   };
 }
+
+/**
+ * Is `articleId` a post of this site taken over from WordPress (D158)? Its
+ * Analityka address has no page of its own; it says where its numbers are
+ * instead of "Nie ma takiej strony" (F26).
+ */
+export async function isAdoptedPost(siteId, articleId, db = getDb()) {
+  const [row] = await db
+    .select({ origin: articles.origin })
+    .from(articles)
+    .where(and(eq(articles.siteId, siteId), eq(articles.id, articleId)));
+  return row?.origin === "wordpress";
+}

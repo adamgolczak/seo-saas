@@ -231,6 +231,25 @@ export function Page({ width = "wide", children }) {
 }
 
 /**
+ * Where a sub-page sits (F40): one link up, a chevron, the page's own name.
+ * The one breadcrumb of the panel; `className` for the gap under it.
+ */
+export function Breadcrumb({ label, href, parent, current, className }) {
+  return (
+    <nav
+      aria-label={label}
+      className={cx("text-muted text-small flex items-center gap-1", className)}
+    >
+      <Link href={href} className={`${ui.link} text-muted`}>
+        {parent}
+      </Link>
+      <ChevronRight size={14} strokeWidth={1.7} aria-hidden="true" />
+      <span aria-current="page">{current}</span>
+    </nav>
+  );
+}
+
+/**
  * Page title, an optional muted line under it, and actions on the right
  * (direction A: one primary at most, the rest secondary). `eyebrow` is a
  * small muted line above the title (e.g. the site's address).

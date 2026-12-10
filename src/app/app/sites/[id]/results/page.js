@@ -382,7 +382,7 @@ async function GscResults({ site, g, sp }) {
         ) : null}
       </div>
 
-      <p className="text-muted text-small max-w-[46rem] leading-relaxed">
+      <p className="text-muted text-small max-w-[70ch] leading-relaxed">
         {tg("howCounted", {
           day: g.list
             ? format.dateTime(utc(g.list.periodEnd), {
@@ -445,9 +445,7 @@ async function ConnectPanel({ site, conn }) {
   return (
     <section className="border-line grid overflow-hidden rounded-xl border lg:grid-cols-[1.1fr_1fr]">
       <div className="grid content-start gap-4 p-6 sm:p-7">
-        <h2 className="text-[1.25rem] leading-snug font-semibold tracking-[-0.01em]">
-          {t("connect.title")}
-        </h2>
+        <h2 className="panel-title">{t("connect.title")}</h2>
         <p className="text-muted text-sm leading-normal">{t("connect.lead")}</p>
         <ul className="grid gap-2.5">
           {["weekly", "all", "articles", "history"].map((k) => (
@@ -489,8 +487,9 @@ async function ConnectPanel({ site, conn }) {
 
 /** Illustration only: a flat line, then growth after the start. */
 function SampleChart({ label }) {
-  const before = [104, 102, 106, 100, 104, 107, 105, 101, 103, 104, 99, 103, 102, 102];
-  const after = [102, 100, 97, 95, 88, 84, 81, 73, 69, 63, 60, 53, 44];
+  // Week-to-week noise with no trend: a sample must not promise growth (F17).
+  const before = [86, 82, 88, 80, 85, 89, 84, 81, 87, 83, 79, 85, 84, 84];
+  const after = [84, 80, 86, 82, 78, 85, 81, 87, 83, 79, 84, 82, 86];
   const xs = (i) => 4 + i * 16.3;
   const pts = (arr, off) => arr.map((v, i) => `${xs(i + off).toFixed(1)},${v}`).join(" ");
   const off = before.length - 1;
@@ -647,7 +646,7 @@ async function SnapshotResults({ site, conn }) {
         )}
       </Panel>
 
-      <p className="text-muted text-small max-w-[46rem] leading-relaxed">{t("howMeasured")}</p>
+      <p className="text-muted text-small max-w-[70ch] leading-relaxed">{t("howMeasured")}</p>
     </>
   );
 }

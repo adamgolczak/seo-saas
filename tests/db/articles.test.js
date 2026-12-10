@@ -388,7 +388,10 @@ describe("researchArticle", () => {
     const DEON = "https://deon.pl/wiara/przeglad";
     const OMNES = "https://www.omnesmag.com/pl/przeglad";
     const page = (t) =>
-      html(t, `<p>${"Wstęp do modlitwy. ".repeat(20)}</p><p>Modlitwa to rozmowa z Bogiem każdego dnia.</p>`);
+      html(
+        t,
+        `<p>${"Wstęp do modlitwy. ".repeat(20)}</p><p>Modlitwa to rozmowa z Bogiem każdego dnia.</p>`,
+      );
     const pages = { [DEON]: page("Deon"), [OMNES]: page("Omnes") };
     const request = async (url) => {
       const body = pages[url];

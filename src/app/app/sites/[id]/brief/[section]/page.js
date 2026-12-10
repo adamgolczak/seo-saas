@@ -6,7 +6,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { PageSkeleton, StatusDot, ui } from "@/components/ui.js";
+import { Breadcrumb, PageSkeleton, StatusDot, ui } from "@/components/ui.js";
 import { BriefSection } from "@/components/app/brief-section.js";
 import { PROFILE_PAGES, PROFILE_PAGE_KEYS } from "@/lib/brief/status.js";
 import { BriefHeader, loadBrief } from "../load.js";
@@ -45,13 +45,13 @@ async function SectionPage({ params }) {
 
   return (
     <>
-      <nav aria-label={t("crumb")} className="text-muted text-small -mb-5 flex items-center gap-1">
-        <Link href={base} className={`${ui.link} text-muted`}>
-          {t("title")}
-        </Link>
-        <ChevronRight size={14} strokeWidth={1.7} aria-hidden="true" />
-        <span aria-current="page">{tn(`briefPages.${key}`)}</span>
-      </nav>
+      <Breadcrumb
+        label={t("crumb")}
+        href={base}
+        parent={t("title")}
+        current={tn(`briefPages.${key}`)}
+        className="-mb-5"
+      />
       <BriefHeader data={data} title={tn(`briefPages.${key}`)} sub={t(`pages.${key}`)}>
         <span className="text-muted text-small inline-flex items-center gap-1.5">
           <StatusDot status={page.status} />

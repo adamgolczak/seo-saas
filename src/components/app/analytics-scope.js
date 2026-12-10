@@ -27,7 +27,7 @@ export function ScopeSwitch({ label, items }) {
           onClick={() => rememberScope(it.key)}
           aria-current={it.on ? "page" : undefined}
           className={cx(
-            "border-line inline-flex h-8 items-center border-l px-3 text-[0.8125rem] whitespace-nowrap first:border-l-0 max-sm:h-10",
+            "border-line text-small inline-flex h-8 items-center border-l px-3 whitespace-nowrap first:border-l-0 max-sm:h-10",
             it.on ? "bg-accent-soft text-accent-hover font-medium" : "bg-surface hover:bg-ground",
           )}
         >

@@ -51,6 +51,25 @@ export function matches(text, q) {
   return words.every((w) => t.includes(w));
 }
 
+/** Where `w` starts a word of `t` (both folded), or -1. */
+function wordStartIndex(t, w) {
+  for (let i = t.indexOf(w); i !== -1; i = t.indexOf(w, i + 1)) {
+    if (i === 0 || !/[\p{L}\p{N}]/u.test(t[i - 1])) return i;
+  }
+  return -1;
+}
+
+/**
+ * Like `matches`, but every word must start a word of the text: page names
+ * are short, and "anal" finding "Kanały" reads as noise (F38).
+ */
+export function matchesWordStart(text, q) {
+  const words = queryWords(q);
+  if (!words.length) return false;
+  const t = foldText(text);
+  return words.every((w) => wordStartIndex(t, w) !== -1);
+}
+
 /** Where the first query word sits in the text, for highlighting: [start, end] or null. */
 export function matchRange(text, q) {
   const [w] = queryWords(q);
@@ -70,11 +89,11 @@ export function matchRange(text, q) {
  */
 export function matchPages(pages, q) {
   if (!normalizeQuery(q)) return pages;
-  return pages.filter((p) => matches(p.match ?? p.label, q)).slice(0, GROUP_LIMIT);
+  return pages.filter((p) => matchesWordStart(p.match ?? p.label, q)).slice(0, GROUP_LIMIT);
 }
 
 /** Sections of pages whose heading matches; none for an empty query. */
 export function matchSections(sections, q) {
   if (!normalizeQuery(q)) return [];
-  return sections.filter((s) => matches(s.label, q)).slice(0, GROUP_LIMIT);
+  return sections.filter((s) => matchesWordStart(s.label, q)).slice(0, GROUP_LIMIT);
 }

@@ -57,6 +57,10 @@ describe("search query (⌘K, step 6d)", () => {
     // A sub-page matches on its parent's name too.
     const sub = [{ key: "a", label: "Źródła ruchu", match: "Źródła ruchu Analityka" }];
     expect(matchPages(sub, "analityka")).toEqual(sub);
+    // Word starts only: "anal" isn't found inside "Kanały" (F38).
+    const channels = [{ key: "c", label: "Kanały" }];
+    expect(matchPages(channels, "anal")).toEqual([]);
+    expect(matchPages(channels, "kana")).toEqual(channels);
   });
 
   it("sections only for a query, by their heading", () => {

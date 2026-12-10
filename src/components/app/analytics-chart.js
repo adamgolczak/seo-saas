@@ -127,7 +127,7 @@ export function AnalyticsChart({
         {daily ? dayText(a.day, "long") : weekText(a)}
         {!daily && a.partial ? ` · ${t("running")}` : null}
       </span>
-      <span className="text-ink text-[0.8125rem] font-semibold tabular-nums">
+      <span className="text-ink text-small font-semibold tabular-nums">
         {t("tooltipViews", { value: num(a.views) })}
       </span>
       {daily ? (
@@ -153,7 +153,8 @@ export function AnalyticsChart({
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h3 className="text-sm font-semibold">{label}</h3>
+        {/* h2: the first heading under the page h1 (T11). */}
+        <h2 className="text-sm font-semibold">{label}</h2>
         <ul className="text-muted text-small flex flex-wrap gap-x-4 gap-y-1">
           {daily ? (
             <>
@@ -186,7 +187,8 @@ export function AnalyticsChart({
               ) : null}
               <li className="flex items-center gap-1.5">
                 <span
-                  className="bg-ground border-line size-3 rounded-sm border"
+                  // Drawn with a strong border: the fill alone is ~1.1:1 on white (F47).
+                  className="bg-ground border-line-strong size-3 rounded-sm border"
                   aria-hidden="true"
                 />
                 {t("legendWeekend")}

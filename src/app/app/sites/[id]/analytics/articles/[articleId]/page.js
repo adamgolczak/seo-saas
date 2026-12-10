@@ -6,7 +6,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ExternalLink } from "lucide-react";
-import { KpiStrip, PageHeader, PageSkeleton, Panel, ui } from "@/components/ui.js";
+import {
+  Breadcrumb,
+  EmptyState,
+  KpiStrip,
+  PageHeader,
+  PageSkeleton,
+  Panel,
+  TextLink,
+  ui,
+} from "@/components/ui.js";
 import { Delta } from "@/components/app/results-chart.js";
 import { AnalyticsChart } from "@/components/app/analytics-chart.js";
 import {
@@ -21,7 +30,7 @@ import {
 } from "@/components/app/analytics-ui.js";
 import { requireCustomer } from "@/lib/session.js";
 import { getCustomerSite } from "@/lib/sites.js";
-import { CHANNELS, KNOWN_EVENTS, getArticle } from "@/lib/google/ga-analytics.js";
+import { CHANNELS, KNOWN_EVENTS, getArticle, isAdoptedPost } from "@/lib/google/ga-analytics.js";
 import { pageTitle } from "@/lib/page-title.js";
 
 export const generateMetadata = pageTitle("analyticsArticle");
@@ -46,7 +55,30 @@ async function Article({ params }) {
   const site = await getCustomerSite(scope, id);
   if (!site) notFound();
   const data = await getArticle(site, articleId);
-  if (data.state === "ready" && !data.article) notFound();
+  if (data.state === "ready" && !data.article) {
+    if (!(await isAdoptedPost(site.id, articleId))) notFound();
+    const ta = await getTranslations("Analytics.subpages.article");
+    const t = await getTranslations("Analytics.subpages");
+    return (
+      <>
+        <Breadcrumb
+          label={ta("breadcrumb")}
+          href={analyticsHref(site.id, "/articles")}
+          parent={t("titles.articles")}
+          current={ta("crumb")}
+          className="-mb-4"
+        />
+        <EmptyState
+          title={ta("adopted.title")}
+          action={
+            <TextLink href={`${analyticsHref(site.id)}?scope=site`}>{ta("adopted.link")}</TextLink>
+          }
+        >
+          {ta("adopted.text")}
+        </EmptyState>
+      </>
+    );
+  }
   const gate = await AnalyticsGate({ site, data: { ...data, empty: false }, page: "articles" });
   if (gate) return gate;
 
@@ -71,13 +103,13 @@ async function Article({ params }) {
 
   return (
     <>
-      <nav aria-label={ta("breadcrumb")} className="text-muted text-small -mb-4">
-        <Link href={analyticsHref(site.id, "/articles")} className="hover:text-ink">
-          {t("titles.articles")}
-        </Link>
-        <span aria-hidden="true"> › </span>
-        <span>{ta("crumb")}</span>
-      </nav>
+      <Breadcrumb
+        label={ta("breadcrumb")}
+        href={analyticsHref(site.id, "/articles")}
+        parent={t("titles.articles")}
+        current={ta("crumb")}
+        className="-mb-4"
+      />
       <PageHeader
         title={a.title}
         sub={meta.join(" · ")}

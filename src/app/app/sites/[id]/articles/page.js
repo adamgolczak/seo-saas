@@ -142,7 +142,10 @@ async function Articles({ params, searchParams }) {
       // Only admins get here (J.1): the customer sees the topic in Kalendarz.
       return (
         <div className="grid justify-items-start gap-1">
-          <StateTag status="empty">{t(`state.ended.${r.ended}`)}</StateTag>
+          {/* Long admin-only lines wrap, so the date column stays in view (F45). */}
+          <StateTag status="empty" className="items-baseline whitespace-normal">
+            {t(`state.ended.${r.ended}`)}
+          </StateTag>
           <span className="text-muted pl-3.5 text-xs">{t("state.adminOnly")}</span>
         </div>
       );
@@ -310,7 +313,7 @@ async function Articles({ params, searchParams }) {
                       label={kdBand(r.difficulty) ? tk(`kdBand.${kdBand(r.difficulty)}`) : null}
                     />
                   </td>
-                  <td className={ui.td}>
+                  <td className={`${ui.td} max-w-[16rem]`}>
                     <State r={r} />
                   </td>
                   <td className={`${ui.td} whitespace-nowrap max-sm:basis-full`}>
@@ -366,7 +369,7 @@ async function WordpressTab({ site, posts }) {
     d ? format.dateTime(d, { day: "numeric", month: "short", year: "numeric" }) : "—";
   return (
     <div className="grid gap-4">
-      <p className="text-muted max-w-3xl text-sm">{t("lead")}</p>
+      <p className="text-muted max-w-[70ch] text-sm">{t("lead")}</p>
       {connected && !supported ? (
         <p className="text-warn text-sm" role="status">
           {t("pluginOld", { version: ADOPT_PLUGIN_VERSION, current: site.pluginVersion ?? "?" })}{" "}

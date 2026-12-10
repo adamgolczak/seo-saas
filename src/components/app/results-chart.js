@@ -211,7 +211,7 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, periodRange }
   const tip = a ? (
     <>
       <span className="text-muted">{weekRange(a.weekStart)}</span>
-      <span className="text-ink text-[0.8125rem] font-semibold tabular-nums">
+      <span className="text-ink text-small font-semibold tabular-nums">
         {t(`metric.${metric}`)}: {value(metric, a[metric])}
       </span>
       {aChange && !aChange.flat ? (
@@ -322,7 +322,7 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, periodRange }
                   setActive(-1);
                 }}
                 className={cx(
-                  "border-line h-8 border-l px-2.5 text-[0.8125rem] whitespace-nowrap first:border-l-0 max-sm:h-10",
+                  "border-line text-small h-8 border-l px-2.5 whitespace-nowrap first:border-l-0 max-sm:h-10",
                   range === r.weeks
                     ? "bg-accent-soft text-accent-hover font-medium"
                     : "bg-surface hover:bg-ground",
@@ -520,7 +520,7 @@ export function ResultsChart({ weeks, kpis, startDate, startLabel, periodRange }
             the start is told here, under the chart (F18). */}
         {selectedBefore != null && startLabel ? (
           <p className="text-muted text-small">
-            {t("before", { metric, date: startLabel, value: value(metric, selectedBefore) })}
+            {t("beforeNote", { metric, date: startLabel, value: value(metric, selectedBefore) })}
           </p>
         ) : null}
         <div className="flex justify-end">

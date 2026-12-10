@@ -343,7 +343,15 @@ function CommandSearch({ siteId, site }) {
                         <Highlight text={item.title} query={q} />
                       </span>
                       {item.sub ? (
-                        <span className="text-muted block truncate text-xs">{item.sub}</span>
+                        <span className="text-muted block truncate text-xs">
+                          {/* A sub-page found by its parent's name shows
+                              why: the parent is highlighted (F38). */}
+                          {matchRange(item.title, q) ? (
+                            item.sub
+                          ) : (
+                            <Highlight text={item.sub} query={q} />
+                          )}
+                        </span>
                       ) : null}
                     </span>
                   </div>

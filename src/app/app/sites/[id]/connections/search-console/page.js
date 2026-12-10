@@ -3,11 +3,19 @@
 // property choice, and disconnecting. The data itself is in Wyniki.
 // Google Analytics has its own page next to it (../analytics).
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Check, ChevronRight } from "lucide-react";
-import { Notice, PageHeader, PageSkeleton, Panel, Pill, TextLink, ui } from "@/components/ui.js";
+import { Check } from "lucide-react";
+import {
+  Breadcrumb,
+  Notice,
+  PageHeader,
+  PageSkeleton,
+  Panel,
+  Pill,
+  TextLink,
+  ui,
+} from "@/components/ui.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import {
   GoogleDisconnectButton,
@@ -59,13 +67,12 @@ async function SearchConsole({ params, searchParams }) {
     <>
       <LiveRefresh active={working || (status === "connected" && !conn.syncedAt)} />
       <div className="grid gap-3">
-        <nav aria-label={tb("crumb")} className="text-muted text-small flex items-center gap-1">
-          <Link href={`/app/sites/${site.id}/connections`} className={`${ui.link} text-muted`}>
-            {tc("title")}
-          </Link>
-          <ChevronRight size={14} strokeWidth={1.7} aria-hidden="true" />
-          <span aria-current="page">{t("title")}</span>
-        </nav>
+        <Breadcrumb
+          label={tb("crumb")}
+          href={`/app/sites/${site.id}/connections`}
+          parent={tc("title")}
+          current={t("title")}
+        />
         {/* Where the numbers are, at the top where people look (S22). */}
         <PageHeader
           title={t("title")}

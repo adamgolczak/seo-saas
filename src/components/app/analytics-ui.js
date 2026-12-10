@@ -116,7 +116,7 @@ export async function PeriodSwitch({ href, period, keep = {} }) {
             href={s ? `${href}?${s}` : href}
             aria-current={on ? "page" : undefined}
             className={cx(
-              "border-line inline-flex h-8 items-center border-l px-3 text-[0.8125rem] whitespace-nowrap first:border-l-0 max-sm:h-10",
+              "border-line text-small inline-flex h-8 items-center border-l px-3 whitespace-nowrap first:border-l-0 max-sm:h-10",
               on ? "bg-accent-soft text-accent-hover font-medium" : "bg-surface hover:bg-ground",
             )}
           >
@@ -290,9 +290,7 @@ async function ConnectGa({ site }) {
       <section className="border-line grid overflow-hidden rounded-xl border lg:grid-cols-[1.1fr_1fr]">
         <div className="grid content-start gap-5 p-6 sm:p-7">
           <div className="grid gap-2">
-            <h2 className="text-[1.25rem] leading-snug font-semibold tracking-[-0.01em]">
-              {t("title")}
-            </h2>
+            <h2 className="panel-title">{t("title")}</h2>
             <p className="text-muted text-sm leading-normal">{t("lead")}</p>
           </div>
           <ul className="grid gap-3.5">
@@ -335,7 +333,7 @@ async function ConnectGa({ site }) {
               {["views", "time", "contact"].map((k) => (
                 <div key={k} className="grid gap-0.5">
                   <span className="text-muted text-xs">{t(`sample.${k}.label`)}</span>
-                  <span className="text-lg font-semibold tabular-nums">
+                  <span className="text-base font-semibold tabular-nums">
                     {t(`sample.${k}.value`)}
                   </span>
                   <span className="text-muted text-xs">{t(`sample.${k}.sub`)}</span>
@@ -368,11 +366,13 @@ async function ConnectGa({ site }) {
   );
 }
 
-/** Illustration only: a month of daily views with weekend dips. */
+/** Illustration only: a month of daily views with weekend dips, flat. */
 function SampleLine({ label }) {
+  // Weekday highs and weekend dips, no trend: a sample must not promise
+  // growth (F17).
   const v = [
-    30, 34, 31, 36, 33, 20, 18, 35, 38, 36, 41, 39, 24, 22, 40, 44, 42, 47, 45, 27, 25, 46, 50, 48,
-    53, 51, 30, 29,
+    38, 41, 37, 42, 39, 24, 22, 40, 37, 42, 38, 41, 23, 25, 39, 42, 38, 40, 37, 24, 21, 41, 38, 43,
+    39, 40, 25, 23,
   ];
   const max = 56;
   const x = (i) => 4 + (i * 392) / (v.length - 1);
@@ -406,9 +406,10 @@ export function BarList({ items, total, label, wide = false }) {
           className={cx(
             "grid items-center gap-3 text-sm max-sm:grid-cols-[minmax(0,1fr)_auto]",
             // `wide`: a full-width list with notes; its labels get room (S11).
+            // A fixed value column, so every bar track ends at one x (F44).
             wide
-              ? "grid-cols-[minmax(0,24rem)_minmax(0,1fr)_auto]"
-              : "grid-cols-[minmax(0,15rem)_minmax(0,1fr)_auto]",
+              ? "grid-cols-[minmax(0,24rem)_minmax(0,1fr)_4.5rem]"
+              : "grid-cols-[minmax(0,15rem)_minmax(0,1fr)_4.5rem]",
           )}
         >
           {/* On the phone a long note wraps instead of being cut (F34). */}
@@ -666,7 +667,7 @@ function HourTable({ rows, days, className, caption, dayLabel, head, title }) {
 /** A small muted note under a section ("Jak liczymy"). */
 export function Note({ children, className }) {
   return (
-    <p className={cx("text-muted text-small max-w-[46rem] leading-relaxed", className)}>
+    <p className={cx("text-muted text-small max-w-[70ch] leading-relaxed", className)}>
       {children}
     </p>
   );

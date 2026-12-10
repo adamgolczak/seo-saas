@@ -1,6 +1,6 @@
 "use client";
 // Ustawienia → "Adres strony i WordPressa" (D137).
-import { useActionState, useEffect, useState } from "react";
+import { Fragment, useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -67,23 +67,27 @@ export function PostsFolderForm({ siteId, base, folder, slash, slug, samePath, s
       <label className="grid gap-1 text-sm" htmlFor={`posts-folder-${siteId}`}>
         <span className="font-medium">{t("label")}</span>
       </label>
-      <div className="flex flex-wrap items-center gap-1 text-sm">
-        <span className="text-muted break-all">{base}/</span>
+      {/* Prefix, field and suffix on one row; a long address is cut, not
+          wrapped above the field (F21). */}
+      <div className="flex min-w-0 items-center gap-1 text-sm">
+        <span className="text-muted min-w-0 truncate" title={`${base}/`}>
+          {base.replace(/^https?:\/\//, "")}/
+        </span>
         <input
           id={`posts-folder-${siteId}`}
           name="folder"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder={t("placeholder")}
-          className={`${ui.input} w-48`}
+          className={`${ui.input} max-w-40 flex-none`}
           disabled={pending}
           aria-invalid={state?.error ? true : undefined}
           aria-describedby={`posts-folder-hint-${siteId}`}
         />
-        <span className="text-muted">/{t("slug")}</span>
+        <span className="text-muted flex-none max-sm:hidden">/{t("slug")}</span>
       </div>
       <p className="text-sm">
-        {t("preview")} {preview ? <span className="break-all">{preview}</span> : "—"}
+        {t("preview")} {preview ? <BreakAfterSlash text={preview} /> : "—"}
       </p>
       <p id={`posts-folder-hint-${siteId}`} className="text-muted text-xs">
         {t(`hint.${known}`)}
@@ -137,5 +141,25 @@ export function HeadlessCheckButton({ siteId }) {
             : null}
       </p>
     </form>
+  );
+}
+
+/** An address that may break only after a "/", never mid-word (F21). */
+function BreakAfterSlash({ text }) {
+  const parts = String(text).split("/");
+  return (
+    <span className="break-words">
+      {parts.map((p, i) => (
+        <Fragment key={i}>
+          {/* nowrap: a hyphen ("czym-jest") is no place to break. */}
+          <span className="whitespace-nowrap">{p}</span>
+          {i < parts.length - 1 ? (
+            <>
+              /<wbr />
+            </>
+          ) : null}
+        </Fragment>
+      ))}
+    </span>
   );
 }

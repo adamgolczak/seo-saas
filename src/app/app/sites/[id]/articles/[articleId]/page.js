@@ -8,6 +8,7 @@ import {
   kdBand,
   Notice,
   PageSkeleton,
+  Skeleton,
   Panel,
   Pill,
   WorkProgress,
@@ -18,6 +19,8 @@ import { LiveRefresh } from "@/components/app/live-refresh.js";
 import { IndexCheckButton } from "@/components/app/index-check-button.js";
 import { ReviewLinksPanel } from "@/components/app/review-links-panel.js";
 import { ArticleStatsPanel } from "@/components/app/ga-stats.js";
+import { lintMessage } from "@/lib/articles/lint-messages.js";
+import { entityFindings } from "@/lib/articles/wp-html.js";
 import {
   ApproveControls,
   PendingVersionActions,
@@ -73,10 +76,14 @@ async function Review({ params, searchParams }) {
   const t = await getTranslations("Review");
   const ta = await getTranslations("Articles");
   const tk = await getTranslations("Keywords");
+  const tl = await getTranslations("Editor.lint");
   const format = await getFormatter();
   const shell = await getShellData();
   const usage = shell.sites.find((s) => s.id === site.id)?.usage;
   const { article, version, checks, image, author } = data;
+  // Read from the shown text itself, so versions saved before this check
+  // existed get it too (F1).
+  const entities = entityFindings(version).map(lintMessage);
   const job = article.job ?? {};
   const listHref = `/app/sites/${site.id}/articles`;
   // Back to the tab the article is listed in (D158: posts from WordPress).
@@ -504,7 +511,9 @@ async function Review({ params, searchParams }) {
             </Panel>
           ) : null}
 
-          {showPending ? null : (
+          {/* Not for a post the customer wrote in WordPress: there is no
+              author review to send (F23). */}
+          {showPending || article.origin === "wordpress" ? null : (
             <ReviewLinksPanel site={site} articleId={article.id} versionId={version.id} />
           )}
 
@@ -595,7 +604,16 @@ async function Review({ params, searchParams }) {
 
           <Panel title={data.tk.length ? t("rail.passed") : t("rail.quality")}>
             <ul className="grid gap-1.5 text-sm">
-              {checks.lint?.ok || ["customer_edit", "wordpress_import"].includes(version.origin) ? (
+              {/* Code shown instead of a character ("&ndash;") is the one
+                  warning that shows here: readers see it on the site (F1). */}
+              {entities.length ? (
+                entities.map((m) => (
+                  <li key={m.values.entity} className="text-warn">
+                    {tl("entity", m.values)}
+                  </li>
+                ))
+              ) : checks.lint?.ok ||
+                ["customer_edit", "wordpress_import"].includes(version.origin) ? (
                 <Checked as="li">{t("rail.passedLint")}</Checked>
               ) : null}
               {checks.fact_check?.ok ? <Checked as="li">{t("rail.passedFacts")}</Checked> : null}
@@ -603,8 +621,11 @@ async function Review({ params, searchParams }) {
             </ul>
           </Panel>
 
-          {/* GA4 readers (D176, Pro). */}
-          <ArticleStatsPanel site={site} article={article} />
+          {/* GA4 readers (D176). Its own Suspense: a slow GA query must not
+              hold back the review screen (T14). */}
+          <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+            <ArticleStatsPanel site={site} article={article} />
+          </Suspense>
 
           <Panel title={t("rail.google")}>
             {indexing ? (

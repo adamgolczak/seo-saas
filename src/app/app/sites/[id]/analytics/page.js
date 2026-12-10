@@ -212,12 +212,9 @@ async function Overview({ params, searchParams }) {
 
       {/* Before the first article there is no share to show (S9): the
           sources list stands alone. */}
+      {/* Alone, the sources list runs the full width (F44). */}
       <div
-        className={
-          data.share
-            ? "grid gap-12 lg:grid-cols-[1.4fr_1fr] lg:gap-10"
-            : "grid gap-12 lg:grid-cols-[1.4fr_1fr]"
-        }
+        className={data.share ? "grid gap-12 lg:grid-cols-[1.4fr_1fr] lg:gap-10" : "grid gap-12"}
       >
         <Panel
           id="sources"

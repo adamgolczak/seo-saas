@@ -3,11 +3,9 @@
 // search and choice, the state and disconnecting; the numbers are in
 // Analityka.
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight } from "lucide-react";
-import { PageHeader, PageSkeleton, TextLink, ui } from "@/components/ui.js";
+import { Breadcrumb, PageHeader, PageSkeleton, TextLink } from "@/components/ui.js";
 import { LiveRefresh } from "@/components/app/live-refresh.js";
 import { GaSection } from "@/components/app/ga-section.js";
 import { requireCustomer } from "@/lib/session.js";
@@ -51,13 +49,12 @@ async function GoogleAnalytics({ params, searchParams }) {
         }
       />
       <div className="grid gap-3">
-        <nav aria-label={tb("crumb")} className="text-muted text-small flex items-center gap-1">
-          <Link href={`/app/sites/${site.id}/connections`} className={`${ui.link} text-muted`}>
-            {tc("title")}
-          </Link>
-          <ChevronRight size={14} strokeWidth={1.7} aria-hidden="true" />
-          <span aria-current="page">{t("title")}</span>
-        </nav>
+        <Breadcrumb
+          label={tb("crumb")}
+          href={`/app/sites/${site.id}/connections`}
+          parent={tc("title")}
+          current={t("title")}
+        />
         {/* Where the numbers are, at the top where people look (S22). */}
         <PageHeader
           title={t("title")}

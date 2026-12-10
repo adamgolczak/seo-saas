@@ -62,6 +62,8 @@ async function Readers({ params, searchParams }) {
   const fresh = byKey.new;
   const shownCities = cities.cities.slice(0, CITY_ROWS);
   const others = cities.total - shownCities.reduce((n, x) => n + x.users, 0);
+  const deviceUsers = devices.reduce((n, d) => n + d.users, 0);
+  const topDevice = deviceUsers ? devices.reduce((a, d) => (d.users > a.users ? d : a)) : null;
   const regionShare = cities.topRegion ? share(cities.topRegion.users, cities.total) : null;
 
   return (
@@ -81,11 +83,15 @@ async function Readers({ params, searchParams }) {
               </span>
             ),
           },
+          // New vs returning has its own panel below; the KPI says the
+          // main device instead of repeating it (F36).
           {
-            key: "new",
-            label: tr("kpi.new"),
-            value: pct(share(fresh?.users ?? 0, both) ?? 0),
-            sub: tr("kpi.newSub", { n: num(fresh?.users ?? 0) }),
+            key: "device",
+            label: topDevice
+              ? tr("kpi.device", { device: topDevice.key.replace(" ", "") })
+              : tr("kpi.deviceNone"),
+            value: topDevice ? pct(share(topDevice.users, deviceUsers) ?? 0) : "—",
+            sub: topDevice ? tr("kpi.deviceSub", { n: num(topDevice.users) }) : null,
           },
           {
             key: "returning",
