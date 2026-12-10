@@ -26,6 +26,7 @@ import { getCustomerSite } from "@/lib/sites.js";
 import { getArticles } from "@/lib/google/ga-analytics.js";
 import { filterArticles, sortArticles, SORTS } from "@/lib/google/ga-articles.js";
 import { pageTitle } from "@/lib/page-title.js";
+import { KeywordFilters } from "@/components/app/keyword-filters.js";
 
 export const generateMetadata = pageTitle("analyticsArticles");
 
@@ -44,10 +45,12 @@ const COLUMNS = [
   { key: "published", sort: "published" },
   { key: "views", sort: "views", num: true },
   { key: "change", sort: "change", num: true, prev: true },
-  { key: "users", sort: "users", num: true },
+  // `sm: false`: left out of the phone's cards, which stay short (S17);
+  // the article's own page has them.
+  { key: "users", sort: "users", num: true, sm: false },
   { key: "time", sort: "time", num: true },
-  { key: "done", sort: "done", num: true },
-  { key: "search", sort: "search", num: true },
+  { key: "done", sort: "done", num: true, sm: false },
+  { key: "search", sort: "search", num: true, sm: false },
   { key: "position", sort: "position", num: true, gsc: true },
   { key: "conversions", sort: "conversions", num: true },
 ];
@@ -144,44 +147,45 @@ async function Articles({ params, searchParams }) {
       />
 
       <Panel id="all" title={ta("all.title")} context={ta("all.context", { period: when })}>
-        <form method="get" action={base} className="flex flex-wrap items-end gap-2">
-          {period.key !== "28" ? <input type="hidden" name="period" value={period.key} /> : null}
-          {sort !== "views" ? <input type="hidden" name="sort" value={sort} /> : null}
-          {dir !== "desc" ? <input type="hidden" name="dir" value={dir} /> : null}
-          <label className="grid min-w-[14rem] flex-1 gap-1">
-            <span className={ui.label}>{ta("filters.search")}</span>
-            <input type="search" name="q" defaultValue={q} className={ui.input} />
-          </label>
-          {groups.length ? (
-            <label className="grid gap-1">
-              <span className={ui.label}>{ta("filters.group")}</span>
-              <select name="group" defaultValue={group} className={ui.select}>
-                <option value="">{ta("filters.allGroups")}</option>
-                {groups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          <label className="grid gap-1">
-            <span className={ui.label}>{ta("filters.show")}</span>
-            <select name="only" defaultValue={only} className={ui.select}>
-              <option value="">{ta("filters.everything")}</option>
-              {period.prev ? <option value="losing">{ta("filters.losing")}</option> : null}
-              <option value="conversions">{ta("filters.conversions")}</option>
-            </select>
-          </label>
-          <button type="submit" className={ui.secondary}>
-            {ta("filters.apply")}
-          </button>
-          {q || group || only ? (
-            <Link href={href({ q: null, group: null, only: null })} className={ui.ghost}>
-              {ta("filters.clear")}
-            </Link>
-          ) : null}
-        </form>
+        {/* A select applies at once, the search on Enter (S18), as in
+            Słowa kluczowe. */}
+        <KeywordFilters
+          search={{ name: "q", label: ta("filters.search"), value: q }}
+          fields={[
+            ...(groups.length
+              ? [
+                  {
+                    name: "group",
+                    label: ta("filters.group"),
+                    value: group,
+                    options: groups.map((g) => ({ value: g.id, label: g.name })),
+                  },
+                ]
+              : []),
+            {
+              name: "only",
+              label: ta("filters.show"),
+              value: only,
+              options: [
+                ...(period.prev ? [{ value: "losing", label: ta("filters.losing") }] : []),
+                { value: "conversions", label: ta("filters.conversions") },
+              ],
+            },
+          ]}
+          keep={{
+            period: period.key !== "28" ? period.key : null,
+            sort: sort !== "views" ? sort : null,
+            dir: dir !== "desc" ? dir : null,
+          }}
+          text={{
+            label: ta("filters.label"),
+            all: ta("filters.everything"),
+            apply: ta("filters.apply"),
+            reset: ta("filters.clear"),
+          }}
+          resetHref={href({ q: null, group: null, only: null })}
+          active={Boolean(q || group || only)}
+        />
 
         {rows.length ? (
           <div className="overflow-x-auto">
@@ -225,6 +229,7 @@ async function Articles({ params, searchParams }) {
                         key={c.key}
                         className={`${ui.td} ${c.num ? ui.num : ""} ${c.key === "views" ? "font-medium" : ""}`}
                         data-label={ta(`col.${c.key}`)}
+                        data-cell={c.sm === false ? "hide-sm" : undefined}
                       >
                         {c.key === "published" ? (
                           <span className="text-muted whitespace-nowrap">

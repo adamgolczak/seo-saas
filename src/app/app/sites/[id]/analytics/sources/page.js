@@ -77,7 +77,9 @@ async function Sources({ params, searchParams }) {
   const topReferral = data.sources.find((s) => s.channel === "referral");
   const rest = channels.direct + channels.referral + channels.other;
   const shown = data.sources.slice(0, SOURCE_ROWS);
-  const lineGroups = ["search", "social", "ai"].filter((g) => data.weeks.some((w) => w[g] > 0));
+  const lineGroups = ["search", "direct", "social", "ai", "referral"].filter((g) =>
+    data.weeks.some((w) => w[g] > 0),
+  );
 
   return (
     <>

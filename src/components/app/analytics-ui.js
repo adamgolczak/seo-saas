@@ -168,7 +168,6 @@ export async function AnalyticsHeader({ site, data, page, keep = {}, actions }) 
       actions={
         ready && !data.empty && data.period ? (
           <>
-            {actions}
             {data.canSwitch ? (
               <ScopeSwitch
                 label={base("scope.label")}
@@ -192,6 +191,8 @@ export async function AnalyticsHeader({ site, data, page, keep = {}, actions }) 
               period={data.period}
               keep={data.canSwitch ? { ...keep, scope: data.scope } : keep}
             />
+            {/* After the switches; its own row on the phone (S17). */}
+            {actions ? <div className="max-sm:basis-full">{actions}</div> : null}
           </>
         ) : (
           actions
@@ -376,14 +377,20 @@ function SampleLine({ label }) {
  * Horizontal bars: items { key, label, note?, value, display? }. The bar is
  * the value against the largest one (or `total`).
  */
-export function BarList({ items, total, label }) {
+export function BarList({ items, total, label, wide = false }) {
   const max = total ?? Math.max(1, ...items.map((i) => i.value));
   return (
     <ul className="grid gap-2.5" aria-label={label}>
       {items.map((it) => (
         <li
           key={it.key}
-          className="grid grid-cols-[minmax(0,15rem)_minmax(0,1fr)_auto] items-center gap-3 text-sm max-sm:grid-cols-[minmax(0,1fr)_auto]"
+          className={cx(
+            "grid items-center gap-3 text-sm max-sm:grid-cols-[minmax(0,1fr)_auto]",
+            // `wide`: a full-width list with notes; its labels get room (S11).
+            wide
+              ? "grid-cols-[minmax(0,24rem)_minmax(0,1fr)_auto]"
+              : "grid-cols-[minmax(0,15rem)_minmax(0,1fr)_auto]",
+          )}
         >
           <span className="min-w-0 truncate">
             {it.label}
@@ -474,87 +481,55 @@ export async function ChannelChart({ weeks: all, groups }) {
   const { num, day } = await numbers();
   // Complete weeks only: the running one would always look like a drop.
   const weeks = all.filter((w) => !w.partial);
-  const W = 560;
-  const H = 240;
-  const M = { l: 44, r: 12, t: 12, b: 30 };
-  const max = Math.max(1, ...weeks.flatMap((w) => groups.map((g) => w[g])));
-  const step = niceStep(max);
-  const top = step * 4;
-  const x = (i) => M.l + (weeks.length > 1 ? (i * (W - M.l - M.r)) / (weeks.length - 1) : 0);
-  const y = (v) => M.t + (H - M.t - M.b) * (1 - v / top);
-  const STYLE = {
-    search: "stroke-accent",
-    ai: "stroke-status-review",
-    social: "stroke-chart-muted",
-    direct: "stroke-status-upcoming",
-    referral: "stroke-line-strong",
-  };
+  // Small multiples (S12): one line per channel on its own scale, so search
+  // doesn't flatten the others; the number is the last full week.
+  const W = 240;
+  const H = 36;
+  const x = (i) => (weeks.length > 1 ? (i * W) / (weeks.length - 1) : 0);
   return (
-    <div className="grid gap-2">
-      <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" aria-hidden="true">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <g key={i}>
-            <line
-              x1={M.l}
-              x2={W - M.r}
-              y1={y(i * step)}
-              y2={y(i * step)}
-              className="stroke-line"
-              strokeWidth="1"
-            />
-            <text
-              x={M.l - 6}
-              y={y(i * step) + 4}
-              textAnchor="end"
-              className="fill-muted text-[13px]"
+    <div className="grid gap-3">
+      <ul className="grid gap-3">
+        {groups.map((g) => {
+          const max = Math.max(1, ...weeks.map((w) => w[g]));
+          const y = (v) => 2 + (H - 4) * (1 - v / max);
+          const pts = weeks.map((w, i) => `${x(i).toFixed(1)},${y(w[g]).toFixed(1)}`).join(" ");
+          return (
+            <li
+              key={g}
+              className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_6.5rem] items-center gap-3 text-sm"
             >
-              {num(i * step)}
-            </text>
-          </g>
-        ))}
-        {weeks.map((w, i) =>
-          i % Math.ceil(weeks.length / 5) === 0 ? (
-            <text
-              key={w.weekStart}
-              x={x(i)}
-              y={H - 6}
-              textAnchor={i === 0 ? "start" : "middle"}
-              className="fill-muted text-[13px]"
-            >
-              {day(w.weekStart)}
-            </text>
-          ) : null,
-        )}
-        {groups.map((g) => (
-          <polyline
-            key={g}
-            points={weeks.map((w, i) => `${x(i).toFixed(1)},${y(w[g]).toFixed(1)}`).join(" ")}
-            fill="none"
-            className={STYLE[g]}
-            strokeWidth="2"
-            strokeLinejoin="round"
-            strokeDasharray={g === "social" ? "4 3" : undefined}
-          />
-        ))}
-      </svg>
-      <ul className="text-muted text-small flex flex-wrap gap-4">
-        {groups.map((g) => (
-          <li key={g} className="flex items-center gap-1.5">
-            <svg width="16" height="4" aria-hidden="true">
-              <line
-                x1="0"
-                x2="16"
-                y1="2"
-                y2="2"
-                className={STYLE[g]}
-                strokeWidth="2"
-                strokeDasharray={g === "social" ? "4 3" : undefined}
-              />
-            </svg>
-            {t(`channel.${g}`)}
-          </li>
-        ))}
+              <span className="min-w-0 truncate">{t(`channel.${g}`)}</span>
+              <svg
+                viewBox={`0 0 ${W} ${H}`}
+                preserveAspectRatio="none"
+                className="block h-9 w-full"
+                aria-hidden="true"
+              >
+                <polygon points={`0,${H} ${pts} ${W},${H}`} className="fill-accent-soft" />
+                <polyline
+                  points={pts}
+                  fill="none"
+                  className="stroke-accent"
+                  strokeWidth="1.75"
+                  strokeLinejoin="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+              <span className="text-right tabular-nums">{num(weeks.at(-1)?.[g] ?? 0)}</span>
+            </li>
+          );
+        })}
       </ul>
+      {weeks.length ? (
+        <p className="text-muted text-small grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_6.5rem] gap-3">
+          <span />
+          <span className="flex justify-between">
+            <span>{day(weeks[0].weekStart)}</span>
+            <span>{day(weeks.at(-1).weekStart)}</span>
+          </span>
+          <span className="text-right">{t("lastWeek")}</span>
+        </p>
+      ) : null}
       <table className="sr-only">
         <caption>{t("overTime")}</caption>
         <thead>
@@ -582,53 +557,57 @@ export async function ChannelChart({ weeks: all, groups }) {
   );
 }
 
-function niceStep(max) {
-  const raw = max / 4;
-  const pow = 10 ** Math.floor(Math.log10(raw || 1));
-  return [1, 2, 2.5, 5, 10].map((k) => k * pow).find((s) => s >= raw) ?? raw;
-}
-
 /** Views by day of week and hour, Monday first; darker = more. */
 export async function HourGrid({ grid }) {
   const t = await getTranslations("Analytics.subpages.readers");
   const max = Math.max(1, ...grid.flat());
   const days = t.raw("weekdays");
   return (
-    <div className="overflow-x-auto">
-      <table className="border-separate border-spacing-[3px] text-xs">
-        <caption className="sr-only">{t("hoursCaption")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">
-              <span className="sr-only">{t("day")}</span>
-            </th>
-            {grid[0].map((_, h) => (
-              <th key={h} scope="col" className="text-muted w-5 font-normal">
-                {h % 3 === 0 ? h : <span className="sr-only">{h}</span>}
+    // The whole width, with a legend for the shades (S13).
+    <div className="grid gap-3">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[34rem] table-fixed border-separate border-spacing-[3px] text-xs">
+          <caption className="sr-only">{t("hoursCaption")}</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="w-9">
+                <span className="sr-only">{t("day")}</span>
               </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {grid.map((row, d) => (
-            <tr key={d}>
-              <th scope="row" className="text-muted pr-2 text-left font-normal">
-                {days[d]}
-              </th>
-              {row.map((v, h) => (
-                <td
-                  key={h}
-                  title={t("cell", { day: days[d], hour: h, count: v })}
-                  className="bg-accent size-5 rounded-[3px]"
-                  style={{ opacity: v ? 0.12 + 0.88 * (v / max) : 0.05 }}
-                >
-                  <span className="sr-only">{v}</span>
-                </td>
+              {grid[0].map((_, h) => (
+                <th key={h} scope="col" className="text-muted font-normal">
+                  {h % 3 === 0 ? h : <span className="sr-only">{h}</span>}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {grid.map((row, d) => (
+              <tr key={d}>
+                <th scope="row" className="text-muted pr-2 text-left font-normal">
+                  {days[d]}
+                </th>
+                {row.map((v, h) => (
+                  <td
+                    key={h}
+                    title={t("cell", { day: days[d], hour: h, count: v })}
+                    className="bg-accent h-6 rounded-[3px]"
+                    style={{ opacity: v ? 0.12 + 0.88 * (v / max) : 0.05 }}
+                  >
+                    <span className="sr-only">{v}</span>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-muted text-small flex items-center gap-1.5" aria-hidden="true">
+        {t("legendLess")}
+        {[0.12, 0.34, 0.56, 0.78, 1].map((o) => (
+          <span key={o} className="bg-accent size-3.5 rounded-[3px]" style={{ opacity: o }} />
+        ))}
+        {t("legendMore")}
+      </p>
     </div>
   );
 }

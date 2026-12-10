@@ -88,6 +88,13 @@ async function Conversions({ params, searchParams }) {
   const kinds = topKinds(actions.byKind);
   const per100 = data.sessions ? ((data.keyTotal + actions.total) / data.sessions) * 100 : null;
 
+  const sourceName = (source) =>
+    source === "(direct)"
+      ? tc("sources.direct")
+      : source === "(not set)"
+        ? tc("sources.unknown")
+        : source;
+
   return (
     <>
       {header}
@@ -130,7 +137,13 @@ async function Conversions({ params, searchParams }) {
             key: "best",
             label: tc("kpi.best"),
             value: data.best ? num(data.best.keyEvents + data.best.actions) : "—",
-            sub: data.best ? data.best.title : tc("kpi.bestNone", { min: CONVERSION_MIN_SESSIONS }),
+            // A unit and the page's name (S11), not a bare number.
+            sub: data.best
+              ? tc("kpi.bestSub", {
+                  count: data.best.keyEvents + data.best.actions,
+                  title: data.best.title,
+                })
+              : tc("kpi.bestNone", { min: CONVERSION_MIN_SESSIONS }),
           },
         ]}
       />
@@ -186,6 +199,7 @@ async function Conversions({ params, searchParams }) {
       <Panel id="actions" title={tc("actions.title")} context={tc("actions.context")}>
         {hasActions ? (
           <BarList
+            wide
             label={tc("actions.title")}
             items={kinds.map(([k, n]) => ({
               key: k,
@@ -261,20 +275,25 @@ async function Conversions({ params, searchParams }) {
 
       {hasKey && data.sources.length ? (
         <Panel id="sources" title={tc("sources.title")} context={tc("sources.context")}>
-          <BarList
-            label={tc("sources.title")}
-            items={data.sources.slice(0, 8).map((s) => ({
-              key: s.source,
-              label:
-                s.source === "(direct)"
-                  ? tc("sources.direct")
-                  : s.source === "(not set)"
-                    ? tc("sources.unknown")
-                    : s.source,
-              value: s.n,
-              display: num(s.n),
-            }))}
-          />
+          {/* One source is a sentence, not a chart of one bar (S11). */}
+          {data.sources.length === 1 ? (
+            <p className="text-sm">
+              {tc("sources.single", {
+                source: sourceName(data.sources[0].source),
+                n: num(data.sources[0].n),
+              })}
+            </p>
+          ) : (
+            <BarList
+              label={tc("sources.title")}
+              items={data.sources.slice(0, 8).map((s) => ({
+                key: s.source,
+                label: sourceName(s.source),
+                value: s.n,
+                display: num(s.n),
+              }))}
+            />
+          )}
         </Panel>
       ) : null}
 

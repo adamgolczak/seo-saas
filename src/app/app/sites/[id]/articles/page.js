@@ -76,7 +76,10 @@ async function Articles({ params, searchParams }) {
   const tab =
     TABS.includes(tabParam) || (showWp && tabParam === "wordpress")
       ? tabParam
-      : (TABS.find((k) => lists[k].length && k !== "published") ?? "review");
+      : (TABS.find((k) => lists[k].length && k !== "published") ??
+        // Nothing waits or is in work: open a tab with rows, not an empty
+        // "Do akceptacji" (S19).
+        (lists.published.length ? "published" : showWp && wpList.length ? "wordpress" : "review"));
   const rows = tab === "wordpress" ? [] : lists[tab];
   const publishes = sitePublishes(site);
   // D154: articles wait to go live on a site that can't take them.

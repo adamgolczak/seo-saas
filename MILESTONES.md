@@ -3583,7 +3583,24 @@ Fix progress (tick as done):
       `ourArticleKeys` (results.js); ⌘K count is sr-only when results
       show; the Google first step has a link icon, not "4", and names
       Analytics
-- [ ] S8–S19 layout  - [ ] S20–S23 copy
+- [x] S8–S19 layout (2026-12-10): Analityka article page without Search
+      Console puts sources and cities side by side, the phrases line under
+      them; views KPI shows the change, the total since publication moved
+      to the chart note; Podsumowanie hides empty "Co się zmieniło" lists
+      (`CHANGE_GRID`) and the share panel before the first article;
+      Konwersje "Najwięcej daje" sub "N działań w wizytach od „…”",
+      `BarList wide` for Inne działania, one source as a sentence;
+      `ChannelChart` is now small multiples (own scale per channel, last
+      full week, all five channels); `HourGrid` full width with a legend;
+      "Dokąd idą dalej" grouped by start page; `KpiStrip` odd last cell
+      spans the phone row; CSV after the switches, own row on the phone;
+      Analityka → Artykuły uses `KeywordFilters` (select applies at once)
+      and hides Czytelnicy, Do końca, Z wyszukiwarek in phone cards; Treści
+      → Artykuły opens a tab with rows, lead says what the page is.
+      Not seen live: the Analityka article page and the article list with
+      an app-written article (no such published article in the dev DB;
+      lifehouse.com.pl and the test site only have adopted posts)
+- [ ] S20–S23 copy
 
 ## 6. Presets
 

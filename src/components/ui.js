@@ -349,6 +349,8 @@ export function KpiStrip({ items, label, className }) {
               i % 2 === 1 && "max-lg:border-l max-lg:pl-4",
               i > 1 && "max-lg:border-t",
               i > 0 && "lg:border-l lg:pl-5",
+              // An odd last cell on the phone takes the whole row (S17).
+              items.length % 2 === 1 && i === items.length - 1 && "max-lg:col-span-2",
             )}
           >
             <span className="text-muted text-small">{it.label}</span>

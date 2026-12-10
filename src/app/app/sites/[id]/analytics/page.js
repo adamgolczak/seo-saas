@@ -34,6 +34,8 @@ import { getCustomerSite } from "@/lib/sites.js";
 import { CHANNELS, changePct, getOverview, share } from "@/lib/google/ga-analytics.js";
 import { pageTitle } from "@/lib/page-title.js";
 
+const CHANGE_GRID = { 1: "md:max-w-[28rem]", 2: "md:grid-cols-2", 3: "md:grid-cols-3" };
+
 export const generateMetadata = pageTitle("analytics");
 
 export default async function AnalyticsPage({ params, searchParams }) {
@@ -79,6 +81,29 @@ async function Overview({ params, searchParams }) {
   const siteShare = data.share ? share(data.share.ours, data.share.site) : null;
   const ratio =
     data.share?.sitePerUser > 0 ? data.share.oursPerUser / data.share.sitePerUser : null;
+
+  const changeCols = [
+    {
+      key: "growing",
+      title: to("changes.growing"),
+      rows: data.growing,
+      value: (m) => <Delta c={pctDelta(m.change)} />,
+    },
+    {
+      key: "losing",
+      title: to("changes.losing"),
+      rows: data.losing,
+      value: (m) => <Delta c={pctDelta(m.change)} />,
+      note: to("changes.losingNote", { min: 50 }),
+    },
+    {
+      key: "leading",
+      title: to("changes.leading"),
+      rows: data.leading,
+      value: (m) => <span className="tabular-nums">{num(m.count)}</span>,
+      note: to("changes.leadingNote"),
+    },
+  ].filter((col) => col.rows.length);
 
   return (
     <>
@@ -145,39 +170,29 @@ async function Overview({ params, searchParams }) {
         </Note>
       </section>
 
-      <Panel id="changes" title={to("changes.title")} context={to("changes.context")}>
-        <div className="grid gap-8 md:grid-cols-3">
-          <MoveList
-            title={to("changes.growing")}
-            rows={data.growing}
-            site={site}
-            value={(m) => <Delta c={pctDelta(m.change)} />}
-            empty={to("changes.noneGrowing")}
-          />
-          <div className="grid content-start gap-3">
-            <MoveList
-              title={to("changes.losing")}
-              rows={data.losing}
-              site={site}
-              value={(m) => <Delta c={pctDelta(m.change)} />}
-              empty={to("changes.noneLosing")}
-            />
-            <Note>{to("changes.losingNote", { min: 50 })}</Note>
+      {/* Only the lists with something in them (S10); none, no section. */}
+      {changeCols.length ? (
+        <Panel id="changes" title={to("changes.title")} context={to("changes.context")}>
+          <div className={`grid gap-8 ${CHANGE_GRID[changeCols.length]}`}>
+            {changeCols.map((col) => (
+              <div key={col.key} className="grid content-start gap-3">
+                <MoveList title={col.title} rows={col.rows} site={site} value={col.value} />
+                {col.note ? <Note>{col.note}</Note> : null}
+              </div>
+            ))}
           </div>
-          <div className="grid content-start gap-3">
-            <MoveList
-              title={to("changes.leading")}
-              rows={data.leading}
-              site={site}
-              value={(m) => <span className="tabular-nums">{num(m.count)}</span>}
-              empty={to("changes.noneLeading")}
-            />
-            <Note>{to("changes.leadingNote")}</Note>
-          </div>
-        </div>
-      </Panel>
+        </Panel>
+      ) : null}
 
-      <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr] lg:gap-10">
+      {/* Before the first article there is no share to show (S9): the
+          sources list stands alone. */}
+      <div
+        className={
+          data.share
+            ? "grid gap-12 lg:grid-cols-[1.4fr_1fr] lg:gap-10"
+            : "grid gap-12 lg:grid-cols-[1.4fr_1fr]"
+        }
+      >
         <Panel
           id="sources"
           title={to("sources.title")}
@@ -202,36 +217,36 @@ async function Overview({ params, searchParams }) {
             <p className="text-muted text-sm">{to("sources.empty")}</p>
           )}
         </Panel>
-        <Panel id="share" title={to("share.title")} context={when}>
-          {!data.share ? (
-            <p className="text-muted text-sm">{to("share.none")}</p>
-          ) : siteShare == null ? (
-            <p className="text-muted text-sm">{to("share.empty")}</p>
-          ) : (
-            <div className="grid gap-3">
-              <span className="text-[1.75rem] leading-tight font-semibold tabular-nums">
-                {pct(siteShare)}
-              </span>
-              <div
-                role="img"
-                aria-label={to("share.bar", {
-                  ours: pct(siteShare),
-                  rest: pct(1 - siteShare),
-                })}
-                className="bg-ground flex h-2.5 overflow-hidden rounded-full"
-              >
-                <span
-                  className="bg-accent block h-full"
-                  style={{ width: `${Math.min(100, siteShare * 100)}%` }}
-                />
+        {data.share ? (
+          <Panel id="share" title={to("share.title")} context={when}>
+            {siteShare == null ? (
+              <p className="text-muted text-sm">{to("share.empty")}</p>
+            ) : (
+              <div className="grid gap-3">
+                <span className="text-[1.75rem] leading-tight font-semibold tabular-nums">
+                  {pct(siteShare)}
+                </span>
+                <div
+                  role="img"
+                  aria-label={to("share.bar", {
+                    ours: pct(siteShare),
+                    rest: pct(1 - siteShare),
+                  })}
+                  className="bg-ground flex h-2.5 overflow-hidden rounded-full"
+                >
+                  <span
+                    className="bg-accent block h-full"
+                    style={{ width: `${Math.min(100, siteShare * 100)}%` }}
+                  />
+                </div>
+                <p className="text-muted text-small leading-relaxed">
+                  {to("share.text", { ours: num(data.share.ours), site: num(data.share.site) })}{" "}
+                  {ratio != null && ratio >= 1.2 ? to("share.longer", { ratio: pos(ratio) }) : null}
+                </p>
               </div>
-              <p className="text-muted text-small leading-relaxed">
-                {to("share.text", { ours: num(data.share.ours), site: num(data.share.site) })}{" "}
-                {ratio != null && ratio >= 1.2 ? to("share.longer", { ratio: pos(ratio) }) : null}
-              </p>
-            </div>
-          )}
-        </Panel>
+            )}
+          </Panel>
+        ) : null}
       </div>
 
       <Panel

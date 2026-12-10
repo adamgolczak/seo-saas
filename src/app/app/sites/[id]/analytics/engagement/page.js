@@ -71,6 +71,13 @@ async function Engagement({ params, searchParams }) {
         })()
       : null;
 
+  const nextGroups = [];
+  for (const r of data.next) {
+    let g = nextGroups.find((x) => x.from.key === r.from.key);
+    if (!g) nextGroups.push((g = { from: r.from, rows: [] }));
+    g.rows.push(r);
+  }
+
   return (
     <>
       <AnalyticsHeader site={site} data={data} page="engagement" />
@@ -129,37 +136,48 @@ async function Engagement({ params, searchParams }) {
       </Panel>
 
       <Panel id="next" title={te("next.title")} context={when}>
-        {data.next.length ? (
-          <table className={`${ui.table} table-stack`}>
-            <thead>
-              <tr>
-                <th className={ui.th}>{te("next.from")}</th>
-                <th className={ui.th}>{te("next.to")}</th>
-                <th className={`${ui.th} ${ui.num}`}>{te("next.users")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.next.map((r) => (
-                <tr key={`${r.from.key}|${r.path}`}>
-                  <td className={`${ui.td} max-w-[22rem]`} data-cell="main">
-                    <ArticleTitle siteId={site.id} article={r.from} />
-                  </td>
-                  <td className={`${ui.td} max-w-[22rem]`} data-label={te("next.to")}>
-                    {r.to ? (
-                      <ArticleTitle siteId={site.id} article={r.to} />
-                    ) : (
-                      <span className="block truncate">
-                        {r.path === "/" ? te("next.home") : r.path}
+        {/* One block per start page with where people went (S14), not the
+            start page repeated on every row. */}
+        {nextGroups.length ? (
+          <div className="grid">
+            <div className="border-line-strong text-muted text-small grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4rem] gap-4 border-b pb-2 font-medium max-md:hidden">
+              <span>{te("next.from")}</span>
+              <span>{te("next.to")}</span>
+              <span className="text-right">{te("next.users")}</span>
+            </div>
+            {nextGroups.map((g) => (
+              <div
+                key={g.from.key}
+                className="border-line grid gap-x-4 gap-y-2 border-b py-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4rem]"
+              >
+                <div className="min-w-0 text-sm">
+                  <ArticleTitle siteId={site.id} article={g.from} />
+                </div>
+                <ul className="grid gap-2 text-sm max-md:pl-4 md:col-span-2">
+                  {g.rows.map((r) => (
+                    <li
+                      key={r.path}
+                      className="grid grid-cols-[minmax(0,1fr)_4rem] items-baseline gap-4"
+                    >
+                      <span className="min-w-0">
+                        {r.to ? (
+                          <ArticleTitle siteId={site.id} article={r.to} />
+                        ) : (
+                          <span className="block truncate">
+                            {r.path === "/" ? te("next.home") : r.path}
+                          </span>
+                        )}
                       </span>
-                    )}
-                  </td>
-                  <td className={`${ui.td} ${ui.num}`} data-label={te("next.users")}>
-                    {num(r.users)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                      <span className="text-right tabular-nums">
+                        <span className="sr-only">{te("next.users")}: </span>
+                        {num(r.users)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         ) : (
           <p className="text-muted text-sm">{te("next.empty")}</p>
         )}

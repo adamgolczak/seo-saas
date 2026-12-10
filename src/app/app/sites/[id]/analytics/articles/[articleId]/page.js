@@ -13,6 +13,7 @@ import {
   AnalyticsGate,
   BarList,
   Note,
+  ChangeSub,
   analyticsHref,
   clock,
   numbers,
@@ -100,13 +101,17 @@ async function Article({ params }) {
             key: "views",
             label: ta("kpi.views"),
             value: num(a.views),
+            // One fact per line (S15): the change, else the total since
+            // publication (the chart note always gives the total).
             sub: (
-              <span className="inline-flex flex-wrap items-center gap-x-1.5">
-                {c && !c.flat ? <Delta c={c} /> : null}
-                {data.sinceViews != null ? (
-                  <span>{ta("kpi.since", { n: num(data.sinceViews) })}</span>
-                ) : null}
-              </span>
+              <ChangeSub
+                c={c}
+                vs={t("vs.28")}
+                fallback={
+                  data.sinceViews != null ? ta("kpi.since", { n: num(data.sinceViews) }) : null
+                }
+                noChange={t("noChange")}
+              />
             ),
           },
           {
@@ -136,87 +141,129 @@ async function Article({ params }) {
         {data.weeks.length ? (
           <AnalyticsChart mode="weekly" weeks={data.weeks} label={ta("chart")} />
         ) : null}
-        <Note>{ta("chartNote")}</Note>
+        <Note>
+          {data.sinceViews != null ? `${ta("sinceTotal", { n: num(data.sinceViews) })} ` : null}
+          {ta("chartNote")}
+        </Note>
       </section>
 
-      <div className="grid gap-12 lg:grid-cols-[1.3fr_1fr] lg:gap-10">
-        <Panel title={ta("phrases.title")} context={ta("phrases.context")}>
-          {!data.gsc ? (
-            <p className="text-muted text-sm">
-              {ta("phrases.noGsc")}{" "}
-              <Link href={`/app/sites/${site.id}/connections/search-console`} className={ui.link}>
-                {ta("phrases.connect")}
-              </Link>
-            </p>
-          ) : data.search?.queries?.length ? (
-            <table className={`${ui.table} table-stack`}>
-              <thead>
-                <tr>
-                  <th className={ui.th}>{ta("phrases.query")}</th>
-                  <th className={`${ui.th} ${ui.num}`}>{ta("phrases.impressions")}</th>
-                  <th className={`${ui.th} ${ui.num}`}>{ta("phrases.clicks")}</th>
-                  <th className={`${ui.th} ${ui.num}`}>{ta("phrases.position")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.search.queries.map((q) => (
-                  <tr key={q.query}>
-                    <td className={`${ui.td} font-medium`} data-cell="main">
-                      {q.query}
-                    </td>
-                    <td className={`${ui.td} ${ui.num}`} data-label={ta("phrases.impressions")}>
-                      {num(q.impressions)}
-                    </td>
-                    <td className={`${ui.td} ${ui.num}`} data-label={ta("phrases.clicks")}>
-                      {num(q.clicks)}
-                    </td>
-                    <td className={`${ui.td} ${ui.num}`} data-label={ta("phrases.position")}>
-                      {pos(q.position)}
-                    </td>
+      {/* Without Search Console the phrases are one line (S8): sources and
+          cities share the row, the line sits under them. */}
+      {data.gsc ? (
+        <div className="grid gap-12 lg:grid-cols-[1.3fr_1fr] lg:gap-10">
+          <Panel title={ta("phrases.title")} context={ta("phrases.context")}>
+            {data.search?.queries?.length ? (
+              <table className={`${ui.table} table-stack`}>
+                <thead>
+                  <tr>
+                    <th className={ui.th}>{ta("phrases.query")}</th>
+                    <th className={`${ui.th} ${ui.num}`}>{ta("phrases.impressions")}</th>
+                    <th className={`${ui.th} ${ui.num}`}>{ta("phrases.clicks")}</th>
+                    <th className={`${ui.th} ${ui.num}`}>{ta("phrases.position")}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <p className="text-muted text-sm">{ta("phrases.empty")}</p>
-          )}
-        </Panel>
-
-        <div className="grid content-start gap-10">
-          <Panel title={ta("sources")} context={ta("last28")}>
-            {total ? (
-              <BarList
-                label={ta("sources")}
-                total={total}
-                items={CHANNELS.filter((g) => data.channels[g] > 0).map((g) => ({
-                  key: g,
-                  label: t(`channels.${g}`),
-                  value: data.channels[g],
-                  display: pct(data.channels[g] / total),
-                }))}
-              />
+                </thead>
+                <tbody>
+                  {data.search.queries.map((q) => (
+                    <tr key={q.query}>
+                      <td className={`${ui.td} font-medium`} data-cell="main">
+                        {q.query}
+                      </td>
+                      <td className={`${ui.td} ${ui.num}`} data-label={ta("phrases.impressions")}>
+                        {num(q.impressions)}
+                      </td>
+                      <td className={`${ui.td} ${ui.num}`} data-label={ta("phrases.clicks")}>
+                        {num(q.clicks)}
+                      </td>
+                      <td className={`${ui.td} ${ui.num}`} data-label={ta("phrases.position")}>
+                        {pos(q.position)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             ) : (
-              <p className="text-muted text-sm">{ta("noViews")}</p>
+              <p className="text-muted text-sm">{ta("phrases.empty")}</p>
             )}
           </Panel>
-          <Panel title={ta("cities")} context={ta("last28")}>
-            {data.cities.cities.length ? (
-              <ul className="grid gap-2 text-sm">
-                {data.cities.cities.slice(0, 5).map((x) => (
-                  <li key={x.city} className="flex justify-between gap-3">
-                    <span>{x.city}</span>
-                    <span className="text-muted tabular-nums">
-                      {pct(x.users / Math.max(1, data.cities.total))}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-muted text-sm">{ta("noViews")}</p>
-            )}
-          </Panel>
+          <div className="grid content-start gap-10">
+            <Panel title={ta("sources")} context={ta("last28")}>
+              {total ? (
+                <BarList
+                  label={ta("sources")}
+                  total={total}
+                  items={CHANNELS.filter((g) => data.channels[g] > 0).map((g) => ({
+                    key: g,
+                    label: t(`channels.${g}`),
+                    value: data.channels[g],
+                    display: pct(data.channels[g] / total),
+                  }))}
+                />
+              ) : (
+                <p className="text-muted text-sm">{ta("noViews")}</p>
+              )}
+            </Panel>
+            <Panel title={ta("cities")} context={ta("last28")}>
+              {data.cities.cities.length ? (
+                <ul className="grid gap-2 text-sm">
+                  {data.cities.cities.slice(0, 5).map((x) => (
+                    <li key={x.city} className="flex justify-between gap-3">
+                      <span>{x.city}</span>
+                      <span className="text-muted tabular-nums">
+                        {pct(x.users / Math.max(1, data.cities.total))}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted text-sm">{ta("noViews")}</p>
+              )}
+            </Panel>
+          </div>
         </div>
-      </div>
+      ) : (
+        <>
+          <div className="grid gap-12 md:grid-cols-2 md:gap-10">
+            <Panel title={ta("sources")} context={ta("last28")}>
+              {total ? (
+                <BarList
+                  label={ta("sources")}
+                  total={total}
+                  items={CHANNELS.filter((g) => data.channels[g] > 0).map((g) => ({
+                    key: g,
+                    label: t(`channels.${g}`),
+                    value: data.channels[g],
+                    display: pct(data.channels[g] / total),
+                  }))}
+                />
+              ) : (
+                <p className="text-muted text-sm">{ta("noViews")}</p>
+              )}
+            </Panel>
+            <Panel title={ta("cities")} context={ta("last28")}>
+              {data.cities.cities.length ? (
+                <ul className="grid gap-2 text-sm">
+                  {data.cities.cities.slice(0, 5).map((x) => (
+                    <li key={x.city} className="flex justify-between gap-3">
+                      <span>{x.city}</span>
+                      <span className="text-muted tabular-nums">
+                        {pct(x.users / Math.max(1, data.cities.total))}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted text-sm">{ta("noViews")}</p>
+              )}
+            </Panel>
+          </div>
+          <p className="text-muted text-sm">
+            {ta("phrases.noGsc")}{" "}
+            <Link href={`/app/sites/${site.id}/connections/search-console`} className={ui.link}>
+              {ta("phrases.connect")}
+            </Link>
+          </p>
+        </>
+      )}
     </>
   );
 }

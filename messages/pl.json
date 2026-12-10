@@ -1748,7 +1748,7 @@
   },
   "Articles": {
     "title": "Artykuły",
-    "sub": "Poprawki w tym miesiącu: {used} z {allowed}",
+    "sub": "Artykuły, które piszemy dla Twojej strony, od akceptacji do publikacji. Poprawki w tym miesiącu: {used} z {allowed}.",
     "tabs": {
       "review": "Do akceptacji",
       "preparing": "W przygotowaniu",
@@ -4185,6 +4185,7 @@
         "channelsContext": "wyświetlenia artykułów",
         "overTime": "Kanały w czasie",
         "overTimeContext": "tydzień po tygodniu",
+        "lastWeek": "ostatni tydzień",
         "overTimeEmpty": "Za mało danych na wykres.",
         "week": "Tydzień od",
         "channel": {
@@ -4282,6 +4283,8 @@
           "title": "Kiedy czytają",
           "context": "wyświetlenia według dnia i godziny"
         },
+        "legendLess": "mniej",
+        "legendMore": "więcej wyświetleń",
         "hoursCaption": "Wyświetlenia artykułów według dnia tygodnia i godziny",
         "day": "Dzień",
         "weekdays": ["pon", "wt", "śr", "czw", "pt", "sob", "nd"],
@@ -4364,6 +4367,7 @@
           "rate": "Na 100 wizyt",
           "rateSub": "zdarzenia i działania, z {n} wizyt od artykułów",
           "best": "Najwięcej daje",
+          "bestSub": "{count, plural, one {działanie} few {działania} many {działań} other {działania}} w wizytach od „{title}”",
           "bestNone": "żaden artykuł z co najmniej {min} wizytami"
         },
         "empty": {
@@ -4411,7 +4415,8 @@
           "title": "Skąd przyszli",
           "context": "wizyty z kluczowym zdarzeniem",
           "direct": "Wejście bezpośrednie",
-          "unknown": "Nieznane"
+          "unknown": "Nieznane",
+          "single": "Wszystkie ({n}) przyszły z jednego źródła: {source}."
         },
         "howCounted": "Kluczowe zdarzenia i działania liczymy w wizytach, które zaczęły się od artykułu (strona docelowa w Analytics), także gdy formularz wysłano później na innej stronie. Google Analytics podaje tylko sumy, więc nie pokazujemy pojedynczych osób ani ich ścieżek.",
         "site": {
@@ -4454,11 +4459,12 @@
           "search": "Szukaj artykułu",
           "group": "Grupa tematów",
           "allGroups": "Wszystkie",
-          "show": "Pokaż",
+          "label": "Filtry artykułów",
+          "show": "Rodzaj",
           "everything": "Wszystkie",
           "losing": "Tylko tracące czytelników",
           "conversions": "Tylko z konwersjami",
-          "apply": "Pokaż",
+          "apply": "Filtruj",
           "clear": "Wyczyść"
         },
         "col": {
@@ -4520,6 +4526,7 @@
           "conversionsNone": "w wizytach od tego artykułu"
         },
         "chart": "Wyświetlenia od publikacji",
+        "sinceTotal": "Od publikacji {n} wyświetleń.",
         "chartNote": "Jeden artykuł ma zwykle kilka lub kilkanaście wyświetleń dziennie, więc pokazujemy pełne tygodnie: dzień po dniu wykres skakałby za bardzo. Najdalej 13 miesięcy wstecz.",
         "phrases": {
           "title": "Frazy z Google, które tu prowadzą",
@@ -4529,7 +4536,7 @@
           "clicks": "Wejścia",
           "position": "Pozycja",
           "empty": "W ostatnich 28 dniach Google nie pokazał tego artykułu na żadną frazę albo dane jeszcze się pobierają.",
-          "noGsc": "Frazy pokażemy po połączeniu Search Console.",
+          "noGsc": "Frazy z Google, które prowadzą do tego artykułu, pokażemy po połączeniu Search Console.",
           "connect": "Przejdź do Połączeń"
         },
         "sources": "Skąd przychodzą czytelnicy",
