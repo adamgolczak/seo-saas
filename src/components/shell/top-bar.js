@@ -169,18 +169,48 @@ function UserMenu({ user, planName, supportEmail }) {
 function MobileNav({ data, monthLabel, brand }) {
   const t = useTranslations("Shell");
   const ref = useRef(null);
+  const panel = useRef(null);
+  const tapped = useRef(false);
   const pathname = usePathname();
+
+  // Slide out first (`data-closing`), then close the dialog: browsers
+  // drop a closed dialog from the screen at once.
+  function closeDrawer() {
+    const dialog = ref.current;
+    if (!dialog?.open || "closing" in dialog.dataset) return;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      dialog.removeEventListener("animationend", onEnd);
+      dialog.close();
+      delete dialog.dataset.closing;
+    };
+    const onEnd = (e) => {
+      if (e.animationName === "nav-drawer-out") finish();
+    };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return finish();
+    dialog.addEventListener("animationend", onEnd);
+    setTimeout(finish, 600); // in case animationend never fires
+    dialog.dataset.closing = "";
+  }
 
   // Close when the route changes (a link inside was followed).
   useEffect(() => {
-    ref.current?.close();
+    closeDrawer();
   }, [pathname]);
 
   return (
     <>
       <button
         type="button"
-        onClick={() => ref.current?.showModal()}
+        onClick={(e) => {
+          // A tap or click (detail > 0) focuses the panel itself, so no
+          // focus ring lands on its first button; the keyboard keeps it.
+          tapped.current = e.detail > 0;
+          ref.current?.showModal();
+          if (tapped.current) panel.current?.focus();
+        }}
         aria-label={t("openMenu")}
         className="hover:bg-ground -ml-2.5 inline-grid size-9 flex-none place-items-center rounded-lg max-sm:size-11 lg:hidden"
       >
@@ -189,17 +219,32 @@ function MobileNav({ data, monthLabel, brand }) {
       <dialog
         ref={ref}
         aria-label={t("nav.label")}
-        onClick={(e) => {
-          if (e.target === ref.current) ref.current.close(); // backdrop click
+        onCancel={(e) => {
+          e.preventDefault(); // Escape: slide out too
+          closeDrawer();
         }}
-        className="bg-sidebar text-ink backdrop:bg-scrim/30 m-0 h-dvh max-h-none w-[280px] max-w-[85vw] p-0 lg:hidden"
+        onClose={() => {
+          // Focus goes back to the menu button; after a tap, don't leave it
+          // looking pressed.
+          if (tapped.current) document.activeElement?.blur();
+        }}
+        className="nav-drawer text-ink m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 lg:hidden"
       >
-        <div className="flex h-full flex-col">
+        <div
+          aria-hidden="true"
+          onClick={closeDrawer}
+          className="nav-drawer-scrim bg-scrim/30 absolute inset-0"
+        />
+        <div
+          ref={panel}
+          tabIndex={-1}
+          className="nav-drawer-panel bg-sidebar relative flex h-full w-[280px] max-w-[85vw] flex-col outline-none"
+        >
           <div className="flex h-14 flex-none items-center justify-between px-4">
             <Logo label={brand ?? t("brand")} className="text-[1.25rem]" />
             <button
               type="button"
-              onClick={() => ref.current?.close()}
+              onClick={closeDrawer}
               aria-label={t("closeMenu")}
               className="hover:bg-ground inline-grid size-9 place-items-center rounded-lg"
             >
@@ -211,7 +256,7 @@ function MobileNav({ data, monthLabel, brand }) {
               sites={data.sites}
               planName={data.planName}
               monthLabel={monthLabel}
-              onNavigate={() => ref.current?.close()}
+              onNavigate={closeDrawer}
             />
           </div>
         </div>
